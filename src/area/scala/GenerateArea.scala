@@ -13,6 +13,11 @@ object GenerateArea {
       case "0" => false
       case value => throw new IllegalArgumentException(s"DspOutputReg must be 0 or 1, got $value")
     }
+    val interruptEnable = args.lift(5).getOrElse("0") match {
+      case "1" => true
+      case "0" => false
+      case value => throw new IllegalArgumentException(s"InterruptEnable must be 0 or 1, got $value")
+    }
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
@@ -25,7 +30,7 @@ object GenerateArea {
       val mul = new AreaMul(shift, dspOutputReg)
       for (i <- plugins.indices) plugins(i) = plugins(i) match {
         case _: DBusSimplePlugin => bus
-        case _: IBusSimplePlugin => new AreaFetch(width, branch)
+        case _: IBusSimplePlugin => new AreaFetch(width, branch, interruptEnable)
         case _: BranchPlugin => branch
         // Initialize both synchronous RF copies in the FPGA image. x0
         // stays zero across warm resets because writes to rd=0 are blocked

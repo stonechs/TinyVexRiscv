@@ -45,7 +45,7 @@ class AreaBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
 
 // Dedicated synchronous IRAM: the RAM itself holds the response whenever
 // Decode cannot accept it. This interface is not a variable-latency bus.
-class AreaFetch(width: Int, branch: AreaBranch)
+class AreaFetch(width: Int, branch: AreaBranch, val interruptEnable: Boolean = false)
     extends IBusSimplePlugin(resetVector = 0, cmdForkOnSecondStage = false,
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
@@ -63,8 +63,8 @@ class AreaFetch(width: Int, branch: AreaBranch)
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
-    irqInput = pipeline.rework { in(Bool()).setName("areaInterrupt") }
-    val irqJump = createJumpInterface(pipeline.decode, priority = 0)
+    if (interruptEnable) irqInput = pipeline.rework { in(Bool()).setName("areaInterrupt") }
+    val irqJump = if (interruptEnable) createJumpInterface(pipeline.decode, priority = 0) else null
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
@@ -107,23 +107,25 @@ class AreaFetch(width: Int, branch: AreaBranch)
           low(4 downto 1) ##
           (indirect && ex(20))
       }
-      // Accept at the Decode boundary. Older EX redirects take priority.
-      // The interrupted instruction is removed before entering EX.
-      val irqLevel = BufferCC(irqInput, init = False)
-      val inInterrupt = RegInit(False)
-      val irqEpc = Reg(UInt(width bits))
-      val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
-        !decode.arbitration.isFlushed && !branch.jumpInterface.valid
-      val take = slot && !inInterrupt && irqLevel
-      val leave = slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)
-      irqJump.valid := take || leave
-      irqJump.payload := Mux(inInterrupt, irqEpc.resize(32), U(0x20, 32 bits))
-      when(take) {
-        irqEpc := decode.input(PC)(width-1 downto 0)
-        inInterrupt := True
+      if (interruptEnable) {
+        // Accept at the Decode boundary. Older EX redirects take priority.
+        // The interrupted instruction is removed before entering EX.
+        val irqLevel = BufferCC(irqInput, init = False)
+        val inInterrupt = RegInit(False)
+        val irqEpc = Reg(UInt(width bits))
+        val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
+          !decode.arbitration.isFlushed && !branch.jumpInterface.valid
+        val take = slot && !inInterrupt && irqLevel
+        val leave = slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)
+        irqJump.valid := take || leave
+        irqJump.payload := Mux(inInterrupt, irqEpc.resize(32), U(0x20, 32 bits))
+        when(take) {
+          irqEpc := decode.input(PC)(width-1 downto 0)
+          inInterrupt := True
+        }
+        when(leave) { inInterrupt := False }
+        decode.arbitration.removeIt setWhen(irqJump.valid)
       }
-      when(leave) { inInterrupt := False }
-      decode.arbitration.removeIt setWhen(irqJump.valid)
 
       val redirect = branch.jumpInterface.valid
       val predictedBase = decode.input(PC)(width-1 downto 0)
@@ -145,7 +147,9 @@ class AreaFetch(width: Int, branch: AreaBranch)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
       // The fetcher's jump interface also updates its correction and PC
       // registers when the fetch stream is stalled.
-      fetchPc.pc.removeAssignments() := Mux(irqJump.valid, irqJump.payload, sum.resize(32))
+      if (interruptEnable)
+        fetchPc.pc.removeAssignments() := Mux(irqJump.valid, irqJump.payload, sum.resize(32))
+      else fetchPc.pc.removeAssignments() := sum.resize(32)
     }
   }
 }

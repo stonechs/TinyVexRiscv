@@ -1,0 +1,38 @@
+{
+  "0": {
+    "soc_ff": 196,
+    "cls": 401,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 509,
+    "soc_alu": 79,
+    "logic": 588,
+    "cpu_ff": 66,
+    "cpu_lut": 306,
+    "cpu_alu": 43,
+    "fmax_mhz": 31.562,
+    "setup_slack_ns": 2.873,
+    "hold_slack_ns": 0.558,
+    "mux5": 127,
+    "mux6": 23,
+    "bitstream_sha256": "3122ff2aac57cef4a280ef7e603b8b08d2b48296dc79f2cd7764ec70ada1cc4f"
+  },
+  "1": {
+    "soc_ff": 212,
+    "cls": 440,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 580,
+    "soc_alu": 79,
+    "logic": 659,
+    "cpu_ff": 80,
+    "cpu_lut": 371,
+    "cpu_alu": 43,
+    "fmax_mhz": 28.16,
+    "setup_slack_ns": 1.006,
+    "hold_slack_ns": 0.558,
+    "mux5": 127,
+    "mux6": 23,
+    "bitstream_sha256": "03e52886d87a0a67ddb3ec1de51afd6985d6ea05328f6dd6d84fb0ae3c64c383"
+  }
+}
