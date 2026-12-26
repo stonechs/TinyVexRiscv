@@ -1,0 +1,267 @@
+{
+  "rtl_sha256": "efacc026dd6d8a3b8c57adcf24ae66da101d98f6de46fc447542d53a36d535e6",
+  "phases": [
+    {
+      "name": "takeover",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.19,
+      "log": "build/v4853_soc/regression_v4853/takeover.log"
+    },
+    {
+      "name": "bounds",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.576,
+      "log": "build/v4853_soc/regression_v4853/bounds.log"
+    },
+    {
+      "name": "shared",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.332,
+      "log": "build/v4853_soc/regression_v4853/shared.log"
+    },
+    {
+      "name": "writeback",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.617,
+      "log": "build/v4853_soc/regression_v4853/writeback.log"
+    },
+    {
+      "name": "fetch",
+      "category": "unit",
+      "cases": 9,
+      "status": "PASS",
+      "seconds": 81.358,
+      "log": "build/v4853_soc/regression_v4853/fetch.log"
+    },
+    {
+      "name": "datapath",
+      "category": "unit",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 10.914,
+      "log": "build/v4853_soc/regression_v4853/datapath.log"
+    },
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.297,
+      "log": "build/v4853_soc/regression_v4853/csr.log"
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.477,
+      "log": "build/v4853_soc/regression_v4853/memory.log"
+    },
+    {
+      "name": "pc_proof",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.58,
+      "log": "build/v4853_soc/regression_v4853/pc_proof.log"
+    },
+    {
+      "name": "load_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.801,
+      "log": "build/v4853_soc/regression_v4853/load_equivalence.log"
+    },
+    {
+      "name": "decode_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.786,
+      "log": "build/v4853_soc/regression_v4853/decode_equivalence.log"
+    },
+    {
+      "name": "timer",
+      "category": "formal",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 0.623,
+      "log": "build/v4853_soc/regression_v4853/timer.log"
+    },
+    {
+      "name": "lut_proof",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.338,
+      "log": "build/v4853_soc/regression_v4853/lut_proof.log"
+    },
+    {
+      "name": "lint",
+      "category": "static",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.698,
+      "log": "build/v4853_soc/regression_v4853/lint.log"
+    },
+    {
+      "name": "system",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 39.141,
+      "log": "build/v4853_soc/regression_v4853/system.log"
+    },
+    {
+      "name": "apb",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.564,
+      "log": "build/v4853_soc/regression_v4853/apb.log"
+    },
+    {
+      "name": "jtag_ack",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 5.799,
+      "log": "build/v4853_soc/regression_v4853/jtag_ack.log"
+    },
+    {
+      "name": "build",
+      "category": "build",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.186,
+      "log": "build/v4853_soc/regression_v4853/build.log"
+    }
+  ],
+  "categories": {
+    "build": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 0.186
+    },
+    "formal": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 2.79
+    },
+    "integration": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 54.468
+    },
+    "static": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 2.698
+    },
+    "unit": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 100.135
+    }
+  },
+  "seconds": 160.282,
+  "system_subtests": {
+    "coremark": 260113,
+    "dhrystone_100": 38215,
+    "store_cmp": "PASS",
+    "mulshift": "PASS",
+    "exhaustive": "PASS",
+    "bypass_pipeline": "PASS",
+    "trap_return": "PASS",
+    "jtag": "PASS",
+    "jtag_status8": "PASS"
+  },
+  "coverage": null,
+  "coverage_note": "No RTL coverage instrumentation enabled",
+  "directed_options": [
+    {
+      "target": "ram",
+      "test": "route",
+      "status": "PASS",
+      "checks": 260,
+      "seconds": 2.399,
+      "rtl_sha256": "6a3279d923a56ad5e3a7e2531c7869cdb8fb3af25feeba4fd4250b127d30a885"
+    },
+    {
+      "target": "ram",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 11.312,
+      "rtl_sha256": "6a3279d923a56ad5e3a7e2531c7869cdb8fb3af25feeba4fd4250b127d30a885"
+    },
+    {
+      "target": "gpio",
+      "test": "route",
+      "status": "PASS",
+      "checks": 68,
+      "seconds": 1.838,
+      "rtl_sha256": "0a9b0c49fa26a476a4604f6953dcc5c762c484f78ee6999367336943469ac44c"
+    },
+    {
+      "target": "gpio",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 10.062,
+      "rtl_sha256": "0a9b0c49fa26a476a4604f6953dcc5c762c484f78ee6999367336943469ac44c"
+    },
+    {
+      "target": "timer",
+      "test": "route",
+      "status": "PASS",
+      "checks": 128,
+      "seconds": 1.912,
+      "rtl_sha256": "bc0be501a1291243b457ec7656f50b061dd31e7f267d9b4162d9c03255ebef56"
+    },
+    {
+      "target": "timer",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 8.009,
+      "rtl_sha256": "bc0be501a1291243b457ec7656f50b061dd31e7f267d9b4162d9c03255ebef56"
+    }
+  ],
+  "bitstream_sha256": "4baf0219f9cbaec8c45037e13b117d1c841c64c3e35858804b2ec497052de0f1",
+  "sdc_sha256": "4cf354637a0e55137a29f78b8613e20bca5d32caa9d4bd3985b8ae1b856eef3b",
+  "negative_control": {
+    "mutation": "execute_AreaAlu_codeHi bit 13 -> 12",
+    "expected": "counterexample",
+    "observed": "counterexample"
+  }
+}

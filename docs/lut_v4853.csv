@@ -1,0 +1,36 @@
+module,group,V4.8.51,V4.8.52,V4.8.53,vs51,vs52
+CPU,ALU control,10,12,11,1,-1
+CPU,ALU logic,32,32,32,0,0
+CPU,CSR named,19,20,17,-2,-3
+CPU,DSP CSR merge,11,11,13,2,2
+CPU,DSP controls,18,18,18,0,0
+CPU,DSP factor,31,31,31,0,0
+CPU,DSP other,14,13,12,-2,-1
+CPU,DSP word and fill,32,32,32,0,0
+CPU,Decode and other shared,36,37,34,-2,-3
+CPU,Fetch and branch control,99,98,96,-3,-2
+CPU,Fetch base,20,20,20,0,0
+CPU,Fetch low,5,5,5,0,0
+CPU,Hazard tags,9,9,9,0,0
+CPU,Load,34,9,34,0,25
+CPU,RAS compare,6,6,6,0,0
+CPU,RF ports,13,13,13,0,0
+CPU,RS1 bypass,32,32,32,0,0
+CPU,RS2 bypass,32,32,32,0,0
+CPU,Source operands,52,52,52,0,0
+CPU,Store,25,25,25,0,0
+JTAG,Loader RAM other,29,28,29,0,1
+JTAG,Loader address D,12,12,12,0,0
+JTAG,Loader other,32,33,32,0,-1
+JTAG,USER1 scan D,32,32,32,0,0
+JTAG,USER2 scan D,7,7,7,0,0
+Murax,RAM address,10,10,10,0,0
+Murax,RAM byte enables,6,6,6,0,0
+Murax,Read response,32,34,32,0,-2
+Murax,Reset,3,3,3,0,0
+Murax,SoC other,12,12,13,1,1
+Murax,system_apbBridge,3,3,3,0,0
+Murax,system_gpioACtrl,3,3,3,0,0
+Murax,system_instructionRam,13,13,13,0,0
+Murax,system_timer,4,4,4,0,0
+Top,Board,5,5,5,0,0

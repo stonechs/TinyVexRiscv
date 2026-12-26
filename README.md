@@ -1,6 +1,17 @@
 # Murax Tang Nano 4K
 
-当前版本为 **V4.8.52**。[交付件](dist/V4.8.52/README.md) · [版本报告](docs/official_v4852.md) · [LUT 细分](docs/lut_v4852.csv) · [实验记录](docs/experiments_v4852.csv) · [回归记录](docs/regression_v4852.json) · [历版对比](docs/area_performance.md)
+当前版本为 **V4.8.53**。[交付件](dist/V4.8.53/README.md) · [版本报告](docs/official_v4853.md) · [LUT 细分](docs/lut_v4853.csv) · [实验记录](docs/experiments_v4853.csv) · [回归记录](docs/regression_v4853.json) · [历版对比](docs/area_performance.md)
+
+V4.8.53 恢复 V4.8.51 的 Load 逻辑，在 SpinalHDL 中简化寄存器写使能和 ALU 译码。相对 V4.8.51，CPU 从 530 降至 524 LUT，整机从 734 降至 729 LUT，CLS 从 558 降至 554。相对 V4.8.52，整机增加 16 LUT，减少 24 CLS。保留 CSR、RAS 和原有旁路。
+
+全局 Fmax 为 **27.218 MHz**。CoreMark 单次仿真为 3.8445/MHz，Dhrystone 100 次为 1.4893 DMIPS/MHz，按 27 MHz 折算为 103.80 分和 40.21 DMIPS。尚未上板验证。
+
+~~~powershell
+./build.ps1 -V4853
+python -B script/release_v4853/test.py
+~~~
+
+上一版本 **V4.8.52**。[交付件](dist/V4.8.52/README.md) · [版本报告](docs/official_v4852.md) · [LUT 细分](docs/lut_v4852.csv) · [实验记录](docs/experiments_v4852.csv) · [回归记录](docs/regression_v4852.json) · [历版对比](docs/area_performance.md)
 
 V4.8.52 将 Load 的四路字节选择映射到两级 Gowin 专用选择器，并优化半字高字节路径。CPU 综合从 530 降至 507 LUT，整机布线从 734 降至 713 LUT。专用选择器使布局更受限制，CLS 从 558 增至 578。整机仍使用 238 FF、77 ALU、8 BSRAM 和 2 DSP。
 

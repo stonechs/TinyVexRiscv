@@ -20,14 +20,14 @@ private class AddSubBit extends BlackBox {
   val I0, I1, I3, CIN = in Bool()
   val SUM, COUT = out Bool()
 }
-private class WideMux(level: Int = 5) extends BlackBox {
-  setDefinitionName(s"MUX2_LUT$level")
+private class WideMux extends BlackBox {
+  setDefinitionName("MUX2_LUT5")
   val I0, I1, S0 = in Bool()
   val O = out Bool()
 }
 private object Cells {
-  def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
-    val cell = new WideMux(level)
+  def wide(a: Bool, b: Bool, sel: Bool): Bool = {
+    val cell = new WideMux
     cell.I0 := a
     cell.I1 := b
     cell.S0 := sel
@@ -53,7 +53,7 @@ private object Cells {
 
 // Retain the stock transaction and stall protocol, and specialize both
 // data paths for the little-endian board. No second writeback mux after MEM.
-class AreaDBus(sharedReadLuts: Boolean) extends DBusSimplePlugin() {
+class AreaDBus extends DBusSimplePlugin() {
   object FILL extends Stageable(Bool)
   object SIGN extends Stageable(Bool)
   override def build(cpu: VexRiscv): Unit = {
@@ -72,28 +72,15 @@ class AreaDBus(sharedReadLuts: Boolean) extends DBusSimplePlugin() {
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
-      val byte, upper = Bits(8 bits)
-      if (sharedReadLuts) {
-        // The SoC RAM/timer read LUTs drive the local muxes. Select one
-        // byte per halfword before the MUX2_LUT6 chooses the halfword.
-        // The second output preserves the original lane==2 test, including
-        // the previous behaviour for unaligned addresses.
-        for (i <- 0 until 8) {
-          val lo = Cells.wide(raw(i), raw(i+8), lane(0))
-          val hi = Cells.wide(raw(i+16), raw(i+24), lane(0))
-          byte(i) := Cells.wide(lo, hi, lane(1), level = 6)
-        }
-        for (i <- 0 until 8)
-          upper(i) := Cells.wide(raw(i+8), raw(i+24), lane === 2)
-      } else {
-        // Fixed-target builds can remove the read LUTs. Supply both LUT5
-        // inputs from ordinary selectors so mapping is independent of them.
-        val lo = Mux(lane(0), raw(15 downto 8), raw(7 downto 0))
-        val hi = Mux(lane(0), raw(31 downto 24), raw(23 downto 16))
-        for (i <- 0 until 8)
-          byte(i) := Cells.wide(lo(i), hi(i), lane(1))
-        upper := Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
-      }
+      // Select the byte within each halfword in parallel.
+      val loadLo = Mux(lane(0), raw(15 downto 8), raw(7 downto 0))
+      val loadHi = Mux(lane(0), raw(31 downto 24), raw(23 downto 16))
+      // Use the local mux on the two halfword LUTs for the last byte
+      // selection. The unmodified word and halfword paths still bypass it.
+      val byte = Bits(8 bits)
+      for (i <- 0 until 8)
+        byte(i) := Cells.wide(loadLo(i), loadHi(i), lane(1))
+      val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
       val lb = mem(13 downto 12) === B"00"
       // Determine the sign lane before RAM data arrives. A halfword
       // always takes the high byte of its pair, even on lane zero.
@@ -266,13 +253,12 @@ class AreaAlu(shift: AreaShift, mul: AreaMul, csr: AreaCsr) extends IntAluPlugin
       val ordinary = !dsp && !csrRead && input(INSTRUCTION)(4)
       val bitOp = input(ALU_CTRL) === AluCtrlEnum.BITWISE && ordinary
       val slt = input(ALU_CTRL) === AluCtrlEnum.SLT_SLTU && ordinary
-      val func = input(ALU_BITWISE_CTRL)
-      val useAnd = bitOp && func === AluBitwiseCtrlEnum.AND
-      val useOr = bitOp && func === AluBitwiseCtrlEnum.OR
-      // For BEQ/BNE, codeHi is zero and setting codeLo selects XOR.
-      // Other branches use SRC_LESS and never write a register.
-      val codeLo = csrRead || (bitOp && !useOr) || input(BRANCH_CTRL) === BranchCtrlEnum.B
-      val codeHi = csrRead || useAnd || useOr
+      // XOR=100, OR=110, AND=111. Branch equality uses XOR, CSR
+      // reads select AND with zero, and shifts pass through RS1.
+      val ins = input(INSTRUCTION)
+      val codeLo = csrRead || (bitOp && (!ins(13) || ins(12))) ||
+        input(BRANCH_CTRL) === BranchCtrlEnum.B
+      val codeHi = csrRead || (bitOp && ins(13))
       val logic = Bits(32 bits)
       // INIT nibbles from 00 to 11: pass rs1, XOR, OR, AND.
       for (i <- 0 until 32)

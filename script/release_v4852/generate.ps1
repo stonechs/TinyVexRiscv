@@ -17,6 +17,11 @@ $work=Join-Path $root 'build/v4852_sbt'
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
 New-Item -ItemType Directory -Force "$work/project",$out | Out-Null
+$areaRevision='afb7f048edcf01b22de60ca797ea9a1b5315be74'
+& git -C $root archive --format=zip "--output=$work/area.zip" $areaRevision src/area/scala
+if ($LASTEXITCODE) { throw "Need V4.8.52 area commit $areaRevision" }
+[IO.Compression.ZipFile]::ExtractToDirectory("$work/area.zip","$work/area-$areaRevision",$true)
+$env:VEX_AREA_4852="$work/area-$areaRevision/src/area/scala"
 # Use only the pinned upstream Scala tree. A developer's local experiments
 # in the sibling checkout must not silently change the release configuration.
 $revision='baf7dc82f855eddaf5b0a20a6802c526f127e38a'

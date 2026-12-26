@@ -76,8 +76,11 @@ class AreaPipeline(bus: DBusSimplePlugin, csr: AreaCsr, src: AreaSrc,
       ex(csr.CSR_READ_OPCODE, i(13 downto 7) =/= B(0x20,7 bits))
       ex(RS1_USE, matches(0x44,0) || matches(0x18,0) || matches(0x6004,0x2000) || matches(0x5004,0x1000))
       ex(RS2_USE, matches(0x34,0x20) || matches(0x64,0x20))
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && ((i(6) && i(3)) || (i(12) && i(4)) ||
-        (i(13) && i(4)) || matches(0x50,0x10) || i(3 downto 2) === B"01" || matches(0x28,0)))
+      // Reuse the CSR predecode and factor the two bit-3-clear terms.
+      // Retain the same write mask even for nonstandard encodings.
+      val writes = execute.input(csr.IS_CSR) || (i(4) && !i(6)) ||
+        (i(6) && i(3)) || (!i(3) && (i(2) || !i(5)))
+      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && writes)
 
       val opcode = i(6 downto 0)
       // For OP the old mask already required bit 25 clear, which
