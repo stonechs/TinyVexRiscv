@@ -17,7 +17,7 @@ object GenerateArea {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
       val plugins = cfg.cpuPlugins
-      val bus = new AreaDBus
+      val bus = new AreaDBus(sharedReadLuts = decodeDataAddress)
       val csr = new AreaCsr
       val branch = new AreaBranch(debugAlignment, width)
       val src = new AreaSrc(width)

@@ -1,0 +1,254 @@
+{
+  "rtl_sha256": "6d420f496b8a9f69bcc51ac07bd09e08299b56ee2e3800572d6092b0b29e7c49",
+  "phases": [
+    {
+      "name": "takeover",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 5.252,
+      "log": "build/v4852_soc/regression_v4852/takeover.log"
+    },
+    {
+      "name": "bounds",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.257,
+      "log": "build/v4852_soc/regression_v4852/bounds.log"
+    },
+    {
+      "name": "shared",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 5.294,
+      "log": "build/v4852_soc/regression_v4852/shared.log"
+    },
+    {
+      "name": "writeback",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 5.09,
+      "log": "build/v4852_soc/regression_v4852/writeback.log"
+    },
+    {
+      "name": "fetch",
+      "category": "unit",
+      "cases": 9,
+      "status": "PASS",
+      "seconds": 82.471,
+      "log": "build/v4852_soc/regression_v4852/fetch.log"
+    },
+    {
+      "name": "datapath",
+      "category": "unit",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 21.734,
+      "log": "build/v4852_soc/regression_v4852/datapath.log"
+    },
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 8.06,
+      "log": "build/v4852_soc/regression_v4852/csr.log"
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 22.394,
+      "log": "build/v4852_soc/regression_v4852/memory.log"
+    },
+    {
+      "name": "pc_proof",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.671,
+      "log": "build/v4852_soc/regression_v4852/pc_proof.log"
+    },
+    {
+      "name": "load_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.022,
+      "log": "build/v4852_soc/regression_v4852/load_equivalence.log"
+    },
+    {
+      "name": "timer",
+      "category": "formal",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 5.06,
+      "log": "build/v4852_soc/regression_v4852/timer.log"
+    },
+    {
+      "name": "lut_proof",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.82,
+      "log": "build/v4852_soc/regression_v4852/lut_proof.log"
+    },
+    {
+      "name": "lint",
+      "category": "static",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.31,
+      "log": "build/v4852_soc/regression_v4852/lint.log"
+    },
+    {
+      "name": "system",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 39.021,
+      "log": "build/v4852_soc/regression_v4852/system.log"
+    },
+    {
+      "name": "apb",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.362,
+      "log": "build/v4852_soc/regression_v4852/apb.log"
+    },
+    {
+      "name": "jtag_ack",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.575,
+      "log": "build/v4852_soc/regression_v4852/jtag_ack.log"
+    },
+    {
+      "name": "build",
+      "category": "build",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.116,
+      "log": "build/v4852_soc/regression_v4852/build.log"
+    }
+  ],
+  "categories": {
+    "build": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 0.116
+    },
+    "formal": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 9.753
+    },
+    "integration": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 78.664
+    },
+    "static": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 3.31
+    },
+    "unit": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 116.666
+    }
+  },
+  "seconds": 208.513,
+  "system_subtests": {
+    "coremark": 260113,
+    "dhrystone_100": 38215,
+    "store_cmp": "PASS",
+    "mulshift": "PASS",
+    "exhaustive": "PASS",
+    "bypass_pipeline": "PASS",
+    "trap_return": "PASS",
+    "jtag": "PASS",
+    "jtag_status8": "PASS"
+  },
+  "coverage": null,
+  "coverage_note": "No RTL coverage instrumentation enabled",
+  "directed_options": [
+    {
+      "target": "ram",
+      "test": "route",
+      "status": "PASS",
+      "checks": 260,
+      "seconds": 1.853,
+      "rtl_sha256": "8103fc0d30d60b0e81302cc4999412243b1f8430a93a53a22702481430c5ba1a"
+    },
+    {
+      "target": "ram",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 7.882,
+      "rtl_sha256": "8103fc0d30d60b0e81302cc4999412243b1f8430a93a53a22702481430c5ba1a"
+    },
+    {
+      "target": "gpio",
+      "test": "route",
+      "status": "PASS",
+      "checks": 68,
+      "seconds": 1.513,
+      "rtl_sha256": "ce48d9d1b89f70006128c4e6baa22a4536dcf73a71d0a52f0d0fd76dfb8f61fc"
+    },
+    {
+      "target": "gpio",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 8.691,
+      "rtl_sha256": "ce48d9d1b89f70006128c4e6baa22a4536dcf73a71d0a52f0d0fd76dfb8f61fc"
+    },
+    {
+      "target": "timer",
+      "test": "route",
+      "status": "PASS",
+      "checks": 128,
+      "seconds": 1.709,
+      "rtl_sha256": "2c2da5442e808563bf0c80289651c33f98f44239448679b72aa4f9267f43077e"
+    },
+    {
+      "target": "timer",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 9.452,
+      "rtl_sha256": "2c2da5442e808563bf0c80289651c33f98f44239448679b72aa4f9267f43077e"
+    }
+  ],
+  "load_equivalence_scope": "All 32-bit RAM words, ordinary write data, instruction patterns, enable values and lanes. Compare MEM forward, sign and fill against V4.8.51.",
+  "timer_proof_scope": "Counter and read data excluded only on initial reset assertion before the first rising edge. Sampled reset must clear count."
+}
