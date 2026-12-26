@@ -1,0 +1,93 @@
+{
+  "version": "5.0.26",
+  "groups": {
+    "unit": {
+      "total": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 116.361
+    },
+    "integration": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 0.942
+    },
+    "end_to_end": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 1.004
+    },
+    "static": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 4.803
+    },
+    "testbench_compile": {
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 15.547
+    },
+    "irq_directed": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 7.867
+    },
+    "build_evidence": {
+      "total": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": null
+    },
+    "switch_isolation": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": null
+    },
+    "entry_dispatch": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": null
+    }
+  },
+  "total_checks": 100,
+  "passed": 100,
+  "failed": 0,
+  "skipped": 0,
+  "coverage": null,
+  "timing_slack_ns": {
+    "v5026_socdsp0_soc": {
+      "SETUP": 2.873,
+      "HOLD": 0.558
+    },
+    "v5026_socdsp0_irq_soc": {
+      "SETUP": 3.771,
+      "HOLD": 0.558
+    }
+  },
+  "failures": []
+}

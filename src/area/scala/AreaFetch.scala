@@ -147,9 +147,17 @@ class AreaFetch(width: Int, branch: AreaBranch, val interruptEnable: Boolean = f
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
       // The fetcher's jump interface also updates its correction and PC
       // registers when the fetch stream is stalled.
-      if (interruptEnable)
-        fetchPc.pc.removeAssignments() := Mux(irqJump.valid, irqJump.payload, sum.resize(32))
-      else fetchPc.pc.removeAssignments() := sum.resize(32)
+      if (interruptEnable) {
+        val irqPc = UInt(32 bits)
+        for (i <- 0 until 32) {
+          if (i >= 2 && i < width)
+            irqPc(i) := Cells.wide(sum(i), irqJump.payload(i), irqJump.valid)
+          else if (i < width)
+            irqPc(i) := Mux(irqJump.valid, irqJump.payload(i), sum(i))
+          else irqPc(i) := False
+        }
+        fetchPc.pc.removeAssignments() := irqPc
+      } else fetchPc.pc.removeAssignments() := sum.resize(32)
     }
   }
 }

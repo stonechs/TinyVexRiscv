@@ -1,0 +1,70 @@
+{
+  "0": {
+    "soc_ff": 196,
+    "cls": 401,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 509,
+    "soc_alu": 79,
+    "logic": 588,
+    "cpu_ff": 66,
+    "cpu_lut": 306,
+    "cpu_alu": 43,
+    "fmax_mhz": 31.562,
+    "setup_slack_ns": 2.873,
+    "hold_slack_ns": 0.558,
+    "mux5": 127,
+    "mux6": 23,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "0e8a417946aa74e39e6a5af2c4ffed4822f2323b765732b9e33c6a370e82aca4"
+  },
+  "1": {
+    "soc_ff": 212,
+    "cls": 438,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 549,
+    "soc_alu": 79,
+    "logic": 628,
+    "cpu_ff": 80,
+    "cpu_lut": 344,
+    "cpu_alu": 43,
+    "fmax_mhz": 30.061,
+    "setup_slack_ns": 3.771,
+    "hold_slack_ns": 0.558,
+    "mux5": 138,
+    "mux6": 23,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "58d8f37cb9b4a8f51898bed34413f15312ddbd509d1dccc5b94bc352f9a12179"
+  }
+}
