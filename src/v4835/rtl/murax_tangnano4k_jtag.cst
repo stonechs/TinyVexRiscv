@@ -8,3 +8,7 @@ IO_PORT "LED" IO_TYPE=LVCMOS33 DRIVE=8 BANK_VCCIO=3.3;
 # CPU and RAM only; other logic remains free.
 INS_LOC "murax/system_spRam/gowinSp16" BSRAM_R10[4];
 # CPU logic only; hard blocks are constrained separately.
+
+# External interrupt input. Verify board routing before connecting.
+IO_LOC "irq_pin" 23;
+IO_PORT "irq_pin" IO_TYPE=LVCMOS18 PULL_MODE=DOWN;

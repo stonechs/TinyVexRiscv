@@ -10,7 +10,11 @@ module routed_tb;
  integer n=0,k,l,seed=17017;
  reg [31:0] shifted;
  reg signed [63:0] sa,sb,prod;
- murax_tangnano4k_jtag dut(.clk27M(1'b0),.reset_n(1'b1),.tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
+ murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(1'b0),.reset_n(1'b1),.tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
  wire [23:0] bHi=b[31:8]; wire [6:0] bLo=b[7:1]; wire b0=b[0];
  wire [31:0] wb=dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DI;
 `ifdef FAZY_5018

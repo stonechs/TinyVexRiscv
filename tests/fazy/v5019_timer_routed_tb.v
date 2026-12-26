@@ -5,7 +5,11 @@ module timer_routed_tb;
   reg clk=0, enable=1, clear=0;
   reg [31:0] seed;
   integer i;
-  murax_tangnano4k_jtag dut(.clk27M(1'b0),.reset_n(1'b1),
+  murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(1'b0),.reset_n(1'b1),
     .tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
   wire [31:0] count = dut.\murax/system_timer_io_cycleCount ;
   task verify(input [31:0] expected);

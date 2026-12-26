@@ -91,6 +91,10 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
       withMemoryStage = true, withWriteBackStage = false,
       plugins = cpuPlugins += new DebugPlugin(debugClockDomain, hardwareBreakpointCount)))
 
+    // GPIO input doubles as the single level-sensitive interrupt source.
+    val fetch = cpu.plugins.collectFirst { case p: AreaFetch => p }.get
+    fetch.irqInput := io.gpioA.read(0)
+
     // Connect interrupts and debug in their respective clock domains.
     val timerInterrupt = False
     val externalInterrupt = False

@@ -5,7 +5,11 @@ module bounds_board_tb #(parameter CHECKED=0);
   GSR GSR(.GSRI(1'b1));
   reg clk=0, reset=1, hold=1, valid=0;
   reg [32:0] token=0;
-  murax_tangnano4k_jtag dut(.clk27M(1'b0),.reset_n(1'b1),
+  murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(1'b0),.reset_n(1'b1),
     .tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
   task tick;
     begin #20; clk=1; #20; clk=0; #10; end

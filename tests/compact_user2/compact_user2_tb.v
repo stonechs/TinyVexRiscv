@@ -35,7 +35,11 @@ module compact_user2_tb;
  always @(posedge clk) if (!dut.sys_rst && dut.murax.io_loaderCyc && (!dut.hold_soc || !dut.ram_address_valid)) $fatal(1,"Invalid access reached RAM");
  always @(negedge tck) tdo_pad <= dut.tap_tdo;
  always @(posedge tck) tap_tdi_reg <= tdi;
- murax_tangnano4k_jtag dut(.clk27M(clk),.reset_n(reset_n),.tck_pad_i(tck),
+ murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(clk),.reset_n(reset_n),.tck_pad_i(tck),
  .tms_pad_i(1'b0),.tdi_pad_i(tdi),.tdo_pad_o(tdo),.LED(led));
  task scan1(input [32:0] token, output [32:0] result);
  integer b;

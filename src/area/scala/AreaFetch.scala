@@ -50,6 +50,7 @@ class AreaFetch(width: Int, branch: AreaBranch)
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
+  var irqInput: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
   // permanently unavailable, without elaborating its five-state controller.
   // The physical USER1 loader and USER2 status port are independent.
@@ -62,6 +63,8 @@ class AreaFetch(width: Int, branch: AreaBranch)
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
+    irqInput = pipeline.rework { in(Bool()).setName("areaInterrupt") }
+    val irqJump = createJumpInterface(pipeline.decode, priority = 0)
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
@@ -104,6 +107,24 @@ class AreaFetch(width: Int, branch: AreaBranch)
           low(4 downto 1) ##
           (indirect && ex(20))
       }
+      // Accept at the Decode boundary. Older EX redirects take priority.
+      // The interrupted instruction is removed before entering EX.
+      val irqLevel = BufferCC(irqInput, init = False)
+      val inInterrupt = RegInit(False)
+      val irqEpc = Reg(UInt(width bits))
+      val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
+        !decode.arbitration.isFlushed && !branch.jumpInterface.valid
+      val take = slot && !inInterrupt && irqLevel
+      val leave = slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)
+      irqJump.valid := take || leave
+      irqJump.payload := Mux(inInterrupt, irqEpc.resize(32), U(0x20, 32 bits))
+      when(take) {
+        irqEpc := decode.input(PC)(width-1 downto 0)
+        inInterrupt := True
+      }
+      when(leave) { inInterrupt := False }
+      decode.arbitration.removeIt setWhen(irqJump.valid)
+
       val redirect = branch.jumpInterface.valid
       val predictedBase = decode.input(PC)(width-1 downto 0)
       val rs = execute.input(RS2)
@@ -122,7 +143,9 @@ class AreaFetch(width: Int, branch: AreaBranch)
       }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
-      fetchPc.pc.removeAssignments() := sum.resize(32)
+      // The fetcher's jump interface also updates its correction and PC
+      // registers when the fetch stream is stalled.
+      fetchPc.pc.removeAssignments() := Mux(irqJump.valid, irqJump.payload, sum.resize(32))
     }
   }
 }

@@ -4,6 +4,7 @@
 module murax_tangnano4k_jtag (
     input wire clk27M,
     input wire reset_n,
+    input wire irq_pin,
     input wire tck_pad_i,
     input wire tms_pad_i,
     input wire tdi_pad_i,
@@ -83,7 +84,7 @@ module murax_tangnano4k_jtag (
         .io_loaderAdr(loader_adr), .io_loaderDat(loader_dat), .io_loaderSel(loader_sel),
         .io_loaderRdt(loader_ram_rdt), .io_debugPc(), .io_debugMailbox(),
         .io_jtag_tck(1'b0), .io_jtag_tdi(1'b0), .io_jtag_tms(1'b0), .io_jtag_tdo(),
-        .io_gpioA_read(1'b0), .io_gpioA_write(gpio_write), .io_gpioA_writeEnable()
+        .io_gpioA_read(irq_pin), .io_gpioA_write(gpio_write), .io_gpioA_writeEnable()
     );
     assign LED = ~gpio_write;
 endmodule

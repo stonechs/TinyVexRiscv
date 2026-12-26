@@ -11,7 +11,11 @@ module routed_pc;
  wire [24:0] body=op[31:7];
  wire [10:0] ex=ep[12:2],dec=dp[12:2];
  integer seed=521,k,n=0;
- murax_tangnano4k_jtag dut(.clk27M(1'b0),.reset_n(1'b1),.tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
+ murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(1'b0),.reset_n(1'b1),.tck_pad_i(1'b0),.tms_pad_i(1'b0),.tdi_pad_i(1'b0));
  wire [10:0] a0=dut.\murax/system_instructionRam/ram_ram_0 .AD[13:3];
  wire [10:0] a1=dut.\murax/system_instructionRam/ram_ram_1 .AD[13:3];
  wire [10:0] a2=dut.\murax/system_instructionRam/ram_ram_2 .AD[13:3];

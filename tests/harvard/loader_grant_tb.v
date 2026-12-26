@@ -10,7 +10,11 @@ module loader_grant_tb;
  reg clk=0, reset_n=0, hold=0, cyc=0;
  wire tdo, led;
  always #10 clk=~clk;
- murax_tangnano4k_jtag dut(.clk27M(clk),.reset_n(reset_n),.tck_pad_i(1'b0),
+ murax_tangnano4k_jtag dut(
+`ifdef FAZY_5024
+ .irq_pin(1'b0),
+`endif
+ .clk27M(clk),.reset_n(reset_n),.tck_pad_i(1'b0),
   .tms_pad_i(1'b0),.tdi_pad_i(1'b0),.tdo_pad_o(tdo),.LED(led));
  initial begin
   force dut.hold_soc=hold;
