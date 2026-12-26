@@ -90,8 +90,16 @@ class AreaDBus extends DBusSimplePlugin() {
         // byte(s). Its bottom byte still carries the original address.
         insert(FILL) := fill
         insert(SIGN) := sign
-        for (i <- 0 until 8)
-          writeData(i) := Cells.wide(ordinary(i), byte(i), load)
+        // Pair the low two bus bytes on a LUT5. The second LUT5
+        // chooses between the DSP result and the upper halfword.
+        // Keep bit 7 on the existing byte path shared with sign extension.
+        val takeLo = load && !lane(1)
+        for (i <- 0 until 7) {
+          val other = Cells.wide(ordinary(i), loadHi(i), load)
+          val pair = Cells.wide(raw(i), raw(i + 8), lane(0))
+          writeData(i) := Cells.wide(pair, other, !takeLo, level = 6)
+        }
+        writeData(7) := Cells.wide(ordinary(7), byte(7), load)
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
         for (i <- 8 until 16)

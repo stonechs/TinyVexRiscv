@@ -53,7 +53,11 @@ module routed_tb;
   force dut.\murax/system_apbBridge_io_apb_PWDATA [0]=b0;
 `endif
   force dut.\murax/system_cpu/RegFilePlugin_regFile_spinal_port0 =a;
+`ifdef FAZY_5023
+  force dut.\murax/system_apbRead =0;
+`else
   force dut.\murax/system_apbBridge_io_pipelinedMemoryBus_rsp_valid =0;
+`endif
   force dut.\murax/system_tickRead =0;
   force dut.system_spRam_io_bus_rsp_payload_data=raw;
   #150;

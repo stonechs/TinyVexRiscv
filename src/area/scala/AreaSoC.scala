@@ -265,12 +265,16 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Bits 31:1 have two possible nonzero sources. LUT4 0xf444 implements
     // (!apbValid & ramBit) | (tickRead & counterBit). Other APB reads return
     // zero here. Bit 0 also carries the GPIO sample, so keep its full mux.
-    val ramRead = !apbCmdBus.rsp.valid
+    // readPending already checks fire, direction and loader ownership.
+    // Delay the target alongside it so the next address cannot change
+    // the current response. APB setup cannot produce a valid response.
+    val apbRead = readPending && RegNext(maskedHits(1))
+    val ramRead = !apbRead
     val tickRead = cycles && !ramRead
     val readWord = Bits(32 bits)
     readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
     for (i <- 1 until 32)
-      readWord(i) := Cells.lut(0xf444, apbCmdBus.rsp.valid, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
+      readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
     dataMaster.rsp.data := readWord
   }
 

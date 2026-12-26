@@ -43,7 +43,11 @@ module routed_pc;
 `ifdef FAZY_5022
   // Make BEQ true. Leave redirect, JALR carry and the PC sum unforced.
   force dut.\murax/system_cpu/RegFilePlugin_regFile_spinal_port0 =base;
+`ifdef FAZY_5023
+  force dut.\murax/system_ramBus_cmd_valid_8 =1'b0;
+`else
   force dut.\murax/AreaPipeline_saved_28_8 =1'b0;
+`endif
   force dut.\murax/memory_arbitration_isValid_7 =1'b1;
   force dut.\murax/execute_arbitration_isValid =redirect;
 `else
