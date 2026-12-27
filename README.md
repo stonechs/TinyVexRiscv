@@ -53,6 +53,10 @@ $$
 
 Tang Nano 4K board tests confirmed 345,058 CoreMark cycles and 47,816 Dhrystone cycles for 100 iterations. FPGA SRAM verification and JTAG firmware write/readback passed. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
 
+## Board validation
+
+The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
+
 ## Features
 
 - Hardware multiplication and shifts using FPGA DSP resources
