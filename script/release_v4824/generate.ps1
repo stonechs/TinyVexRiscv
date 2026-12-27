@@ -16,12 +16,15 @@ $work=Join-Path $root 'build/v4824_sbt'
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
 New-Item -ItemType Directory -Force "$work/project",$out | Out-Null
-# Freeze V4.8.24 when the active Scala tree advances.
-$areaRevision='08fda206'
-& git -C $repo archive --format=zip "--output=$work/area.zip" $areaRevision src/area/scala
+# The differential tests require a byte-identical V4.8.24 reference.
+# Keep the original bus and memory files with the CPU across source moves.
+$areaRevision='08fda2060cffccc35d3052e8226df35d4b70be6b'
+& git -C $repo archive --format=zip "--output=$work/area.zip" $areaRevision src/area/scala `
+    src/main/scala/vexriscv/demo/DirectApbBridge.scala src/main/scala/vexriscv/demo/HarvardMemoryDecoder.scala `
+    script/release_v28/scala/MuraxDataSp4k.scala script/release_v445/MuraxInstructionDualPort.scala script/release_v442/boot.hex
 if ($LASTEXITCODE) { throw "Need V4.8.24 commit $areaRevision" }
 [IO.Compression.ZipFile]::ExtractToDirectory("$work/area.zip","$work/area-$areaRevision",$true)
-$env:VEX_AREA_4824="$work/area-$areaRevision/src/area/scala"
+$env:VEX_REFERENCE_4824="$work/area-$areaRevision"
 # Use only the pinned upstream Scala tree. A developer's local experiments
 # in the sibling checkout must not silently change the release configuration.
 $revision='baf7dc82f855eddaf5b0a20a6802c526f127e38a'
@@ -33,7 +36,7 @@ if ($LASTEXITCODE) { throw "Need SpinalHDL/VexRiscv commit $revision in -Upstrea
 Copy-Item "$env:VEX_UPSTREAM/build.sbt" "$work/build.sbt" -Force
 Copy-Item "$env:VEX_UPSTREAM/project/build.properties" "$work/project/build.properties" -Force
 Copy-Item "$PSScriptRoot/area.sbt" "$work/area.sbt" -Force
-$env:VEX_BOOT_HEX="$root/script/release_v442/boot.hex"
+$env:VEX_BOOT_HEX="$env:VEX_REFERENCE_4824/script/release_v442/boot.hex"
 $env:VEX_OUT=(Resolve-Path $out).Path.Replace('\','/')
 Push-Location $work
 try {

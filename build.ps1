@@ -24,6 +24,7 @@ param(
     [switch]$DisableDataAddressDecode,
     [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
     [switch]$CheckArithmeticOverflow,
+    [switch]$V4858,
     [switch]$V4857,
     [switch]$V4856,
     [switch]$V4855,
@@ -106,7 +107,11 @@ if ($V4817) {
     & "$PSScriptRoot/script/release_v4817/build.ps1" -GenerateOnly:$GenerateOnly
     return
 }
-if (!$versions.Count -or $V4857) {
+if (!$versions.Count -or $V4858) {
+    & "$PSScriptRoot/script/release_v4858/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -OutputDirectory $OutputDirectory
+    return
+}
+if ($V4857) {
     & "$PSScriptRoot/script/release_v4857/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -OutputDirectory $OutputDirectory
     return
 }

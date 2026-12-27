@@ -110,8 +110,17 @@ class AreaDBus(hasReadLuts: Boolean) extends DBusSimplePlugin() {
           writeData(i) := Cells.wide(ordinary(i), selectedByte, load)
         }
       }
-      for (i <- 8 until 16)
-        writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
+      for (i <- 8 until 16) {
+        if (hasReadLuts) {
+          // The second byte comes from lane 3 only at offset 2, including
+          // the old unaligned-load behaviour. Pair the existing read LUTs
+          // directly. A LUT6 input must come from a LUT5, so pass the DSP
+          // byte (including LB sign fill) through its matching local mux.
+          val halfByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
+          val resultByte = Cells.wide(ordinary(i), False, False)
+          writeData(i) := Cells.wide(resultByte, halfByte, takeUpper, level = 6)
+        } else writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
+      }
       for (i <- 16 until 32)
         writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData

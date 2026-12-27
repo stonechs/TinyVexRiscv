@@ -304,6 +304,8 @@ PHASES = [('takeover', 'integration', 1), ('bounds', 'unit', 1), ('shared', 'uni
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('build', type=Path)
+    parser.add_argument('--report-dir', default='regression_v4857',
+                        choices=['regression_v4857', 'regression_v4858'])
     parser.add_argument('--phase', choices=[p[0] for p in PHASES])
     parser.add_argument('--reuse-system', action='store_true',
                         help='Reuse a successful system run with the same RTL hash')
@@ -314,7 +316,7 @@ def main():
         return
     if not (build / 'MuraxJtag.v').is_file():
         raise FileNotFoundError(build / 'MuraxJtag.v')
-    logs = build / 'regression_v4857'
+    logs = build / args.report_dir
     logs.mkdir(exist_ok=True)
     records = []
     start = time.monotonic()

@@ -16,6 +16,14 @@ $work=Join-Path $root 'build/v4857_sbt'
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
 New-Item -ItemType Directory -Force "$work/project",$out | Out-Null
+# Keep the V4.8.57 datapath reproducible after subsequent Area changes.
+$revision='53cb272af1bad9ab971902a3ff45ef2e27d34767'
+& git -C $root archive --format=zip "--output=$work/area.zip" $revision src/area/scala `
+    src/main/scala/vexriscv/demo/DirectApbBridge.scala src/main/scala/vexriscv/demo/HarvardMemoryDecoder.scala `
+    script/release_v28/scala/MuraxDataSp4k.scala script/release_v445/MuraxInstructionDualPort.scala
+if ($LASTEXITCODE) { throw "Need V4.8.57 Area source snapshot $revision" }
+[IO.Compression.ZipFile]::ExtractToDirectory("$work/area.zip","$work/area-$revision",$true)
+$env:VEX_AREA_4857="$work/area-$revision"
 # Build from the pinned upstream snapshot checked into src/.
 $upstream = Join-Path $root 'src/upstream/vexriscv'
 Copy-Item "$upstream/build.sbt" "$work/build.sbt" -Force

@@ -1,0 +1,392 @@
+{
+  "rtl_sha256": "d488ec8ac05c8dfe7d2d51c6c4145fc16f6a2853eb4dacc8e895b6c9914b1030",
+  "phases": [
+    {
+      "name": "takeover",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.579,
+      "log": "experiments/area4858/scalaU/regression_v4858/takeover.log"
+    },
+    {
+      "name": "bounds",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.608,
+      "log": "experiments/area4858/scalaU/regression_v4858/bounds.log"
+    },
+    {
+      "name": "shared",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 8.876,
+      "log": "experiments/area4858/scalaU/regression_v4858/shared.log"
+    },
+    {
+      "name": "writeback",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 7.026,
+      "log": "experiments/area4858/scalaU/regression_v4858/writeback.log"
+    },
+    {
+      "name": "fetch",
+      "category": "unit",
+      "cases": 9,
+      "status": "PASS",
+      "seconds": 203.28,
+      "log": "experiments/area4858/scalaU/regression_v4858/fetch.log"
+    },
+    {
+      "name": "datapath",
+      "category": "unit",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 39.579,
+      "log": "experiments/area4858/scalaU/regression_v4858/datapath.log"
+    },
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.428,
+      "log": "experiments/area4858/scalaU/regression_v4858/csr_retry.log"
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.723,
+      "log": "experiments/area4858/scalaU/regression_v4858/memory_retry.log"
+    },
+    {
+      "name": "pc_proof",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.384,
+      "log": "experiments/area4858/scalaU/regression_v4858/pc_proof.log"
+    },
+    {
+      "name": "fetch_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.906,
+      "log": "experiments/area4858/scalaU/regression_v4858/fetch_equivalence.log"
+    },
+    {
+      "name": "load_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.642,
+      "log": "experiments/area4858/scalaU/regression_v4858/load_equivalence.log"
+    },
+    {
+      "name": "store_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.6,
+      "log": "experiments/area4858/scalaU/regression_v4858/store_equivalence.log"
+    },
+    {
+      "name": "decode_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.89,
+      "log": "experiments/area4858/scalaU/regression_v4858/decode_equivalence.log"
+    },
+    {
+      "name": "mem_control",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.668,
+      "log": "experiments/area4858/scalaU/regression_v4858/mem_control.log"
+    },
+    {
+      "name": "board_ack",
+      "category": "formal",
+      "cases": 4,
+      "status": "PASS",
+      "seconds": 2.76,
+      "log": "experiments/area4858/scalaU/regression_v4858/board_ack.log"
+    },
+    {
+      "name": "board_ack_sim",
+      "category": "integration",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 9.852,
+      "log": "experiments/area4858/scalaU/regression_v4858/board_ack_sim.log"
+    },
+    {
+      "name": "timer",
+      "category": "formal",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 6.645,
+      "log": "experiments/area4858/scalaU/regression_v4858/timer.log"
+    },
+    {
+      "name": "lut_proof",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.229,
+      "log": "experiments/area4858/scalaU/regression_v4858/lut_proof.log"
+    },
+    {
+      "name": "lint",
+      "category": "static",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 7.22,
+      "log": "experiments/area4858/scalaU/regression_v4858/lint.log"
+    },
+    {
+      "name": "system",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 196.19,
+      "log": "experiments/area4858/scalaU/regression_v4858/system.log"
+    },
+    {
+      "name": "apb",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.472,
+      "log": "experiments/area4858/scalaU/regression_v4858/apb.log"
+    },
+    {
+      "name": "jtag_ack",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 4.921,
+      "log": "experiments/area4858/scalaU/regression_v4858/jtag_ack.log"
+    },
+    {
+      "name": "build",
+      "category": "build",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.116,
+      "log": "experiments/area4858/scalaU/regression_v4858/build.log"
+    }
+  ],
+  "categories": {
+    "build": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 0.116
+    },
+    "formal": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 21.495
+    },
+    "integration": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 281.587
+    },
+    "static": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 7.22
+    },
+    "unit": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 264.598
+    }
+  },
+  "seconds": 575.023,
+  "system_subtests": {
+    "coremark": 260113,
+    "dhrystone_100": 38215,
+    "store_cmp": "PASS",
+    "mulshift": "PASS",
+    "exhaustive": "PASS",
+    "bypass_pipeline": "PASS",
+    "trap_return": "PASS",
+    "jtag": "PASS",
+    "jtag_status8": "PASS"
+  },
+  "coverage": null,
+  "coverage_note": "No RTL coverage instrumentation enabled",
+  "initial_seconds": 568.872,
+  "first_attempt_failures": [
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "FAIL",
+      "seconds": 35.276,
+      "log": "experiments/area4858/scalaU/regression_v4858/csr.log"
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "FAIL",
+      "seconds": 26.146,
+      "log": "experiments/area4858/scalaU/regression_v4858/memory.log"
+    }
+  ],
+  "retry_reason": "The V4.8.24 reference generator used four old bus/memory source paths. Both affected phases were rerun with the original reference hash after pinning these files.",
+  "options": [
+    {
+      "target": "ram",
+      "test": "route",
+      "status": "PASS",
+      "checks": 260,
+      "seconds": 5.176,
+      "rtl_sha256": "20959855faa9f98955610dd2ce2ae6183d17562c0f7e48f097967969bb3c7346"
+    },
+    {
+      "target": "ram",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 28.859,
+      "rtl_sha256": "20959855faa9f98955610dd2ce2ae6183d17562c0f7e48f097967969bb3c7346"
+    },
+    {
+      "target": "gpio",
+      "test": "route",
+      "status": "PASS",
+      "checks": 68,
+      "seconds": 8.612,
+      "rtl_sha256": "c5bc3970d3bf14442800432771ea225f057f34a445c63fcc9c473eeffd891cbd"
+    },
+    {
+      "target": "gpio",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 26.434,
+      "rtl_sha256": "c5bc3970d3bf14442800432771ea225f057f34a445c63fcc9c473eeffd891cbd"
+    },
+    {
+      "target": "timer",
+      "test": "route",
+      "status": "PASS",
+      "checks": 128,
+      "seconds": 4.858,
+      "rtl_sha256": "177734ebe600958d07fe0576a53a88df225a18bec3b89a065b56478915bf9546"
+    },
+    {
+      "target": "timer",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 21.025,
+      "rtl_sha256": "177734ebe600958d07fe0576a53a88df225a18bec3b89a065b56478915bf9546"
+    }
+  ],
+  "final_check": [
+    {
+      "name": "build",
+      "status": "PASS",
+      "seconds": 0.222,
+      "log": "experiments/area4858/scalaU/regression_v4858/formal_build_build.log"
+    },
+    {
+      "name": "load_equivalence",
+      "status": "PASS",
+      "seconds": 0.991,
+      "log": "experiments/area4858/scalaU/regression_v4858/formal_build_load_equivalence.log"
+    },
+    {
+      "name": "datapath",
+      "status": "PASS",
+      "seconds": 9.716,
+      "log": "experiments/area4858/scalaU/regression_v4858/formal_build_datapath.log"
+    },
+    {
+      "name": "check_route",
+      "status": "PASS",
+      "seconds": 0.094,
+      "log": "experiments/area4858/scalaU/regression_v4858/formal_build_check_route.log"
+    }
+  ],
+  "evidence_note": "Regression and benchmark logs from ../experiments/area4858/scalaU apply to the same generated RTL, board logic, memory initialization and firmware. Final timing and mapping checked separately in build/v4858_soc. Seconds include first attempts and retries.",
+  "matched_inputs_sha256": {
+    "MuraxJtag.v": "d488ec8ac05c8dfe7d2d51c6c4145fc16f6a2853eb4dacc8e895b6c9914b1030",
+    "gw_jtag.v": "cbcf43806eb43f6186e4008396e53a6da0d4afc99b3bbd4f528d834f1e84d79a",
+    "rtl/top.v": "13580a88bac6d594dce8799ec8b4cf3d2d16eb37ef580e7737d8355aca4da26b",
+    "rtl/jtag_user1_word_loader_ram.v": "6d20fcadfe1ba64227fdac8ea1d91933c8ba272a3d863fe0a7c0672aa0825dce",
+    "rtl/jtag_user1_word_loader_sync_ip.v": "c0d0a21fba84b14c709987f0e611912ade73d4325cd2167091921340df10c629",
+    "rtl/murax_tangnano4k_jtag.cst": "62bd366a014ee380cb962394399bbc52611aac8326d2fd4eea8fedfd26d8eacd",
+    "firmware/coremark.bin": "0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132",
+    "firmware/dhrystone_100.bin": "cc3ee4002ce57641b5e7ac394f3238ec72d7707876519ba177261468a24400c8",
+    "firmware/boot.hex": "fdf37f5a00409865c1ece45747d078bed3f116fe5a454250dc301c70acb7006e",
+    "MuraxJtag.v_toplevel_system_cpu_RegFilePlugin_regFile.bin": "b8b891b81fd1c062082faf97533834198d8a4c4b6867899d6218712132a8ed38",
+    "MuraxJtag.v_toplevel_system_instructionRam_ram.bin": "235b7082243d03c1ab06bffd38f3bd211f799c476809fa824f6729c0b83ca82c"
+  },
+  "reference_sha256": "da642ed0ed7127e7977d398926589dd22d7ddb7fed0d099422451ae10c4d0b5a",
+  "bitstream_payload_sha256": "2092da170aebc657b18a6a08037e97144e68b7a02e7ea8c662950b9d6edf1a71",
+  "final_timing": {
+    "case": "v4858_soc",
+    "CPU_Lut": "489",
+    "CPU_Register": "102",
+    "CPU_Alu": "42",
+    "syn_LUT": "694",
+    "LUT": "695",
+    "ALU": "77",
+    "Register": "231",
+    "CLS": "552",
+    "BSRAM": "8",
+    "DSP": "2",
+    "MHz": "27.414",
+    "Setup": "0",
+    "Hold": "0",
+    "ram": "0.023",
+    "apb": "0.819",
+    "dsp": "0.495",
+    "margin27": 0.559,
+    "sys_clk_period_ns": 36,
+    "board_mhz": 27,
+    "setup_slack_ns": 0.023,
+    "hold_slack_ns": 0.558
+  },
+  "negative_controls": [
+    "Wrong upper byte rejected by SAT",
+    "Wrong upper byte rejected by mapped selector check",
+    "Injected hold violation rejected"
+  ],
+  "board_test": "Not run"
+}
