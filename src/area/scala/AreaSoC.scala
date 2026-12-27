@@ -10,6 +10,8 @@ import spinal.lib.com.spi.ddr.SpiXdrMaster
 import spinal.lib.io.TriStateArray
 import vexriscv.plugin._
 import vexriscv.{VexRiscv, VexRiscvConfig, plugin}
+import vexriscv.bus.DirectApbBridge
+import vexriscv.memory.{MuraxDataSp4k, MuraxInstructionDualPort}
 
 // Fixed Harvard board configuration, derived from the V4.5.1 SoC.
 case class AreaSoC(config: MuraxConfig, pcWidth: Int, checkBounds: Boolean = true, checkLoaderAlignment: Boolean = true,
