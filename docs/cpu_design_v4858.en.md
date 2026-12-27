@@ -98,7 +98,7 @@ The low five bits of the shift amount give s. One `MULT36X36` uses two DSP block
 - **Loads** use the two low address bits and access format to select a byte or halfword and apply sign or zero extension. The final value drives both the RF write port and the two forwarding paths.
 - **Pipeline control** uses a load flag to interpret a shared three-bit field. Loads carry `funct3`. Other instructions carry the rd write enable, machine-mode subtype and xRET flag. The low two address bits also use the DSP output.
 
-> V4.8.58 uses MUX2_LUT5 and MUX2_LUT6 to select writeback bits 15 through 8. An upper-halfword load takes bits 31 through 24 of the raw word. A lower-halfword load takes bits 15 through 8. Byte loads still use sign or zero fill.
+> For a halfword load, the address determines writeback bits 15 through 8. An upper-halfword load takes them from bits 31 through 24 of the raw word. A lower-halfword load takes them from bits 15 through 8. Byte loads fill these bits by sign or zero extension.
 
 Source files · [AreaDatapath.scala](../src/area/scala/AreaDatapath.scala) · [ExMulShift.scala](../src/area/scala/ExMulShift.scala)
 
@@ -219,7 +219,7 @@ Source files · [Instruction RAM](../src/memory/scala/MuraxInstructionDualPort.s
 
 ## 07  Performance and FPGA utilization
 
-**Build configuration** V4.8.58 on the `area` branch explicitly instantiates MUX2_LUT5 and MUX2_LUT6 by default. The target is GW1NSR-LV4CQN48PC6/I5. Gowin Education 1.9.11.03 used option 2 for both placement and routing. The default RTL matches the release artifact byte for byte.
+**Build configuration** These figures use the default V4.8.58 build on the `area` branch. The target is GW1NSR-LV4CQN48PC6/I5. Gowin Education 1.9.11.03 used option 2 for both placement and routing. The default RTL matches the release artifact byte for byte.
 
 ### Benchmark results
 
@@ -243,7 +243,6 @@ Both RTL simulations reported zero for `raw` and `dspRaw`. Cycle counts exceeded
 | CLS | — | 552 | 24% |
 | BSRAM blocks | 2 | 8 | 80% |
 | DSP blocks | 2 | 2 | 25% |
-| MUX2_LUT5 / MUX2_LUT6 | 113 / 12 | 176 / 28 | Counted separately |
 
 The synthesized design uses 694 LUTs. The CPU accounts for 489, JTAG for 113, SoC interconnect and peripherals for 89, and board logic for 3. The routed design uses 695 LUTs. Each forwarding selector uses 32 LUTs and the tag comparators use 9 in total. ALU counts refer to FPGA arithmetic cells.
 

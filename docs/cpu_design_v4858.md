@@ -96,7 +96,7 @@ s 取移位量低 5 位。一个 `MULT36X36` 使用两个 DSP 块。乘法器在
 - **Load** 用有效地址低两位和访问格式选择字节或半字，再做符号扩展或零扩展。最终数据同时送往寄存器堆和 EX 的两路旁路。
 - **跨级控制** 用一个 Load 标志区分同一组三位字段的含义。Load 保存 `funct3`，其他指令保存写 rd、机器态子类型和 xRET 标志。访存地址低两位也复用 DSP 输出。
 
-> V4.8.58 将 Load 写回位 15 至 8 的选择并入 MUX2_LUT5 和 MUX2_LUT6。读高半字时使用原始位 31 至 24，读低半字时使用位 15 至 8。字节加载仍按符号或零填充。
+> 加载半字时，写回值的位 15 至 8 取决于地址。读取高半字时取原始数据的位 31 至 24，读取低半字时取位 15 至 8。加载字节时，这些位按指令要求做符号扩展或补零。
 
 实现见 [AreaDatapath.scala](../src/area/scala/AreaDatapath.scala) · [ExMulShift.scala](../src/area/scala/ExMulShift.scala)
 
@@ -217,7 +217,7 @@ USER1 通过 33 位扫描寄存器传送控制或数据。加载器拉起 `loade
 
 ## 07  最终性能与资源占用
 
-**统计对象**　area 分支 V4.8.58 默认构建，显式启用 MUX2_LUT5 和 MUX2_LUT6。器件为 GW1NSR-LV4CQN48PC6/I5，使用 Gowin Education 1.9.11.03，布局及布线选项均为 2。当前默认生成的 RTL 与交付件逐字节一致。
+**统计对象**　area 分支 V4.8.58 默认构建。器件为 GW1NSR-LV4CQN48PC6/I5，使用 Gowin Education 1.9.11.03，布局及布线选项均为 2。当前默认生成的 RTL 与交付件逐字节一致。
 
 ### 基准性能
 
@@ -241,7 +241,6 @@ CoreMark 以每秒迭代数计分，Dhrystone 以 DMIPS 计分。IPC 为退休�
 | CLS | — | 552 | 24% |
 | BSRAM | 2 | 8 | 80% |
 | DSP 块 | 2 | 2 | 25% |
-| MUX2_LUT5 / MUX2_LUT6 | 113 / 12 | 176 / 28 | 单列，不加到 LUT |
 
 综合网表共 694 LUT，分为 CPU 489、JTAG 113、SoC 互连与外设 89、板级 3。布局布线后为 695 LUT。CPU 两路旁路的数据选择各用 32 LUT，地址比较组用 9 LUT。ALU 数表示 FPGA 算术单元数量。
 
