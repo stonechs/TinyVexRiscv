@@ -1,8 +1,10 @@
-# Murax 处理器与 SoC 设计说明
+# Area 处理器与 SoC 设计说明
+
+**中文** · [English](cpu_design_v4858.en.md) · [中文 PDF](../output/pdf/cpu_design_v4858.pdf)
 
 ## 01  三级流水线与系统结构
 
-**Tang Nano 4K · VexRiscv Area · V4.8.58**　这颗 32 位处理器按程序顺序单发射、顺序退休。取指前端直接连接同步指令 RAM，CPU 内部有 ID、EX、MEM 三级，写回并入 MEM。流水线填满后，若没有停顿和重定向损失，每拍可以完成一条指令。
+**Tang Nano 4K · VexRiscv Area · V4.8.58**　Area 是一颗 32 位处理器，每拍最多发射一条指令，按程序顺序发射和退休。取指前端直接连接同步指令 RAM，CPU 内部有 ID、EX、MEM 三级，写回并入 MEM。流水线填满后，若没有停顿和重定向损失，每拍可以完成一条指令。
 
 ```text
     +--------------- EX redirect ---------------+
@@ -211,7 +213,7 @@ USER1 通过 33 位扫描寄存器传送控制或数据。加载器拉起 `loade
 
 > 默认保留加载器字对齐检查，关闭完整范围检查。机器态 CSR 使用 `noException` 配置，外部和定时器中断输入均接低。软件应保证指令合法、跳转在指令区内、数据自然对齐，不能依赖越界异常或跨字拆分。
 
-实现见 [MuraxInstructionDualPort.scala](../src/memory/scala/MuraxInstructionDualPort.scala) · [MuraxDataSp4k.scala](../src/memory/scala/MuraxDataSp4k.scala) · [MuraxCompactTimer.scala](../src/area/scala/MuraxCompactTimer.scala) · [top.v](../src/board/tangnano4k/rtl/top.v)
+实现见 [指令 RAM](../src/memory/scala/MuraxInstructionDualPort.scala) · [数据 RAM](../src/memory/scala/MuraxDataSp4k.scala) · [定时器](../src/area/scala/MuraxCompactTimer.scala) · [top.v](../src/board/tangnano4k/rtl/top.v)
 
 ## 07  最终性能与资源占用
 
@@ -241,7 +243,7 @@ CoreMark 以每秒迭代数计分，Dhrystone 以 DMIPS 计分。IPC 为退休�
 | DSP 块 | 2 | 2 | 25% |
 | MUX2_LUT5 / MUX2_LUT6 | 113 / 12 | 176 / 28 | 单列，不加到 LUT |
 
-综合网表共 694 LUT，分为 CPU 489、JTAG 113、Murax 互连与外设 89、板级 3。布局布线后为 695 LUT。CPU 两路旁路的数据选择各用 32 LUT，地址比较组用 9 LUT。ALU 数表示 FPGA 算术单元数量。
+综合网表共 694 LUT，分为 CPU 489、JTAG 113、SoC 互连与外设 89、板级 3。布局布线后为 695 LUT。CPU 两路旁路的数据选择各用 32 LUT，地址比较组用 9 LUT。ALU 数表示 FPGA 算术单元数量。
 
 ### 时序与验证依据
 

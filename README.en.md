@@ -75,7 +75,7 @@ Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `use
 
 ## Source and history
 
-- [CPU and SoC design notes (Chinese)](docs/cpu_design_v4858.md) · [PDF](output/pdf/cpu_design_v4858.pdf)
+- Area Processor and SoC Design Guide · [English](docs/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf) · [中文](docs/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf)
 - [CPU and SoC Scala sources](src/area/scala)
 - [Board RTL](src/board/tangnano4k)
 - [Historical resource and performance comparisons](docs/area_performance.md)
