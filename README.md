@@ -51,7 +51,7 @@ $$
 | Dhrystone DMIPS/MHz | 1.190296 |
 | Dhrystone at 27 MHz | 32.14 DMIPS |
 
-Scores are derived from RTL simulation. CoreMark uses a short run and does not meet the official 10 second scoring requirement. Dhrystone runs 100 iterations. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
+Tang Nano 4K board tests confirmed 345,058 CoreMark cycles and 47,816 Dhrystone cycles for 100 iterations. FPGA SRAM verification and JTAG firmware write/readback passed. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
 
 ## Features
 
@@ -62,7 +62,7 @@ Scores are derived from RTL simulation. CoreMark uses a short run and does not m
 - Optional level-sensitive interrupt and MRET support
 - Default and IRQ Gowin projects included in the release
 
-The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. V5.0.29 has passed simulation and timing checks and awaits board validation.
+The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. The V5.0.29 default configuration has passed simulation, timing checks and board validation. The IRQ configuration was not tested on the board.
 
 ## Get the release
 
