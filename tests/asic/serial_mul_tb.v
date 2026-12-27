@@ -1,0 +1,106 @@
+`timescale 1ns/1ps
+// Use real register reads/writes and delayed loads, injecting only Decode.
+module serial_mul_tb;
+  GSR GSR(1'b1);
+  reg clk = 0, reset = 1;
+  localparam [31:0] NOP = 32'h00000013;
+  reg [31:0] insn = NOP, x, y, response;
+  integer wait_left = 0, steps = 0, products = 0, pairs = 0;
+  integer issued = 0, writes = 0;
+  reg [36:0] expected [0:2047];
+  reg [31:0] edges [0:7];
+  integer i, j, seed = 602;
+  always #5 clk = ~clk;
+  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
+    .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
+    .dBus_cmd_ready(1'b1), .dBus_rsp_ready(wait_left == 1),
+    .dBus_rsp_error(1'b0), .dBus_rsp_data(response));
+
+  always @(posedge clk) if (!reset) begin
+    if (dut.dBus_cmd_valid) begin
+      if (dut.dBus_cmd_payload_wr || wait_left > 1) $fatal(1,"bad bus command");
+      response <= dut.dBus_cmd_payload_address[2] ? y : x;
+      wait_left <= 3;
+    end else if (wait_left != 0) wait_left <= wait_left - 1;
+    if (dut.execute_arbitration_isValid && dut.execute_IS_MUL &&
+        !dut.execute_arbitration_isStuckByOthers) begin
+      steps = steps + 1;
+      if (dut.execute_arbitration_isFiring !== (steps == 32))
+        $fatal(1,"bad multiply duration, step=%0d",steps);
+      if (steps == 32) begin
+        products = products + 1;
+        steps = 0;
+      end
+    end
+  end
+
+  always @(negedge clk) if (!reset) begin
+    if (dut.execute_FazyShift_running && dut.memory_arbitration_isValid !== 0)
+      $fatal(1,"intermediate result entered MEM as valid");
+    if (dut.lastStageRegFileWrite_valid) begin
+      if (writes >= issued || {dut.lastStageRegFileWrite_payload_address,
+          dut.lastStageRegFileWrite_payload_data} !== expected[writes])
+        $fatal(1,"write %0d expected=%h rd=%0d data=%h",writes,expected[writes],
+               dut.lastStageRegFileWrite_payload_address,dut.lastStageRegFileWrite_payload_data);
+      writes = writes + 1;
+    end
+  end
+
+  task send(input [31:0] op, input [31:0] result);
+    begin
+      insn = op;
+      @(posedge clk);
+      while (dut.decode_arbitration_isStuck) @(posedge clk);
+      if (op[11:7] != 0) begin
+        expected[issued] = {op[11:7], result};
+        issued = issued + 1;
+      end
+      #1;
+    end
+  endtask
+
+  task check_pair(input [31:0] lhs, input [31:0] rhs);
+    reg signed [63:0] sx, sy, ux, uy;
+    begin
+      x = lhs; y = rhs;
+      sx = {{32{lhs[31]}},lhs}; sy = {{32{rhs[31]}},rhs};
+      ux = {32'b0,lhs}; uy = {32'b0,rhs};
+      send(32'h00002083, x);                 // lw x1,0(x0)
+      send(32'h00402103, y);                 // lw x2,4(x0)
+      send(32'h022081b3, ux * uy);           // mul x3,x1,x2
+      send(32'h022091b3, (sx * sy) >> 32);   // mulh
+      send(32'h0220a1b3, (sx * uy) >> 32);   // mulhsu
+      send(32'h0220b1b3, (ux * uy) >> 32);   // mulhu
+      pairs = pairs + 1;
+    end
+  endtask
+
+  initial begin
+    force dut.decode_INSTRUCTION = insn;
+    force dut.decode_arbitration_isValid = 1'b1;
+    repeat (2) @(negedge clk);
+    #1 reset = 0;
+    edges[0]=0; edges[1]=1; edges[2]=2; edges[3]=32'hffffffff;
+    edges[4]=32'h80000000; edges[5]=32'h7fffffff;
+    edges[6]=32'h80000001; edges[7]=32'haaaaaaaa;
+    for (i=0;i<8;i=i+1) for (j=0;j<8;j=j+1) check_pair(edges[i],edges[j]);
+    for (i=0;i<128;i=i+1) check_pair($random(seed),$random(seed));
+
+    // Chain shifts and multiplies with rd aliasing each source. Discard x0.
+    send(32'hffd00093,-3);  // addi x1,x0,-3
+    send(32'h00500113,5);   // addi x2,x0,5
+    send(32'h022080b3,-15); // mul x1,x1,x2
+    send(32'h00109093,-30); // slli x1,x1,1
+    send(32'h02208133,-150);// mul x2,x1,x2
+    send(32'h40115113,-75); // srai x2,x2,1
+    send(32'h02208033,0);   // mul x0,x1,x2
+    send(32'h022101b3,5625);// mul x3,x2,x2
+    send(32'h00118213,5626);// addi x4,x3,1
+    repeat (4) send(NOP,0);
+    if (writes != issued || products != pairs*4+4 || steps != 0)
+      $fatal(1,"incomplete writes=%0d issued=%0d products=%0d",writes,issued,products);
+    $display("PASS serial multiply pairs=%0d products=%0d writes=%0d",pairs,products,writes);
+    $finish;
+  end
+  initial begin #1000000; $fatal(1,"timeout"); end
+endmodule

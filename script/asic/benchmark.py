@@ -1,4 +1,4 @@
-"""Run RV32I firmware on the selected RTL using the board loader interface."""
+"""Run RV32I or Zmmul firmware on the selected RTL using the board loader interface."""
 import argparse
 import os
 import json
@@ -22,9 +22,15 @@ if os.name == 'nt' and Path('C:/Program Files/Git/usr/bin/sh.exe').exists():
 
 parser = argparse.ArgumentParser()
 parser.add_argument('build', type=Path, help='Gowin build directory containing MuraxJtag.v')
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--coremark-o3', action='store_true', help='Run the Zmmul CoreMark -O3 build')
+mode.add_argument('--rv32i', action='store_true', help='Run the RV32I control images')
 args = parser.parse_args()
 design = args.build.resolve(strict=True)
 work = design / 'bench'
+variant = 'rv32i' if args.rv32i else 'o3' if args.coremark_o3 else ''
+firmware = design / ('firmware_' + variant if variant else 'firmware')
+prefix = variant + '_' if variant else ''
 work.mkdir(exist_ok=True)
 top = 'benchmark_ram_tb'
 
@@ -36,7 +42,7 @@ def run(log, command, cwd=work):
     return (work / log).read_text(errors='replace')
 
 
-run('verilate.log', [suite / 'bin/verilator_bin.exe', '-DSYNTHESIS', '--cc', '--timing',
+run('verilate.log', [suite / 'bin/verilator_bin.exe', '-DSYNTHESIS', '-DASIC_PROFILE', '--cc', '--timing',
                      '--main', '--exe', '--Mdir', 'obj', '--top-module', top, '-Wno-fatal',
                      (design / 'MuraxJtag.v').as_posix(),
                      (ide / 'simlib/gw1n/prim_sim.v').as_posix(),
@@ -45,19 +51,23 @@ run('compile.log', [shutil.which('make') or 'make', '-C', 'obj', '-f', f'V{top}.
                     '-j4', 'SHELL=sh.exe', 'USER_CPPFLAGS=-std=gnu++17'])
 results = {}
 for name in ('coremark', 'dhrystone_100'):
-    dest = work / name
-    run(name + '_prepare.log', [sys.executable, '-B', root / 'script/harvard/prepare_split4k.py',
-                                design / 'firmware' / (name + '.bin'), dest])
+    dest = work / (prefix + name)
+    run(prefix + name + '_prepare.log', [sys.executable, '-B', root / 'script/harvard/prepare_split4k.py',
+                                firmware / (name + '.bin'), dest])
     for image in design.glob('MuraxJtag.v*.bin'):
         shutil.copy2(image, dest)
-    output = run(name + '.log', [work / 'obj' / f'V{top}.exe'], dest)
+    output = run(prefix + name + '.log', [work / 'obj' / f'V{top}.exe'], dest)
     profile = re.search(r'PROFILE ticks=(\d+) retired=(\d+) raw=(\d+) dspRaw=(\d+)', output)
     done = re.search(r'PASS benchmark cycles=(\d+)', output)
-    if not profile or not done or done[1] != profile[1]:
-        raise RuntimeError(f'Check {work / (name + ".log")} for missing or inconsistent results')
+    mul = re.search(r'MULTIPLIES (\d+)', output)
+    if not profile or not done or not mul or done[1] != profile[1]:
+        raise RuntimeError(f'Check {work / (prefix + name + ".log")} for missing or inconsistent results')
     cycles, retired, raw, dsp_raw = map(int, profile.groups())
-    results[name] = dict(cycles=cycles, retired=retired, raw_stalls=raw, mul_or_shift_dependency_raw_stalls=dsp_raw,
+    mul_count = int(mul[1])
+    if args.rv32i and mul_count:
+        raise RuntimeError('Unexpected multiply in RV32I control run')
+    results[name] = dict(cycles=cycles, multiplies=mul_count, retired=retired, raw_stalls=raw, mul_or_shift_dependency_raw_stalls=dsp_raw,
                          per_mhz=(1e6 if name == 'coremark' else 100e6 / 1757) / cycles)
 report = json.dumps(results, indent=2)
-(work / 'results.json').write_text(report + '\n')
+(work / (prefix + 'results.json')).write_text(report + '\n')
 print(report)

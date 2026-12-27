@@ -29,10 +29,12 @@ $previousPath = $env:PATH
 Push-Location $design
 try {
   $env:PATH = "$suite/bin;$suite/lib;$previousPath"
-  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s shift_feedback_tb -o "$out/feedback.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/shift_feedback_tb.v"
-  if ($LASTEXITCODE) { throw 'Feedback test compilation failed' }
-  & "$suite/bin/vvp.exe" "$out/feedback.vvp"
-  if ($LASTEXITCODE) { throw 'Feedback test failed' }
+  foreach ($top in 'shift_feedback_tb','serial_mul_tb') {
+    & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/$top.v"
+    if ($LASTEXITCODE) { throw "$top compilation failed" }
+    & "$suite/bin/vvp.exe" "$out/$top.vvp"
+    if ($LASTEXITCODE) { throw "$top failed" }
+  }
 } finally {
   $env:PATH = $previousPath
   Pop-Location

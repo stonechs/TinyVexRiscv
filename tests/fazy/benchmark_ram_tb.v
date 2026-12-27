@@ -65,10 +65,18 @@ module benchmark_ram_tb;
 
 
   integer ticks=0, retired=0, raw=0, dspRaw=0;
+`ifdef ASIC_PROFILE
+  integer multiplies=0;
+`endif
   reg active=0;
   always @(posedge clk) if (!rst && !hold && !done) begin
     if (active) begin
       ticks=ticks+1;
+`ifdef ASIC_PROFILE
+      if (dut.system_cpu.execute_arbitration_isFiring &&
+          (dut.system_cpu.execute_INSTRUCTION & 32'hfe00407f) == 32'h02000033)
+        multiplies=multiplies+1;
+`endif
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
       if (dut.system_cpu.rawStall) begin
         raw=raw+1;
@@ -78,6 +86,9 @@ module benchmark_ram_tb;
       end
     end
     if ((dut.system_apbBridge_io_apb_PSEL[0] && dut.system_apbBridge_io_apb_PENABLE && !dut.system_apbBridge_io_apb_PWRITE && dut.system_timer_io_apb_PSEL[0]) && dut.system_timer_io_apb_PADDR == 5'h18) begin
+`ifdef ASIC_PROFILE
+      if (active) $display("MULTIPLIES %0d",multiplies);
+`endif
       if (active) $display("PROFILE ticks=%0d retired=%0d raw=%0d dspRaw=%0d",ticks,retired,raw,dspRaw);
       active <= !active;
     end

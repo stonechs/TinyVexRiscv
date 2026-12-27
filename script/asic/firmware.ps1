@@ -1,4 +1,7 @@
+[CmdletBinding(DefaultParameterSetName='Default')]
 param(
+  [Parameter(ParameterSetName='Control')][switch]$Rv32i,
+  [Parameter(ParameterSetName='Fast')][switch]$CoreMarkO3,
   [string]$RiscvBin = 'C:/Users/maco/AppData/Roaming/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin',
   [string]$LlvmBin = 'C:/Users/maco/AppData/Local/Programs/LLVM/bin'
 )
@@ -6,18 +9,21 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
 $design = "$root/build/asic_v${number}_soc"
-$out = "$design/firmware"
+$arch = if ($Rv32i) { 'rv32i' } else { 'rv32i_zmmul' }
+$suffix = if ($Rv32i) { '_rv32i' } elseif ($CoreMarkO3) { '_o3' } else { '' }
+$out = "$design/firmware$suffix"
+$optimization = if ($CoreMarkO3) { '-O3' } else { '-Os' }
 $tools = "$root/build/asic_tools"
 New-Item -ItemType Directory -Force $out,$tools | Out-Null
 $gcc = "$RiscvBin/riscv-none-elf-gcc.exe"
 $objcopy = "$RiscvBin/riscv-none-elf-objcopy.exe"
-$lib = (& $gcc '-march=rv32i' '-mabi=ilp32' '-print-libgcc-file-name').Trim()
-if ($LASTEXITCODE -or !(Test-Path $lib)) { throw 'RV32I libgcc missing' }
+$lib = (& $gcc "-march=$arch" '-mabi=ilp32' '-print-libgcc-file-name').Trim()
+if ($LASTEXITCODE -or !(Test-Path $lib)) { throw "$arch libgcc missing" }
 Copy-Item "$LlvmBin/lld-link.exe" "$tools/ld.lld.exe" -Force
 $port = "$root/tests/benchmarks/sources/coremark"
 & python -B "$port/prepare_main_compact.py" "$port/upstream/core_main.c" "$out/core_main.c"
 if ($LASTEXITCODE) { throw 'CoreMark preparation failed' }
-$flags = @('--target=riscv32-unknown-elf','-Os','-flto','-std=gnu99','-march=rv32i','-mabi=ilp32','-mrelax','-msmall-data-limit=0',
+$flags = @('--target=riscv32-unknown-elf',$optimization,'-flto','-std=gnu99',"-march=$arch",'-mabi=ilp32','-mrelax','-msmall-data-limit=0',
   '-ffreestanding','-fno-builtin','-fno-common','-Wno-macro-redefined','-ffunction-sections','-fdata-sections','-nostdlib',
   "-fuse-ld=$tools/ld.lld.exe",'-DHAS_FLOAT=0','-DHAS_C99=0','-DHAS_TIME_H=0','-DUSE_CLOCK=0','-DMEM_METHOD=MEM_STATIC',
   '-DMAIN_HAS_NOARGC=1','-DPERFORMANCE_RUN=1','-DITERATIONS=1','-DCPU_HZ=27000000u','-DBENCH_SINGLE_TIMER=1',
@@ -27,7 +33,7 @@ if ($LASTEXITCODE) { throw 'CoreMark link failed' }
 & $objcopy '-O' 'binary' "$out/coremark.elf" "$out/coremark.bin"
 if ($LASTEXITCODE) { throw 'CoreMark objcopy failed' }
 $dh = "$root/tests/benchmarks/sources/dhrystone"
-$flags = @('-std=gnu89','-O3','-fno-inline','-fno-builtin','-fno-tree-loop-distribute-patterns','-ffreestanding','-march=rv32i','-mabi=ilp32',
+$flags = @('-std=gnu89','-O3','-fno-inline','-fno-builtin','-fno-tree-loop-distribute-patterns','-ffreestanding',"-march=$arch",'-mabi=ilp32',
  '-msmall-data-limit=0','-mrelax','-nostdlib','-nostartfiles','-DTIME','-DDHRY_ITERS=100','-DDHRY_WORD_STRINGS',
  '-DBENCH_SINGLE_TIMER=1','-DBENCH_TIMER_COUNT=1','-DBENCH_RAM_RESULT=1',"-Wl,--relax,--relax-gp,-Map,$out/dhrystone.map",
  '-T',"$root/script/release_v46/benchmark_gp.ld")

@@ -32,7 +32,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
 
-      // These reduced masks depend on the RV32I decoder and the
+      // These reduced masks depend on the RV32I + Zmmul decoder and the
       // absence of C, DIV, atomics and user/supervisor modes on this board.
       ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
       ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
@@ -42,8 +42,12 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      ex(shift.SHIFT_CTRL, (!(i(6 downto 0) === 0x33 && i(25)) && matches(0x7054,0x5010)) ##
-        (!(i(6 downto 0) === 0x33 && i(25)) && (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010))))
+      // Keep DIV/REM and other unsupported OP encodings out of writeback.
+      val oddFunct7 = i(6 downto 0) === 0x33 && i(25)
+      val mul = i === Riscv.MULX
+      ex(shift.IS_MUL, mul)
+      ex(shift.SHIFT_CTRL, (!oddFunct7 && matches(0x7054,0x5010)) ##
+        (!oddFunct7 && (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010))))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))
       // Only load, store, OP, OP-IMM, branch and JALR read rs1.
@@ -56,16 +60,15 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // and U-type results. Reuse the bus decode for the remaining loads.
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
       ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
-        Mux(i(6), i(2) || i(3), i(4) || isLoad) && !(i(6 downto 0) === 0x33 && i(25)))
+        Mux(i(6), i(2) || i(3), i(4) || isLoad) && (!oddFunct7 || mul))
 
       val majorOpcode = i(6 downto 0)
-      // For OP the old mask already required bit 25 clear, which
-      // excludes funct7=1. Shift completion is controlled by FazyShift.
+      // FazyShift holds EX until the final shift or multiply step.
       val integer = {
         val op = majorOpcode === 0x13 || (majorOpcode === 0x33 && !i(25))
         (op && i(13 downto 12) =/= B"01") || majorOpcode === 0x37 || majorOpcode === 0x17
       }
-      ex(BYPASSABLE_MEMORY_STAGE, integer || majorOpcode === 3)
+      ex(BYPASSABLE_MEMORY_STAGE, integer || mul || majorOpcode === 3)
 
       // Both paths capture exactly once when MEM advances. A load uses
       // the low two bits of the captured word to select the addressed lane.
