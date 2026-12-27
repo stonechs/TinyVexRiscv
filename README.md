@@ -2,7 +2,7 @@
 
 **An ultra-compact RISC-V CPU for FPGAs.**
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.29 default configuration uses just 290 CPU LUTs on Gowin Tang Nano 4K.
+Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.29 default configuration uses just 290 CPU LUT4 equivalents on Gowin Tang Nano 4K.
 
 [![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
 [Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [Version report](docs/fazy_v5.0.29.md) · [Regression report](docs/fazy_reports/v5029_regression.md)
@@ -10,20 +10,20 @@ Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V c
 ## FPGA resource highlights
 
 $$
-\color{red}{\Huge\mathbf{290}}\;\text{CPU LUTs}
+\color{red}{\Huge\mathbf{290}}\;\text{CPU LUT4 equiv.}
 \qquad
-\color{red}{\Huge\mathbf{501}}\;\text{SoC LUTs}
+\color{red}{\Huge\mathbf{501}}\;\text{SoC LUT4 equiv.}
 $$
 
 $$
 \color{red}{\Huge\mathbf{30.878}}\;\text{MHz Fmax}
 $$
 
-Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run.
+Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run. Gowin LUT totals include LUT1 through LUT4 cells, each counted as one LUT. Dedicated MUX2_LUT5 and MUX2_LUT6 primitives are reported separately in the netlist.
 
 | Resource | CPU | Full SoC |
 |---|---:|---:|
-| LUT | 290 | 501 |
+| LUT4 equivalents | 290 | 501 |
 | FF | 66 | 196 |
 | ALU | 43 | 79 |
 | CLS | — | 399 |
