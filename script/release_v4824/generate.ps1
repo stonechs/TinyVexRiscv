@@ -8,13 +8,17 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
+# On master the board lives in a subdirectory. Both pinned revisions
+# use paths relative to the Git repository root.
+$repo = & git -C $root rev-parse --show-toplevel
+if ($LASTEXITCODE) { throw "Cannot locate the Git repository for $root" }
 $work=Join-Path $root 'build/v4824_sbt'
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
 New-Item -ItemType Directory -Force "$work/project",$out | Out-Null
 # Freeze V4.8.24 when the active Scala tree advances.
 $areaRevision='08fda206'
-& git -C $root archive --format=zip "--output=$work/area.zip" $areaRevision src/area/scala
+& git -C $repo archive --format=zip "--output=$work/area.zip" $areaRevision src/area/scala
 if ($LASTEXITCODE) { throw "Need V4.8.24 commit $areaRevision" }
 [IO.Compression.ZipFile]::ExtractToDirectory("$work/area.zip","$work/area-$areaRevision",$true)
 $env:VEX_AREA_4824="$work/area-$areaRevision/src/area/scala"
@@ -22,7 +26,7 @@ $env:VEX_AREA_4824="$work/area-$areaRevision/src/area/scala"
 # in the sibling checkout must not silently change the release configuration.
 $revision='baf7dc82f855eddaf5b0a20a6802c526f127e38a'
 $env:VEX_UPSTREAM="$work/upstream-$revision"
-if (!(Test-Path "$Upstream/.git")) { $Upstream=$root }
+if (!(Test-Path "$Upstream/.git")) { $Upstream=$repo }
 & git -C $Upstream archive --format=zip "--output=$work/upstream.zip" $revision build.sbt project/build.properties src/main/scala
 if ($LASTEXITCODE) { throw "Need SpinalHDL/VexRiscv commit $revision in -Upstream (default ../upstream)" }
 [IO.Compression.ZipFile]::ExtractToDirectory("$work/upstream.zip",$env:VEX_UPSTREAM,$true)

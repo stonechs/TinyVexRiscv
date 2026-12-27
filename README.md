@@ -1,6 +1,19 @@
 # Murax Tang Nano 4K
 
-当前版本为 **V4.8.56**。[交付件](dist/V4.8.56/README.md) · [版本报告](docs/official_v4856.md) · [LUT 细分](docs/lut_v4856.csv) · [实验记录](docs/experiments_v4856.csv) · [回归记录](docs/regression_v4856.json) · [历版对比](docs/area_performance.md)
+当前版本为 **V4.8.57**。[交付件](dist/V4.8.57/README.md) · [版本报告](docs/official_v4857.md) · [LUT 细分](docs/lut_v4857.csv) · [实验记录](docs/experiments_v4857.csv) · [回归记录](docs/regression_v4857.json) · [历版对比](docs/area_performance.md)
+
+V4.8.57 合并 Store 半字复制与 JTAG 写入选择，重排 Load 低 4 位。相对 V4.8.56，CPU 从 518 降至 **493 LUT**，整机从 725 降至 **699 LUT**，CLS 从 553 降至 545。CPU 保持 102 FF、42 ALU，整机保持 231 FF、77 ALU。新增 20 个 MUX2_LUT6。保留 CSR、RAS 和双路旁路。
+
+全局 Fmax 为 **27.086 MHz**，满足 27 MHz 板载时钟。CoreMark 单次仿真 260,113 拍，3.8445/MHz。Dhrystone 100 次 38,215 拍，1.4893 DMIPS/MHz。按 27 MHz 折算为 103.80 分和 40.21 DMIPS。未上板验证。
+
+[下载完整工程](https://github.com/stonechs/VexRiscv/releases/download/V4.8.57/MuraxV4.8.57.zip) · [发布说明](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
+
+~~~powershell
+./build.ps1 -V4857
+python -B script/release_v4857/test.py
+~~~
+
+上一版本 **V4.8.56**。[交付件](dist/V4.8.56/README.md) · [版本报告](docs/official_v4856.md) · [LUT 细分](docs/lut_v4856.csv) · [实验记录](docs/experiments_v4856.csv) · [回归记录](docs/regression_v4856.json) · [历版对比](docs/area_performance.md)
 
 V4.8.56 用三个 MUX2_LUT5 选择取指低位，JALR 进位使能并入和与进位 LUT。相对 V4.8.55，CPU 从 522 降至 518 LUT，整机从 729 降至 725 LUT。CLS 从 546 增至 553。CPU 保持 102 FF、42 ALU，整机保持 231 FF、77 ALU。保留 CSR、RAS 和两路旁路。
 
@@ -11,7 +24,7 @@ V4.8.56 用三个 MUX2_LUT5 选择取指低位，JALR 进位使能并入和与�
 python -B script/release_v4856/test.py
 ~~~
 
-上一版本 **V4.8.55**。[交付件](dist/V4.8.55/README.md) · [版本报告](docs/official_v4855.md) · [LUT 细分](docs/lut_v4855.csv) · [实验记录](docs/experiments_v4855.csv) · [回归记录](docs/regression_v4855.json) · [历版对比](docs/area_performance.md)
+**V4.8.55**。[交付件](dist/V4.8.55/README.md) · [版本报告](docs/official_v4855.md) · [LUT 细分](docs/lut_v4855.csv) · [实验记录](docs/experiments_v4855.csv) · [回归记录](docs/regression_v4855.json) · [历版对比](docs/area_performance.md)
 
 V4.8.55 将 RAS 和 CSR 跳转地址分配到取指加法器两侧，简化对齐 PC 的纠错低位逻辑。与 V4.8.54 相比，CPU 从 527 降至 522 LUT，整机从 731 降至 729 LUT，CLS 从 549 降至 546。CPU 保持 102 FF、42 ALU，整机保持 231 FF、77 ALU。CSR、RAS 和两路旁路均保留。
 
