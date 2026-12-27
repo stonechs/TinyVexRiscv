@@ -1,0 +1,365 @@
+{
+  "rtl_sha256": "22502bb0a6ff0fd16276789453e081a9f2e136a478543b50eb03fd94c858487f",
+  "first_run_summary": "../experiments/area4856/scala_xtp/regression_v4856/summary.json",
+  "retests": [
+    {
+      "name": "fetch",
+      "status": "PASS",
+      "seconds": 88.138,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/fetch_retest.log",
+      "returncode": 0
+    },
+    {
+      "name": "pc_proof",
+      "status": "PASS",
+      "seconds": 1.528,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/pc_proof_retest.log",
+      "returncode": 0
+    }
+  ],
+  "phases": [
+    {
+      "name": "takeover",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.647,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/takeover.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "bounds",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.351,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/bounds.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "shared",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.91,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/shared.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "writeback",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.494,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/writeback.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "fetch",
+      "category": "unit",
+      "cases": 9,
+      "status": "PASS",
+      "seconds": 88.138,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/fetch_retest.log",
+      "returncode": 0,
+      "retested": true
+    },
+    {
+      "name": "datapath",
+      "category": "unit",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 20.631,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/datapath.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.514,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/csr.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 4.687,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/memory.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "pc_proof",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.528,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/pc_proof_retest.log",
+      "returncode": 0,
+      "retested": true
+    },
+    {
+      "name": "fetch_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.218,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/fetch_equivalence.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "load_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.044,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/load_equivalence.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "decode_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.052,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/decode_equivalence.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "mem_control",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.079,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/mem_control.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "board_ack",
+      "category": "formal",
+      "cases": 4,
+      "status": "PASS",
+      "seconds": 1.299,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/board_ack.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "board_ack_sim",
+      "category": "integration",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 1.678,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/board_ack_sim.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "timer",
+      "category": "formal",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 0.828,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/timer.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "lut_proof",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.454,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/lut_proof.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "lint",
+      "category": "static",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.698,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/lint.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "system",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 47.919,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/system.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "apb",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.446,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/apb.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "jtag_ack",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 4.344,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/jtag_ack.log",
+      "reused_from_first_run": true
+    },
+    {
+      "name": "build",
+      "category": "build",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.152,
+      "log": "../experiments/area4856/scala_xtp/regression_v4856/build.log",
+      "reused_from_first_run": true
+    }
+  ],
+  "categories": {
+    "integration": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 64.235,
+      "pass_rate": 1.0
+    },
+    "unit": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 115.978,
+      "pass_rate": 1.0
+    },
+    "formal": {
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 8.048,
+      "pass_rate": 1.0
+    },
+    "static": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.698,
+      "pass_rate": 1.0
+    },
+    "build": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.152,
+      "pass_rate": 1.0
+    }
+  },
+  "first_run_seconds": 172.097,
+  "retest_wall_seconds": 88.138,
+  "system_subtests": {
+    "coremark": 260113,
+    "dhrystone_100": 38215,
+    "store_cmp": "PASS",
+    "mulshift": "PASS",
+    "exhaustive": "PASS",
+    "bypass_pipeline": "PASS",
+    "trap_return": "PASS",
+    "jtag": "PASS",
+    "jtag_status8": "PASS"
+  },
+  "coverage": null,
+  "coverage_note": "No RTL coverage instrumentation enabled",
+  "seconds": 260.235,
+  "initial_failures": [
+    "fetch: old forced base did not drive RS1 low bits",
+    "pc_proof: old cut omitted the independent RS1 input"
+  ],
+  "seconds_note": "Initial wall time plus longest parallel retest. Categories sum passing phase times.",
+  "options": [
+    {
+      "target": "ram",
+      "test": "route",
+      "status": "PASS",
+      "checks": 260,
+      "seconds": 2.246,
+      "rtl_sha256": "9f1e0840942e56b26bfec72fe9ef2ba84421f858ca79a7dfe28f510a51683a8b"
+    },
+    {
+      "target": "ram",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 9.226,
+      "rtl_sha256": "9f1e0840942e56b26bfec72fe9ef2ba84421f858ca79a7dfe28f510a51683a8b"
+    },
+    {
+      "target": "gpio",
+      "test": "route",
+      "status": "PASS",
+      "checks": 68,
+      "seconds": 1.809,
+      "rtl_sha256": "65a05d4bcce5f6a0beebb01e1fc2ee2f810e463bc92103f5553995eba4b8e9ac"
+    },
+    {
+      "target": "gpio",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 10.004,
+      "rtl_sha256": "65a05d4bcce5f6a0beebb01e1fc2ee2f810e463bc92103f5553995eba4b8e9ac"
+    },
+    {
+      "target": "timer",
+      "test": "route",
+      "status": "PASS",
+      "checks": 128,
+      "seconds": 1.944,
+      "rtl_sha256": "6e0e52b91a66afaefd3ffc346c7a108c121129a7239d835910ba0b5802251b41"
+    },
+    {
+      "target": "timer",
+      "test": "overflow",
+      "status": "PASS",
+      "checks": 7008,
+      "seconds": 9.313,
+      "rtl_sha256": "6e0e52b91a66afaefd3ffc346c7a108c121129a7239d835910ba0b5802251b41"
+    }
+  ],
+  "bitstream_sha256": "582e872592d9313944ad7bb75cca251ff3f31d6b2b32c625ab7f41fcea85724a",
+  "board_sha256": "13580a88bac6d594dce8799ec8b4cf3d2d16eb37ef580e7737d8355aca4da26b",
+  "sdc_sha256": "6611b31ed14977b003fa43abfd267d6938e251c3389f038ece82f177f6b8f026",
+  "reference_rtl_sha256": "02f10d23701792b7009e005b6e14fb4b91128a07a02a0fc9544a59725d64ee44",
+  "negative_controls": [
+    "Disabled the JALR carry in bit 2: SAT counterexample",
+    "Enabled JALR carry on PC-relative corrections: SAT counterexample"
+  ],
+  "evidence_note": "Simulation and formal checks used the same generated RTL hash and memory images as the release. The build check in phases used the original placement. The final placement was independently checked again.",
+  "board_check": {
+    "status": "not_run",
+    "reason": "CheckOnly did not detect USB Debugger channel 0. No device was programmed."
+  },
+  "release_build": {
+    "sys_clk_mhz": 27.054,
+    "setup_margin_ns": 0.074,
+    "hold_margin_ns": 0.558,
+    "setup_violations": 0,
+    "hold_violations": 0,
+    "configuration_matches_candidate": "scala_xtp-dsp36-37.037-37",
+    "sha256_files_checked": 25
+  },
+  "lint_warnings": {
+    "IEEEMAYDEPRECATE": 118,
+    "PINMISSING": 30,
+    "UNOPTPUBLIC": 11,
+    "WIDTHTRUNC": 2,
+    "WIDTHEXPAND": 1,
+    "MISINDENT": 1
+  }
+}
