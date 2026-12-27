@@ -94,6 +94,22 @@ module serial_mul_tb;
     for (i=0;i<32;i=i+1) check_pair(32'h1 << i,32'h89abcdef);
     for (i=0;i<128;i=i+1) check_pair($random(seed),$random(seed));
 
+    // The adder must see zero on B for both shift encodings. Keep the
+    // upper bits of rs2 nonzero and check all 32 immediate/register amounts.
+    for (i=0;i<32;i=i+1) begin
+      x = 32'h89abcdef;
+      y = 32'hffffffe0 | i;
+      send(32'h00002083, x);
+      send(32'h00402103, y);
+      send(32'h002091b3, x << i);                    // sll x3,x1,x2
+      send(32'h0000d193 | (i << 20), x >> i);        // srli x3,x1,i
+      send(32'h4020d1b3, $signed(x) >>> i);          // sra x3,x1,x2
+      send(32'h00009193 | (i << 20), x << i);        // slli x3,x1,i
+      send(32'h0020d1b3, x >> i);                    // srl x3,x1,x2
+      send(32'h4000d193 | (i << 20), $signed(x) >>> i); // srai x3,x1,i
+      send(32'h00208233, x+y);                       // add x4,x1,x2
+    end
+
     // Chain shifts and multiplies with rd aliasing each source. Discard x0.
     send(32'hffd00093,-3);  // addi x1,x0,-3
     send(32'h00500113,5);   // addi x2,x0,5

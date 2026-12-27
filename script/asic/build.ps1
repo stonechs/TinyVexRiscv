@@ -23,8 +23,7 @@ if (!$InterruptEnable) {
   $text = [IO.File]::ReadAllText($cst) -replace '(?m)^# External interrupt input.*\r?\n','' -replace '(?m)^IO_LOC "irq_pin".*\r?\n','' -replace '(?m)^IO_PORT "irq_pin".*\r?\n',''
   [IO.File]::WriteAllText($cst,$text)
 }
-$tcl = "$out/build_gowin.tcl"
-(Get-Content $tcl) -replace 'set_option -route_option 1','set_option -route_option 2' | Set-Content $tcl -Encoding ascii
+# Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -InterruptEnable $irq
 Push-Location $out

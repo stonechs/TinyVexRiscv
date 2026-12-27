@@ -121,7 +121,6 @@ class FazyHazard extends HazardSimplePlugin() {
 
 class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion = true) {
   object LOW_IMM extends Stageable(Bits(5 bits))
-  object SHAMT extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
   val upperStart = scala.math.max(12, pcWidth)
 
@@ -152,25 +151,24 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val zero = input(SRC2_FORCE_ZERO)
       // OP and BRANCH consume rs2. I and S immediates share bits 10:5.
       // Jumps and AUIPC use PC, while LUI clears the low PC slice.
-      // Fold zero partial products into the existing SRC2 selectors. Keep
-      // immediate decode independent so a masked rs2 cannot select an I/S imm.
+      // Shifts pass A through the adder. A zero multiplier bit also clears B.
       val mul = input(shift.IS_MUL)
-      val zeroTerm = mul && !input(shift.MUL_BIT)
+      val shifting = input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE
+      val zeroTerm = shifting || (mul && !input(shift.MUL_BIT))
       val regOperand = !inst(2) && inst(5) && (inst(6) || inst(4))
       val rs = regOperand && !zeroTerm
       val pc = inst(2) && !zero
-      val im = !inst(2) && !regOperand
+      // SRAI sets instruction bit 30. Do not add it as immediate bit 10.
+      val im = !inst(2) && !regOperand && !shifting
       // B and S use bits 11:7. J and JALR share bits 24:20 with I.
       val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
       insert(LOW_IMM) := lowImm
-      val shamt = insert(SHAMT)
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
       for (i <- 0 until 5) {
         // For the aligned PC and for LUI, bits 1:0 are both zero.
         // Fold the mask into the register/immediate LUT on those bits.
         val clear = (if (i < 2) inst(2) else zero) || zeroTerm
         val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
-        shamt(i) := alt
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
       }
       // I and S share bits 10:5. Gate the register and immediate in
@@ -190,7 +188,16 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
-      val lhs = Mux(mul, input(shift.MUL_ACC), a)
+      // One LUT per bit selects the ordinary operand or the previous step.
+      // The first multiply step enables neither source. SLL and MUL share
+      // the one-bit left shift before the carry chain.
+      val running = input(shift.RUNNING)
+      val useA = !running && !mul
+      val feedback = memory.input(REGFILE_WRITE_DATA)
+      val base = Bits(32 bits)
+      for (i <- 0 until 32)
+        base(i) := Cells.lut(0xf888, useA, a(i), running, feedback(i))
+      val lhs = Mux(input(shift.DOUBLE), base |<< 1, base)
       val sub = Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
@@ -245,7 +252,8 @@ class FazyAlu extends IntAluPlugin {
 class FazyShift extends LightShifterPlugin {
   object IS_MUL extends Stageable(Bool)
   object MUL_BIT extends Stageable(Bool)
-  object MUL_ACC extends Stageable(Bits(32 bits))
+  object RUNNING extends Stageable(Bool)
+  object DOUBLE extends Stageable(Bool)
   object MUL_SUB extends Stageable(Bool)
   object MUL_TOP extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
@@ -268,8 +276,9 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       val running = RegInit(False)
       val count = Reg(UInt(5 bits))
-      val feedback = memory.input(REGFILE_WRITE_DATA)
-      val amount = Mux(running, count, Mux(mul, U(31, 5 bits), input(SRC2)(4 downto 0).asUInt))
+      // SRC2 is masked during shifts. Read the original shamt independently.
+      val shamt = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0), input(INSTRUCTION)(24 downto 20))
+      val amount = Mux(running, count, Mux(mul, U(31, 5 bits), shamt.asUInt))
       val more = Mux(mul, amount =/= 0, amount > 1)
 
       // Both RF ports are re-read while EX holds. MUL scans rs1 MSB first
@@ -279,18 +288,17 @@ class FazyShift extends LightShifterPlugin {
       // Index independently of SRC2: the selected bit gates that operand.
       val position = Mux(running, count, U(31, 5 bits))
       insert(MUL_BIT) := input(RS1)(Mux(high, ~position, position))
-      insert(MUL_ACC) := Mux(running, Mux(high, feedback, feedback |<< 1), B(0, 32 bits))
+      insert(RUNNING) := running
+      insert(DOUBLE) := Mux(mul, !high, ctrl === ShiftCtrlEnum.SLL && amount =/= 0)
       insert(MUL_SUB) := position === 0 && op.xorR
-      val base = Mux(running, feedback, input(SRC1))
-      val fill = ctrl === ShiftCtrlEnum.SRA && base.msb
-      val step = Mux(ctrl === ShiftCtrlEnum.SLL, base |<< 1, fill ## base(31 downto 1))
+      val sum = input(SRC_ADD_SUB)
+      val right = ctrl === ShiftCtrlEnum.SRL || ctrl === ShiftCtrlEnum.SRA
+      val fill = Mux(mul, input(MUL_TOP), ctrl === ShiftCtrlEnum.SRA && sum.msb)
       when(arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)) {
-        // MUL uses the ordinary ADD writeback. High products shift the
-        // shared sum right one bit, including the extended carry/sign bit.
-        when(!mul) {
-          output(REGFILE_WRITE_DATA) := Mux(amount === 0, base, step)
-        } elsewhen(high) {
-          output(REGFILE_WRITE_DATA) := input(MUL_TOP) ## input(SRC_ADD_SUB)(31 downto 1)
+        // Zero shifts, SLL and MUL use ordinary ADD writeback. SRL/SRA
+        // and high products share a single right-shifted writeback path.
+        when(Mux(mul, high, right && amount =/= 0)) {
+          output(REGFILE_WRITE_DATA) := fill ## sum(31 downto 1)
         }
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {

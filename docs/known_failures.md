@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-27 ASIC V6.0.5 开发版 SRAI 错加 0x400（已修复）
+
+移位复用整数加法器后，第一版仅屏蔽了寄存器输入和立即数低 5 位，SRAI 编码的 bit 30 仍进入加法器 B 端的 bit 10。对 `0x89abcdef` 执行 `srai x3,x1,0` 得到 `0x89abd1ef`。CoreMark 的 RAM 状态检查也失败。
+
+修复后移位指令禁用整条 I/S 立即数通路，移位量直接取指令位 24 至 20 或 rs2 低 5 位。运行 `./script/asic/test_shift.ps1` 的 `serial_mul_tb` 可回归六种移位编码和全部 32 个移位量。旧的失败版输出保留在本机 `build/asic_v605_soc_srai_failed`。
+
 ## 2026-12-17 V2.3 单板 RAM 回读不一致
 
 在 GW1NSR-4C 上写入 `dist/V2.3/MuraxV2.3.fs` 后，Gowin SRAM Verify success。通过 USER1 下载 50,000 次 Dhrystone 时，首字读回 0x00013117，预期 0x00003117。加载器未恢复 CPU，USER2 STATUS=0x10。
