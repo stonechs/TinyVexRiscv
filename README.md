@@ -33,6 +33,10 @@ Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The
 ## Benchmark highlights
 
 $$
+\color{red}{\Huge\mathbf{2.898064}}\;\text{CoreMark/MHz}
+\qquad
+\color{red}{\Huge\mathbf{1.190296}}\;\text{DMIPS/MHz}
+\qquad
 \color{red}{\Huge\mathbf{78.25}}\;\text{CoreMark at 27 MHz}
 \qquad
 \color{red}{\Huge\mathbf{32.14}}\;\text{DMIPS at 27 MHz}
