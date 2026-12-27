@@ -65,7 +65,11 @@ module irq_tb;
      if(`IRQ_TAKE) expected_epc<=dut.decode_PC[12:0];
      if(dut.areaInterrupt_buffercc_io_dataOut && !iready) fetchstall<=fetchstall+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dv && !ready) stall<=stall+1;
+`ifdef FAZY_MEM_ALU
+     if(dut.areaInterrupt_buffercc_io_dataOut && dut.serialStall) hazard<=hazard+1;
+`else
      if(dut.areaInterrupt_buffercc_io_dataOut && dut.rawStall) hazard<=hazard+1;
+`endif
      if(dut.areaInterrupt_buffercc_io_dataOut && dut.FazyBranch_jumpInterface_valid) branches<=branches+1;
      if(`IRQ_TAKE) begin
        if(`IRQ_ACTIVE || dut.FazyBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe interrupt");

@@ -13,6 +13,11 @@ module branch_alu_tb;
   task check_alu(input [31:0] op, input [31:0] result);
     begin
       insn=op;
+`ifdef FAZY_DUAL18
+      force dut.system_cpu.serialStall=0;
+      #1; clk=1; #1; clk=0;
+      force dut.system_cpu.serialStall=1;
+`endif
       #1;
 `ifdef FAZY_DSP_REG
       clk=1; #1; clk=0; #1;
@@ -37,7 +42,11 @@ module branch_alu_tb;
     // Advance the DSP and MEM load controls together.
     force dut.system_cpu.memory_arbitration_isStuck=1'b0;
 `endif
+`ifdef FAZY_MEM_ALU
+    force dut.system_cpu.serialStall=1'b1;
+`else
     force dut.system_cpu.execute_arbitration_isValid=1'b1;
+`endif
     force dut.system_cpu.execute_RS1=a;
     force dut.system_cpu.execute_RS2=b;
     force dut.system_cpu.execute_INSTRUCTION=insn;

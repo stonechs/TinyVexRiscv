@@ -17,6 +17,15 @@ module ex_writeback_tb;
       #2;
       if (n != 0 && dut.memory_REGFILE_WRITE_DATA !== held)
         $fatal(1, "MEM changed before rising edge op=%h", op);
+`ifdef FAZY_DUAL18
+      if (!freeze) begin
+        force dut.serialStall=0;
+        #2; clk=1; #2; clk=0;
+        force dut.serialStall=1;
+        #2;
+        if (dut.dual18First) begin clk=1; #2; clk=0; #2; end
+      end
+`endif
       clk = 1; #2;
       if (!freeze) held = expected;
       if (dut.memory_REGFILE_WRITE_DATA !== held || dut.lastStageRegFileWrite_payload_data !== held)
@@ -31,7 +40,11 @@ module ex_writeback_tb;
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;
+`ifdef FAZY_MEM_ALU
+    force dut.serialStall = 1'b1;
+`else
     force dut.execute_arbitration_isValid = 1'b1;
+`endif
     force dut.memory_arbitration_isStuck = stall;
     for (i = 0; i < 256; i = i + 1) begin
       a = $random(seed);

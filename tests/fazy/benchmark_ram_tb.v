@@ -64,21 +64,34 @@ module benchmark_ram_tb;
   end
 
 
-  integer ticks=0, retired=0, raw=0, dspRaw=0;
+  integer ticks=0, retired=0;
+`ifdef FAZY_MEM_ALU
+  integer exValid=0;
+`else
+  integer raw=0, dspRaw=0;
+`endif
   reg active=0;
   always @(posedge clk) if (!rst && !hold && !done) begin
     if (active) begin
       ticks=ticks+1;
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
+`ifdef FAZY_MEM_ALU
+      if (dut.system_cpu.serialStall) exValid=exValid+1;
+`else
       if (dut.system_cpu.rawStall) begin
         raw=raw+1;
         if ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 && dut.system_cpu.memory_INSTRUCTION[31:25]==1) ||
            ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 || dut.system_cpu.memory_INSTRUCTION[6:0]==7'h13)
              && dut.system_cpu.memory_INSTRUCTION[13:12]==1)) dspRaw=dspRaw+1;
       end
+`endif
     end
     if ((dut.system_apbBridge_io_apb_PSEL[0] && dut.system_apbBridge_io_apb_PENABLE && !dut.system_apbBridge_io_apb_PWRITE && dut.system_timer_io_apb_PSEL[0]) && dut.system_timer_io_apb_PADDR == 5'h18) begin
+`ifdef FAZY_MEM_ALU
+      if (active) $display("PROFILE ticks=%0d retired=%0d exValid=%0d",ticks,retired,exValid);
+`else
       if (active) $display("PROFILE ticks=%0d retired=%0d raw=%0d dspRaw=%0d",ticks,retired,raw,dspRaw);
+`endif
       active <= !active;
     end
   end

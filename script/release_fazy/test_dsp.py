@@ -10,73 +10,84 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'), default='5.0.29')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'), default='5.0.30')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
 parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
 args = parser.parse_args()
-if args.timer_bits != 32 and args.version not in ('5.0.27', '5.0.28', '5.0.29'):
+if args.timer_bits != 32 and args.version not in ('5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     parser.error('TimerBits is configurable from V5.0.27')
 irq = args.interrupt_enable if args.interrupt_enable is not None else int(args.version == '5.0.24')
-if args.version not in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29') and irq != int(args.version == '5.0.24'):
+if args.version not in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and irq != int(args.version == '5.0.24'):
     parser.error('InterruptEnable is configurable from V5.0.25')
-bounds = args.bounds_check if args.bounds_check is not None else int(args.version not in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'))
-if args.version not in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29') and not bounds:
+bounds = args.bounds_check if args.bounds_check is not None else int(args.version not in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'))
+if args.version not in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and not bounds:
     parser.error('BoundsCheck is available from V5.0.20')
 mode = args.dsp_output_reg
 version = args.version.replace('.', '')
-parser_default = 0 if args.version in ('5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29') else 3
+parser_default = 0 if args.version in ('5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') else 3
 suffix = '' if mode else '_ext'
 if parser_default != 3:
     suffix += f'_socdsp{parser_default}'
-if irq and args.version in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if irq and args.version in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     suffix += '_irq'
 if args.timer_bits != 32:
     suffix += f'_t{args.timer_bits}'
-if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     suffix += '_bounds'
 build = f'v{version}{suffix}_soc'
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
 defines = ['-DFAZY_RF_PORTS'] + (['-DFAZY_DSP_REG'] if mode else [])
-if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29') and mode:
+if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and mode:
     defines.append('-DFAZY_STORE_FACTOR')
 if not bounds:
     defines.append('-DFAZY_NO_BOUNDS')
-if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     defines.append('-DFAZY_PRE_5017')
+serial = args.version == '5.0.30'
+if serial:
+    defines.append('-DFAZY_MEM_ALU')
+    if irq:
+        defines.append('-DFAZY_IRQ')
+    if mode:
+        defines.append('-DFAZY_DUAL18')
 cases = [
     ('fetch_offset_tb', 'area_fetch/fetch_offset_tb.v'),
+    ('serial_interlock_tb', 'fazy/serial_interlock_tb.v') if serial else
     ('raw_interlock_tb', 'area_datapath/raw_interlock_tb.v'),
     ('ex_writeback_tb', 'area_datapath/ex_writeback_tb.v'),
     ('dsp_lane_tb', 'area_datapath/dsp_lane_tb.v'),
     ('branch_alu_tb', 'area_fetch/branch_alu_tb.v'),
     ('upper_src_tb', 'area_datapath/upper_src_tb.v'),
 ]
-if args.version in ('5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if args.version in ('5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     cases.extend([('loader_bus_tb', 'fazy/loader_bus_tb.v'),
                   ('timer_bus_tb', 'fazy/timer_bus_tb.v')])
-if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     cases.append(('store_regression', 'fazy/v5021_store_tb.v'))
-if args.version in ('5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29'):
+if args.version in ('5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     cases.append(('write_valid_tb', 'fazy/v5022_write_valid_tb.v'))
 if args.version == '5.0.24':
     cases.append(('irq_tb', 'fazy/v5024_irq_tb.v'))
-if args.version in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29') and irq:
+if args.version in ('5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and irq:
     cases.append(('irq_tb', 'fazy/v5025_irq_tb.v'))
-if args.version in ('5.0.27', '5.0.28', '5.0.29'):
+if args.version in ('5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     defines += ['-DFAZY_5027', '-DFAZY_5023', f'-DTIMER_BITS={args.timer_bits}']
     cases += [('timer_rollover_tb', 'fazy/v5018_timer_rollover_tb.v'),
               ('read_response_tb', 'interconnect/read_response_tb.v')]
-if args.version in ('5.0.28', '5.0.29'):
+if args.version in ('5.0.28', '5.0.29', '5.0.30'):
     defines.append('-DFAZY_5028')
     cases.append(('rf_address_tb', 'fazy/v5028_rf_address_tb.v'))
-if args.version == '5.0.29' and mode:
+if args.version in ('5.0.29', '5.0.30') and mode:
     cases.append(('factor_lane_tb', 'fazy/v5029_factor_lane_tb.v'))
+if serial:
+    cases.extend([('load_sign_tb', 'fazy/load_sign_tb.v'),
+                  ('mem_redirect_tb', 'fazy/mem_redirect_tb.v')])
 if mode:
-    cases.append(('dsp_tb', 'area_datapath/dsp_registered_tb.v'))
+    cases.append(('dsp_tb', 'fazy/dual18_tb.v' if serial else 'area_datapath/dsp_registered_tb.v'))
 for top, source in cases:
     image = out / (top + '.vvp')
     subprocess.run([
@@ -86,3 +97,4 @@ for top, source in cases:
     ], cwd=out, env=env, check=True)
     # The CPU reads its register file initialization image relative to cwd.
     subprocess.run([str(suite / 'bin/vvp.exe'), str(image)], cwd=rtl.parent, env=env, check=True)
+print(f'PASS {len(cases)} directed testbenches')

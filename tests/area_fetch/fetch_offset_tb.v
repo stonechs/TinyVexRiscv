@@ -10,7 +10,7 @@ module fetch_offset_tb;
 `endif
   VexRiscv dut();
 
-  // Exercise the real decoders and both adders. Only force the final choice
+  // Exercise the real decoders and address calculation. Force the final choice
   // so each instruction tests its prediction and correction independently.
   task check(input [31:0] op, input [31:0] imm, input pred, input indirect);
     begin
@@ -33,6 +33,9 @@ module fetch_offset_tb;
   endtask
 
   initial begin
+`ifdef FAZY_MEM_ALU
+    force dut.serialStall = 0; // ALU is available to the fetcher.
+`endif
     force dut.decode_INSTRUCTION = insn;
     force dut.execute_INSTRUCTION = insn;
     force dut.decode_PC = dec_pc;

@@ -41,11 +41,6 @@ private object Cells {
   // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
-
-  def sameTag(a: Bits, b: Bits): Bool = {
-    def pair(i: Int) = lut(0x8421, a(i), a(i+1), b(i), b(i+1))
-    pair(1) && pair(3) && (a(0) === b(0))
-  }
 }
 
 // Retain the stock transaction and stall protocol, and specialize both
@@ -77,31 +72,37 @@ class FazyDBus extends DBusSimplePlugin() {
       val byte = Mux(lane(1), loadHi, loadLo)
       val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
       val lb = mem(13 downto 12) === B"00"
-      val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
       val writeData = Bits(32 bits)
       val registered = cpu.service(classOf[FazyMul]).dspOutputReg
       // External FF outputs cannot directly drive a dedicated LUT mux.
       if (!registered) writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
       val fill = load && !mem(13)
       if (registered) {
-        // During narrow loads the DSP word mux supplies the extension
+        // During narrow loads the feedback LUTs supply the extension
         // byte(s). Its bottom byte still carries the original address.
-        insert(FILL) := fill
-        insert(SIGN) := sign
-        // Pair the low two bus bytes on a LUT5. The second LUT5
-        // chooses between the DSP result and the upper halfword.
-        // Keep bit 7 on the existing byte path shared with sign extension.
-        val takeLo = load && !lane(1)
-        for (i <- 0 until 7) {
-          val other = Cells.wide(ordinary(i), loadHi(i), load)
-          val pair = Cells.wide(raw(i), raw(i + 8), lane(0))
-          writeData(i) := Cells.wide(pair, other, !takeLo, level = 6)
+        insert(FILL) := fill && !execute.arbitration.isValid
+        // The DSP already retains the address low bits through MEM.
+        // Select the correct sign within each halfword in parallel.
+        val odd = mem(12) || lane(0)
+        val high = lane(1) && !(mem(12) && lane(0))
+        val signLo = Cells.lut(0xca00, raw(7), raw(15), odd, !mem(14) && !high)
+        val signHi = Cells.lut(0xca00, raw(23), raw(31), odd, !mem(14) && high)
+        insert(SIGN) := signLo || signHi
+        // Pair the DSP result with byte 0, then fold byte 1 and the
+        // selected high byte into the same dedicated LUT6 writeback mux.
+        val otherByte = load && lane.orR
+        for (i <- 0 until 8) {
+          val base = Cells.wide(ordinary(i), raw(i), load)
+          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
+          val other = Cells.wide(highByte, raw(i + 8), !lane(1))
+          writeData(i) := Cells.wide(base, other, otherByte, level = 6)
         }
-        writeData(7) := Cells.wide(ordinary(7), byte(7), load)
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
-        for (i <- 8 until 16)
-          writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
+        for (i <- 8 until 16) {
+          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
+          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper)
+        }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
       } else {
@@ -120,6 +121,7 @@ class FazyDBus extends DBusSimplePlugin() {
         }
         for (i <- 8 until 16)
           writeData(i) := Cells.select(ordinary(i), upper(i - 8), selectUpper, ext)
+        val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
         val pick = load && (mem(13) || sign)
         for (i <- 16 until 32)
           writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
@@ -129,28 +131,21 @@ class FazyDBus extends DBusSimplePlugin() {
   }
 }
 
-// Interlock the consumer only. MEM commits on the falling edge and
-// FazyRegFile re-reads the held EX instruction on the next rising edge.
+// Insert an EX bubble after every instruction. Decode may advance while
+// MEM commits, so the synchronous RF reads after the falling-edge write.
 class FazyHazard extends HazardSimplePlugin() {
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
-    import pipeline.config._
     pipeline plug new Area {
-      val rd = memory.input(INSTRUCTION)(11 downto 7)
-      val ex = execute.input(INSTRUCTION)
-      // REGFILE_WRITE_VALID excludes x0. Keep the hazard active on the
-      // load response cycle too: RF has not yet sampled that result.
-      val writer = memory.arbitration.isValid && memory.input(REGFILE_WRITE_VALID)
-      val block1 = execute.input(RS1_USE) && Cells.sameTag(rd, ex(19 downto 15))
-      val block2 = execute.input(RS2_USE) && Cells.sameTag(rd, ex(24 downto 20))
-      val rawStall = (execute.arbitration.isValid && writer && (block1 || block2)).setName("rawStall")
-      execute.arbitration.haltByOther setWhen(rawStall)
+      val serialStall = execute.arbitration.isValid.setName("serialStall")
+      decode.arbitration.haltByOther setWhen(serialStall)
     }
   }
 }
 
 class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
-  object LOW_IMM extends Stageable(Bits(5 bits))
+  object REDIRECT extends Stageable(Bool)
+  object PC_INC extends Stageable(Bool)
   object SHAMT extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
   val upperStart = scala.math.max(12, pcWidth)
@@ -164,42 +159,46 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val imm = Riscv.IMM(inst)
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
-      // Scope the temporary to the low slice so SpinalHDL can inline it.
-      locally {
-        val lower = input(RS1) |
-             Mux(s1 === Src1CtrlEnum.PC_INCREMENT, B(4,32 bits), B(0,32 bits)) |
-             Mux(s1 === Src1CtrlEnum.IMU, imm.u, B(0,32 bits))
-        // Split only the inputs, never the carry chain. In particular the
-        // low PC and U-immediate can still carry into the relocated bits.
-        a(upperStart-1 downto 0) := lower(upperStart-1 downto 0)
+      val exActive = arbitration.isValid
+      val redirect = !exActive && input(REDIRECT)
+      val seqPc = !exActive && !redirect
+      // Only a valid branch/jump can consume the MEM displacement.
+      val indirect = inst(2) && !inst(3)
+      val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
+      // The B and J displacements share bits 10:5 with I and S. Select
+      // the offset on A, saving B's existing PC and RF paths for the base.
+      val offset = Mux(inst(3), imm.j_sext, Mux(inst(2), imm.i_sext, imm.b_sext))
+      val ordinaryA = input(RS1) |
+        Mux(s1 === Src1CtrlEnum.PC_INCREMENT, B(4,32 bits), B(0,32 bits)) |
+        Mux(s1 === Src1CtrlEnum.IMU, imm.u, B(0,32 bits))
+      for (i <- 0 until pcWidth) {
+        val disp = if (i == 0) indirect && inst(20)
+                   else if (i <= 4) lowImm(i)
+                   else if (i <= 10) inst(i+20)
+                   else offset(i)
+        val alt = Cells.lut(0xf888, exActive, ordinaryA(i), redirect, disp)
+        a(i) := (if (i < 2) alt else Cells.wide(alt, decode.input(PC)(i), seqPc))
       }
-      // For PC+4 and U-type additions, port 1 reads x0. Keep a single
-      // full-width carry chain and connect its upper A bits directly.
+      // U-immediate bits above the PC are already supplied by B.
+      if (pcWidth < upperStart) a(upperStart-1 downto pcWidth) := ordinaryA(upperStart-1 downto pcWidth)
       if (upperStart < 32) a(31 downto upperStart) := input(RS1)(31 downto upperStart)
 
-      // Upper immediate bits/sign extension and LUI zeroing share LUTs.
+      // In MEM take PC for B/J, port 2 for JALR, or 0/4 for fetch.
       val b = insert(SRC2)
       val zero = input(SRC2_FORCE_ZERO)
-      // OP and BRANCH consume rs2. I and S immediates share bits 10:5.
-      // Jumps and AUIPC use PC, while LUI clears the low PC slice.
-      val rs = !inst(2) && inst(5) && (inst(6) || inst(4))
-      val pc = inst(2) && !zero
-      val im = !inst(2) && !rs
-      // B and S use bits 11:7. J and JALR share bits 24:20 with I.
-      val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
-      insert(LOW_IMM) := lowImm
+      val useReg = inst(5) && (inst(6) || inst(4))
+      val normal = exActive && !inst(2)
+      val rs = (normal && useReg) || (redirect && indirect)
+      val pc = (exActive && inst(2) && !zero) || (redirect && !indirect)
+      val im = normal && !useReg
       val shamt = insert(SHAMT)
-      // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
       for (i <- 0 until 5) {
-        // For the aligned PC and for LUI, bits 1:0 are both zero.
-        // Fold the mask into the register/immediate LUT on those bits.
-        val clear = if (i < 2) inst(2) else zero
-        val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
+        val immBit = if (i == 2) Mux(seqPc, input(PC_INC), lowImm(i)) else lowImm(i)
+        val useImm = if (i == 2) im || seqPc else im
+        val alt = Cells.lut(0xf888, rs, input(RS2)(i), useImm, immBit)
         shamt(i) := alt
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
       }
-      // I and S share bits 10:5. Gate the register and immediate in
-      // one LUT, then take the registered PC on the dedicated mux.
       for (i <- 5 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
         b(i) := Cells.wide(alt, input(PC)(i), pc)
@@ -209,13 +208,14 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       // For LUI/AUIPC the high pair is (0, imm.u) instead of (imm.u, 0).
       // PC+4 and zimm still get zero in the upper bits of both operands
       // where required. Register and sign-extended sources are unchanged.
+      // Reuse the same register/immediate choice across the word.
       val upperFill = !(rs || s1 === Src1CtrlEnum.IMU)
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick, fill)
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
-      val sub = input(SRC_USE_SUB_LESS)
+      val sub = exActive && input(SRC_USE_SUB_LESS)
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
@@ -290,13 +290,11 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
   object EX_RESULT extends Stageable(Bits(32 bits))
-  object READY extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
     import pipeline.config._
     val decoder = pipeline.service(classOf[DecoderService])
     decoder.addDefault(IS_MUL, False)
-    decoder.add(Riscv.MULX, List(REGFILE_WRITE_VALID -> True, BYPASSABLE_EXECUTE_STAGE -> False,
-      BYPASSABLE_MEMORY_STAGE -> True, RS1_USE -> True, RS2_USE -> True, IS_MUL -> True))
+    decoder.add(Riscv.MULX, List(REGFILE_WRITE_VALID -> True, IS_MUL -> True))
   }
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
@@ -310,56 +308,73 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
       // Shifts use the register/immediate selection before the PC mux.
       val inst = input(INSTRUCTION)
       val amount = input(pipeline.service(classOf[FazySrc]).SHAMT).asUInt
-      val index = Mux(left, amount, U(0,5 bits) - amount)
+      // Negation modulo 32 retains the least significant one and
+      // complements all bits above it. Share the low prefix across lanes.
+      val index = UInt(5 bits)
+      index(0) := amount(0)
+      for (i <- 1 until 5)
+        index(i) := amount(i) ^ (!left && amount(i-1 downto 0).orR)
       val row = B(1,8 bits) |<< index(4 downto 2)
       val col = B(1,4 bits) |<< index(1 downto 0)
       val factor = Bits(32 bits)
       // Scala elaboration emits one implementation. Keep stable RTL
       // hierarchy names for the timing reports and clocked testbenches.
       if (dspOutputReg) {
-        // Decode the one-hot shift factor as four bytes of eight bits.
-        // The local LUT5 muxes pass rs2[7:0] when not shifting. On SB,
-        // enable byte 1 as well, so it duplicates byte 0 without a
-        // separate byte-wide store mux. SH, SW and MUL pass rs2 through.
         val mul = input(IS_MUL)
         val bus = pipeline.service(classOf[FazyDBus])
-        val storeOrMul = mul || (input(bus.MEMORY_ENABLE) && input(bus.MEMORY_STORE))
-        val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
-        val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## sb ## False)
+        val store = input(bus.MEMORY_ENABLE) && input(bus.MEMORY_STORE)
+        val sb = store && inst(13 downto 12) === B"00"
+        // MUL starts with Yhi. High products start with Ylo.
+        // A right shift by 1..16 already fits the upper DSP window.
+        val second = RegInit(False).setName("dual18Second")
+        val extra = mul || (active && inst(14) && amount(4) && amount(3 downto 0).orR)
+        val first = (arbitration.isValid && !second && extra).setName("dual18First")
+        arbitration.haltItself setWhen(first)
+        val advance = !memory.arbitration.isStuck && (first || !arbitration.isStuck)
+        // EX and MEM never overlap. The second-beat flag also lifts
+        // a large left shift in MEM, then clears before the next EX.
+        val lift = active && !inst(14) && amount(4)
+        when(advance) { second := first || (arbitration.isValid && lift) }
+        val upper = (mul && op.orR) || (active && inst(14) && amount.orR)
+        val highWord = RegNextWhen(upper, advance).setName("dual18High")
+        val lanes = Bits(2 bits)
+        for (i <- 0 until 2) {
+          val hit = active && !second && (if (i == 1) index(3) else !index(3))
+          lanes(i) := (if (i == 1) hit || sb else hit)
+        }
         val inByte = Bits(8 bits)
         for (i <- 0 until 8)
           inByte(i) := Cells.wide(input(RS2)(i), index(2 downto 0) === i, active)
-        val zeroShift = inByte(0) && lanes(0)
-        factor(0) := Mux(storeOrMul, input(RS2)(0), !active || zeroShift)
-        for (i <- 1 until 32) {
-          val pass = if (i >= 8 && i < 16) storeOrMul && !sb else storeOrMul
-          factor(i) := Cells.lut(0x88f0, inByte(i%8), lanes(i/8), input(RS2)(i), !pass)
+        val passLo = store || mul
+        val passHi = store || (mul && (op.orR === second))
+        for (i <- 0 until 16) {
+          val pass = if (i >= 8) passLo && !sb else passLo
+          val lane = Cells.lut(0x88f0, inByte(i%8), lanes(i/8), input(RS2)(i), !pass)
+          factor(i) := lane
+          // Reuse the high store lane LUT for the DSP halfword selector.
+          factor(i+16) := Mux(passHi, input(RS2)(i+16), lane)
         }
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
         storeSource := factor(31 downto 16)
-        // Keep the DSP and its high/low mux together across synthesis.
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
-        unit.io.factor := factor
-        unit.io.op := op
-        // Both +amount and -amount modulo 32 have index zero iff amount=0.
-        unit.io.zeroShift := zeroShift
-        unit.io.mul := mul
-        unit.io.shift := active
-        unit.io.left := left
-        unit.io.arithmetic := inst(30)
+        unit.io.factor := factor(31 downto 16)
+        unit.io.signedA := inst(30) || (mul && op.xorR)
+        unit.io.signedB := second && op === B"01"
+        unit.io.left := second && !highWord
+        unit.io.right := highWord
+        unit.io.ordinary := !(mul || active || input(IS_SLT))
+        unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         unit.io.sum := input(SRC_ADD_SUB)
         unit.io.slt := input(IS_SLT)
         unit.io.less := input(SRC_LESS)
-        unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)
-        unit.io.advance := !memory.arbitration.isStuck
+        unit.io.advance := advance
         insert(EX_RESULT) := unit.io.writeData
-        insert(READY) := unit.io.readyInMem
       } else {
         for (i <- 0 until 32)
           factor(i) := Cells.lut(0x88f0, row(i/4), col(i%4), input(RS2)(i), active)
@@ -379,9 +394,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.ordinary := output(REGFILE_WRITE_DATA) | input(LOGIC_OR_SLT)
         unit.io.sum := input(SRC_ADD_SUB)
         unit.io.useSum := input(USE_SUM)
-        unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
         insert(EX_RESULT) := unit.io.writeData
-        insert(READY) := unit.io.readyInMem
       }
     }
   }

@@ -3,7 +3,7 @@ module rf_address_tb;
  GSR GSR(1'b1);
  reg clk=0, stalled=0;
  reg [31:0] dec=0, ex=0, selected;
- reg [4:0] want1,want2;
+ reg [5:0] want1,want2;
  integer op,rs1,rs2,stall,count=0;
  VexRiscv dut(.io_mainClk(clk),.resetCtrl_systemReset(1'b0),.resetCtrl_mainClkReset(1'b0),.debug_bus_cmd_valid(1'b0));
  function [4:0] first_address(input [31:0] i);
@@ -29,8 +29,15 @@ module rf_address_tb;
       endcase
       dec=dec|(rs1<<15)|(rs2<<20);
       ex=((op==5)?7'h33:7'h67)|((31-rs1)<<15)|((31-rs2)<<20);
-      stalled=stall; selected=stalled?ex:dec;
+      stalled=stall;
+`ifdef FAZY_MEM_ALU
+      // Decode drives both addresses even when the read enables are held.
+      selected=dec;
+      want1={op>=5,dec[19:15]};
+`else
+      selected=stalled?ex:dec;
       want1=first_address(selected);
+`endif
       want2=selected[2]?selected[19:15]:selected[24:20];
       #1;
       if(dut.FazyRegFile_first !== want1 || dut.FazyRegFile_second !== want2)

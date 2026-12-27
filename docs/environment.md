@@ -1,5 +1,9 @@
 # 已验证工具链
 
+## 2026-12-27 Fazy V5.0.30
+
+本机的旧版 D:/toolsBig Java 和 sbt-launch 路径已失效。Fazy 构建入口优先读取 JAVA_HOME、SBT_HOME，可通过 -Java、-Launcher 覆盖。已验证 Eclipse Adoptium 17.0.21.1+2、SBT 1.6.0、SpinalHDL 1.13.0，综合使用 Gowin Education 1.9.11.03。仿真使用 OSS CAD Suite 及 Gowin gw1n/prim_sim.v。基准脚本查询 PATH 中的 GNU Make，使用 Git for Windows 的 sh 和 xargs，保留 GNU C++17 选项。命令见 [V5.0.30 报告](fazy_v5.0.30.md)。
+
 ## 2026-12-18 Clang RISC-V CoreMark
 
 Windows LLVM 23.1.5 的 `clang.exe` 支持 `riscv32`。CoreMark 构建统一使用项目共享 `tools/ld.lld.exe`，工作树通过 Git 公共目录定位该文件。该文件为 LLVM 的 `lld-link.exe` 副本，使用 ELF LLD 驱动。链接 RISC-V GCC 15.2.0 的 libgcc 提供除法辅助函数。V2.9.3 的 `-Os -flto` 镜像通过 Verilator CoreMark CRC，`-O2 -flto` 超出指令 RAM 容量。复现见 `script/release_v293/test_coremark_clang.ps1`。

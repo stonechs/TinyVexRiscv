@@ -244,7 +244,8 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
       Mux(gpioSel, gpioACtrl.io.apb.PRDATA, B(0, 32 bits)))
     // This tag is consumed only on a valid APB response. Avoid decoding
     // PSEL and the timer control register again in the counter read path.
-    val cycles = RegNext(deviceId === 6 && regIndex === 6)
+    val readApb = apbCmdBus.cmd.fire && !apbCmdBus.cmd.write
+    val cycles = RegNext(readApb && deviceId === 6 && regIndex === 6) init(False)
     val gpio = RegNext(gpioSel && gpioACtrl.io.apb.PRDATA(0))
     apbCmdBus.rsp.data := Mux(cycles, timer.io.cycleCount, B(0, 32 bits)) |
       gpio.asBits.resize(32)
@@ -280,12 +281,11 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Bits 31:1 have two possible nonzero sources. LUT4 0xf444 implements
     // (!apbValid & ramBit) | (tickRead & counterBit). Other APB reads return
     // zero here. Bit 0 also carries the GPIO sample, so keep its full mux.
-    // readPending already checks fire, direction and loader ownership.
-    // Delay the target alongside it so the next address cannot change
-    // the current response. APB setup cannot produce a valid response.
-    val apbRead = readPending && RegNext(maskedHits(1))
+    // Qualify both selectors at EX command acceptance. No readPending
+    // decode in the half-cycle between RAM return and RF writeback.
+    val apbRead = RegNext(readApb) init(False)
     val ramRead = !apbRead
-    val tickRead = cycles && !ramRead
+    val tickRead = cycles
     val readWord = Bits(32 bits)
     readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
     for (i <- 1 until 32) {

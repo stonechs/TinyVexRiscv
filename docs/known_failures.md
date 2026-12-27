@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-27 V5.0.30 IRQ 仿真输入及覆盖修正
+
+使用带中断的 RTL 运行 `test_dsp.py --version 5.0.30 --interrupt-enable 1` 时，mem_redirect_tb 曾在 135000 ps 报 wrong-path store or resource conflict。该用例没有驱动新增的 areaInterrupt 端口。用同一份 RTL 仅将中断输入接低，跳转、同寄存器 JALR 和 PC 回绕全部通过。正式测试通过 FAZY_IRQ 给四个新增的非中断激励用例接入低电平，保留 IRQ 专项用例的主动激励。
+
+乘移混合补充测试的取指停顿加边沿中断模式，原本按 3 + (11k mod 13) 间隔触发 100 次。中断进入和返回均为 100 次，移位首拍及第二拍均命中，但大幅左移写回与同步 IRQ 重合 0 次，触发覆盖断言。保持该间隔跑到 200 次仍为 0 次。保留前 100 次激励，后 100 次改为 4 + (7k mod 17) 间隔，原断言全部保留，重合 3 次并通过。电平模式重合 14 次并通过。
+
 ## 2026-12-17 V2.3 单板 RAM 回读不一致
 
 在 GW1NSR-4C 上写入 `dist/V2.3/MuraxV2.3.fs` 后，Gowin SRAM Verify success。通过 USER1 下载 50,000 次 Dhrystone 时，首字读回 0x00013117，预期 0x00003117。加载器未恢复 CPU，USER2 STATUS=0x10。

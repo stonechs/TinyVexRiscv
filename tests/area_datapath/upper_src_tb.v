@@ -12,7 +12,16 @@ module upper_src_tb;
   task issue(input [31:0] op);
     begin
       insn=op;
+`ifdef FAZY_DUAL18
+      force dut.decode_arbitration_isStuck=0;
+      force dut.serialStall=0;
+`endif
       #1; clk=1; #1; clk=0; #1;
+`ifdef FAZY_DUAL18
+      force dut.decode_arbitration_isStuck=1;
+      force dut.serialStall=1;
+      #1;
+`endif
       if (dut.execute_INSTRUCTION !== op)
         $fatal(1, "wrong instruction at EX");
     end
@@ -21,6 +30,9 @@ module upper_src_tb;
   task check(input [31:0] op, input [31:0] expected);
     begin
       issue(op);
+`ifdef FAZY_DUAL18
+      if (dut.dual18First) begin clk=1; #1; clk=0; #1; end
+`endif
 `ifdef FAZY_DSP_REG
       clk=1; #1; clk=0; #1;
 `endif
@@ -38,6 +50,11 @@ module upper_src_tb;
 `endif
     // Exercise the actual Decode address muxes and synchronous RF. Fill
     // unused registers with nonzero bits to catch false rs1 reads in U/J.
+`ifdef FAZY_MEM_ALU
+    // Present one new EX vector per clock in this datapath-only test.
+    force dut.serialStall=1;
+    force dut.decode_arbitration_isStuck=0;
+`endif
     force dut.execute_arbitration_isStuck=1'b0;
     force dut.lastStageRegFileWrite_valid=1'b0;
     force dut.decode_INSTRUCTION=insn;
@@ -62,8 +79,12 @@ module upper_src_tb;
       check(imm | 32'h197, pc+imm);                // AUIPC, including carry
       check(32'h0040_01ef, pc+4);                  // JAL link
       check(32'hfff0_81e7, pc+4);                  // JALR link
+`ifdef FAZY_MEM_ALU
+      if (dut.execute_RS2 !== a)
+`else
       if ((dut.FazyFetch_targetBase & PC_MASK) !== (a & PC_MASK) ||
           dut.FazyFetch_targetBase[1:0] !== a[1:0])
+`endif
         $fatal(1,"JALR base truncated inside PC width");
       check(32'h0020_81b3,a+rhs);                  // ADD
       check(32'h4020_81b3,a-rhs);                  // SUB

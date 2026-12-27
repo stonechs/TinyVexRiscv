@@ -12,6 +12,19 @@ module factor_lane_tb;
     begin
       insn = op;
       #2;
+`ifdef FAZY_DUAL18
+      if (op[6:0] != 7'h23) begin
+        if (op[6:0] == 7'h33 && op[25]) begin
+          if (dut.storeSource !== (op[13:12]==0 ? factor[31:16] : factor[15:0])) $fatal(1,"bad first factor");
+          force dut.dual18Second=1;
+          #2;
+          if (dut.storeSource !== (op[13:12]==0 ? factor[15:0] : factor[31:16])) $fatal(1,"bad second factor");
+          force dut.dual18Second=0;
+        end else if (factor == 1 ? dut.execute_FazyMul_unit.unit.A !== 18'h00001 :
+                     dut.storeSource !== (factor[31:16] | factor[15:0]))
+          $fatal(1,"op=%h factor=%h actual=%h",op,factor,dut.storeSource);
+      end else
+`endif
       if (dut.execute_FazyMul_factor !== factor)
         $fatal(1,"op=%h rs2=%h factor=%h want=%h",op,operand,dut.execute_FazyMul_factor,factor);
       if (op[6:0] == 7'h23 &&
@@ -23,6 +36,12 @@ module factor_lane_tb;
   endtask
 
   initial begin
+`ifdef FAZY_MEM_ALU
+    force dut.serialStall = 1;
+`endif
+`ifdef FAZY_DUAL18
+    force dut.dual18Second=0;
+`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS2 = operand;
     force dut.execute_RS1 = 32'h808000ff;

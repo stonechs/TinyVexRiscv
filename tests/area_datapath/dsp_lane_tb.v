@@ -11,7 +11,19 @@ module dsp_lane_tb;
 
   task check;
     begin
+`ifdef FAZY_DUAL18
+      if (!stall) begin
+        force dut.serialStall=0;
+        #2; clk=1; #2; clk=0;
+        force dut.serialStall=1;
+      end
+`endif
       #2; clk = 1; #2;
+`ifdef FAZY_DUAL18
+      // The extension shares the EX feedback LUTs and is active in MEM.
+      force dut.serialStall=0;
+      #2;
+`endif
       if (dut.memory_MEMORY_ADDRESS_LOW !== address[1:0] ||
           dut.lastStageRegFileWrite_payload_data !== expected)
         $fatal(1, "addr=%h data=%h stall=%b got=%h want=%h",
@@ -22,10 +34,17 @@ module dsp_lane_tb;
   endtask
 
   initial begin
+`ifdef FAZY_DUAL18
+    force dut.dBus_cmd_ready=1;
+`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = base;
     force dut.execute_RS2 = 32'hdeadbeef;
+`ifdef FAZY_MEM_ALU
+    force dut.serialStall = 1'b1;
+`else
     force dut.execute_arbitration_isValid = 1'b1;
+`endif
     force dut.memory_arbitration_isStuck = stall;
     for (i = 0; i < 128; i = i + 1) begin
       word = $random(seed);
@@ -47,9 +66,14 @@ module dsp_lane_tb;
           base = address - {{20{insn[31]}}, insn[31:20]};
           stall = 0;
           check();
-          // A following MULH requests the high word during a held load.
           stall = 1;
+`ifdef FAZY_MEM_ALU
+          // The single instruction register holds the load through MEM.
+          force dut.decode_INSTRUCTION = 32'h022091b3;
+`else
+          // A following MULH requests the high word during a held load.
           insn = 32'h022091b3;
+`endif
           base = ~base;
           check();
         end

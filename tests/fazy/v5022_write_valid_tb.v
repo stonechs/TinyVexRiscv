@@ -12,6 +12,9 @@ module write_valid_tb;
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b1), .dBus_rsp_error(1'b0),
     .dBus_rsp_data(32'b0));
 
+`ifdef FAZY_MEM_ALU
+  reg occupied=0;
+`endif
   task tick;
     begin #2; clk=1; #2; clk=0; #2; end
   endtask
@@ -24,6 +27,9 @@ module write_valid_tb;
     end
   endtask
   initial begin
+`ifdef FAZY_MEM_ALU
+    force dut.serialStall=occupied;
+`endif
     force dut.decode_INSTRUCTION=insn;
     force dut.execute_arbitration_isStuck=hold;
     force dut.memory_arbitration_isStuck=hold;
@@ -32,6 +38,9 @@ module write_valid_tb;
       for(rd=0;rd<32;rd=rd+1)
         for(f=0;f<8;f=f+1) begin
           insn={17'h12345,f[2:0],rd[4:0],op[4:0],2'b11};
+`ifdef FAZY_MEM_ALU
+          occupied=0;
+`endif
           hold=0; firing=0; tick();
           ex=dut.execute_INSTRUCTION;
           if (^ex === 1'bx || ex[31:7] !== insn[31:7]) $fatal(1,"bad EX capture");
@@ -42,6 +51,9 @@ module write_valid_tb;
             $fatal(1,"bad EX write insn=%h ex=%h expected=%b",insn,ex,expected);
           // Give the next EX instruction the opposite rd enable.
           insn=expected ? 32'h00000013 : 32'h00000093;
+`ifdef FAZY_MEM_ALU
+          occupied=1;
+`endif
           tick(); check_mem();
           hold=1; tick(); check_mem();
           hold=0; firing=1; #1; check_mem();
@@ -54,10 +66,20 @@ module write_valid_tb;
     force dut.lastStageRegFileWrite_payload_data=32'ha5c3e791;
     for(rd=1;rd<32;rd=rd+1) begin
       firing=0; hold=0;
+`ifdef FAZY_MEM_ALU
+      occupied=0;
+`endif
       insn=32'h00100013; tick();                  // ADDI x0,x0,1
+`ifdef FAZY_MEM_ALU
+      occupied=1;
+`endif
       insn=32'h00100013 | (rd<<7); firing=1; tick();
       if(dut.lastStageRegFileWrite_valid !== 0 || dut.RegFilePlugin_regFile[0] !== 0)
         $fatal(1,"x0 write leaked before x%0d",rd);
+`ifdef FAZY_MEM_ALU
+      occupied=0; firing=0; tick();
+      occupied=1;
+`endif
       hold=1; firing=0; insn=32'h00100013; tick();
       hold=0; firing=1; tick();                   // commit held rd
       if(dut.lastStageRegFileWrite_valid !== 1 ||

@@ -23,6 +23,9 @@ module store_regression;
     end
   endtask
   initial begin
+`ifdef FAZY_MEM_ALU
+    force dut.system_cpu.serialStall=1;
+`endif
     force dut.system_cpu.execute_INSTRUCTION=insn;
     force dut.system_cpu.execute_RS1=base;
     force dut.system_cpu.execute_RS2=operand;

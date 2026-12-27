@@ -1,0 +1,85 @@
+`timescale 1ns/1ps
+module serial_interlock_tb;
+  GSR GSR(1'b1);
+  reg clk=0, reset=1, valid=0, response=0, cmd_ready=0;
+  reg [31:0] insn=32'h13;
+  integer delay_count=0, cmd_delay=3, loads=0, stores=0, bubbles=0, retired=0;
+  always #5 clk=~clk;
+  VexRiscv dut(
+`ifdef FAZY_IRQ
+    .areaInterrupt(1'b0),
+`endif
+    .io_mainClk(clk),.resetCtrl_systemReset(reset),
+    .resetCtrl_mainClkReset(reset),.debug_bus_cmd_valid(1'b0),
+    .dBus_cmd_ready(cmd_ready),.dBus_rsp_ready(response),
+    .dBus_rsp_error(1'b0),.dBus_rsp_data(32'h81ab3456));
+  always @(posedge clk) begin
+    response <= 0;
+    if (!reset && dut.dBus_cmd_valid && !cmd_ready) begin
+      if (cmd_delay == 0) cmd_ready <= 1;
+      else cmd_delay <= cmd_delay-1;
+    end
+    if (dut.dBus_cmd_valid && cmd_ready) begin
+      cmd_ready <= 0;
+      cmd_delay <= 3;
+    end
+    if (delay_count != 0) begin
+      delay_count <= delay_count-1;
+      if (delay_count == 1) response <= 1;
+    end
+    if (!reset) begin
+      if (dut.serialStall && dut.memory_arbitration_isValid)
+        $fatal(1,"EX and MEM simultaneously valid");
+      if (dut.serialStall && !dut.execute_arbitration_isStuck) begin
+        if (!dut.decode_arbitration_isStuck && dut.decode_arbitration_isValid)
+          $fatal(1,"Decode advanced while EX occupied");
+        bubbles <= bubbles+1;
+      end
+      if (dut.memory_arbitration_isFiring) retired <= retired+1;
+      if (dut.dBus_cmd_valid && cmd_ready) begin
+        if (dut.dBus_cmd_payload_wr) begin
+          stores <= stores+1;
+          if (dut.dBus_cmd_payload_data !== 32'h81ab3456)
+            $fatal(1,"store after load has stale data");
+        end else begin
+          loads <= loads+1;
+          delay_count <= 5;
+        end
+      end
+    end
+  end
+  task send(input [31:0] instruction);
+    begin
+      @(negedge clk); insn=instruction; valid=1;
+      do @(posedge clk); while (dut.decode_arbitration_isStuck);
+    end
+  endtask
+  initial begin
+    force dut.decode_INSTRUCTION=insn;
+    force dut.decode_arbitration_isValid=valid;
+    repeat(4) @(negedge clk);
+    reset=0;
+    send(32'h00700093); // addi x1,x0,7
+    send(32'h00108133); // add x2,x1,x1
+    send(32'h00110193); // addi x3,x2,1
+    send(32'h00400213); // addi x4,x0,4, independent
+    send(32'h00022283); // lw x5,0(x4), delayed command and response
+    send(32'h00502023); // sw x5,0(x0)
+    send(32'h00528333); // add x6,x5,x5
+    @(negedge clk); valid=0;
+    repeat(15) @(negedge clk);
+    if (dut.RegFilePlugin_regFile[1] !== 7 ||
+        dut.RegFilePlugin_regFile[2] !== 14 ||
+        dut.RegFilePlugin_regFile[3] !== 15 ||
+        dut.RegFilePlugin_regFile[4] !== 4 ||
+        dut.RegFilePlugin_regFile[5] !== 32'h81ab3456 ||
+        dut.RegFilePlugin_regFile[6] !== 32'h035668ac ||
+        loads != 1 || stores != 1 || retired != 7)
+      $fatal(1,"RF or transaction mismatch loads=%0d stores=%0d retired=%0d x6=%h",
+        loads,stores,retired,dut.RegFilePlugin_regFile[6]);
+    $display("PASS serial interlock bubbles=%0d retired=%0d loads=%0d stores=%0d",
+      bubbles,retired,loads,stores);
+    $finish;
+  end
+  initial begin #5000; $fatal(1,"serial interlock timeout"); end
+endmodule
