@@ -21,10 +21,10 @@ def package(build, output):
     if digest(build / "firmware/coremark.bin") != proof["image_sha256"]:
         raise ValueError("CoreMark image differs from the regression input")
     for name in ("jtag_user1_word_loader_ram.v", "jtag_user1_word_loader_sync_ip.v"):
-        if digest(build / "rtl" / name) != digest(ROOT / "src/v4850/rtl" / name):
+        if digest(build / "rtl" / name) != digest(ROOT / "archive/legacy-src/v4850/rtl" / name):
             raise ValueError(f"Stale board RTL: {name}")
     # The build script sets the top-level parameter defaults for these options.
-    original = (ROOT / "src/v4854/rtl/top.v").read_bytes()
+    original = (ROOT / "archive/legacy-src/v4854/rtl/top.v").read_bytes()
     actual = (build / "rtl/top.v").read_bytes()
     variants = [original.replace(b"parameter CHECK_BOUNDS = 0", b"parameter CHECK_BOUNDS = " + str(bounds).encode())
                 .replace(b"parameter CHECK_ALIGNMENT = 1", b"parameter CHECK_ALIGNMENT = " + str(align).encode())

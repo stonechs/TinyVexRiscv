@@ -5,3 +5,8 @@ build/**
 *.gprj.user
 __pycache__/
 *.pyc
+
+# Track relocated source snapshots and board inputs.
+!archive/legacy-src/**
+!src/firmware/**
+!src/board/**

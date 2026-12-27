@@ -6,11 +6,11 @@ $root=(Resolve-Path "$PSScriptRoot/../..").Path
 if (!$OutputDirectory) { $OutputDirectory='build/v4856_soc' }
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
-$source = "$root/src/v4835"
+$source = "$root/archive/legacy-src/v4835"
 New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item "$root/src/v4850/rtl","$source/firmware","$root/src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.56.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
+Copy-Item "$root/archive/legacy-src/v4850/rtl","$source/firmware","$root/archive/legacy-src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.56.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
 # Use the fixed-latency board wrapper with the unchanged V4.8.50 loader.
-Copy-Item "$root/src/v4854/rtl/top.v" "$out/rtl/" -Force
+Copy-Item "$root/archive/legacy-src/v4854/rtl/top.v" "$out/rtl/" -Force
 Copy-Item "$PSScriptRoot/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
 if ($CheckBounds) {
     $top = Get-Content "$out/rtl/top.v" -Raw

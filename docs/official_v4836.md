@@ -7,7 +7,7 @@
 - [AreaFetch.scala](../src/area/scala/AreaFetch.scala) 使用两条加法链，并行计算顺序或预测地址、EX 纠错或 JALR 地址。纠错信号在加法之后选目标。JALR 在求和后清除两位低位，保留低位进位。
 - Decode 根据有效指令预计算候选 PC。仅在指令实际推进时发出预测跳转，阻塞时同步指令 RAM 保持原响应。EX 纠错和 CSR 跳转优先。RAS 预测资格提前计算，压栈和出栈仍以 EX 完成为条件。
 - BEQ/BNE 直接比较前递后的两个操作数，每个 LUT4 比两位。大小比较继续使用整数 ALU。
-- Gowin 采用布局 2、布线 1。[SDC](../src/v4836/rtl/murax_tangnano4k_jtag.sdc) 保持 27 MHz 时钟，将数据 RAM 到指令 RAM 的最大延迟从 36 ns 收紧到 35.5 ns。未新增假路径或多周期例外。
+- Gowin 采用布局 2、布线 1。[SDC](../archive/legacy-src/v4836/rtl/murax_tangnano4k_jtag.sdc) 保持 27 MHz 时钟，将数据 RAM 到指令 RAM 的最大延迟从 36 ns 收紧到 35.5 ns。未新增假路径或多周期例外。
 
 ## 布线实测
 
@@ -56,7 +56,7 @@ python -B script/record_area.py V4.8.36=build/v4836_soc
 python -B script/release_v4836/package.py
 ```
 
-沿用 src/v4835 的板级 RTL 和固件。打包脚本拒绝覆盖已有交付目录，可用 --output 指定其他目录。[交付件](../dist/V4.8.36/README.md) · [历版对比](area_performance.md)
+沿用 archive/legacy-src/v4835 的板级 RTL 和固件。打包脚本拒绝覆盖已有交付目录，可用 --output 指定其他目录。[交付件](../dist/V4.8.36/README.md) · [历版对比](area_performance.md)
 
 ## 已知限制
 

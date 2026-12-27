@@ -37,4 +37,4 @@ python -B script/release_v4833/test.py
 python -B script/record_area.py V4.8.33=build/v4833_soc
 ```
 
-源码位于 [板级 RTL](../src/v4833/rtl)。实验和回归日志保存在 `D:/CodexWork/Vex/experiments/jtag4833/`。位流 SHA-256 为 `A8EB045083AC7528B24960F4A434FAAEC228F77872B6963B716F114814D6495E`。
+源码位于 [板级 RTL](../archive/legacy-src/v4833/rtl)。实验和回归日志保存在 `D:/CodexWork/Vex/experiments/jtag4833/`。位流 SHA-256 为 `A8EB045083AC7528B24960F4A434FAAEC228F77872B6963B716F114814D6495E`。

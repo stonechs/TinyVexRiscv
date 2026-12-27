@@ -83,7 +83,7 @@ def verify(d):
     smoke_env=env.copy()
     smoke_env['BYPASS_SMOKE_DIR']=str(smoke_dir)
     smoke_env['BYPASS_SMOKE_RTL']=str(d/'MuraxJtag.v')
-    smoke_env['BYPASS_SMOKE_BASELINE']=str(root/'src/v4814/MuraxJtag.v')
+    smoke_env['BYPASS_SMOKE_BASELINE']=str(root/'archive/legacy-src/v4814/MuraxJtag.v')
     run([sys.executable,'-B',root/'tests/bypass_pipeline.py'],root,'build/v4814_soc/sim/bypass_pipeline_runner.log',smoke_env)
     smoke_log=(smoke_dir/'candidate'/'run.log').read_text()
     if 'PASS clocks=' not in smoke_log:

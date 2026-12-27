@@ -15,7 +15,7 @@
 |全局 Fmax MHz|24.093|24.925|
 |Setup / Hold 违规端点|127 / 0|55 / 0|
 
-CPU 取 Gowin 的 impl/gwsynthesis/MuraxV4_syn_rsc.xml 中 system_cpu 子树，整机取 impl/pnr/MuraxV4.rpt.txt。两版均用 Gowin Education 1.9.11.03、GW1NSR-LV4CQN48PC6/I5、布局 2、布线 1 和相同 [SDC](../src/v4839/rtl/murax_tangnano4k_jtag.sdc)。板级、互连和定时器源码没有修改。综合后 Murax 自身多 3 LUT，指令 RAM 接口少 1，GPIO 少 3，定时器多 1，板级顶层多 1。加载器子树仍为 150 LUT。
+CPU 取 Gowin 的 impl/gwsynthesis/MuraxV4_syn_rsc.xml 中 system_cpu 子树，整机取 impl/pnr/MuraxV4.rpt.txt。两版均用 Gowin Education 1.9.11.03、GW1NSR-LV4CQN48PC6/I5、布局 2、布线 1 和相同 [SDC](../archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc)。板级、互连和定时器源码没有修改。综合后 Murax 自身多 3 LUT，指令 RAM 接口少 1，GPIO 少 3，定时器多 1，板级顶层多 1。加载器子树仍为 150 LUT。
 
 最差定向路径从数据 RAM DO[0] 到指令 RAM AD[11]，延迟 40.077 ns，余量 −5.620 ns。全局 Fmax 提高 0.832 MHz。27 MHz 下 Setup TNS 为 −187.184 ns，Hold TNS 为 0。JTAG 维持单级采样，板上采样裕量仍需实测。
 

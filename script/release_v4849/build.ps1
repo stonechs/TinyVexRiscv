@@ -2,9 +2,9 @@ param([switch]$GenerateOnly, [switch]$CheckBounds, [switch]$SkipLoaderAlignmentC
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v4849_soc"
-$source = "$root/src/v4835"
+$source = "$root/archive/legacy-src/v4835"
 New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item "$root/src/v4849/rtl","$source/firmware","$root/src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.49.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
+Copy-Item "$root/archive/legacy-src/v4849/rtl","$source/firmware","$root/archive/legacy-src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.49.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
 # Keep the V4.8.35 board and firmware, overriding only the timing constraints.
 Copy-Item "$PSScriptRoot/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
 if ($CheckBounds) {

@@ -11,6 +11,6 @@
 
 布局 2、布线 2。全局频率满足 27 MHz，Hold 无违规。原 36 ns 定向约束仍有 1 个违规端点，裕量 −0.140 ns，按用户要求仅记录。
 
-运行 ./build.ps1 或 ./build.ps1 -V48 构建，python -B script/release_v48/test.py 回归，python -B script/release_v48/package.py 打包。输入位于 src/v48。采用生成后的 Verilog，Scala 生成器尚未同步。
+运行 ./build.ps1 或 ./build.ps1 -V48 构建，python -B script/release_v48/test.py 回归，python -B script/release_v48/package.py 打包。输入位于 archive/legacy-src/v48。采用生成后的 Verilog，Scala 生成器尚未同步。
 
 CoreMark 269323 拍，Dhrystone 100 次 39616 拍、50000 次 19850016 拍。写入比较、乘移、移位穷举和 USER1 回读通过。实验目录另有紧凑 USER2 测试。未上板。

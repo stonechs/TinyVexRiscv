@@ -9,4 +9,4 @@ VexRiscv 增加参数 DEBUG_BRANCH_ALIGNMENT，默认 0。设为 1 恢复 V4.8.1
 
 关闭后对未对齐目标的纠错行为可能改变。默认配置要求软件使用四字节对齐的跳转目标。开启配置保留原检查。默认配置通过 CoreMark、Dhrystone、存储比较、乘移、移位穷举和 JTAG 仿真。两种配置均完成布线，开启配置未重复全套仿真。未上板，均未达到 27 MHz。
 
-运行 ./build.ps1 -V4812。参数在 src/v4812/MuraxJtag.v 的 VexRiscv 实例可显式覆盖。
+运行 ./build.ps1 -V4812。参数在 archive/legacy-src/v4812/MuraxJtag.v 的 VexRiscv 实例可显式覆盖。

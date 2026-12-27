@@ -33,7 +33,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局和布线选项均为 
 |[AreaFetch.scala](../src/area/scala/AreaFetch.scala)|同步指令 RAM 保持响应。顺序、预测、纠错、JALR 共用加法器，保留 JALR 低位进位，位 2 至 4 使用 LUT。异常入口和返回也受 PC 位宽限制。板级未连接的旧调试注入端口固定不就绪。|
 |[AreaSoC.scala](../src/area/scala/AreaSoC.scala) 与 [MuraxCompactTimer.scala](../src/area/scala/MuraxCompactTimer.scala)|保留 8 KiB 指令 RAM、4 KiB 数据 RAM、加载器互锁和 APB 映射。取指有效位仅在接受读命令时更新。预分频器使用倒计数，写入当拍重载。|
 
-默认配置限定 8 KiB 代码空间、32 位定长指令、RV32I 加乘法子集、机器模式、无独立 WB 级。增加压缩指令、除法或其他特权级时，需要重新审核 `AreaPipeline` 的掩码和 MEM 分类。固定时延的保持型指令 RAM 接口不可直接替换为可变延迟总线。板级顶层、USER1/USER2 加载器、约束和固件继续沿用 `src/v4819`。仅对照测试读取旧版 CPU RTL。
+默认配置限定 8 KiB 代码空间、32 位定长指令、RV32I 加乘法子集、机器模式、无独立 WB 级。增加压缩指令、除法或其他特权级时，需要重新审核 `AreaPipeline` 的掩码和 MEM 分类。固定时延的保持型指令 RAM 接口不可直接替换为可变延迟总线。板级顶层、USER1/USER2 加载器、约束和固件继续沿用 `archive/legacy-src/v4819`。仅对照测试读取旧版 CPU RTL。
 
 ## 构建与回归
 

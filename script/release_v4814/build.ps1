@@ -2,10 +2,10 @@ param([switch]$Compact, [switch]$GenerateOnly, [string]$Gowin=$env:GOWIN_SH)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v4814_soc"
-$source = "$root/src/v4814"
+$source = "$root/archive/legacy-src/v4814"
 if ($Compact) {
     $out="$root/build/v4814_compact_soc"
-    $source="$root/src/v4814_compact"
+    $source="$root/archive/legacy-src/v4814_compact"
 }
 New-Item -ItemType Directory -Force $out | Out-Null
 Get-ChildItem $source -Exclude '.gitattributes' | Copy-Item -Destination $out -Recurse -Force

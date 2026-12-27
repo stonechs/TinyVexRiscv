@@ -21,7 +21,7 @@ def sha(path):
 def run(case):
     version, iterations = case
     build = root / "build" / ("v" + version + "_soc")
-    image = root / "src/v4819/firmware" / ("dhrystone_" + iterations + ".bin")
+    image = root / "archive/legacy-src/v4819/firmware" / ("dhrystone_" + iterations + ".bin")
     if sha(image) != hashes[iterations]:
         raise ValueError("Unexpected Dhrystone image")
     out = root / "build/dhrystone_control" / (version + "_" + iterations)

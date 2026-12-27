@@ -66,6 +66,6 @@ See the [environment record](docs/environment.md) for build and test tools.
 ## Source and history
 
 - [CPU and SoC Scala sources](src/area/scala)
-- [Board RTL](src/jtag)
+- [Board RTL](src/board/tangnano4k)
 - [Historical resource and performance comparisons](docs/area_performance.md)
 - [Earlier release notes in Chinese](README-history.md)

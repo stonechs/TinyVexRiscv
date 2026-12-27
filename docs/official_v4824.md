@@ -35,4 +35,4 @@ V4.8.23 的定时器综合 XML 为 128 LUT、70 FF、32 ALU。布线后仿真网
 
 ## 构建与回归
 
-运行 `./build.ps1` 或 `./build.ps1 -V4824`，运行 `python -B script/release_v4824/test.py`。Scala 生成器与 V4.8.23 相同，板级 RTL 位于 [src/v4824/rtl](../src/v4824/rtl)。JTAG 状态、地址边界、CPU 写回读、基准、旁路、乘移和异常返回回归通过。USER2 不再提供 PC 或邮箱快照，依赖这些字段的旧调试命令需使用旧版本；加载器状态读取仍可用。
+运行 `./build.ps1` 或 `./build.ps1 -V4824`，运行 `python -B script/release_v4824/test.py`。Scala 生成器与 V4.8.23 相同，板级 RTL 位于 [archive/legacy-src/v4824/rtl](../archive/legacy-src/v4824/rtl)。JTAG 状态、地址边界、CPU 写回读、基准、旁路、乘移和异常返回回归通过。USER2 不再提供 PC 或邮箱快照，依赖这些字段的旧调试命令需使用旧版本；加载器状态读取仍可用。

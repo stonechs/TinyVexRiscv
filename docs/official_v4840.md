@@ -46,7 +46,7 @@
 
 ## 实验与时序
 
-[实验表](experiments_v4840.csv) 包含基线和 27 个组合，共 28 次综合，16 组有布线数据。空白表示只做综合。原始工作区为 D:/CodexWork/Vex/experiments/area4840/。选用 fire+inv+tick，正式生成时将标记命名为 readPending。两版均使用 Gowin Education 1.9.11.03、GW1NSR-LV4CQN48PC6/I5，布局 2、布线 1，使用相同 [SDC](../src/v4839/rtl/murax_tangnano4k_jtag.sdc)。
+[实验表](experiments_v4840.csv) 包含基线和 27 个组合，共 28 次综合，16 组有布线数据。空白表示只做综合。原始工作区为 D:/CodexWork/Vex/experiments/area4840/。选用 fire+inv+tick，正式生成时将标记命名为 readPending。两版均使用 Gowin Education 1.9.11.03、GW1NSR-LV4CQN48PC6/I5，布局 2、布线 1，使用相同 [SDC](../archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc)。
 
 - fire 合并全部读响应，rsp 仅合并 RAM 与未映射读。
 - inv 将选择信号取反并入 LUT4。tick 独立译码计时寄存器，reg 和 hit 分别从 APB 访问阶段和命令握手生成计数器读使能。

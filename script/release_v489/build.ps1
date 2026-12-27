@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v489_soc"
 New-Item -ItemType Directory -Force $out | Out-Null
-Get-ChildItem "$root/src/v489" -Exclude '.gitattributes' | Copy-Item -Destination $out -Recurse -Force
+Get-ChildItem "$root/archive/legacy-src/v489" -Exclude '.gitattributes' | Copy-Item -Destination $out -Recurse -Force
 if ($GenerateOnly) { Write-Output "V4.8.9 project ready in $out"; return }
 if (!$Gowin) {
     $version='Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'

@@ -21,10 +21,10 @@ def package(build, output):
     if digest(build / "firmware/coremark.bin") != proof["image_sha256"]:
         raise ValueError("CoreMark image differs from the regression input")
     for name in ("jtag_user1_word_loader_ram.v", "jtag_user1_word_loader_sync_ip.v", "top.v"):
-        if digest(build / "rtl" / name) != digest(ROOT / "src/v4835/rtl" / name):
+        if digest(build / "rtl" / name) != digest(ROOT / "archive/legacy-src/v4835/rtl" / name):
             raise ValueError(f"Stale board RTL: {name}")
     sdc = "murax_tangnano4k_jtag.sdc"
-    if digest(build / "rtl" / sdc) != digest(ROOT / "src/v4839/rtl" / sdc):
+    if digest(build / "rtl" / sdc) != digest(ROOT / "archive/legacy-src/v4839/rtl" / sdc):
         raise ValueError("Stale timing constraints")
     if output.exists():
         raise FileExistsError(output)

@@ -29,4 +29,4 @@ CPU 数据取自 Gowin 综合报告的 system_cpu 层级总计，含取指响应
 
 与 V4.8.1 的基准周期一致。写入与比较、乘移、移位穷举及 USER1 回读通过。额外验证通过四组随机相关程序、插入总线等待的逐周期对照、分支与跳转依赖及 USER2 状态读回。分数由仿真周期换算。
 
-在仓库根目录运行 ./build.ps1 或 ./build.ps1 -V482 构建，运行 python -B script/release_v482/test.py 执行标准回归，运行 python -B script/release_v482/package.py 打包。定版输入位于 src/v482，采用生成后的 Verilog，Scala 生成器尚未同步。独立发布包内可在 Gowin 中打开 MuraxV4.8.2.gprj，报告位于 reports。
+在仓库根目录运行 ./build.ps1 或 ./build.ps1 -V482 构建，运行 python -B script/release_v482/test.py 执行标准回归，运行 python -B script/release_v482/package.py 打包。定版输入位于 archive/legacy-src/v482，采用生成后的 Verilog，Scala 生成器尚未同步。独立发布包内可在 Gowin 中打开 MuraxV4.8.2.gprj，报告位于 reports。

@@ -6,9 +6,9 @@ $root=(Resolve-Path "$PSScriptRoot/../..").Path
 if (!$OutputDirectory) { $OutputDirectory='build/v4852_soc' }
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
-$source = "$root/src/v4835"
+$source = "$root/archive/legacy-src/v4835"
 New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item "$root/src/v4850/rtl","$source/firmware","$root/src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.52.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
+Copy-Item "$root/archive/legacy-src/v4850/rtl","$source/firmware","$root/archive/legacy-src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.52.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
 # Retain V4.8.50 board RTL and the matching benchmark firmware.
 Copy-Item "$PSScriptRoot/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
 if ($CheckBounds) {

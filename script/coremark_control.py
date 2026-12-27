@@ -9,7 +9,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 images = {
-    "original": (root / "src/v4819/firmware/coremark.bin", "d22119e8f839bdd5a2f3053b1dca564ba1d7e67819a30f9820bb380513044939"),
+    "original": (root / "archive/legacy-src/v4819/firmware/coremark.bin", "d22119e8f839bdd5a2f3053b1dca564ba1d7e67819a30f9820bb380513044939"),
     "simple": (root / "tests/coremark/reference/coremark_simple.bin", "c4749f189a628969d7beebb5259a3d2bf810def8d538965d92309eab06b2d3d8"),
     "single": (root / "tests/coremark/reference/coremark_single.bin", "0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132"),
 }

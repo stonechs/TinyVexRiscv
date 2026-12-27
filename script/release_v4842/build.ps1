@@ -2,11 +2,11 @@ param([switch]$GenerateOnly, [string]$Gowin=$env:GOWIN_SH)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v4842_soc"
-$source = "$root/src/v4835"
+$source = "$root/archive/legacy-src/v4835"
 New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item "$source/rtl","$source/firmware","$root/src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.42.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
+Copy-Item "$source/rtl","$source/firmware","$root/archive/legacy-src/v4819/gw_jtag.v","$PSScriptRoot/MuraxV4.8.42.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
 # Keep the V4.8.35 board and firmware, overriding only the timing constraints.
-Copy-Item "$root/src/v4839/rtl/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
+Copy-Item "$root/archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
 & "$PSScriptRoot/generate.ps1"
 if ($GenerateOnly) { Write-Output "V4.8.42 project ready in $out"; return }
 if (!$Gowin) {

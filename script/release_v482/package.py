@@ -7,7 +7,7 @@ import sys
 
 script = Path(__file__).resolve().parent
 root = script.parents[1]
-src = root / "src/v482"
+src = root / "archive/legacy-src/v482"
 build = root / "build/v482_soc"
 out = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root.parent / "dist/V4.8.2"
 pnr = build / "impl/pnr"

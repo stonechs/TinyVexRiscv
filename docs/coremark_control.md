@@ -17,7 +17,7 @@ V4.8.29、V4.8.30、V4.8.31 在相同计算代码下均为 **260113 拍、250881
 - 源码使用仓库 `third_party/coremark`，上游提交 `96a71e474305e2ba177bcc5427a46f5429582bc8`，Git tree `9d7856cde36bdb436c57c3ed51939794c93a226f`。移植和精简 main 位于 `script/release_v442`。
 - Clang 和 LLD 23.1.5，LLVM 提交 `392dfff97d29b59d77e5cac6d4b6ef2585fe7117`。RISC-V GCC 15.2.0 提供 libgcc。链接器使用仓库共享的 `tools/ld.lld.exe`。
 - 参数为 `-O3 -flto -march=rv32i_zmmul -mabi=ilp32 -mrelax`，启用 GP 松弛、定时器计数和 RAM 结果。完整参数见构建脚本。
-- 原始镜像重新构建的 SHA-256 为 `d22119e8f839bdd5a2f3053b1dca564ba1d7e67819a30f9820bb380513044939`，与 `src/v4819/firmware/coremark.bin` 完全一致。
+- 原始镜像重新构建的 SHA-256 为 `d22119e8f839bdd5a2f3053b1dca564ba1d7e67819a30f9820bb380513044939`，与 `archive/legacy-src/v4819/firmware/coremark.bin` 完全一致。
 - 23.1.5 适配版的 `core_bench_list`、`core_bench_matrix`、`core_bench_state` 和 `core_state_transition` 均与原始函数机器码逐字节一致。main 因初始化变更而缩短。逐函数结果见 [比较数据](../tests/coremark/reference/functions.json)。
 
 LLVM 官方发行包见 [LLVM 23.1.5](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.5)。本次使用 Windows x64 zstd 包，SHA-256 为 `b2be33385ddc86e83511417a060de927ae8b09d1f3017cc3cdce5c73cd5029d7`。

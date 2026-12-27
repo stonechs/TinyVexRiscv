@@ -47,7 +47,7 @@ python -B script/release_v4830/test.py
 ./script/release_v4830/build_firmware.ps1
 ```
 
-固件脚本输出到 build/v4830_firmware。发布镜像位于 src/v4830/firmware。默认构建 V4.8.30，旧版使用 -V4829。
+固件脚本输出到 build/v4830_firmware。发布镜像位于 archive/legacy-src/v4830/firmware。默认构建 V4.8.30，旧版使用 -V4829。
 
 ## CoreMark 比较口径更正
 

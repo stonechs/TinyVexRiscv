@@ -30,7 +30,7 @@
 
 - **MEM 省 3 FF。** 原来的 3 位 funct3 和 3 个独立控制 FF 合并为 3 位。Load 根据 `rd != x0` 决定是否写回及参与前递，访存请求仍然执行。非 Load 直接读取保存的写许可。返回标志由 `!memIsLoad` 限定。原始 INSTRUCTION 在 RTL 中保持完整，退休和调试信息不借位。综合后 MEM 指令寄存器只留下 5 位 rd。
 - **EX 省 3 FF。** 访存、返回、CSR 三个标志直接由已有 EX 指令产生。操作码匹配掩码不变，停顿随指令保持。没有增加流水级。
-- **顶层省 1 FF。** [板级包装](../src/v4854/rtl/top.v) 用 `loader_ram_ready` 表示固定延迟 RAM 的接收条件。控制器的 `wb_cycle_pending` 已保存上一拍请求，读取完成和地址推进均在 pending 有效时消费 ACK。板内 ACK 电平可以提前出现，对外完成时刻不变。可变延迟 RAM 仍需真实从设备应答。
+- **顶层省 1 FF。** [板级包装](../archive/legacy-src/v4854/rtl/top.v) 用 `loader_ram_ready` 表示固定延迟 RAM 的接收条件。控制器的 `wb_cycle_pending` 已保存上一拍请求，读取完成和地址推进均在 pending 有效时消费 ACK。板内 ACK 电平可以提前出现，对外完成时刻不变。可变延迟 RAM 仍需真实从设备应答。
 
 ## 实验和时序
 

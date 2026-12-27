@@ -5,7 +5,7 @@ here=Path(os.environ.get('BYPASS_SMOKE_DIR',root/'build/bypass_smoke')).resolve(
 here.mkdir(parents=True,exist_ok=True)
 native='BYPASS_SMOKE_RTL' not in os.environ or os.environ.get('BYPASS_NATIVE')=='1'
 rtl=Path(os.environ.get('BYPASS_SMOKE_RTL',root/'build/v4823_soc/MuraxJtag.v')).resolve()
-baseline=Path(os.environ.get('BYPASS_SMOKE_BASELINE',root/('src/v4819/MuraxJtag.v' if native else 'src/v4816/MuraxJtag.v'))).resolve()
+baseline=Path(os.environ.get('BYPASS_SMOKE_BASELINE',root/('archive/legacy-src/v4819/MuraxJtag.v' if native else 'archive/legacy-src/v4816/MuraxJtag.v'))).resolve()
 if not rtl.is_file():
     raise FileNotFoundError(f'{rtl} missing. Run ./build.ps1 -GenerateOnly first.')
 prog=Path(os.environ['LOCALAPPDATA'])/'Programs'

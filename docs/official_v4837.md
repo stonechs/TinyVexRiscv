@@ -46,7 +46,7 @@ CoreMark 沿用受控 LLVM 23.1.5 固件。按 2 KiB 单次 RTL 仿真的周期�
 
 ## 已知限制
 
-采用原 [SDC](../src/v4836/rtl/murax_tangnano4k_jtag.sdc) 和布局 2、布线 1。Gowin Education 1.9.11.03 在 GW1NSR-LV4CQN48PC6/I5 上报告全局 27.256 MHz。27 MHz 周期检查通过，35.5 ns 数据 RAM 到指令 RAM 定向检查有 5 个违规端点，最差余量 −0.124 ns，TNS −0.411 ns。Hold 无违规。未放宽约束或新增假路径。一级 JTAG 采样仍需上板验证。
+采用原 [SDC](../archive/legacy-src/v4836/rtl/murax_tangnano4k_jtag.sdc) 和布局 2、布线 1。Gowin Education 1.9.11.03 在 GW1NSR-LV4CQN48PC6/I5 上报告全局 27.256 MHz。27 MHz 周期检查通过，35.5 ns 数据 RAM 到指令 RAM 定向检查有 5 个违规端点，最差余量 −0.124 ns，TNS −0.411 ns。Hold 无违规。未放宽约束或新增假路径。一级 JTAG 采样仍需上板验证。
 
 ## 回归记录
 

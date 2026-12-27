@@ -66,6 +66,6 @@ python -B script/release_v4857/test.py
 ## 源码与历史
 
 - [CPU 和 SoC Scala 源码](src/area/scala)
-- [板级 RTL](src/jtag)
+- [板级 RTL](src/board/tangnano4k)
 - [历版资源与性能对比](docs/area_performance.md)
 - [历史版本说明](README-history.md)

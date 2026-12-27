@@ -46,7 +46,7 @@ def directed():
 def verify(d, version='V4.8.20', native_baseline=None, short_dhrystone=False):
     rtl_hash=sha(d/'MuraxJtag.v')
     dsp_flags=['-DAREA_DSP_REG'] if version=='V4.8.26' else []
-    if sha(d/'MuraxJtag.v_toplevel_system_instructionRam_ram.bin') != sha(root/'src/v4819/MuraxJtag.v_toplevel_system_instructionRam_ram.bin'):
+    if sha(d/'MuraxJtag.v_toplevel_system_instructionRam_ram.bin') != sha(root/'archive/legacy-src/v4819/MuraxJtag.v_toplevel_system_instructionRam_ram.bin'):
         raise RuntimeError('Boot image differs from V4.8.19')
     # Starting with V4.8.22, the synchronous register file also has a
     # generated memory image. Resolve it beside the RTL, never from a stale run.
@@ -131,7 +131,7 @@ def verify(d, version='V4.8.20', native_baseline=None, short_dhrystone=False):
     smoke_env['BYPASS_COMPARE_RETIRE']='1'
     smoke_env['BYPASS_SMOKE_DIR']=str(smoke_dir)
     smoke_env['BYPASS_SMOKE_RTL']=str(d/'MuraxJtag.v')
-    smoke_env['BYPASS_SMOKE_BASELINE']=str(native_baseline or root/'src/v4819/MuraxJtag.v')
+    smoke_env['BYPASS_SMOKE_BASELINE']=str(native_baseline or root/'archive/legacy-src/v4819/MuraxJtag.v')
     smoke_env['BYPASS_NATIVE_BASELINE']='1' if native_baseline else '0'
     run([sys.executable,'-B',root/'tests/bypass_pipeline.py'],root,bench/'bypass_pipeline_runner.log',smoke_env)
     smoke_log=(smoke_dir/'candidate'/'run.log').read_text()

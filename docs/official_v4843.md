@@ -4,7 +4,7 @@
 
 ## 路径变化
 
-两版均在 GW1NSR-LV4CQN48PC6/I5 上使用 Gowin Education 1.9.11.03，布局 2、布线 2，使用相同 [SDC](../src/v4839/rtl/murax_tangnano4k_jtag.sdc)。系统周期为 37.037 ns。没有放宽约束、添加假路径或设置多周期。
+两版均在 GW1NSR-LV4CQN48PC6/I5 上使用 Gowin Education 1.9.11.03，布局 2、布线 2，使用相同 [SDC](../archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc)。系统周期为 37.037 ns。没有放宽约束、添加假路径或设置多周期。
 
 |指标|V4.8.42|V4.8.43|
 |---|---:|---:|

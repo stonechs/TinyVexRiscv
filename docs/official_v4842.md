@@ -18,7 +18,7 @@
 
 CPU 取 impl/gwsynthesis/MuraxV4_syn_rsc.xml 的 system_cpu 子树，整机取 impl/pnr/MuraxV4.rpt.txt。Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。CPU LUT 节省没有全部反映在整机上。综合后 Murax 自身少 2 LUT，指令 RAM 接口、GPIO、定时器和加载器分别多 1、3、8、2 LUT。外设、乘移和板级源码未改动，这些数字包含自动映射变化。专用选择器对两侧 LUT 的布局有要求，实际占用的 CLS 未减少。
 
-布局保持 2，布线从 1 改为 2，沿用相同的 [SDC](../src/v4839/rtl/murax_tangnano4k_jtag.sdc)。两版都用布线 1 时全局 Fmax 从 24.925 降至 24.293 MHz。两版都用布线 2 时从 24.524 升至 25.088 MHz。不能将正式版的频率变化全部归于 RTL。新版本 Setup TNS 为 −186.610 ns，Hold TNS 为 0。最差定向路径从数据 RAM DO[15] 到指令 RAM AD[11]，延迟 39.816 ns，余量 −5.359 ns。JTAG 保留单级采样，板上裕量尚未验证。
+布局保持 2，布线从 1 改为 2，沿用相同的 [SDC](../archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc)。两版都用布线 1 时全局 Fmax 从 24.925 降至 24.293 MHz。两版都用布线 2 时从 24.524 升至 25.088 MHz。不能将正式版的频率变化全部归于 RTL。新版本 Setup TNS 为 −186.610 ns，Hold TNS 为 0。最差定向路径从数据 RAM DO[15] 到指令 RAM AD[11]，延迟 39.816 ns，余量 −5.359 ns。JTAG 保留单级采样，板上裕量尚未验证。
 
 ## 取指逻辑
 

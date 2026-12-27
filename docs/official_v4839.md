@@ -49,7 +49,7 @@
 
 ## 时序和验证
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局 2、布线 1。沿用 37.037 ns 系统时钟，[SDC](../src/v4839/rtl/murax_tangnano4k_jtag.sdc) 将数据 RAM 到指令 RAM 定向最大延迟从 35.5 ns 收紧至 34.5 ns。Setup 有 99 个违规端点，Hold 为 0。最差路径从数据 RAM DO[7] 到指令 RAM AD[10]，延迟 42.120 ns，余量 −7.663 ns。未添加假路径或多周期例外。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局 2、布线 1。沿用 37.037 ns 系统时钟，[SDC](../archive/legacy-src/v4839/rtl/murax_tangnano4k_jtag.sdc) 将数据 RAM 到指令 RAM 定向最大延迟从 35.5 ns 收紧至 34.5 ns。Setup 有 99 个违规端点，Hold 为 0。最差路径从数据 RAM DO[7] 到指令 RAM AD[10]，延迟 42.120 ns，余量 −7.663 ns。未添加假路径或多周期例外。
 
 22 个测试组全部通过，包含 Verilator 构建、取指和分支、乘移、旁路、异常、JTAG、定时器、APB 和基准。实验短测约 205 秒，调用 V4.8.38 测试入口并替换构建目录，日志沿用原版本名。已核对实验与正式生成的 RTL、初始化镜像、固件和板级源码一致。新增 [PC 进位检查](../tests/area_fetch/pc_carry_tb.v) 50242 项，检查两条低段链、进位组合、回绕和字对齐。正式生成目录独立复跑全部取指和 RAS 测试通过。6 位和 32 位的 PC 生成及各 4096 个随机加法检查通过，完整系统回归使用 13 位。未采集代码覆盖率。
 

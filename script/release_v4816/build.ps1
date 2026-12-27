@@ -2,7 +2,7 @@ param([switch]$GenerateOnly, [string]$Gowin=$env:GOWIN_SH)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v4816_soc"
-$source = "$root/src/v4816"
+$source = "$root/archive/legacy-src/v4816"
 New-Item -ItemType Directory -Force $out | Out-Null
 Get-ChildItem $source -Exclude '.gitattributes' | Copy-Item -Destination $out -Recurse -Force
 if ($GenerateOnly) { Write-Output "V4.8.16 project ready in $out"; return }

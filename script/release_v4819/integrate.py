@@ -2,7 +2,7 @@
 import hashlib, re, sys
 from pathlib import Path
 here = Path(__file__).resolve().parent
-base = here.parents[1]/'src/v4818'
+base = here.parents[1]/'archive/legacy-src/v4818'
 soc = Path(sys.argv[1]).resolve()
 rtl = base/'MuraxJtag.v'
 assert hashlib.sha256(rtl.read_text().encode()).hexdigest()=='864fc2d07a0f23738641b2f9e697ac455467395a41bc01781e4d00c4a7c31cc5'
@@ -64,6 +64,6 @@ assert 'module ExMulShift' in unit and 'posedge' not in unit
 (soc/'MuraxJtag.v').write_text(s+'\n'+unit,newline='\n')
 print('Generated',soc/'MuraxJtag.v')
 
-if (soc/'MuraxJtag.v').read_text() != (here.parents[1]/'src/v4819/MuraxJtag.v').read_text():
+if (soc/'MuraxJtag.v').read_text() != (here.parents[1]/'archive/legacy-src/v4819/MuraxJtag.v').read_text():
     raise SystemExit('Regenerated RTL differs from release. Inspect before updating.')
 print('PASS regenerated V4.8.19 RTL matches release')

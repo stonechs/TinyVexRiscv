@@ -112,7 +112,7 @@ python -B script/release_v4849/test.py
 
 关闭范围检查可能使越界加载地址别名或回绕。详见 [检查范围与限制](docs/official_v4849.md)。
 
-从 [GenerateArea.scala](src/area/scala/GenerateArea.scala) 生成完整 MuraxJtag。CPU 和定时器逻辑均在 [Scala 源码](src/area/scala) 中维护。板级 JTAG 位于 [src/v4835/rtl](src/v4835/rtl)。工具链要求见 [V4.8.22 构建说明](docs/official_v4822.md#构建与回归)。
+从 [GenerateArea.scala](src/area/scala/GenerateArea.scala) 生成完整 MuraxJtag。CPU 和定时器逻辑均在 [Scala 源码](src/area/scala) 中维护。板级 JTAG 位于 [archive/legacy-src/v4835/rtl](archive/legacy-src/v4835/rtl)。工具链要求见 [V4.8.22 构建说明](docs/official_v4822.md#构建与回归)。
 
 ```powershell
 ./build.ps1 -GenerateOnly
@@ -175,7 +175,7 @@ V4.8.37 让 BEQ/BNE 复用整数 ALU 的异或结果，每个有效 PC 位用一
 
 总分由相同固件的单次 RTL 仿真周期折算，供版本对比。使用 `./build.ps1 -V4836` 复建 [V4.8.36](docs/official_v4836.md)。
 
-V4.8.36 并行计算预测 PC 和 EX 纠错地址，提前计算返回预测，分组判断分支操作数是否相等。全局 Fmax 从 21.628 提升至 **28.196 MHz**，超过 25 MHz 目标。板上 PLL 仍输出 27 MHz，布线后 Setup 和 Hold 均无违规。整机 1001 LUT、268 FF、60 ALU、633 CLS、8 BSRAM、2 DSP。沿用 V4.8.35 板级 RTL 和固件，时序约束见 [V4.8.36 SDC](src/v4836/rtl/murax_tangnano4k_jtag.sdc)。
+V4.8.36 并行计算预测 PC 和 EX 纠错地址，提前计算返回预测，分组判断分支操作数是否相等。全局 Fmax 从 21.628 提升至 **28.196 MHz**，超过 25 MHz 目标。板上 PLL 仍输出 27 MHz，布线后 Setup 和 Hold 均无违规。整机 1001 LUT、268 FF、60 ALU、633 CLS、8 BSRAM、2 DSP。沿用 V4.8.35 板级 RTL 和固件，时序约束见 [V4.8.36 SDC](archive/legacy-src/v4836/rtl/murax_tangnano4k_jtag.sdc)。
 
 V4.8.35 合入 dir+raw 乘移控制优化。整机 991 LUT、268 FF、43 ALU、619 CLS，Fmax 21.628 MHz。
 

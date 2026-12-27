@@ -2,7 +2,7 @@ param([switch]$GenerateOnly, [string]$Gowin=$env:GOWIN_SH)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 $out="$root/build/v4820_soc"
-$source = "$root/src/v4819"
+$source = "$root/archive/legacy-src/v4819"
 New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$source/rtl","$source/firmware","$source/gw_jtag.v","$PSScriptRoot/MuraxV4.8.20.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
 & "$PSScriptRoot/generate.ps1"

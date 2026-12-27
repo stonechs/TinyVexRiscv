@@ -19,7 +19,7 @@ def package(build, output):
     if tests["rtl"] != rtl_hash or proof["rtl"] != rtl_hash:
         raise ValueError("Regression evidence does not match the generated RTL")
     for name in ("jtag_user1_word_loader_ram.v", "jtag_user1_word_loader_sync_ip.v", "top.v"):
-        if digest(build / "rtl" / name) != digest(ROOT / "src/v4834/rtl" / name):
+        if digest(build / "rtl" / name) != digest(ROOT / "archive/legacy-src/v4834/rtl" / name):
             raise ValueError(f"Stale board RTL: {name}")
     if output.exists():
         raise FileExistsError(output)
