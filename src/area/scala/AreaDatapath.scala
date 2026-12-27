@@ -54,6 +54,7 @@ private object Cells {
 // Retain the stock transaction and stall protocol, and specialize both
 // data paths for the little-endian board. No second writeback mux after MEM.
 class AreaDBus extends DBusSimplePlugin() {
+  object LOAD_FORMAT_OR_CONTROL extends Stageable(Bits(3 bits))
   object FILL extends Stageable(Bool)
   object SIGN extends Stageable(Bool)
   override def build(cpu: VexRiscv): Unit = {
@@ -67,7 +68,11 @@ class AreaDBus extends DBusSimplePlugin() {
 
     memory plug new Area {
       import memory._
-      val mem = input(INSTRUCTION)
+      // These bits describe funct3 only for a load. All format-dependent
+      // outputs below are qualified by load or by FILL in the DSP.
+      val loadFormat = input(LOAD_FORMAT_OR_CONTROL)
+      val loadSize = loadFormat(1 downto 0)
+      val loadUnsigned = loadFormat(2)
       val ordinary = input(REGFILE_WRITE_DATA)
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
@@ -81,20 +86,20 @@ class AreaDBus extends DBusSimplePlugin() {
       for (i <- 0 until 8)
         byte(i) := Cells.wide(loadLo(i), loadHi(i), lane(1))
       val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
-      val lb = mem(13 downto 12) === B"00"
+      val lb = loadSize === B"00"
       // Determine the sign lane before RAM data arrives. A halfword
       // always takes the high byte of its pair, even on lane zero.
       val odd = lane(0) || !lb
-      val loSign = Cells.lut(0xca00, raw(7), raw(15), odd, !mem(14) && !lane(1))
-      val hiSign = Cells.lut(0xca00, raw(23), raw(31), odd, !mem(14) && lane(1))
+      val loSign = Cells.lut(0xca00, raw(7), raw(15), odd, !loadUnsigned && !lane(1))
+      val hiSign = Cells.lut(0xca00, raw(23), raw(31), odd, !loadUnsigned && lane(1))
       val sign = loSign || hiSign
       val writeData = Bits(32 bits)
       // Keep address bits independent of the sign path. The word
       // selector fills bits 31:8 for LB and bits 31:16 for LH.
-      insert(FILL) := load && !mem(13)
+      insert(FILL) := load && !loadSize(1)
       insert(SIGN) := sign
       val takeUpper = load && !lb
-      val takeWord = load && mem(13)
+      val takeWord = load && loadSize(1)
       for (i <- 0 until 8)
         writeData(i) := Cells.wide(ordinary(i), byte(i), load)
       for (i <- 8 until 16)

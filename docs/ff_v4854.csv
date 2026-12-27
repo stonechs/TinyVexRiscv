@@ -1,0 +1,15 @@
+module,group,V4.8.53,V4.8.54,delta
+Board,Registered ACK,1,0,-1
+Board,Reset,2,2,0
+CPU,CPU other,93,93,0
+CPU,EX predecode,3,0,-3
+CPU,MEM dedicated funct3,3,0,-3
+CPU,MEM load tag,1,1,0
+CPU,MEM rd,5,5,0
+CPU,"MEM separate return, subtype and write enable",3,0,-3
+CPU,MEM shared load format or control,0,3,3
+Loader,RAM control,18,18,0
+Loader,Scan and bridge,56,56,0
+PnR,Additional FF beyond netlist,4,4,0
+SoC,"Reset, GPIO and bus",16,16,0
+SoC,Timer,33,33,0

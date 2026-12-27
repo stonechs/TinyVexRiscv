@@ -27,7 +27,7 @@ class AreaCsr extends CsrPlugin(CsrPluginConfig.smallest(mtvecInit = 0x80000020L
 // Replace the default Pipeline register driver, leaving Stage.input and
 // Stage.output intact for consumers and conditional overrides. This avoids
 // carrying a second copy of control alongside the registered instruction.
-class AreaPipeline(bus: DBusSimplePlugin, csr: AreaCsr, src: AreaSrc,
+class AreaPipeline(bus: AreaDBus, csr: AreaCsr, src: AreaSrc,
                    shift: AreaShift, mul: AreaMul) extends Plugin[VexRiscv] {
   private def drive[T <: Data](stage: Stage, key: Stageable[T], value: Bits): Unit = {
     stage.input(key)
@@ -62,21 +62,17 @@ class AreaPipeline(bus: DBusSimplePlugin, csr: AreaCsr, src: AreaSrc,
       ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
         (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
       ex(mul.IS_MUL, matches(0x02000074,0x02000030))
-      // Predecode the bus and CSR enables alongside the instruction register.
-      // Use the identical stall enable so controls remain paired with EX.
-      val di = decode.output(INSTRUCTION)
-      val accept = !execute.arbitration.isStuck
-      def early[T <: Data](key: Stageable[T], value: Bool): Unit =
-        drive(execute, key, RegNextWhen(value, accept).asBits)
-      early(bus.MEMORY_ENABLE, (di & B(0x58,32 bits)) === B(0,32 bits))
+      // Decode from the held EX instruction. All three controls now
+      // follow EX stalls without separate Decode-to-EX registers.
+      ex(bus.MEMORY_ENABLE, matches(0x58, 0))
       ex(bus.MEMORY_STORE, i(5))
-      early(csr.ENV_CTRL, (di & B(0x00103050,32 bits)) === B(0x50,32 bits))
-      early(csr.IS_CSR, di(6) && di(4) && di(13 downto 12).orR)
+      ex(csr.ENV_CTRL, matches(0x00103050, 0x50))
+      ex(csr.IS_CSR, i(6) && i(4) && i(13 downto 12).orR)
       ex(csr.CSR_WRITE_OPCODE, !(i(13) && !i(19 downto 15).orR))
       ex(csr.CSR_READ_OPCODE, i(13 downto 7) =/= B(0x20,7 bits))
       ex(RS1_USE, matches(0x44,0) || matches(0x18,0) || matches(0x6004,0x2000) || matches(0x5004,0x1000))
       ex(RS2_USE, matches(0x34,0x20) || matches(0x64,0x20))
-      // Reuse the CSR predecode and factor the two bit-3-clear terms.
+      // Reuse the EX CSR decode and factor the two bit-3-clear terms.
       // Retain the same write mask even for nonstandard encodings.
       val writes = execute.input(csr.IS_CSR) || (i(4) && !i(6)) ||
         (i(6) && i(3)) || (!i(3) && (i(2) || !i(5)))
@@ -103,13 +99,32 @@ class AreaPipeline(bus: DBusSimplePlugin, csr: AreaCsr, src: AreaSrc,
       drive(memory, REGFILE_WRITE_DATA, data)
       drive(memory, bus.MEMORY_ADDRESS_LOW, data(1 downto 0))
 
-      // Only return needs the CSR subtype in MEM. Stores have already
-      // completed their command in EX; only loads wait for a response.
-      val ret = execute.input(csr.ENV_CTRL) === csr.EnvCtrlEnum.XRET
-      execute.insert(csr.SUBTYPE) := i(29 downto 28).andR
-      drive(memory, csr.ENV_CTRL, RegNextWhen(ret, advance).asBits)
-      drive(memory, bus.MEMORY_ENABLE, RegNextWhen(access && !execute.input(bus.MEMORY_STORE), advance).asBits)
+      // A store finishes in EX. The existing load flag tags the shared
+      // three-bit field and advances with it, including across MEM stalls.
+      val isLoad = access && !execute.input(bus.MEMORY_STORE)
+      val memIsLoad = RegNextWhen(isLoad, advance)
+      drive(memory, bus.MEMORY_ENABLE, memIsLoad.asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
+
+      // Load:     [2] unsigned, [1:0] size (funct3).
+      // Non-load: [2] writes rd, [1] machine subtype, [0] xRET.
+      // Leave INSTRUCTION intact for retirement and debug. Only this field
+      // crosses the stage boundary for the formatter and these controls.
+      val isReturn = execute.input(csr.ENV_CTRL) === csr.EnvCtrlEnum.XRET
+      execute.insert(csr.SUBTYPE) := i(29 downto 28).andR
+      val machineSubtype = execute.input(csr.SUBTYPE)
+      val nonLoadControl = execute.input(REGFILE_WRITE_VALID) ## machineSubtype ## isReturn
+      execute.insert(bus.LOAD_FORMAT_OR_CONTROL) := Mux(isLoad, i(14 downto 12), nonLoadControl)
+      val memLoadFormatOrControl = memory.input(bus.LOAD_FORMAT_OR_CONTROL)
+      val memIsReturn = !memIsLoad && memLoadFormatOrControl(0)
+      val memMachineSubtype = memLoadFormatOrControl(1) // consumed only on xRET
+      // All loads write their nonzero destination. The x0 check also
+      // prevents forwarding a discarded load through the MEM bypass.
+      val memWritesRd = Mux(memIsLoad, memory.input(INSTRUCTION)(11 downto 7).orR,
+        memLoadFormatOrControl(2))
+      drive(memory, REGFILE_WRITE_VALID, memWritesRd.asBits)
+      drive(memory, csr.ENV_CTRL, memIsReturn.asBits)
+      drive(memory, csr.SUBTYPE, memMachineSubtype.asBits)
     }
   }
 }
