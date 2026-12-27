@@ -1,6 +1,5 @@
 param(
     [switch]$GenerateOnly,
-    [switch]$LegacyDemo,
     [switch]$V26Shift,
     [switch]$V29,
     [switch]$V291,
@@ -98,7 +97,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$versions = @($PSBoundParameters.Keys | Where-Object { ($_ -like 'V*' -or $_ -eq 'LegacyDemo') -and $PSBoundParameters[$_] })
+if ($args.Count) { throw 'Unknown build argument' }
+$versions = @($PSBoundParameters.Keys | Where-Object { ($_ -like 'V*') -and $PSBoundParameters[$_] })
 if ($versions.Count -gt 1) { throw 'Select one build version' }
 if ($DisableExplicitMuxLut -and $versions.Count -and !$V4858) {
     throw '-DisableExplicitMuxLut is supported by the current Area build (-V4858) only.'
@@ -343,97 +343,7 @@ if ($V47) {
     & "$PSScriptRoot/script/release_v47/build.ps1" -GenerateOnly:$GenerateOnly
     return
 }
-if (!$LegacyDemo) {
-    $entry = if ($V462) { 'script/release_v462/build.ps1' } elseif ($V46) { 'script/release_v46/build.ps1' } elseif ($V453) { 'script/release_v453/build.ps1' } elseif ($V452) { 'script/release_v452/build.ps1' } elseif ($V451) { 'script/release_v451/build.ps1' } elseif ($V45) { 'script/release_v45/build.ps1' } elseif ($V26Shift) { 'script/shift_v26/build.ps1' } elseif ($V29) { 'script/release_v29/build.ps1' } elseif ($V291) { 'script/release_v291/build.ps1' } elseif ($V292) { 'script/release_v292/build.ps1' } elseif ($V293) { 'script/release_v293/build.ps1' } elseif ($V301) { 'script/release_v301/build.ps1' } elseif ($V302) { 'script/release_v302/build.ps1' } elseif ($V31) { 'script/release_v31/build.ps1' } elseif ($V42) { 'script/release_v42/build.ps1' } elseif ($V421) { 'script/release_v421/build.ps1' } elseif ($V422) { 'script/release_v422/build.ps1' } elseif ($V423) { 'script/release_v423/build.ps1' } elseif ($V43) { 'script/release_v43/build.ps1' } elseif ($V431) { 'script/release_v431/build.ps1' } elseif ($V44) { 'script/release_v44/build.ps1' } elseif ($V445) { 'script/release_v445/build.ps1' } elseif ($V444) { 'script/release_v444/build.ps1' } elseif ($V443) { 'script/release_v443/build.ps1' } elseif ($V442) { 'script/release_v442/build.ps1' } else { 'script/release_v441/build.ps1' }
-    & (Join-Path $PSScriptRoot $entry) -GenerateOnly:$GenerateOnly
-    if ($LASTEXITCODE) { throw 'Murax build failed' }
-    return
-}
-
-$projectRoot = $PSScriptRoot
-$workspaceRoot = Split-Path -Parent $projectRoot
-$upstreamRoot = Join-Path $workspaceRoot 'upstream'
-$javaHome = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
-$java = Join-Path $javaHome 'bin\java.exe'
-$launcher = Join-Path $projectRoot 'build\sbt-launch-1.6.0.jar'
-$generatedDir = Join-Path $projectRoot 'build\generated'
-$gowin = 'C:\Gowin\Gowin_V1.9.11.03_Education_x64\IDE\bin\gw_sh.exe'
-
-if (!(Test-Path -LiteralPath $java)) { throw "Java 17 not found: $java" }
-if (!(Test-Path -LiteralPath $upstreamRoot)) { throw "VexRiscv checkout not found: $upstreamRoot" }
-New-Item -ItemType Directory -Force -Path (Join-Path $projectRoot 'build') | Out-Null
-New-Item -ItemType Directory -Force -Path $generatedDir | Out-Null
-
-if (!(Test-Path -LiteralPath $launcher)) {
-    $launcherUrl = 'https://repo.maven.apache.org/maven2/org/scala-sbt/sbt-launch/1.6.0/sbt-launch-1.6.0.jar'
-    Invoke-WebRequest -Uri $launcherUrl -OutFile $launcher
-}
-
-$env:JAVA_HOME = $javaHome
-$scalaSource = (Join-Path $projectRoot 'src\main\scala').Replace('\', '/')
-$generatedArg = $generatedDir.Replace('\', '/')
-$sbtSetting = "set Compile / unmanagedSourceDirectories += file(`"$scalaSource`")"
-$sbtRun = "runMain vexriscv.demo.MuraxTangNano4K $generatedArg"
-Push-Location $upstreamRoot
-try {
-    & $java '-Dsbt.supershell=false' '-Dsbt.log.noformat=true' '-jar' $launcher $sbtSetting $sbtRun
-    if ($LASTEXITCODE -ne 0) { throw "SBT RTL generation failed with exit code $LASTEXITCODE" }
-}
-finally {
-    Pop-Location
-}
-
-$rtlFiles = @(Get-ChildItem -LiteralPath $generatedDir -Filter '*.v' -File | Sort-Object Name)
-if ($rtlFiles.Count -eq 0) { throw "No Verilog files generated in $generatedDir" }
-$ramInitFiles = @(Get-ChildItem -LiteralPath $generatedDir -Filter 'Murax.v_*.bin' -File)
-if ($ramInitFiles.Count -eq 0) { throw "Murax RAM initialization files were not generated in $generatedDir" }
-foreach ($initFile in $ramInitFiles) {
-    Copy-Item -LiteralPath $initFile.FullName -Destination (Join-Path $projectRoot 'build') -Force
-}
-
-# SpinalHDL wraps simulation-only random initialization and debug helpers in
-# `ifndef SYNTHESIS. Gowin does not predefine this macro, so declare it here.
-foreach ($rtl in $rtlFiles) {
-    $rtlText = Get-Content -LiteralPath $rtl.FullName -Raw
-    if ($rtlText.Contains('`ifndef SYNTHESIS') -and !$rtlText.Contains('`define SYNTHESIS')) {
-        $synthesisRtl = '`define SYNTHESIS' + [Environment]::NewLine + $rtlText
-        [System.IO.File]::WriteAllText($rtl.FullName, $synthesisRtl, [System.Text.UTF8Encoding]::new($false))
-    }
-}
-
-$gprjPath = Join-Path $projectRoot 'build\murax_tangnano4k.gprj'
-$gprjFiles = [System.Collections.Generic.List[string]]::new()
-$gprjFiles.Add('        <File path="../src/murax_tangnano4k.v" type="file.verilog" enable="1"/>')
-foreach ($rtl in $rtlFiles) {
-    $gprjFiles.Add("        <File path=`"generated/$($rtl.Name)`" type=`"file.verilog`" enable=`"1`"/>")
-}
-$gprjFiles.Add('        <File path="../src/murax_tangnano4k.cst" type="file.cst" enable="1"/>')
-$gprjFiles.Add('        <File path="../src/murax_tangnano4k.sdc" type="file.sdc" enable="1"/>')
-$gprj = @(
-    '<?xml version="1.0" encoding="UTF-8"?>'
-    '<!DOCTYPE gowin-fpga-project>'
-    '<Project>'
-    '    <Template>FPGA</Template>'
-    '    <Version>5</Version>'
-    '    <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>'
-    '    <FileList>'
-    $gprjFiles
-    '    </FileList>'
-    '</Project>'
-)
-Set-Content -LiteralPath $gprjPath -Value $gprj -Encoding UTF8
-
-if ($GenerateOnly) {
-    Write-Host "Generated $($rtlFiles.Count) Verilog file(s), build project: $gprjPath"
-    exit 0
-}
-
-if (!(Test-Path -LiteralPath $gowin)) { throw "Gowin EDA not found: $gowin" }
-Push-Location (Join-Path $projectRoot 'build')
-try {
-    & $gowin (Join-Path $projectRoot 'gowin\run_all.tcl')
-    if ($LASTEXITCODE -ne 0) { throw "Gowin flow failed with exit code $LASTEXITCODE" }
-}
-finally {
-    Pop-Location
-}
+$entry = if ($V462) { 'script/release_v462/build.ps1' } elseif ($V46) { 'script/release_v46/build.ps1' } elseif ($V453) { 'script/release_v453/build.ps1' } elseif ($V452) { 'script/release_v452/build.ps1' } elseif ($V451) { 'script/release_v451/build.ps1' } elseif ($V45) { 'script/release_v45/build.ps1' } elseif ($V26Shift) { 'script/shift_v26/build.ps1' } elseif ($V29) { 'script/release_v29/build.ps1' } elseif ($V291) { 'script/release_v291/build.ps1' } elseif ($V292) { 'script/release_v292/build.ps1' } elseif ($V293) { 'script/release_v293/build.ps1' } elseif ($V301) { 'script/release_v301/build.ps1' } elseif ($V302) { 'script/release_v302/build.ps1' } elseif ($V31) { 'script/release_v31/build.ps1' } elseif ($V42) { 'script/release_v42/build.ps1' } elseif ($V421) { 'script/release_v421/build.ps1' } elseif ($V422) { 'script/release_v422/build.ps1' } elseif ($V423) { 'script/release_v423/build.ps1' } elseif ($V43) { 'script/release_v43/build.ps1' } elseif ($V431) { 'script/release_v431/build.ps1' } elseif ($V44) { 'script/release_v44/build.ps1' } elseif ($V445) { 'script/release_v445/build.ps1' } elseif ($V444) { 'script/release_v444/build.ps1' } elseif ($V443) { 'script/release_v443/build.ps1' } elseif ($V442) { 'script/release_v442/build.ps1' } else { 'script/release_v441/build.ps1' }
+& (Join-Path $PSScriptRoot $entry) -GenerateOnly:$GenerateOnly
+if ($LASTEXITCODE) { throw 'Murax build failed' }
+return
