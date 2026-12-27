@@ -1,5 +1,29 @@
 # Murax Tang Nano 4K
 
+## English overview
+
+Murax Tang Nano 4K V4.8.57 balances FPGA area and CPU performance. The CPU retains CSR support, a return address stack and two forwarding paths. This release combines store halfword replication with JTAG write selection and rearranges the low four load bits.
+
+| Metric | V4.8.57 |
+|---|---:|
+| CPU LUT / FF / ALU | 493 / 102 / 42 |
+| Full SoC LUT / FF / ALU | 699 / 231 / 77 |
+| CLS / BSRAM / DSP | 545 / 8 / 2 |
+| Post-route Fmax | 27.086 MHz |
+| CoreMark/MHz | 3.8445 |
+| Dhrystone DMIPS/MHz | 1.4893 |
+
+Tang Nano 4K board testing confirmed 260,113 CoreMark cycles and 38,215 cycles for 100 Dhrystone iterations. FPGA SRAM verification and JTAG firmware write/readback passed. At 27 MHz these results correspond to 103.80 CoreMark and 40.21 DMIPS. The reported Fmax comes from static timing analysis.
+
+### Build and verification
+
+```powershell
+./build.ps1 -V4857
+python -B script/release_v4857/test.py
+```
+
+See the [release deliverables](dist/V4.8.57/README.md), [version report](docs/official_v4857.md) and [regression record](docs/regression_v4857.json). Earlier versions are documented below.
+
 当前版本为 **V4.8.57**。[交付件](dist/V4.8.57/README.md) · [版本报告](docs/official_v4857.md) · [LUT 细分](docs/lut_v4857.csv) · [实验记录](docs/experiments_v4857.csv) · [回归记录](docs/regression_v4857.json) · [历版对比](docs/area_performance.md)
 
 V4.8.57 合并 Store 半字复制与 JTAG 写入选择，重排 Load 低 4 位。相对 V4.8.56，CPU 从 518 降至 **493 LUT**，整机从 725 降至 **699 LUT**，CLS 从 553 降至 545。CPU 保持 102 FF、42 ALU，整机保持 231 FF、77 ALU。新增 20 个 MUX2_LUT6。保留 CSR、RAS 和双路旁路。
