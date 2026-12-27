@@ -2,6 +2,10 @@
 // Drive the CPU side of the interconnect. Change the request at every
 // available edge and keep APB requests stable during the setup cycle.
 module read_response_tb;
+`ifndef TIMER_BITS
+ `define TIMER_BITS 32
+`endif
+  localparam [31:0] TIMER_SAMPLE=32'ha55a3cc3 & (32'hffffffff >> (32-`TIMER_BITS));
   reg clk=0, rst=1, hold=1, cyc=0, valid=0, wr=0;
   reg [31:0] addr=0, data=0;
   integer i, checks=0;
@@ -64,7 +68,7 @@ module read_response_tb;
     force dut.system_cpu_storeSource = highWord;
     force dut.system_cpu_dBus_cmd_payload_size = 2'b10;
 `endif
-    force dut.system_timer_io_cycleCount = 32'ha55a3cc3;
+    force dut.system_timer_io_cycleCount = TIMER_SAMPLE;
     repeat(6) @(negedge clk);
     rst=0; hold=0;
     repeat(75) @(negedge clk);
@@ -84,7 +88,7 @@ module read_response_tb;
     beat('hf0000004,1,1,1,0);
     for(i=0;i<32;i=i+1) begin
       beat('he0000018,0,0,0,0);
-      beat('he0000018,0,0,1,'ha55a3cc3);
+      beat('he0000018,0,0,1,TIMER_SAMPLE);
       beat('h2000,0,0,1,'h12345678);
       beat('hf0000004,0,0,0,0);
       beat('hf0000004,0,0,1,1);

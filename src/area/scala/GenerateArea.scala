@@ -49,7 +49,8 @@ object GenerateArea {
         case "1" => true
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
-      val soc = AreaSoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck)
+      val timerBits = args.lift(6).getOrElse("32").toInt
+      val soc = AreaSoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
       soc.setDefinitionName("MuraxJtag")
       soc
     }

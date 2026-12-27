@@ -1,5 +1,16 @@
 `timescale 1ns/1ps
 module irq_tb;
+`ifdef FAZY_5027
+ `define IRQ_TARGET dut.irqTarget
+ `define IRQ_TAKE dut.irqTake
+ `define IRQ_LEAVE dut.irqLeave
+ `define IRQ_ACTIVE dut.irqActive
+`else
+ `define IRQ_TARGET dut._zz_AreaFetch_jump_pcLoad_payload_5
+ `define IRQ_TAKE dut.when_AreaFetch_l122
+ `define IRQ_LEAVE dut.when_AreaFetch_l126
+ `define IRQ_ACTIVE dut._zz_when_AreaFetch_l122
+`endif
  GSR GSR(.GSRI(1'b1));
  reg clk=0, rst=1, irq=0; always #10 clk=~clk;
  wire iv,dv,wr; wire [31:0] pc,wd,da;
@@ -46,19 +57,22 @@ module irq_tb;
      end else rd<=ram;
    end
    if(!rst) begin
-     if(check_epc && dut._zz_AreaFetch_jump_pcLoad_payload_5!==expected_epc) $fatal(1,"bad saved EPC");
-     check_epc<=dut.when_AreaFetch_l122;
-     if(dut.when_AreaFetch_l122) expected_epc<=dut.decode_PC[12:0];
+`ifdef FAZY_5027
+     if(!`IRQ_ACTIVE && `IRQ_TARGET !== 13'h20) $fatal(1,"IRQ vector not restored");
+`endif
+     if(check_epc && `IRQ_TARGET!==expected_epc) $fatal(1,"bad saved EPC");
+     check_epc<=`IRQ_TAKE;
+     if(`IRQ_TAKE) expected_epc<=dut.decode_PC[12:0];
      if(dut.areaInterrupt_buffercc_io_dataOut && !iready) fetchstall<=fetchstall+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dv && !ready) stall<=stall+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dut.rawStall) hazard<=hazard+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dut.AreaBranch_jumpInterface_valid) branches<=branches+1;
-     if(dut.when_AreaFetch_l122) begin
-       if(dut._zz_when_AreaFetch_l122 || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe interrupt");
+     if(`IRQ_TAKE) begin
+       if(`IRQ_ACTIVE || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe interrupt");
        entered<=entered+1;
      end
-     if(dut.when_AreaFetch_l126) begin
-       if(!dut._zz_when_AreaFetch_l122 || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe return");
+     if(`IRQ_LEAVE) begin
+       if(!`IRQ_ACTIVE || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe return");
        exited<=exited+1;
      end
      if(dut.execute_arbitration_isFiring) begin

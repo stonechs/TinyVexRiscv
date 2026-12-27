@@ -111,19 +111,23 @@ class AreaFetch(width: Int, branch: AreaBranch, val interruptEnable: Boolean = f
         // Accept at the Decode boundary. Older EX redirects take priority.
         // The interrupted instruction is removed before entering EX.
         val irqLevel = BufferCC(irqInput, init = False)
-        val inInterrupt = RegInit(False)
-        val irqEpc = Reg(UInt(width bits))
+        val inInterrupt = RegInit(False).setName("irqActive")
+        // Outside the handler the register holds the fixed vector. On entry
+        // capture the interrupted PC, on MRET restore the vector for re-entry.
+        val irqEpc = Reg(UInt(width bits)).setName("irqTarget")
         val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
           !decode.arbitration.isFlushed && !branch.jumpInterface.valid
-        val take = slot && !inInterrupt && irqLevel
-        val leave = slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)
+        val take = (slot && !inInterrupt && irqLevel).setName("irqTake")
+        val leave = (slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)).setName("irqLeave")
         irqJump.valid := take || leave
-        irqJump.payload := Mux(inInterrupt, irqEpc.resize(32), U(0x20, 32 bits))
+        irqJump.payload := irqEpc.resize(32)
         when(take) {
           irqEpc := decode.input(PC)(width-1 downto 0)
           inInterrupt := True
         }
         when(leave) { inInterrupt := False }
+        // The board stretches reset across several rising edges.
+        when(ClockDomain.current.isResetActive || leave) { irqEpc := 0x20 }
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 
@@ -151,7 +155,8 @@ class AreaFetch(width: Int, branch: AreaBranch, val interruptEnable: Boolean = f
         val irqPc = UInt(32 bits)
         for (i <- 0 until 32) {
           if (i >= 2 && i < width)
-            irqPc(i) := Cells.wide(sum(i), irqJump.payload(i), irqJump.valid)
+            // A carry output and a register cannot directly drive MUX2_LUT5.
+            irqPc(i) := Cells.lut(0xcaca, sum(i), irqJump.payload(i), irqJump.valid, False)
           else if (i < width)
             irqPc(i) := Mux(irqJump.valid, irqJump.payload(i), sum(i))
           else irqPc(i) := False

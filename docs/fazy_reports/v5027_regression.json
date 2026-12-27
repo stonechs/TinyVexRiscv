@@ -1,0 +1,626 @@
+{
+  "totals": {
+    "pass": 98,
+    "fail": 0,
+    "skip": 0
+  },
+  "pass_rate": 100.0,
+  "seconds": 228.784,
+  "coverage": "No code coverage instrumentation",
+  "tests": [
+    {
+      "name": "static",
+      "status": "pass",
+      "seconds": 0.215,
+      "detail": "git diff --check and Python syntax"
+    },
+    {
+      "name": "v5027_socdsp0_soc/evidence",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 1.144,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 3.918,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 2.525,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 3.04,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_soc/store_regression",
+      "status": "pass",
+      "seconds": 2.73,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/evidence",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 1.026,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 3.298,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 2.193,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 4.219,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/store_regression",
+      "status": "pass",
+      "seconds": 4.315,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/irq_normal",
+      "status": "pass",
+      "seconds": 3.54,
+      "detail": "['PASS IRQ=100 stores=140 stalled=14 hazard=32 branch=12', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 30980000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/irq_fetch_stall",
+      "status": "pass",
+      "seconds": 3.739,
+      "detail": "['PASS IRQ=100 stores=122 stalled=26 hazard=14 branch=16', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 33600000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/irq_held",
+      "status": "pass",
+      "seconds": 2.949,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2520000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/irq_held_fetch",
+      "status": "pass",
+      "seconds": 1.928,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2760000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/evidence",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 2.042,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 2.634,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 2.02,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 2.142,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/store_regression",
+      "status": "pass",
+      "seconds": 2.072,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/irq_normal",
+      "status": "pass",
+      "seconds": 4.486,
+      "detail": "['PASS IRQ=100 stores=140 stalled=14 hazard=32 branch=12', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 30980000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/irq_fetch_stall",
+      "status": "pass",
+      "seconds": 5.958,
+      "detail": "['PASS IRQ=100 stores=122 stalled=26 hazard=14 branch=16', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 33600000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/irq_held",
+      "status": "pass",
+      "seconds": 3.183,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2520000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/irq_held_fetch",
+      "status": "pass",
+      "seconds": 1.467,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2760000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/evidence",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 0.397,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 2.427,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 1.869,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 1.884,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/store_regression",
+      "status": "pass",
+      "seconds": 3.411,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/evidence",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 1.428,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 6.336,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 2.589,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 2.724,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/store_regression",
+      "status": "pass",
+      "seconds": 2.553,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/evidence",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "8 BSRAM, 1 MULT36X36, setup/hold nonnegative"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/timer_rollover_tb",
+      "status": "pass",
+      "seconds": 1.364,
+      "detail": "['PASS timer rollover checks=32', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/timer_bus_tb",
+      "status": "pass",
+      "seconds": 4.444,
+      "detail": "['PASS timer checks=65549', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/read_response_tb",
+      "status": "pass",
+      "seconds": 3.244,
+      "detail": "['PASS interconnect checks=334', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\interconnect\\\\read_response_tb.v:118: $finish called at 9900000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/loader_bus_tb",
+      "status": "pass",
+      "seconds": 3.463,
+      "detail": "['PASS loader bus transfers=566', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/store_regression",
+      "status": "pass",
+      "seconds": 3.565,
+      "detail": "['PASS actual decoded stores=300 loader_and_store_checks=1202', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/irq_normal",
+      "status": "pass",
+      "seconds": 4.544,
+      "detail": "['PASS IRQ=100 stores=140 stalled=14 hazard=32 branch=12', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 30980000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/irq_fetch_stall",
+      "status": "pass",
+      "seconds": 4.425,
+      "detail": "['PASS IRQ=100 stores=122 stalled=26 hazard=14 branch=16', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:110: $finish called at 33600000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/irq_held",
+      "status": "pass",
+      "seconds": 3.443,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2520000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/irq_held_fetch",
+      "status": "pass",
+      "seconds": 3.537,
+      "detail": "['PASS IRQ=10 held level', 'D:\\\\CodexWork\\\\Vex\\\\fazy_worktree\\\\tests\\\\fazy\\\\v5025_irq_tb.v:94: $finish called at 2760000 (1ps)']"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc_board",
+      "status": "pass",
+      "seconds": 1.974,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc_board",
+      "status": "pass",
+      "seconds": 1.424,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_soc_board",
+      "status": "pass",
+      "seconds": 1.423,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc_board",
+      "status": "pass",
+      "seconds": 1.846,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc_board",
+      "status": "pass",
+      "seconds": 1.581,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc_board",
+      "status": "pass",
+      "seconds": 1.543,
+      "tail": "PASS board BoundsCheck=0\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5020_bounds_board_tb.v:67: $finish called at 2782000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_soc/serial_0",
+      "status": "pass",
+      "seconds": 4.581,
+      "detail": "1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_soc/serial_1",
+      "status": "pass",
+      "seconds": 10.477,
+      "detail": "0000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/serial_0",
+      "status": "pass",
+      "seconds": 4.814,
+      "detail": "1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/serial_1",
+      "status": "pass",
+      "seconds": 12.526,
+      "detail": "0000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/serial_0",
+      "status": "pass",
+      "seconds": 6.537,
+      "detail": "1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/serial_1",
+      "status": "pass",
+      "seconds": 12.527,
+      "detail": "0000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/serial_0",
+      "status": "pass",
+      "seconds": 5.12,
+      "detail": "1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/serial_1",
+      "status": "pass",
+      "seconds": 12.187,
+      "detail": "0000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n"
+    },
+    {
+      "name": "irq_reset_20",
+      "status": "pass",
+      "seconds": 2.24,
+      "detail": "PASS IRQ reset while active, vector restored and subsequent entry/MRET\nD:\\CodexWork\\Vex\\experiments\\fazy-v5027\\regression\\irq_reset_tb.v:51: $finish called at 1760000 (1ps)\n"
+    },
+    {
+      "name": "irq_reset_24",
+      "status": "pass",
+      "seconds": 1.644,
+      "detail": "PASS IRQ reset while active, vector restored and subsequent entry/MRET\nD:\\CodexWork\\Vex\\experiments\\fazy-v5027\\regression\\irq_reset_tb.v:51: $finish called at 1760000 (1ps)\n"
+    },
+    {
+      "name": "irq_reset_32",
+      "status": "pass",
+      "seconds": 1.698,
+      "detail": "PASS IRQ reset while active, vector restored and subsequent entry/MRET\nD:\\CodexWork\\Vex\\experiments\\fazy-v5027\\regression\\irq_reset_tb.v:51: $finish called at 1760000 (1ps)\n"
+    },
+    {
+      "name": "20_irq0/manifest",
+      "status": "pass",
+      "seconds": 0.009,
+      "detail": "25"
+    },
+    {
+      "name": "20_irq0/project",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "7"
+    },
+    {
+      "name": "20_irq0/build_match",
+      "status": "pass",
+      "seconds": 0.006,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "20_irq0/timing",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "{'SETUP': 4.469, 'HOLD': 0.558}"
+    },
+    {
+      "name": "20_irq1/manifest",
+      "status": "pass",
+      "seconds": 0.008,
+      "detail": "25"
+    },
+    {
+      "name": "20_irq1/project",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "7"
+    },
+    {
+      "name": "20_irq1/build_match",
+      "status": "pass",
+      "seconds": 0.016,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "20_irq1/timing",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "{'SETUP': 4.039, 'HOLD': 0.56}"
+    },
+    {
+      "name": "24_irq0/manifest",
+      "status": "pass",
+      "seconds": 0.008,
+      "detail": "25"
+    },
+    {
+      "name": "24_irq0/project",
+      "status": "pass",
+      "seconds": 0.001,
+      "detail": "7"
+    },
+    {
+      "name": "24_irq0/build_match",
+      "status": "pass",
+      "seconds": 0.006,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "24_irq0/timing",
+      "status": "pass",
+      "seconds": 0.001,
+      "detail": "{'SETUP': 3.575, 'HOLD': 0.598}"
+    },
+    {
+      "name": "24_irq1/manifest",
+      "status": "pass",
+      "seconds": 0.008,
+      "detail": "25"
+    },
+    {
+      "name": "24_irq1/project",
+      "status": "pass",
+      "seconds": 0.001,
+      "detail": "7"
+    },
+    {
+      "name": "24_irq1/build_match",
+      "status": "pass",
+      "seconds": 0.015,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "24_irq1/timing",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "{'SETUP': 4.476, 'HOLD': 0.706}"
+    },
+    {
+      "name": "32_irq0/manifest",
+      "status": "pass",
+      "seconds": 0.008,
+      "detail": "25"
+    },
+    {
+      "name": "32_irq0/project",
+      "status": "pass",
+      "seconds": 0.001,
+      "detail": "7"
+    },
+    {
+      "name": "32_irq0/build_match",
+      "status": "pass",
+      "seconds": 0.006,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "32_irq0/timing",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "{'SETUP': 2.873, 'HOLD': 0.558}"
+    },
+    {
+      "name": "32_irq1/manifest",
+      "status": "pass",
+      "seconds": 0.008,
+      "detail": "25"
+    },
+    {
+      "name": "32_irq1/project",
+      "status": "pass",
+      "seconds": 0.001,
+      "detail": "7"
+    },
+    {
+      "name": "32_irq1/build_match",
+      "status": "pass",
+      "seconds": 0.01,
+      "detail": "RTL and bitstream identical to build"
+    },
+    {
+      "name": "32_irq1/timing",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "{'SETUP': 1.843, 'HOLD': 0.563}"
+    },
+    {
+      "name": "powershell_parse/build.ps1",
+      "status": "pass",
+      "seconds": 0,
+      "detail": "PowerShell Parser.ParseFile returned no errors"
+    },
+    {
+      "name": "powershell_parse/generate.ps1",
+      "status": "pass",
+      "seconds": 0,
+      "detail": "PowerShell Parser.ParseFile returned no errors"
+    },
+    {
+      "name": "v5027_socdsp0_t20_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.14,
+      "detail": "Nonfatal warnings permitted"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.302,
+      "detail": "Nonfatal warnings permitted"
+    },
+    {
+      "name": "v5027_socdsp0_t24_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.136,
+      "detail": "Nonfatal warnings permitted"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t24_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.407,
+      "detail": "Nonfatal warnings permitted"
+    },
+    {
+      "name": "v5027_socdsp0_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.463,
+      "detail": "Nonfatal warnings permitted"
+    },
+    {
+      "name": "v5027_socdsp0_irq_soc/verilator_lint",
+      "status": "pass",
+      "seconds": 3.621,
+      "detail": "Nonfatal warnings permitted"
+    }
+  ],
+  "exploratory": [
+    {
+      "name": "v5027_socdsp0_irq_soc/irq_edge",
+      "status": "fail",
+      "seconds": 10.395,
+      "detail": "run FATAL: D:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5025_irq_tb.v:113: timeout at       10000 PC=0000000c\n       Time: 200000000  Scope: irq_tb\n"
+    },
+    {
+      "name": "v5027_socdsp0_irq_t20_soc/irq_edge",
+      "status": "fail",
+      "seconds": 11.902,
+      "detail": "run FATAL: D:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5025_irq_tb.v:113: timeout at       10000 PC=0000000c\n       Time: 200000000  Scope: irq_tb\n"
+    },
+    {
+      "name": "baseline_edge_expected_timeout",
+      "status": "pass",
+      "seconds": 8.7,
+      "tail": "FATAL: D:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5025_irq_tb.v:113: timeout at       10000 PC=0000000c\n       Time: 200000000  Scope: irq_tb\n"
+    }
+  ],
+  "limitations": [
+    "No physical FPGA board test",
+    "Single-cycle asynchronous IRQ pulses are not guaranteed to be captured; V5.0.26 baseline reproduces timeout",
+    "Serial simulation sampled 20/32-bit IRQ on/off; 24-bit covered by board token/ACK and RTL tests",
+    "Timing is static, no SDF or multi-seed analysis"
+  ]
+}

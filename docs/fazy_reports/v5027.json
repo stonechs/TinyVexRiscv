@@ -1,0 +1,230 @@
+{
+  "0": {
+    "soc_ff": 196,
+    "cls": 401,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 509,
+    "soc_alu": 79,
+    "logic": 588,
+    "cpu_ff": 66,
+    "cpu_lut": 306,
+    "cpu_alu": 43,
+    "fmax_mhz": 31.562,
+    "setup_slack_ns": 2.873,
+    "hold_slack_ns": 0.558,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 32,
+    "interrupt_enable": 0,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "0cf58ae25082ac68ba9c7b87704ac6dda5a1aff3a18968ab340f415569294853",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 13
+  },
+  "1": {
+    "soc_ff": 212,
+    "cls": 425,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 548,
+    "soc_alu": 79,
+    "logic": 627,
+    "cpu_ff": 80,
+    "cpu_lut": 341,
+    "cpu_alu": 43,
+    "fmax_mhz": 28.836,
+    "setup_slack_ns": 1.843,
+    "hold_slack_ns": 0.563,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 32,
+    "interrupt_enable": 1,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "000599bfcfe42285fa585ea4a1d42ccca0fbbe4dec812db4c0bc8439c693a0cd",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 14
+  },
+  "0_t24": {
+    "soc_ff": 188,
+    "cls": 408,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 514,
+    "soc_alu": 71,
+    "logic": 585,
+    "cpu_ff": 66,
+    "cpu_lut": 305,
+    "cpu_alu": 43,
+    "fmax_mhz": 29.884,
+    "setup_slack_ns": 3.575,
+    "hold_slack_ns": 0.598,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 24,
+    "interrupt_enable": 0,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "621387ef4447c9cabd54192fd1870a22e10237f4b58f954559e9687159e3fdc1",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 13
+  },
+  "1_t24": {
+    "soc_ff": 204,
+    "cls": 431,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 543,
+    "soc_alu": 71,
+    "logic": 614,
+    "cpu_ff": 80,
+    "cpu_lut": 340,
+    "cpu_alu": 43,
+    "fmax_mhz": 30.711,
+    "setup_slack_ns": 4.476,
+    "hold_slack_ns": 0.706,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 24,
+    "interrupt_enable": 1,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "2adc606322da2323735bae0ad993e89f8d105b763cd679ffa95a0b36f647484d",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 14
+  },
+  "0_t20": {
+    "soc_ff": 184,
+    "cls": 401,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 511,
+    "soc_alu": 67,
+    "logic": 578,
+    "cpu_ff": 66,
+    "cpu_lut": 313,
+    "cpu_alu": 43,
+    "fmax_mhz": 30.704,
+    "setup_slack_ns": 4.469,
+    "hold_slack_ns": 0.558,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 20,
+    "interrupt_enable": 0,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "73c7b71724d3507c6de9e2d0d8c261f670aeda401df1c0ab8661eee7e75500ab",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 13
+  },
+  "1_t20": {
+    "soc_ff": 200,
+    "cls": 429,
+    "bsram": 8,
+    "dsp": 2,
+    "soc_lut": 539,
+    "soc_alu": 67,
+    "logic": 606,
+    "cpu_ff": 80,
+    "cpu_lut": 340,
+    "cpu_alu": 43,
+    "fmax_mhz": 30.304,
+    "setup_slack_ns": 4.039,
+    "hold_slack_ns": 0.56,
+    "mux5": 127,
+    "mux6": 23,
+    "timer_bits": 20,
+    "interrupt_enable": 1,
+    "benchmarks": {
+      "coremark": {
+        "cycles": 345058,
+        "retired": 250881,
+        "raw_stalls": 62563,
+        "dsp_raw_stalls": 8181,
+        "per_mhz": 2.898063513959972
+      },
+      "dhrystone_100": {
+        "cycles": 47816,
+        "retired": 36213,
+        "raw_stalls": 6501,
+        "dsp_raw_stalls": 200,
+        "per_mhz": 1.1902960590059275
+      }
+    },
+    "bitstream_sha256": "a8175e4c89a0dbb8b49ec536dc032e2e5d4b5f71d624867865b3674efe1046ba",
+    "rebuild_matches_except_timestamp": true,
+    "test_dsp_passed": 14
+  }
+}

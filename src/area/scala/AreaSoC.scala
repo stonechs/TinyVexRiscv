@@ -12,7 +12,8 @@ import vexriscv.plugin._
 import vexriscv.{VexRiscv, VexRiscvConfig, plugin}
 
 // Fixed Harvard board configuration, derived from the V4.5.1 SoC.
-case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: Boolean = false) extends Component {
+case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: Boolean = false,
+                   timerBits: Int = 32) extends Component {
   require(Set(0, 1, 3).contains(socDsp))
   import config._
   require(!genXip && !withNativeJtag && onChipRamSize == 8192 && gpioWidth == 1)
@@ -138,7 +139,15 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Reset only the inactive SP output on the accepted loader access.
     // Both outputs then hold through the delayed USER1 capture.
     instructionRam.io.clearOutput := loaderAccess && loaderData
-    spRam.io.clearOutput := loaderAccess && !loaderData
+    val clearForLoader = loaderAccess && !loaderData
+    // On narrow builds an accepted MMIO read clears only the RAM output,
+    // so unused upper bits need no counter mux. With bounds checking keep
+    // the previous RAM response for addresses outside the decoded windows.
+    val narrowRead = timerBits < 32 && !boundsCheck
+    if (narrowRead) {
+      val clearForRead = dataMaster.cmd.fire && !dataMaster.cmd.write && dataMaster.cmd.address(31)
+      spRam.io.clearOutput := clearForLoader || clearForRead
+    } else spRam.io.clearOutput := clearForLoader
     instructionRam.io.loaderAddress := io.loaderAdr
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
@@ -207,7 +216,7 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Only device ID and register index participate in APB decoding.
     val gpioACtrl = Apb3Gpio(gpioWidth = gpioWidth, withReadSync = true)
     io.gpioA <> gpioACtrl.io.gpio
-    val timer = new MuraxCompactTimer(socDsp != 0)
+    val timer = new MuraxCompactTimer(socDsp != 0, timerBits)
     io.debugMailbox := 0
     val apb = apbBridge.io.apb
     val deviceId = apb.PADDR(7 downto 5)
@@ -277,8 +286,10 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     val tickRead = cycles && !ramRead
     val readWord = Bits(32 bits)
     readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
-    for (i <- 1 until 32)
-      readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
+    for (i <- 1 until 32) {
+      if (narrowRead && i >= timerBits) readWord(i) := cpuRamBus.rsp.data(i)
+      else readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
+    }
     dataMaster.rsp.data := readWord
   }
 

@@ -1,5 +1,9 @@
 `timescale 1ns/1ps
 module timer_rollover_tb;
+`ifndef TIMER_BITS
+ `define TIMER_BITS 32
+`endif
+ localparam [31:0] MASK=32'hffffffff >> (32-`TIMER_BITS);
  GSR GSR(.GSRI(1'b1));
  reg clk=0,reset=1,sel=0,en=0,wr=0;
  reg [4:0] addr=24;
@@ -29,7 +33,7 @@ module timer_rollover_tb;
   @(negedge clk); sel=0; en=0; wr=0; addr=24;
   for(i=1;i<=8;i=i+1) begin
    seed=(32'hffffffff >> (32-4*i)) | 32'h12345678;
-   inject(seed); expected=seed+1; verify(expected);
+   inject(seed); expected=(seed+1) & MASK; verify(expected);
    inject(seed); sel=1; en=1; wr=1; addr=0;
    verify(0); sel=0; en=0; wr=0; addr=24;
    inject(seed); reset=1; verify(0); reset=0;
