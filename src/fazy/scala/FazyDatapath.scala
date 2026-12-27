@@ -119,7 +119,7 @@ class FazyHazard extends HazardSimplePlugin() {
   }
 }
 
-class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
+class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion = true) {
   object LOW_IMM extends Stageable(Bits(5 bits))
   object SHAMT extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
@@ -152,9 +152,14 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val zero = input(SRC2_FORCE_ZERO)
       // OP and BRANCH consume rs2. I and S immediates share bits 10:5.
       // Jumps and AUIPC use PC, while LUI clears the low PC slice.
-      val rs = !inst(2) && inst(5) && (inst(6) || inst(4))
+      // Fold zero partial products into the existing SRC2 selectors. Keep
+      // immediate decode independent so a masked rs2 cannot select an I/S imm.
+      val mul = input(shift.IS_MUL)
+      val zeroTerm = mul && !input(shift.MUL_BIT)
+      val regOperand = !inst(2) && inst(5) && (inst(6) || inst(4))
+      val rs = regOperand && !zeroTerm
       val pc = inst(2) && !zero
-      val im = !inst(2) && !rs
+      val im = !inst(2) && !regOperand
       // B and S use bits 11:7. J and JALR share bits 24:20 with I.
       val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
       insert(LOW_IMM) := lowImm
@@ -163,7 +168,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       for (i <- 0 until 5) {
         // For the aligned PC and for LUI, bits 1:0 are both zero.
         // Fold the mask into the register/immediate LUT on those bits.
-        val clear = if (i < 2) inst(2) else zero
+        val clear = (if (i < 2) inst(2) else zero) || zeroTerm
         val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
         shamt(i) := alt
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
@@ -185,11 +190,12 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
-      val sub = input(SRC_USE_SUB_LESS)
+      val lhs = Mux(mul, input(shift.MUL_ACC), a)
+      val sub = Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
-        cell.I0 := a(i)
+        cell.I0 := lhs(i)
         cell.I1 := b(i)
         cell.I3 := !sub
         cell.CIN := cin
@@ -199,6 +205,10 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       insert(SRC_ADD) := sum
       insert(SRC_ADD_SUB) := sum
       insert(SRC_LESS) := !carry ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
+      // For subtraction COUT means no borrow. Only MULH sign-extends
+      // both inputs, so bit 32 needs their sign parity only in that case.
+      val signedMul = inst(13 downto 12) === B"01"
+      insert(shift.MUL_TOP) := carry ^ sub ^ (signedMul && (lhs.msb ^ b.msb))
     }
     decode.insert(SRC2_FORCE_ZERO) := decode.input(SRC_ADD_ZERO) && !decode.input(SRC_USE_SUB_LESS)
   }
@@ -234,6 +244,10 @@ class FazyAlu extends IntAluPlugin {
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
 class FazyShift extends LightShifterPlugin {
   object IS_MUL extends Stageable(Bool)
+  object MUL_BIT extends Stageable(Bool)
+  object MUL_ACC extends Stageable(Bits(32 bits))
+  object MUL_SUB extends Stageable(Bool)
+  object MUL_TOP extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
     super.setup(pipeline)
     import pipeline.config._
@@ -262,30 +276,22 @@ class FazyShift extends LightShifterPlugin {
       // and doubles the accumulator before adding, modulo 2^32. High products
       // scan LSB first and discard one resolved low bit after every add.
       val high = op.orR
-      val index = Mux(high, ~amount, amount)
-      val acc = Mux(running, Mux(high, feedback, feedback |<< 1), B(0, 32 bits))
-      val term = input(RS2) & B(32 bits, default -> input(RS1)(index))
-      // Only MULH has signed rs2. For signed rs1, bit 31 has negative weight.
-      val signedB = op === B"01"
-      val subtract = !more && op.xorR
-      val a = (signedB && acc.msb) ## acc
-      val b = (signedB && term.msb) ## term
-      val sum = Bits(33 bits)
-      (0 until 33).foldLeft(subtract) { (cin, i) =>
-        val cell = new AddSubBit()
-        cell.I0 := a(i)
-        cell.I1 := b(i)
-        cell.I3 := !subtract
-        cell.CIN := cin
-        sum(i) := cell.SUM
-        cell.COUT
-      }
-      val product = Mux(high, sum(32 downto 1), sum(31 downto 0))
+      // Index independently of SRC2: the selected bit gates that operand.
+      val position = Mux(running, count, U(31, 5 bits))
+      insert(MUL_BIT) := input(RS1)(Mux(high, ~position, position))
+      insert(MUL_ACC) := Mux(running, Mux(high, feedback, feedback |<< 1), B(0, 32 bits))
+      insert(MUL_SUB) := position === 0 && op.xorR
       val base = Mux(running, feedback, input(SRC1))
       val fill = ctrl === ShiftCtrlEnum.SRA && base.msb
       val step = Mux(ctrl === ShiftCtrlEnum.SLL, base |<< 1, fill ## base(31 downto 1))
       when(arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)) {
-        output(REGFILE_WRITE_DATA) := Mux(mul, product, Mux(amount === 0, base, step))
+        // MUL uses the ordinary ADD writeback. High products shift the
+        // shared sum right one bit, including the extended carry/sign bit.
+        when(!mul) {
+          output(REGFILE_WRITE_DATA) := Mux(amount === 0, base, step)
+        } elsewhen(high) {
+          output(REGFILE_WRITE_DATA) := input(MUL_TOP) ## input(SRC_ADD_SUB)(31 downto 1)
+        }
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {
           running := more

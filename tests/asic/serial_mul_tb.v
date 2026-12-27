@@ -7,7 +7,7 @@ module serial_mul_tb;
   reg [31:0] insn = NOP, x, y, response;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
   integer issued = 0, writes = 0;
-  reg [36:0] expected [0:2047];
+  reg [36:0] expected [0:4095];
   reg [31:0] edges [0:7];
   integer i, j, seed = 602;
   always #5 clk = ~clk;
@@ -67,10 +67,16 @@ module serial_mul_tb;
       ux = {32'b0,lhs}; uy = {32'b0,rhs};
       send(32'h00002083, x);                 // lw x1,0(x0)
       send(32'h00402103, y);                 // lw x2,4(x0)
+      // Alternate back-to-back products with ordinary users of the same
+      // carry chain. A signed final subtract must not leak into ADD or SLT.
       send(32'h022081b3, ux * uy);           // mul x3,x1,x2
+      if (pairs[0]) send(32'h40208233, x-y); // sub x4,x1,x2
       send(32'h022091b3, (sx * sy) >> 32);   // mulh
+      if (pairs[0]) send(32'h00208233, x+y); // add x4,x1,x2
       send(32'h0220a1b3, (sx * uy) >> 32);   // mulhsu
+      if (pairs[0]) send(32'h0020a233, sx < sy); // slt x4,x1,x2
       send(32'h0220b1b3, (ux * uy) >> 32);   // mulhu
+      if (pairs[0]) send(32'h0020b233, ux < uy); // sltu x4,x1,x2
       pairs = pairs + 1;
     end
   endtask

@@ -20,8 +20,8 @@ object GenerateFazy {
       val bus = new FazyDBus
       plugins --= plugins.collect { case p: CsrPlugin => p }.toList
       val branch = new FazyBranch(debugAlignment, width)
-      val src = new FazySrc(width)
       val shift = new FazyShift
+      val src = new FazySrc(width, shift)
       for (i <- plugins.indices) plugins(i) = plugins(i) match {
         case _: DBusSimplePlugin => bus
         case _: IBusSimplePlugin => new FazyFetch(width, branch, interruptEnable)
