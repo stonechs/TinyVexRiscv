@@ -200,17 +200,6 @@ CoreMark 使用 LLVM 23.1.5 一致性复测。旧版 LLVM 21 重编结果不可�
 
 Dhrystone 的原始镜像和定时器适配版也已核对，见 [Dhrystone 一致性复测](docs/dhrystone_control.md)。
 
-## 频率优先版本
-
-|版本|全局 Fmax|CLS|说明|
-|---|---:|---:|---|
-|[V4.8](docs/official_v48.md)|27.238 MHz|1056|满足 27 MHz 全局约束，保留 USER1/USER2|
-|[V4.7](docs/official_v47.md)|27.134 MHz|1080|满足 27 MHz 全局约束，保留完整流水|
-
-V4.8.36 的布线 Fmax 为 28.196 MHz，满足板级 27 MHz 时钟约束。
-
-[下载 V4.8.36 发布件](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.36) · [V4.8.13 历史发布件](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.13)
-
 ## 历史版本
 
 历史 area 版本为 **V4.6**。CPU LUT 减少 12.33%，Fmax 25.976 MHz，未满足 27 MHz。运行 ./build.ps1 -V46 构建。见 [V4.6](docs/official_v46.md)。
