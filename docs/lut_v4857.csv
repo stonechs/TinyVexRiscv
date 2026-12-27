@@ -1,0 +1,36 @@
+module,group,V4.8.56,V4.8.57,delta
+CPU,ALU control,10,12,2
+CPU,ALU logic,32,32,0
+CPU,CSR named,19,17,-2
+CPU,DSP CSR merge,14,13,-1
+CPU,DSP controls,18,18,0
+CPU,DSP factor,31,31,0
+CPU,DSP other,15,14,-1
+CPU,DSP word and fill,32,32,0
+CPU,Decode and other shared,32,34,2
+CPU,Fetch and branch control,88,84,-4
+CPU,Fetch base,20,20,0
+CPU,Fetch low,3,3,0
+CPU,Hazard tags,9,9,0
+CPU,Load,34,29,-5
+CPU,RAS compare,6,6,0
+CPU,RF ports,14,14,0
+CPU,RS1 bypass,32,32,0
+CPU,RS2 bypass,32,32,0
+CPU,Source operands,52,52,0
+CPU,Store,25,9,-16
+JTAG,Loader RAM other,27,27,0
+JTAG,Loader address D,12,12,0
+JTAG,Loader other,35,35,0
+JTAG,USER1 scan D,32,32,0
+JTAG,USER2 scan D,7,7,0
+Murax,RAM address,10,10,0
+Murax,RAM byte enables,6,5,-1
+Murax,Read response,32,34,2
+Murax,Reset,3,3,0
+Murax,SoC other,16,14,-2
+Murax,system_apbBridge,3,3,0
+Murax,system_gpioACtrl,3,3,0
+Murax,system_instructionRam,13,13,0
+Murax,system_timer,4,4,0
+Top,Board,3,3,0

@@ -20,14 +20,15 @@ private class AddSubBit extends BlackBox {
   val I0, I1, I3, CIN = in Bool()
   val SUM, COUT = out Bool()
 }
-private class WideMux extends BlackBox {
-  setDefinitionName("MUX2_LUT5")
+private class WideMux(level: Int) extends BlackBox {
+  setDefinitionName(s"MUX2_LUT$level")
   val I0, I1, S0 = in Bool()
   val O = out Bool()
 }
 private object Cells {
-  def wide(a: Bool, b: Bool, sel: Bool): Bool = {
-    val cell = new WideMux
+  def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
+    require(level == 5 || level == 6)
+    val cell = new WideMux(level)
     cell.I0 := a
     cell.I1 := b
     cell.S0 := sel
@@ -53,7 +54,7 @@ private object Cells {
 
 // Retain the stock transaction and stall protocol, and specialize both
 // data paths for the little-endian board. No second writeback mux after MEM.
-class AreaDBus extends DBusSimplePlugin() {
+class AreaDBus(hasReadLuts: Boolean) extends DBusSimplePlugin() {
   object LOAD_FORMAT_OR_CONTROL extends Stageable(Bits(3 bits))
   object FILL extends Stageable(Bool)
   object SIGN extends Stageable(Bool)
@@ -80,11 +81,6 @@ class AreaDBus extends DBusSimplePlugin() {
       // Select the byte within each halfword in parallel.
       val loadLo = Mux(lane(0), raw(15 downto 8), raw(7 downto 0))
       val loadHi = Mux(lane(0), raw(31 downto 24), raw(23 downto 16))
-      // Use the local mux on the two halfword LUTs for the last byte
-      // selection. The unmodified word and halfword paths still bypass it.
-      val byte = Bits(8 bits)
-      for (i <- 0 until 8)
-        byte(i) := Cells.wide(loadLo(i), loadHi(i), lane(1))
       val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
       val lb = loadSize === B"00"
       // Determine the sign lane before RAM data arrives. A halfword
@@ -100,8 +96,20 @@ class AreaDBus extends DBusSimplePlugin() {
       insert(SIGN) := sign
       val takeUpper = load && !lb
       val takeWord = load && loadSize(1)
-      for (i <- 0 until 8)
-        writeData(i) := Cells.wide(ordinary(i), byte(i), load)
+      // Group the lower lanes with the forwarded DSP word. Each LUT6
+      // selects two local LUT5 outputs. Only a load in lanes 0/1 takes
+      // the first pair. Fixed-target builds may lack RAM/APB read LUTs.
+      val takeLowPair = load && !lane(1)
+      for (i <- 0 until 8) {
+        if (hasReadLuts && i < 4) {
+          val lowPair = Cells.wide(raw(i), raw(i + 8), lane(0))
+          val highOrResult = Cells.wide(ordinary(i), loadHi(i), load)
+          writeData(i) := Cells.wide(lowPair, highOrResult, !takeLowPair, level = 6)
+        } else {
+          val selectedByte = Cells.wide(loadLo(i), loadHi(i), lane(1))
+          writeData(i) := Cells.wide(ordinary(i), selectedByte, load)
+        }
+      }
       for (i <- 8 until 16)
         writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
       for (i <- 16 until 32)

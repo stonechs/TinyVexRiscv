@@ -155,10 +155,27 @@ case class AreaSoC(config: MuraxConfig, pcWidth: Int, checkBounds: Boolean = tru
     // The board wrapper holds the SoC in reset while the loader owns RAM.
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
     ramBus.cmd.address := Mux(io.loaderHold, io.loaderAdr, cpuRamBus.cmd.address)
-    // The forwarded low byte and replicated upper lanes already have LUT
-    // drivers. Reuse their local muxes for loader writes while CPU is held.
-    for (i <- 0 until 32)
-      ramBus.cmd.data(i) := Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
+    if (decodeDataAddress) {
+      // Keep the normal DBus word (including replicated SB/SH bytes) for
+      // other consumers. Tap forwarded RS2 before replication for RAM.
+      val storeHigh = cpu.rework {
+        val high = out(Bits(16 bits)).setName("storeHigh")
+        high := cpu.execute.input(cpu.config.RS2)(31 downto 16)
+        high
+      }
+      // Combine owner selection with halfword replication. A loader write
+      // always takes all four original bytes, regardless of the EX size.
+      val replicateHalf = !io.loaderHold && !dBus.cmd.size(1)
+      for (i <- 0 until 16) {
+        val lo = Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
+        val hi = Cells.wide(storeHigh(i), io.loaderDat(i + 16), io.loaderHold)
+        ramBus.cmd.data(i) := lo
+        ramBus.cmd.data(i + 16) := Cells.wide(hi, lo, replicateHalf, level = 6)
+      }
+    } else {
+      for (i <- 0 until 32)
+        ramBus.cmd.data(i) := Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
+    }
     ramBus.cmd.mask := Mux(io.loaderHold, io.loaderSel, cpuRamBus.cmd.mask)
     ramBus.cmd.write := Mux(io.loaderHold, io.loaderWe, cpuRamBus.cmd.write)
     cpuRamBus.cmd.ready := !io.loaderHold && ramBus.cmd.ready
