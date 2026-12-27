@@ -231,7 +231,7 @@ class FazyAlu extends IntAluPlugin {
   }
 }
 
-// Serial shifts and Zmmul share the EX hold, counter and low-word feedback.
+// Serial shifts and Zmmul share the EX hold, counter and writeback word.
 class FazyShift extends LightShifterPlugin {
   object IS_MUL extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
@@ -254,20 +254,20 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       val running = RegInit(False)
       val count = Reg(UInt(5 bits))
-      // A multiply starts at zero and wraps to 31 after consuming bit 0.
-      val amount = Mux(running, count, Mux(mul, U(0, 5 bits), input(SRC2)(4 downto 0).asUInt))
-      val more = (mul && !running) || amount > 1
-      val base = Mux(running, memory.input(REGFILE_WRITE_DATA), input(SRC1))
+      val feedback = memory.input(REGFILE_WRITE_DATA)
+      val amount = Mux(running, count, Mux(mul, U(31, 5 bits), input(SRC2)(4 downto 0).asUInt))
+      val more = Mux(mul, amount =/= 0, amount > 1)
 
-      // [upper:base] starts at [0:rs1]. Add rs2 when the next multiplier
-      // bit is set, then shift the pair right. RS2 is stable while EX holds.
-      // MULH sign-extends both addends. MULH and MULHSU subtract the last
-      // partial product because bit 31 of signed rs1 has negative weight.
-      val upper = Reg(Bits(32 bits))
+      // Both RF ports are re-read while EX holds. MUL scans rs1 MSB first
+      // and doubles the accumulator before adding, modulo 2^32. High products
+      // scan LSB first and discard one resolved low bit after every add.
+      val high = op.orR
+      val index = Mux(high, ~amount, amount)
+      val acc = Mux(running, Mux(high, feedback, feedback |<< 1), B(0, 32 bits))
+      val term = input(RS2) & B(32 bits, default -> input(RS1)(index))
+      // Only MULH has signed rs2. For signed rs1, bit 31 has negative weight.
       val signedB = op === B"01"
       val subtract = !more && op.xorR
-      val acc = Mux(running, upper, B(0, 32 bits))
-      val term = input(RS2) & B(32 bits, default -> base(0))
       val a = (signedB && acc.msb) ## acc
       val b = (signedB && term.msb) ## term
       val sum = Bits(33 bits)
@@ -280,19 +280,16 @@ class FazyShift extends LightShifterPlugin {
         sum(i) := cell.SUM
         cell.COUT
       }
-      val nextUpper = sum(32 downto 1)
-      val fill = Mux(mul, sum(0), ctrl === ShiftCtrlEnum.SRA && base.msb)
+      val product = Mux(high, sum(32 downto 1), sum(31 downto 0))
+      val base = Mux(running, feedback, input(SRC1))
+      val fill = ctrl === ShiftCtrlEnum.SRA && base.msb
       val step = Mux(ctrl === ShiftCtrlEnum.SLL, base |<< 1, fill ## base(31 downto 1))
       when(arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)) {
-        output(REGFILE_WRITE_DATA) := Mux(mul && !more && op.orR, nextUpper,
-          Mux(!mul && amount === 0, base, step))
+        output(REGFILE_WRITE_DATA) := Mux(mul, product, Mux(amount === 0, base, step))
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {
           running := more
-          when(more) {
-            count := amount - 1
-            when(mul) { upper := nextUpper }
-          }
+          when(more) { count := amount - 1 }
         }
       }
       when(arbitration.removeIt) { running := False }

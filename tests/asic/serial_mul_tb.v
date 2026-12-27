@@ -84,6 +84,8 @@ module serial_mul_tb;
     edges[4]=32'h80000000; edges[5]=32'h7fffffff;
     edges[6]=32'h80000001; edges[7]=32'haaaaaaaa;
     for (i=0;i<8;i=i+1) for (j=0;j<8;j=j+1) check_pair(edges[i],edges[j]);
+    // Exercise every dynamic rs1 bit index in both scan directions.
+    for (i=0;i<32;i=i+1) check_pair(32'h1 << i,32'h89abcdef);
     for (i=0;i<128;i=i+1) check_pair($random(seed),$random(seed));
 
     // Chain shifts and multiplies with rd aliasing each source. Discard x0.
