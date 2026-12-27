@@ -11,4 +11,13 @@
 
 ## fazy 分支
 
-`fazy` 以最小 FPGA 面积为首要目标，性能权重低于 `area`。允许在保持功能正确的前提下以性能换取面积，记录资源、性能及时序变化。该分支的优化结果保留在 `fazy`，不默认合入 `area`。
+`fazy` 以最小 FPGA 面积为首要目标，性能权重低于 `area`。允许在保持功能正确的前提下以性能换取面积，记录资源、性能及时序变化。V5 系列是 `fazy` 分支的发布版本，优化结果保留在 `fazy`。用户明确要求时才合入 `area`。
+
+
+## GitHub 发布关系
+
+- `fazy` 跟踪 `vexriscv/fazy`，远端为 https://github.com/stonechs/VexRiscv.git。
+- V5.0.x 使用 `fazy-v5.0.x` 标签和同名 GitHub Release，发布到 `stonechs/VexRiscv`。交付默认及 IRQ 工程、位流和 SHA256 校验文件。
+- `origin` 保留原有 murax_tangnano4k 地址。发布 V5 时明确使用 `vexriscv` 远端。
+- 用户已授权当前 V5 发布流程。后续按用户当次发布要求执行，常规本地优化无需重复询问远端地址或分支。
+- V5.0.29 已发布，代码提交 `77683b7a`，标签 `fazy-v5.0.29`。Release 见 https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29。
