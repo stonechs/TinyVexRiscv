@@ -79,4 +79,3 @@ Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `use
 - [CPU and SoC Scala sources](src/area/scala)
 - [Board RTL](src/board/tangnano4k)
 - [Historical resource and performance comparisons](docs/area_performance.md)
-- [Earlier release notes in Chinese](README-history.md)

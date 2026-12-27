@@ -423,13 +423,8 @@ $gprj = @(
 )
 Set-Content -LiteralPath $gprjPath -Value $gprj -Encoding UTF8
 
-# Keep a handoff copy at the project root, with source paths relative to it.
-$deliveryGprj = ($gprj -join [Environment]::NewLine)
-$deliveryGprj = $deliveryGprj.Replace('../src/', 'src/').Replace('generated/', 'build/generated/')
-Set-Content -LiteralPath (Join-Path $projectRoot 'murax_tangnano4k.gprj') -Value $deliveryGprj -Encoding UTF8
-
 if ($GenerateOnly) {
-    Write-Host "Generated $($rtlFiles.Count) Verilog file(s), build project, and deliverable project: $gprjPath"
+    Write-Host "Generated $($rtlFiles.Count) Verilog file(s), build project: $gprjPath"
     exit 0
 }
 
