@@ -4,7 +4,7 @@
 
 V4.8.57 合并 Store 半字复制与 JTAG 写入选择，重排 Load 低 4 位。相对 V4.8.56，CPU 从 518 降至 **493 LUT**，整机从 725 降至 **699 LUT**，CLS 从 553 降至 545。CPU 保持 102 FF、42 ALU，整机保持 231 FF、77 ALU。新增 20 个 MUX2_LUT6。保留 CSR、RAS 和双路旁路。
 
-全局 Fmax 为 **27.086 MHz**，满足 27 MHz 板载时钟。CoreMark 单次仿真 260,113 拍，3.8445/MHz。Dhrystone 100 次 38,215 拍，1.4893 DMIPS/MHz。按 27 MHz 折算为 103.80 分和 40.21 DMIPS。未上板验证。
+全局 Fmax 为 **27.086 MHz**，满足 27 MHz 板载时钟。CoreMark 实板测得 260,113 拍，3.8445/MHz。Dhrystone 100 次实板测得 38,215 拍，1.4893 DMIPS/MHz。按 27 MHz 折算为 103.80 分和 40.21 DMIPS。Tang Nano 4K 实板验证通过。
 
 [下载完整工程](https://github.com/stonechs/VexRiscv/releases/download/V4.8.57/MuraxV4.8.57.zip) · [发布说明](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
 
@@ -12,6 +12,9 @@ V4.8.57 合并 Store 半字复制与 JTAG 写入选择，重排 Load 低 4 位�
 ./build.ps1 -V4857
 python -B script/release_v4857/test.py
 ~~~
+
+
+JTAG 固件写入及回读、FPGA SRAM 校验均通过。
 
 上一版本 **V4.8.56**。[交付件](dist/V4.8.56/README.md) · [版本报告](docs/official_v4856.md) · [LUT 细分](docs/lut_v4856.csv) · [实验记录](docs/experiments_v4856.csv) · [回归记录](docs/regression_v4856.json) · [历版对比](docs/area_performance.md)
 
