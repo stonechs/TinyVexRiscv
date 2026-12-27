@@ -139,15 +139,20 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
       val jal = decode.input(BRANCH_CTRL) === BranchCtrlEnum.JAL
       // A predicted non-JAL is either a backward conditional branch or a
       // return. The latter already has its target in rasTop, so add zero.
-      // Share the RAS address input with the CSR redirect. On a trap,
-      // mask both predicted offsets and the sequential increment. Ignore
-      // EX correction so the common adder returns the aligned trap PC.
+      // A trap overrides both the predicted and the corrected path.
+      // The low slice still selects the aligned saved PC directly.
+      // Above the cut, a trap supplies zero on the base input and the
+      // saved address on the offset input of the same fetch adder.
       val bypassTrap = csr.jumpInterface.valid
       val rasOrTrap = Mux(bypassTrap, csr.jumpInterface.payload(width-1 downto 2) @@ U"00", branch.rasTop)
       val delta = {
         val on = predict && !branch.returnPrediction && !bypassTrap
         val x = Mux(jal, di.j_sext, di.b_sext)
-        Mux(on, x, B(0,32 bits)) | ((!predict && fetchPc.inc && !bypassTrap) ## B"00").resize(32)
+        val trapOffset = UInt(32 bits)
+        trapOffset := 0
+        trapOffset(width-1 downto cut) := csr.jumpInterface.payload(width-1 downto cut)
+        Mux(bypassTrap, trapOffset.asBits, B(0,32 bits)) |
+          Mux(on, x, B(0,32 bits)) | ((!predict && fetchPc.inc && !bypassTrap) ## B"00").resize(32)
       }
       val ex = execute.input(INSTRUCTION)
       val ei = Riscv.IMM(ex)
@@ -165,8 +170,11 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
         t
       }
       // Wrong taken predictions resume at PC+4. Otherwise B, J and I
-      // share immediate bits 10:5, and J/I also share bits 4:1.
-      // Do not clear bit 0 of the JALR immediate before addition.
+      // share immediate bits 10:5, and J/I also share bits 4:2.
+      // Only JALR has a potentially unaligned base. Always wire I[1:0]
+      // to the low adder. For B/J and PC+4 the base ends in 00, so these
+      // bits cannot carry into bit 2 and are discarded after addition.
+      // Branch alignment diagnostics still inspect the original B/J bits.
       val offset = {
         val keep = !AreaPrediction.taken(ctrl, ex)
         val j = ctrl === BranchCtrlEnum.JAL
@@ -174,16 +182,18 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
         val x = Mux(indirect, ei.i_sext, Mux(j, ei.j_sext, ei.b_sext))
         Mux(keep, x(31 downto 11), B(0,21 bits)) ##
           Mux(keep, ex(30 downto 25), B(0,6 bits)) ##
-          Mux(keep, Mux(jOrI, ex(24 downto 21), ex(11 downto 8)), B"0010") ##
-          (indirect && ex(20))
+          Mux(keep, Mux(jOrI, ex(24 downto 22), ex(11 downto 9)), B"001") ##
+          ex(21 downto 20)
       }
       val redirect = branch.jumpInterface.valid && !bypassTrap
       val useSavedPc = (predict && branch.returnPrediction) || bypassTrap
+      val useRasBase = useSavedPc && !bypassTrap
       val predictedBase = {
         val p = UInt(width bits)
         for (i <- 0 until width) {
           if (i >= cut)
-            p(i) := Cells.lut(0xcaca, decode.input(PC)(i), rasOrTrap(i), useSavedPc, False)
+            // The two enables are mutually exclusive and both clear on a trap.
+            p(i) := Cells.lut(0xf888, decode.input(PC)(i), !useSavedPc, branch.rasTop(i), useRasBase)
           else p(i) := Mux(useSavedPc, rasOrTrap(i), decode.input(PC)(i))
         }
         p
