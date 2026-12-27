@@ -13,6 +13,7 @@ object GenerateArea {
     val decodeDataAddress = if (args.length > 4) args(4).toBoolean else true
     val fixedDataTarget = if (args.length > 5) args(5).toUpperCase else "RAM"
     val checkArithmeticOverflow = if (args.length > 6) args(6).toBoolean else false
+    val useExplicitMuxLut = args.lift(7).forall(_.toBoolean)
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
@@ -40,8 +41,10 @@ object GenerateArea {
       }
       plugins += mul
       plugins += new AreaPipeline(bus, csr, src, shift, mul)
-      val soc = AreaSoC(cfg, width, checkBounds, checkLoaderAlignment,
-        decodeDataAddress, fixedDataTarget, checkArithmeticOverflow)
+      val soc = Cells.explicitMuxLut(useExplicitMuxLut) {
+        AreaSoC(cfg, width, checkBounds, checkLoaderAlignment,
+          decodeDataAddress, fixedDataTarget, checkArithmeticOverflow)
+      }
       soc.setDefinitionName("MuraxJtag")
       soc
     }

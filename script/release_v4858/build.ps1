@@ -1,9 +1,12 @@
 param([switch]$GenerateOnly, [switch]$CheckBounds, [switch]$SkipLoaderAlignmentCheck,
       [switch]$DisableDataAddressDecode, [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
-      [switch]$CheckArithmeticOverflow, [string]$OutputDirectory='', [string]$Gowin=$env:GOWIN_SH)
+      [switch]$CheckArithmeticOverflow, [string]$OutputDirectory='', [string]$Gowin=$env:GOWIN_SH,
+      [switch]$DisableExplicitMuxLut)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
-if (!$OutputDirectory) { $OutputDirectory='build/v4858_soc' }
+if (!$OutputDirectory) {
+    $OutputDirectory = if ($DisableExplicitMuxLut) { 'build/v4858_inferred' } else { 'build/v4858_soc' }
+}
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
 $source = "$root/src/firmware/murax"
@@ -21,7 +24,7 @@ if ($SkipLoaderAlignmentCheck) {
     $top = Get-Content "$out/rtl/top.v" -Raw
     [IO.File]::WriteAllText("$out/rtl/top.v", $top.Replace("parameter CHECK_ALIGNMENT = 1", "parameter CHECK_ALIGNMENT = 0"))
 }
-& "$PSScriptRoot/generate.ps1" -OutputDirectory $out -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow
+& "$PSScriptRoot/generate.ps1" -OutputDirectory $out -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut
 if ($GenerateOnly) { Write-Output "V4.8.58 project ready in $out"; return }
 if (!$Gowin) {
     $version='Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'

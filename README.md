@@ -63,6 +63,16 @@ python -B script/release_v4858/test.py
 
 构建及测试环境见 [项目环境记录](docs/environment.md)。
 
+### 显式 MUX2_LUT5 和 MUX2_LUT6
+
+默认构建在 CPU 和 SoC 中显式使用两种高云原语，输出到 `build/v4858_soc`。加上 `-DisableExplicitMuxLut` 可同时关闭两者，改用 SpinalHDL 的普通 `Mux`，输出到 `build/v4858_inferred`。
+
+```powershell
+./build.ps1 -V4858 -DisableExplicitMuxLut
+```
+
+可追加 `-GenerateOnly` 只生成 RTL。直接调用 `GenerateArea` 时，第 8 个参数 `useExplicitMuxLut` 默认为 `true`。关闭显式实例化后，综合器仍可自行推断专用选择器。该配置实测未满足 27 MHz，仅用于对照。[实测结果](docs/official_v4858.md#专用选择器开关对照)
+
 ## 源码与历史
 
 - [CPU 和 SoC Scala 源码](src/area/scala)

@@ -24,6 +24,7 @@ param(
     [switch]$DisableDataAddressDecode,
     [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
     [switch]$CheckArithmeticOverflow,
+    [switch]$DisableExplicitMuxLut,
     [switch]$V4858,
     [switch]$V4857,
     [switch]$V4856,
@@ -99,6 +100,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $versions = @($PSBoundParameters.Keys | Where-Object { ($_ -like 'V*' -or $_ -eq 'LegacyDemo') -and $PSBoundParameters[$_] })
 if ($versions.Count -gt 1) { throw 'Select one build version' }
+if ($DisableExplicitMuxLut -and $versions.Count -and !$V4858) {
+    throw '-DisableExplicitMuxLut is supported by the current Area build (-V4858) only.'
+}
 if ($V4818) {
     & "$PSScriptRoot/script/release_v4818/build.ps1" -GenerateOnly:$GenerateOnly
     return
@@ -108,7 +112,7 @@ if ($V4817) {
     return
 }
 if (!$versions.Count -or $V4858) {
-    & "$PSScriptRoot/script/release_v4858/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -OutputDirectory $OutputDirectory
+    & "$PSScriptRoot/script/release_v4858/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -OutputDirectory $OutputDirectory
     return
 }
 if ($V4857) {

@@ -63,6 +63,16 @@ python -B script/release_v4858/test.py
 
 See the [environment record](docs/environment.md) for build and test tools.
 
+### Explicit MUX2_LUT5 and MUX2_LUT6
+
+The default build instantiates both Gowin primitives in the CPU and SoC and writes to `build/v4858_soc`. Use the following command to replace both with ordinary SpinalHDL `Mux` expressions and write to `build/v4858_inferred`.
+
+```powershell
+./build.ps1 -V4858 -DisableExplicitMuxLut
+```
+
+Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `useExplicitMuxLut`, defaults to `true`. Synthesis may still infer dedicated multiplexers. The inferred build missed 27 MHz in testing. [Comparison](docs/official_v4858.md#专用选择器开关对照)
+
 ## Source and history
 
 - [CPU and SoC Scala sources](src/area/scala)

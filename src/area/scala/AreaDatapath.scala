@@ -26,13 +26,18 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  // One elaboration setting covers both sides of each LUT5 -> LUT6 cascade,
+  // including the SoC and the DSP wrapper. Never mix forced and inferred levels.
+  val explicitMuxLut = new ScopeProperty[Boolean]
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
     require(level == 5 || level == 6)
-    val cell = new WideMux(level)
-    cell.I0 := a
-    cell.I1 := b
-    cell.S0 := sel
-    cell.O
+    if (explicitMuxLut.getOrElse(true)) {
+      val cell = new WideMux(level)
+      cell.I0 := a
+      cell.I1 := b
+      cell.S0 := sel
+      cell.O
+    } else Mux(sel, b, a)
   }
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)

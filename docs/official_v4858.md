@@ -68,3 +68,25 @@ python -B script/record_area.py V4.8.58=build/v4858_soc
 [网表分类脚本](../script/release_v4858/lut_breakdown.py)需同时保留 V4.8.57 和 V4.8.58 构建目录。历史对照生成需要本地 Git 对象。打包脚本拒绝覆盖已有交付目录。
 
 [交付件](../dist/V4.8.58/README.md) · [历版对比](area_performance.md)
+
+## 专用选择器开关对照
+
+V4.8.58 标签之后的 area 构建入口新增 `-DisableExplicitMuxLut`。省略开关时重新生成的 RTL 与 V4.8.58 交付件逐字节相同。关闭时仅把 `Cells.wide` 改成 `Mux(sel, b, a)`，原有 LUT4、ALU、DSP 及存储器原语保持不变。
+
+~~~powershell
+./build.ps1 -V4858 -GenerateOnly
+./build.ps1 -V4858 -DisableExplicitMuxLut -GenerateOnly
+python -B script/release_v4858/test_mux.py
+~~~
+
+| 同一 SDC、布局和布线选项 2 / 2 | 默认显式使用 | 关闭显式使用 |
+|---|---:|---:|
+| RTL 中 MUX2_LUT5 / MUX2_LUT6 | 176 / 28 | 0 / 0 |
+| 布线后 MUX2_LUT5 / MUX2_LUT6 | 176 / 28 | 10 / 0 |
+| CPU LUT / FF / ALU | 489 / 102 / 42 | 574 / 102 / 42 |
+| 整机 LUT / FF / ALU | 695 / 231 / 77 | 868 / 231 / 77 |
+| CLS | 552 | 565 |
+| 全局 Fmax（MHz） | 27.414 | 22.863 |
+| Setup / Hold 违规端点 | 0 / 0 | 86 / 0 |
+
+Gowin 在关闭时自动推断的 10 个 MUX2_LUT5 全部位于取指路径。关闭配置完成综合、布线及位流生成，未满足 27 MHz。只对该配置执行 10 项专项检查，Load、Store、取指等价、PC 加法、共享乘移、写回、数据通路、JTAG 接管、静态检查和构建检查均通过。未重测跑分或上板。实验记录位于 `D:/CodexWork/Vex/experiments/area4858_mux`。
