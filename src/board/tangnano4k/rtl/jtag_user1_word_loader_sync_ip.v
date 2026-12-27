@@ -87,6 +87,14 @@ module jtag_user1_word_loader_sync_ip
    wire read_capture_start = tck_fall_sys && load_read_data;
    wire user1_shifting = scan_phase == SCAN_SHIFT && user1_sync_sys;
 
+   // load_read_data excludes token_busy, which includes every WB cycle.
+   // Thus scan_next[30:15] equals scan_shift_user1[31:16] throughout
+   // a request, even while waiting for ACK. Reuse the scan input LUTs
+   // to drive the upper RAM write muxes alongside the CPU LUT5 outputs.
+   wire [31:0] scan_next = load_read_data ? read_data : scan_shift_user1[32:1];
+   wire [31:0] token_data;
+   assign o_wb_dat = {scan_next[30:15], token_data[15:0]};
+
    // The TAP samples user TDO on the falling edge. System-clock sampling
    // must load or advance the scan register before that edge.
    assign o_jtag_tdo = i_jtag_user1 ? scan_shift_user1[0] :
@@ -135,9 +143,9 @@ module jtag_user1_word_loader_sync_ip
 
          // Prepare TDO before the first fall consumes the read address.
          if (load_read_data)
-            scan_shift_user1 <= {1'b0, read_data};
+            scan_shift_user1 <= {1'b0, scan_next};
          else if (user1_shifting) begin
-            if (tck_rise_sys) scan_shift_user1[31:0] <= scan_shift_user1[32:1];
+            if (tck_rise_sys) scan_shift_user1[31:0] <= scan_next;
             // The first fall after Shift still receives the final TDI bit.
             if (tck_fall_sys) scan_shift_user1[32] <= tdi_sync_sys;
          end
@@ -182,7 +190,7 @@ module jtag_user1_word_loader_sync_ip
       .i_token(scan_shift_user1),
       .i_token_valid(token_valid), .i_write_mode(write_mode),
       .i_read_mode(read_mode), .o_wb_adr(o_wb_adr),
-      .o_wb_dat(o_wb_dat), .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we),
+      .o_wb_dat(token_data), .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we),
       .o_wb_cyc(o_wb_cyc), .i_wb_rdt(i_wb_rdt),
       .i_wb_ack(i_wb_ack), .i_wb_error(i_wb_error),
       .o_read_data(read_data), .o_read_data_toggle(),

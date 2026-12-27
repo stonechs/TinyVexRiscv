@@ -337,22 +337,21 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         when(advance) { second := first || (arbitration.isValid && lift) }
         val upper = (mul && op.orR) || (active && inst(14) && amount.orR)
         val highWord = RegNextWhen(upper, advance).setName("dual18High")
-        val lanes = Bits(2 bits)
-        for (i <- 0 until 2) {
-          val hit = active && !second && (if (i == 1) index(3) else !index(3))
-          lanes(i) := (if (i == 1) hit || sb else hit)
-        }
-        val inByte = Bits(8 bits)
-        for (i <- 0 until 8)
-          inByte(i) := Cells.wide(input(RS2)(i), index(2 downto 0) === i, active)
         val passLo = store || mul
         val passHi = store || (mul && (op.orR === second))
+        // Decode the one-hot shift as a 4x4 grid. LUT 0xf888 selects
+        // (row & column) | (data & passLo). SB takes the completed
+        // low byte as data for the next byte. The high halfword mux
+        // shares each lane LUT with the RAM write path.
+        val lanes = Bits(4 bits)
+        for (i <- 0 until 4)
+          lanes(i) := active && !second && index(3 downto 2) === i
         for (i <- 0 until 16) {
-          val pass = if (i >= 8) passLo && !sb else passLo
-          val lane = Cells.lut(0x88f0, inByte(i%8), lanes(i/8), input(RS2)(i), !pass)
+          val data = if (i < 8) input(RS2)(i)
+                     else Cells.wide(input(RS2)(i), factor(i-8), sb)
+          val lane = Cells.lut(0xf888, lanes(i/4), col(i%4), data, passLo)
           factor(i) := lane
-          // Reuse the high store lane LUT for the DSP halfword selector.
-          factor(i+16) := Mux(passHi, input(RS2)(i+16), lane)
+          factor(i+16) := Cells.wide(lane, input(RS2)(i+16), passHi)
         }
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
