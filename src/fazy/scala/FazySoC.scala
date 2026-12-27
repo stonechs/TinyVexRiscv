@@ -14,9 +14,8 @@ import vexriscv.memory.MuraxDataSp4k
 import vexriscv.bus.DirectApbBridge
 
 // Fixed Harvard board configuration, derived from the V4.5.1 SoC.
-case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: Boolean = false,
+case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = false,
                    timerBits: Int = 32) extends Component {
-  require(Set(0, 1, 3).contains(socDsp))
   import config._
   require(!genXip && !withNativeJtag && onChipRamSize == 8192 && gpioWidth == 1)
 
@@ -173,27 +172,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // The board wrapper holds the SoC in reset while the loader owns RAM.
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
     ramBus.cmd.address := Mux(io.loaderHold, io.loaderAdr, cpuRamBus.cmd.address)
-    if (socDsp == 3) {
-      ramBus.cmd.data := WriteSelector(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
-    } else if (cpu.service(classOf[FazyMul]).dspOutputReg) {
-      // The two LUT5 outputs in a pair also feed the LUT6 selector.
-      // Narrow stores duplicate the low half. Loader words never replicate.
-      val high = cpu.service(classOf[FazyMul]).storeSource
-      val replicate = !io.loaderHold && !dBus.cmd.size(1)
-      for (i <- 0 until 16) {
-        val lo = Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
-        val hi = Cells.wide(high(i), io.loaderDat(i + 16), io.loaderHold)
-        ramBus.cmd.data(i) := lo
-        ramBus.cmd.data(i + 16) := Cells.wide(hi, lo, replicate, level = 6)
-      }
-    } else {
-      // Bits 31:8 already pass through a LUT to replicate SB/SH lanes.
-      // Pair its output with the loader scan FF via the local wide mux.
-      // The low byte comes directly from BSRAM and needs a normal mux.
-      ramBus.cmd.data(7 downto 0) := Mux(io.loaderHold, io.loaderDat(7 downto 0), cpuRamBus.cmd.data(7 downto 0))
-      for (i <- 8 until 32)
-        ramBus.cmd.data(i) := Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
-    }
+    ramBus.cmd.data := Mux(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
     ramBus.cmd.mask := Mux(io.loaderHold, io.loaderSel, cpuRamBus.cmd.mask)
     ramBus.cmd.write := Mux(io.loaderHold, io.loaderWe, cpuRamBus.cmd.write)
     cpuRamBus.cmd.ready := !io.loaderHold && ramBus.cmd.ready
@@ -218,7 +197,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Only device ID and register index participate in APB decoding.
     val gpioACtrl = Apb3Gpio(gpioWidth = gpioWidth, withReadSync = true)
     io.gpioA <> gpioACtrl.io.gpio
-    val timer = new MuraxCompactTimer(socDsp != 0, timerBits)
+    val timer = new MuraxCompactTimer(timerBits)
     io.debugMailbox := 0
     val apb = apbBridge.io.apb
     val deviceId = apb.PADDR(7 downto 5)

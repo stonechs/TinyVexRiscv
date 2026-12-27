@@ -8,7 +8,7 @@ import vexriscv.plugin._
 // Stage.output intact for consumers and conditional overrides. This avoids
 // carrying a second copy of control alongside the registered instruction.
 class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
-                   shift: FazyShift, mul: FazyMul) extends Plugin[VexRiscv] {
+                   shift: FazyShift) extends Plugin[VexRiscv] {
   private def drive[T <: Data](stage: Stage, key: Stageable[T], value: Bits): Unit = {
     stage.input(key)
     val default = stage.inputsDefault.remove(key.asInstanceOf[Stageable[Data]]).get
@@ -32,7 +32,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
 
-      // These reduced masks depend on the RV32I + multiply decoder and the
+      // These reduced masks depend on the RV32I decoder and the
       // absence of C, DIV, atomics and user/supervisor modes on this board.
       ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
       ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
@@ -42,9 +42,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
-        (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
-      ex(mul.IS_MUL, matches(0x02000074,0x02000030))
+      ex(shift.SHIFT_CTRL, (!(i(6 downto 0) === 0x33 && i(25)) && matches(0x7054,0x5010)) ##
+        (!(i(6 downto 0) === 0x33 && i(25)) && (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010))))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))
       // Only load, store, OP, OP-IMM, branch and JALR read rs1.
@@ -57,11 +56,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // and U-type results. Reuse the bus decode for the remaining loads.
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
       ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
-        Mux(i(6), i(2) || i(3), i(4) || isLoad))
+        Mux(i(6), i(2) || i(3), i(4) || isLoad) && !(i(6 downto 0) === 0x33 && i(25)))
 
       val majorOpcode = i(6 downto 0)
       // For OP the old mask already required bit 25 clear, which
-      // excludes funct7=1. Multiply/shift readiness comes from FazyMul.
+      // excludes funct7=1. Shift completion is controlled by FazyShift.
       val integer = {
         val op = majorOpcode === 0x13 || (majorOpcode === 0x33 && !i(25))
         (op && i(13 downto 12) =/= B"01") || majorOpcode === 0x37 || majorOpcode === 0x17
@@ -71,18 +70,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Both paths capture exactly once when MEM advances. A load uses
       // the low two bits of the captured word to select the addressed lane.
       val advance = !memory.arbitration.isStuck
-      val data = execute.input(mul.EX_RESULT)
+      val data = execute.output(REGFILE_WRITE_DATA)
       val access = execute.input(bus.MEMORY_ENABLE)
-      if (mul.dspOutputReg) {
-        // DSP already captured the result (address sum for a load).
-        drive(memory, REGFILE_WRITE_DATA, data)
-        drive(memory, bus.MEMORY_ADDRESS_LOW, data(1 downto 0))
-      } else {
-        val lane = Mux(access, execute.output(bus.MEMORY_ADDRESS_LOW).asBits, data(1 downto 0))
-        lane.setName("FazyPipeline_lane")
-        drive(memory, REGFILE_WRITE_DATA, RegNextWhen(data(31 downto 2) ## lane, advance))
-        drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
-      }
+      val lane = Mux(access, execute.output(bus.MEMORY_ADDRESS_LOW).asBits, data(1 downto 0))
+      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(data(31 downto 2) ## lane, advance))
+      drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
 
       // Stores complete their command in EX. Only loads need a MEM
       // response and lane formatting, so one bit replaces two flags.

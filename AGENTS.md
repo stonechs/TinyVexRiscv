@@ -21,3 +21,10 @@
 - `origin` 保留原有 murax_tangnano4k 地址。发布 V5 时明确使用 `vexriscv` 远端。
 - 用户已授权当前 V5 发布流程。后续按用户当次发布要求执行，常规本地优化无需重复询问远端地址或分支。
 - V5.0.29 已发布，代码提交 `77683b7a`，标签 `fazy-v5.0.29`。Release 见 https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29。
+
+
+## asic 分支
+
+- V6.0.0 为无乘法、无 DSP、逐位移位基线。
+- 后续报告同时列出 CPU 和整机的 LUT、FF、ALU、DSP、BSRAM。整机另列 CLS、Fmax 和跑分。
+- 基线构建和 FF 归属见 README.md 与 docs/asic_baseline.md。

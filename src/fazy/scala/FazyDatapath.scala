@@ -60,8 +60,7 @@ class FazyDBus extends DBusSimplePlugin() {
     val rs2 = execute.input(RS2)
     val size = dBus.cmd.size
     val half = Mux(size === 0, rs2(7 downto 0), rs2(15 downto 8)) ## rs2(7 downto 0)
-    val mul = cpu.service(classOf[FazyMul])
-    val low = if (mul.dspOutputReg) execute.input(mul.STORE_HALF) else half
+    val low = half
     dBus.cmd.data.removeAssignments() := Mux(size(1), rs2(31 downto 16), low) ## low
 
     memory plug new Area {
@@ -79,51 +78,22 @@ class FazyDBus extends DBusSimplePlugin() {
       val lb = mem(13 downto 12) === B"00"
       val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
       val writeData = Bits(32 bits)
-      val registered = cpu.service(classOf[FazyMul]).dspOutputReg
-      // External FF outputs cannot directly drive a dedicated LUT mux.
-      if (!registered) writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
       val fill = load && !mem(13)
-      if (registered) {
-        // During narrow loads the DSP word mux supplies the extension
-        // byte(s). Its bottom byte still carries the original address.
-        insert(FILL) := fill
-        insert(SIGN) := sign
-        // Pair the low two bus bytes on a LUT5. The second LUT5
-        // chooses between the DSP result and the upper halfword.
-        // Keep bit 7 on the existing byte path shared with sign extension.
-        val takeLo = load && !lane(1)
-        for (i <- 0 until 7) {
-          val other = Cells.wide(ordinary(i), loadHi(i), load)
-          val pair = Cells.wide(raw(i), raw(i + 8), lane(0))
-          writeData(i) := Cells.wide(pair, other, !takeLo, level = 6)
-        }
-        writeData(7) := Cells.wide(ordinary(7), byte(7), load)
-        val takeUpper = load && !lb
-        val takeWord = load && mem(13)
-        for (i <- 8 until 16)
-          writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
-        for (i <- 16 until 32)
-          writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
-      } else {
-        // Byte loads fill the next eight bits with the sign or zero.
-        // Other loads select the upper byte of the addressed halfword.
-        val ext = load && lb
-        // Compute the extension for bits 15:8 directly from the byte
-        // lanes. This path does not wait for the halfword sign selection.
-        val selectUpper = {
-          val signedByte = load && lb && !mem(14)
-          val lo = signedByte && !lane(1)
-          val hi = signedByte && lane(1)
-          val x = Cells.lut(0xca00, raw(7), raw(15), lane(0), lo)
-          val y = Cells.lut(0xca00, raw(23), raw(31), lane(0), hi)
-          x || y || (load && !lb)
-        }
-        for (i <- 8 until 16)
-          writeData(i) := Cells.select(ordinary(i), upper(i - 8), selectUpper, ext)
-        val pick = load && (mem(13) || sign)
-        for (i <- 16 until 32)
-          writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
+      writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
+      val ext = load && lb
+      val selectUpper = {
+        val signedByte = load && lb && !mem(14)
+        val lo = signedByte && !lane(1)
+        val hi = signedByte && lane(1)
+        val x = Cells.lut(0xca00, raw(7), raw(15), lane(0), lo)
+        val y = Cells.lut(0xca00, raw(23), raw(31), lane(0), hi)
+        x || y || (load && !lb)
       }
+      for (i <- 8 until 16)
+        writeData(i) := Cells.select(ordinary(i), upper(i - 8), selectUpper, ext)
+      val pick = load && (mem(13) || sign)
+      for (i <- 16 until 32)
+        writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
     }
   }
@@ -234,7 +204,9 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
   }
 }
 
-class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
+// Ordinary integer operations and branch comparison share the logic word.
+class FazyAlu extends IntAluPlugin {
+  object LOGIC extends Stageable(Bits(32 bits))
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
@@ -242,147 +214,53 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
       import execute._
       val a = input(SRC1)
       val b = input(SRC2)
-      // On multiply and shift, SRC1 is rs1. Pass it through the fourth
-      // logic function to avoid another word-wide mux at the DSP input.
-      val dsp = input(mul.IS_MUL) || input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE
-      // Only integer OP/OP-IMM need bitwise or SLT writeback. Loads
-      // must send the address sum to the DSP regardless of funct3.
-      val ordinary = if (mul.dspOutputReg) !dsp && input(INSTRUCTION)(4) else !dsp
-      // Decode funct3 directly. 100/110/111 are XOR/OR/AND, 01x
-      // selects SLT/SLTU. Exclude U-type and link instructions.
       val inst = input(INSTRUCTION)
-      val bitOp = ordinary && !inst(2) && inst(14) && (inst(13) || !inst(12))
-      val slt = ordinary && !inst(2) && inst(14 downto 13) === B"01"
-      // For BEQ/BNE, codeHi is zero and setting codeLo selects XOR.
-      // Other branches use SRC_LESS and never write a register.
+      val bitOp = inst(4) && !inst(2) && inst(14) && (inst(13) || !inst(12))
+      val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01"
       val codeLo = (input(BRANCH_CTRL) === BranchCtrlEnum.B) || (bitOp && (!inst(13) || inst(12)))
       val codeHi = bitOp && inst(13)
       val logic = Bits(32 bits)
-      // Code 00 passes rs1 into the DSP or clears the ordinary OR input.
-      val logicTable = if (mul.dspOutputReg) 0x8e6a else 0x8e60
       for (i <- 0 until 32)
-        logic(i) := Cells.lut(logicTable, a(i), b(i), codeLo, codeHi)
-      if (mul.dspOutputReg) {
-        insert(mul.LOGIC_DATA) := logic
-        insert(mul.USE_LOGIC) := dsp || bitOp
-        insert(mul.IS_SLT) := slt
-      } else {
-        insert(mul.USE_SUM) := ordinary && !bitOp && !slt
-        insert(mul.LOGIC_OR_SLT) := logic | (slt && input(SRC_LESS)).asBits.resize(32)
-      }
-      insert(REGFILE_WRITE_DATA) := B(0,32 bits)
+        logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
+      insert(LOGIC) := logic
+      val sumEnable = !bitOp && !slt
+      insert(REGFILE_WRITE_DATA) := logic |
+        (input(SRC_ADD_SUB) & B(32 bits, default -> sumEnable)) |
+        (slt && input(SRC_LESS)).asBits.resize(32)
     }
   }
 }
 
+// Execute one bit per clock. Hold the instruction until the last step.
 class FazyShift extends LightShifterPlugin {
-  override def build(pipeline: VexRiscv): Unit = () // shared DSP below
-}
-
-class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRiscv] {
-  object STORE_HALF extends Stageable(Bits(16 bits))
-  var storeSource: Bits = null
-  object USE_SUM extends Stageable(Bool)
-  object LOGIC_OR_SLT extends Stageable(Bits(32 bits))
-  def branchLogic = if (dspOutputReg) LOGIC_DATA else LOGIC_OR_SLT
-  object USE_LOGIC extends Stageable(Bool)
-  object IS_SLT extends Stageable(Bool)
-  object LOGIC_DATA extends Stageable(Bits(32 bits))
-  object IS_MUL extends Stageable(Bool)
-  object EX_RESULT extends Stageable(Bits(32 bits))
-  object READY extends Stageable(Bool)
-  override def setup(pipeline: VexRiscv): Unit = {
-    import pipeline.config._
-    val decoder = pipeline.service(classOf[DecoderService])
-    decoder.addDefault(IS_MUL, False)
-    decoder.add(Riscv.MULX, List(REGFILE_WRITE_VALID -> True, BYPASSABLE_EXECUTE_STAGE -> False,
-      BYPASSABLE_MEMORY_STAGE -> True, RS1_USE -> True, RS2_USE -> True, IS_MUL -> True))
-  }
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
     execute plug new Area {
       import execute._
-      val op = input(INSTRUCTION)(13 downto 12)
-      val ctrl = input(shift.SHIFT_CTRL)
-      val active = ctrl =/= shift.ShiftCtrlEnum.DISABLE
-      val left = !input(INSTRUCTION)(14)
-      // Shifts use the register/immediate selection before the PC mux.
-      val inst = input(INSTRUCTION)
-      val amount = input(pipeline.service(classOf[FazySrc]).SHAMT).asUInt
-      val index = Mux(left, amount, U(0,5 bits) - amount)
-      val row = B(1,8 bits) |<< index(4 downto 2)
-      val col = B(1,4 bits) |<< index(1 downto 0)
-      val factor = Bits(32 bits)
-      // Scala elaboration emits one implementation. Keep stable RTL
-      // hierarchy names for the timing reports and clocked testbenches.
-      if (dspOutputReg) {
-        // Decode the one-hot shift factor as four bytes of eight bits.
-        // The local LUT5 muxes pass rs2[7:0] when not shifting. On SB,
-        // enable byte 1 as well, so it duplicates byte 0 without a
-        // separate byte-wide store mux. SH, SW and MUL pass rs2 through.
-        val mul = input(IS_MUL)
-        val bus = pipeline.service(classOf[FazyDBus])
-        val storeOrMul = mul || (input(bus.MEMORY_ENABLE) && input(bus.MEMORY_STORE))
-        val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
-        val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## sb ## False)
-        val inByte = Bits(8 bits)
-        for (i <- 0 until 8)
-          inByte(i) := Cells.wide(input(RS2)(i), index(2 downto 0) === i, active)
-        val zeroShift = inByte(0) && lanes(0)
-        factor(0) := Mux(storeOrMul, input(RS2)(0), !active || zeroShift)
-        for (i <- 1 until 32) {
-          val pass = if (i >= 8 && i < 16) storeOrMul && !sb else storeOrMul
-          factor(i) := Cells.lut(0x88f0, inByte(i%8), lanes(i/8), input(RS2)(i), !pass)
+      val ctrl = input(SHIFT_CTRL)
+      val isShift = ctrl =/= ShiftCtrlEnum.DISABLE
+      val running = RegInit(False)
+      val value = Reg(Bits(32 bits))
+      val count = Reg(UInt(5 bits))
+      val amount = Mux(running, count, input(SRC2)(4 downto 0).asUInt)
+      val base = Mux(running, value, input(SRC1))
+      val step = Mux(ctrl === ShiftCtrlEnum.SLL, base |<< 1,
+        ( (ctrl === ShiftCtrlEnum.SRA && base.msb) ## base(31 downto 1)))
+      when(arbitration.isValid && isShift) {
+        output(REGFILE_WRITE_DATA) := Mux(amount === 0, base, step)
+        arbitration.haltItself setWhen(amount > 1)
+        when(!arbitration.isStuckByOthers) {
+          when(amount > 1) {
+            running := True
+            value := step
+            count := amount - 1
+          } otherwise {
+            running := False
+          }
         }
-        insert(STORE_HALF) := factor(15 downto 0)
-        storeSource = out(Bits(16 bits)).setName("storeSource")
-        storeSource := factor(31 downto 16)
-        // Keep the DSP and its high/low mux together across synthesis.
-        val unit = new ExMulShift
-        unit.setName("execute_FazyMul_unit")
-        unit.io.factor := factor
-        unit.io.op := op
-        // Both +amount and -amount modulo 32 have index zero iff amount=0.
-        unit.io.zeroShift := zeroShift
-        unit.io.mul := mul
-        unit.io.shift := active
-        unit.io.left := left
-        unit.io.arithmetic := inst(30)
-        unit.io.logicData := input(LOGIC_DATA)
-        unit.io.useLogic := input(USE_LOGIC)
-        unit.io.sum := input(SRC_ADD_SUB)
-        unit.io.slt := input(IS_SLT)
-        unit.io.less := input(SRC_LESS)
-        unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
-        unit.io.fill := memory.input(bus.FILL)
-        unit.io.sign := memory.input(bus.SIGN)
-        unit.io.advance := !memory.arbitration.isStuck
-        insert(EX_RESULT) := unit.io.writeData
-        insert(READY) := unit.io.readyInMem
-      } else {
-        for (i <- 0 until 32)
-          factor(i) := Cells.lut(0x88f0, row(i/4), col(i%4), input(RS2)(i), active)
-        // Keep the DSP and its high/low mux together across synthesis.
-        val unit = new ExMulShiftExternal
-        unit.setName("execute_FazyMul_unit")
-        unit.io.rs1 := input(RS1)
-        unit.io.factorOrRs2 := factor
-        unit.io.op := op
-        unit.io.isProduct := inst(25)
-        // Both +amount and -amount modulo 32 have index zero iff amount=0.
-        unit.io.zeroShift := row(0) && col(0)
-        unit.io.mul := input(IS_MUL)
-        unit.io.shift := active
-        unit.io.left := left
-        unit.io.arithmetic := inst(30)
-        unit.io.ordinary := output(REGFILE_WRITE_DATA) | input(LOGIC_OR_SLT)
-        unit.io.sum := input(SRC_ADD_SUB)
-        unit.io.useSum := input(USE_SUM)
-        unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
-        insert(EX_RESULT) := unit.io.writeData
-        insert(READY) := unit.io.readyInMem
       }
+      when(arbitration.removeIt) { running := False }
     }
   }
 }
