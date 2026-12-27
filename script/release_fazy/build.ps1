@@ -1,12 +1,13 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
     [ValidateSet(0,1)][int]$BoundsCheck = 0,
     [ValidateSet(0,1)][int]$InterruptEnable = 0,
-    [ValidateSet(20,24,32)][int]$TimerBits = 32
+    [ValidateSet(20,24,32)][int]$TimerBits = 32,
+    [ValidateSet(0,1)][int]$ExplicitMux2 = 1
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -16,6 +17,7 @@ if ($SocDsp -ne 3) { $suffix += "_socdsp$SocDsp" }
 if ($InterruptEnable) { $suffix += "_irq" }
 if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
+if (!$ExplicitMux2) { $suffix += "_nomux2" }
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -39,13 +41,16 @@ if ($BoundsCheck) {
     if ($updated -eq $sourceText) { throw 'Missing board bounds configuration' }
     [IO.File]::WriteAllText($top, $updated)
 }
-if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30') {
-    # Route 2 improves slack at the same placed CLS count.
+if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31') {
+    # Inferred muxes need placement 0 for the RAM-to-RF half-cycle at 27 MHz.
     $tcl = Join-Path $out 'build_gowin.tcl'
-    (Get-Content -LiteralPath $tcl) -replace 'set_option -route_option 1', 'set_option -route_option 2' |
-        Set-Content -LiteralPath $tcl -Encoding ascii
+    $options = (Get-Content -LiteralPath $tcl) -replace 'set_option -route_option 1', 'set_option -route_option 2'
+    if (!$ExplicitMux2) {
+        $options = $options -replace 'set_option -place_option 2', 'set_option -place_option 0'
+    }
+    $options | Set-Content -LiteralPath $tcl -Encoding ascii
 }
-& "$root/script/release_v4844/generate.ps1" -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits
+& "$root/script/release_v4844/generate.ps1" -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits -ExplicitMux2 $ExplicitMux2
 if (!$Gowin) {
     $Gowin = @("$env:LOCALAPPDATA/Programs/GowinEdu/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe",
         'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',

@@ -18,6 +18,11 @@ object GenerateFazy {
       case "0" => false
       case value => throw new IllegalArgumentException(s"InterruptEnable must be 0 or 1, got $value")
     }
+    val explicitMux2 = args.lift(7).getOrElse("1") match {
+      case "1" => true
+      case "0" => false
+      case value => throw new IllegalArgumentException(s"ExplicitMux2 must be 0 or 1, got $value")
+    }
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
@@ -50,7 +55,9 @@ object GenerateFazy {
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
-      val soc = FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+      val soc = Cells.explicitMux2(explicitMux2) {
+        FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+      }
       soc.setDefinitionName("MuraxJtag")
       soc
     }

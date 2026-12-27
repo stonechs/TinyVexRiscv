@@ -58,6 +58,15 @@ python -B script/release_fazy/benchmark.py build/v5029_socdsp0_soc
 
 默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [版本报告](docs/fazy_v5.0.29.md)。
 
+### V5.0.31 候选版的 MUX2 开关
+
+在本候选版源码中，`ExplicitMux2` 默认为 `1`，显式例化 Gowin 的 `MUX2_LUT5` 和 `MUX2_LUT6`。传入 `0` 后，CPU 与 SoC 使用普通二选一表达式，由综合器自行映射。两种配置使用独立输出目录。详见[双配置验证记录](docs/fazy_reports/v5031.md)。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 5.0.31
+./script/release_fazy/build.ps1 -Version 5.0.31 -ExplicitMux2 0
+```
+
 ## 源码与历史
 
 - [CPU 和 SoC Scala 源码](src/fazy/scala)
