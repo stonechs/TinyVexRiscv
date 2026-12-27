@@ -8,12 +8,13 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version"
-$name = if ($InterruptEnable) { 'asic_irq_soc' } else { 'asic_soc' }
+$suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+$name = "asic_v$($version.Replace('.',''))$suffix"
 $out = "$root/build/$name"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out, "$out/firmware" | Out-Null
 Copy-Item "$root/src/board/tangnano4k/rtl","$root/src/board/tangnano4k/gw_jtag.v","$root/script/release_v4844/MuraxV4.8.44.gprj","$root/script/release_v4844/build_gowin.tcl" -Destination $out -Recurse -Force
-Copy-Item "$root/src/firmware/fazy/*" "$out/firmware/" -Force
+Copy-Item "$root/src/firmware/fazy/boot.hex" "$out/firmware/" -Force
 if (!$InterruptEnable) {
   $top = "$out/rtl/top.v"
   $text = [IO.File]::ReadAllText($top).Replace('    input wire irq_pin,' + "`n",'').Replace('    input wire irq_pin,' + "`r`n",'').Replace('.io_gpioA_read(irq_pin)', ".io_gpioA_read(1'b0)")

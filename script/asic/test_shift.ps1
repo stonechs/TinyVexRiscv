@@ -3,7 +3,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-$out = "$root/build/asic_shift_test"
+$number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
+$design = "$root/build/asic_v${number}_soc"
+$out = "$design/shift_test"
 New-Item -ItemType Directory -Force $out | Out-Null
 $source = [IO.File]::ReadAllText("$root/tests/v28_pipeline_shift/exhaustive.S").Replace('li t0, 0xf0030000','li t0, 0x2000')
 [IO.File]::WriteAllText("$out/exhaustive.S",$source)
@@ -13,9 +15,25 @@ if ($LASTEXITCODE) { throw 'Assembly failed' }
 if ($LASTEXITCODE) { throw 'Objcopy failed' }
 & python -B "$root/script/harvard/prepare_split4k.py" "$out/exhaustive.bin" "$out/lanes"
 if ($LASTEXITCODE) { throw 'Image preparation failed' }
-Copy-Item "$root/build/asic_soc/MuraxJtag.v*.bin" "$out/lanes" -Force
+Copy-Item "$design/MuraxJtag.v*.bin" "$out/lanes" -Force
 Push-Location "$out/lanes"
 try {
-  & "$root/build/asic_soc/bench/obj/Vbenchmark_ram_tb.exe" '+DIRECTED'
+  & "$design/bench/obj/Vbenchmark_ram_tb.exe" '+DIRECTED'
   if ($LASTEXITCODE) { throw 'Shift test failed' }
 } finally { Pop-Location }
+
+# Check every falling-edge write while the CPU sees delayed load responses.
+$suite = if ($env:OSS_CAD_SUITE) { $env:OSS_CAD_SUITE } else { "$env:LOCALAPPDATA/oss-cad-suite" }
+$ide = if ($env:GOWIN_IDE) { $env:GOWIN_IDE } else { 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE' }
+$previousPath = $env:PATH
+Push-Location $design
+try {
+  $env:PATH = "$suite/bin;$suite/lib;$previousPath"
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s shift_feedback_tb -o "$out/feedback.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/shift_feedback_tb.v"
+  if ($LASTEXITCODE) { throw 'Feedback test compilation failed' }
+  & "$suite/bin/vvp.exe" "$out/feedback.vvp"
+  if ($LASTEXITCODE) { throw 'Feedback test failed' }
+} finally {
+  $env:PATH = $previousPath
+  Pop-Location
+}

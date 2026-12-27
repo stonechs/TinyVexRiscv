@@ -4,7 +4,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-$out = "$root/build/asic_soc/firmware"
+$number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
+$design = "$root/build/asic_v${number}_soc"
+$out = "$design/firmware"
 $tools = "$root/build/asic_tools"
 New-Item -ItemType Directory -Force $out,$tools | Out-Null
 $gcc = "$RiscvBin/riscv-none-elf-gcc.exe"

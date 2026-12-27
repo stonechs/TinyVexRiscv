@@ -241,10 +241,11 @@ class FazyShift extends LightShifterPlugin {
       val ctrl = input(SHIFT_CTRL)
       val isShift = ctrl =/= ShiftCtrlEnum.DISABLE
       val running = RegInit(False)
-      val value = Reg(Bits(32 bits))
       val count = Reg(UInt(5 bits))
       val amount = Mux(running, count, input(SRC2)(4 downto 0).asUInt)
-      val base = Mux(running, value, input(SRC1))
+      // EX holds the instruction while MEM captures each step with valid low.
+      // A blocked MEM freezes both this feedback word and the remaining count.
+      val base = Mux(running, memory.input(REGFILE_WRITE_DATA), input(SRC1))
       val step = Mux(ctrl === ShiftCtrlEnum.SLL, base |<< 1,
         ( (ctrl === ShiftCtrlEnum.SRA && base.msb) ## base(31 downto 1)))
       when(arbitration.isValid && isShift) {
@@ -253,7 +254,6 @@ class FazyShift extends LightShifterPlugin {
         when(!arbitration.isStuckByOthers) {
           when(amount > 1) {
             running := True
-            value := step
             count := amount - 1
           } otherwise {
             running := False
