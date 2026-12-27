@@ -28,7 +28,7 @@ module branch_alu_tb;
       insn=op;
       #1;
       if(dut.system_cpu.execute_REGFILE_WRITE_VALID !== 1'b0 ||
-         dut.system_cpu.execute_AreaBranch_taken !== take)
+         dut.system_cpu.execute_FazyBranch_taken !== take)
         $fatal(1,"op=%h a=%h b=%h expected taken=%b without write",insn,a,b,take);
     end
   endtask

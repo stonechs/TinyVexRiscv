@@ -89,9 +89,9 @@ The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0.
 
 ## Source and history
 
-- [CPU and SoC Scala sources](src/area/scala)
-- [Board RTL](src/v4835/rtl)
+- [CPU and SoC Scala sources](src/fazy/scala)
+- [Board RTL](src/board/tangnano4k/rtl)
 - [V5 development summary](docs/fazy_area_summary.md)
-- [Historical README and V4 documentation](README-legacy.md)
+- [Historical README and V4 documentation](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
 
 Fazy V5 releases are published from the `fazy` branch using `fazy-v5.0.x` tags.

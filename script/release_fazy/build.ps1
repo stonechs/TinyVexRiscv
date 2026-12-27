@@ -19,9 +19,10 @@ if ($BoundsCheck) { $suffix += "_bounds" }
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
-$source = "$root/src/v4835"
-Copy-Item "$source/rtl","$source/firmware","$root/src/v4819/gw_jtag.v","$root/script/release_v4844/MuraxV4.8.44.gprj","$root/script/release_v4844/build_gowin.tcl" -Destination $out -Recurse -Force
-Copy-Item "$root/src/v4839/rtl/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
+$board = "$root/src/board/tangnano4k"
+Copy-Item "$board/rtl","$board/gw_jtag.v","$root/script/release_v4844/MuraxV4.8.44.gprj","$root/script/release_v4844/build_gowin.tcl" -Destination $out -Recurse -Force
+New-Item -ItemType Directory -Force "$out/firmware" | Out-Null
+Copy-Item "$root/src/firmware/fazy/*" "$out/firmware/" -Force
 if (!$InterruptEnable) {
     $top = Join-Path $out 'rtl/top.v'
     $sourceText = [IO.File]::ReadAllText($top)

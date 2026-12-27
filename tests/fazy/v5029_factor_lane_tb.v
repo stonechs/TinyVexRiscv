@@ -12,8 +12,8 @@ module factor_lane_tb;
     begin
       insn = op;
       #2;
-      if (dut.execute_AreaMul_factor !== factor)
-        $fatal(1,"op=%h rs2=%h factor=%h want=%h",op,operand,dut.execute_AreaMul_factor,factor);
+      if (dut.execute_FazyMul_factor !== factor)
+        $fatal(1,"op=%h rs2=%h factor=%h want=%h",op,operand,dut.execute_FazyMul_factor,factor);
       if (op[6:0] == 7'h23 &&
           (dut.dBus_cmd_payload_data !== data || dut.storeSource !== operand[31:16]))
         $fatal(1,"op=%h rs2=%h bus=%h high=%h want=%h",op,operand,

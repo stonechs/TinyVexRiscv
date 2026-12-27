@@ -21,13 +21,13 @@ module fetch_offset_tb;
 `endif
       expect_pc = (dec_pc + (pred ? imm : 4)) & MASK;
       #1;
-      if (dut.AreaFetch_sum !== expect_pc[PC_WIDTH-1:0])
-        $fatal(1,"prediction op=%h pc=%h got=%h want=%h",op,dec_pc,dut.AreaFetch_sum,expect_pc);
+      if (dut.FazyFetch_sum !== expect_pc[PC_WIDTH-1:0])
+        $fatal(1,"prediction op=%h pc=%h got=%h want=%h",op,dec_pc,dut.FazyFetch_sum,expect_pc);
       redirect = 1;
       expect_pc = ((indirect ? rs1 : ex_pc) + (pred ? 4 : imm)) & MASK;
       #1;
-      if (dut.AreaFetch_sum !== expect_pc[PC_WIDTH-1:0])
-        $fatal(1,"correction op=%h pc=%h rs1=%h got=%h want=%h",op,ex_pc,rs1,dut.AreaFetch_sum,expect_pc);
+      if (dut.FazyFetch_sum !== expect_pc[PC_WIDTH-1:0])
+        $fatal(1,"correction op=%h pc=%h rs1=%h got=%h want=%h",op,ex_pc,rs1,dut.FazyFetch_sum,expect_pc);
       n = n + 2;
     end
   endtask
@@ -43,8 +43,8 @@ module fetch_offset_tb;
     force dut.execute_RS1 = rs1;
 `endif
     force dut.decode_arbitration_isValid = 1'b1;
-    force dut.AreaFetch_fetchPc_inc = 1'b1;
-    force dut.AreaBranch_jumpInterface_valid = redirect;
+    force dut.FazyFetch_fetchPc_inc = 1'b1;
+    force dut.FazyBranch_jumpInterface_valid = redirect;
     n = 0; seed = 4842;
     for (k=0; k<4096; k=k+1) begin
       dec_pc = $random(seed) & MASK; ex_pc = $random(seed) & MASK;

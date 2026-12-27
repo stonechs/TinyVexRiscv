@@ -60,9 +60,9 @@ python -B script/release_fazy/benchmark.py build/v5029_socdsp0_soc
 
 ## 源码与历史
 
-- [CPU 和 SoC Scala 源码](src/area/scala)
-- [板级 RTL](src/v4835/rtl)
+- [CPU 和 SoC Scala 源码](src/fazy/scala)
+- [板级 RTL](src/board/tangnano4k/rtl)
 - [V5 开发汇总](docs/fazy_area_summary.md)
-- [V4 历史文档](README-legacy.md)
+- [V4 历史文档](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
 
 Fazy V5 使用 `fazy-v5.0.x` 标签发布。

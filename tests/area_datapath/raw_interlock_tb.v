@@ -32,7 +32,7 @@ module raw_interlock_tb;
                dut.rawStall, dut.execute_arbitration_isStuck);
       if (blocked) begin
         stalls = stalls + 1;
-        if (dut.dBus_cmd_valid !== 0 || dut.AreaBranch_jumpInterface_valid !== 0 ||
+        if (dut.dBus_cmd_valid !== 0 || dut.FazyBranch_jumpInterface_valid !== 0 ||
             dut.decode_arbitration_isStuck !== 1)
           $fatal(1, "side effect or decode advance during RAW stall");
       end
@@ -75,12 +75,12 @@ module raw_interlock_tb;
     step(32'h00800413, 0); // addi x8,x0,8
     step(32'h00040063, 1); // beq x8,x0,0, stale operand would take the branch
     step(NOP, 0);
-    if (dut.AreaBranch_jumpInterface_valid !== 0) $fatal(1, "stale branch operand");
+    if (dut.FazyBranch_jumpInterface_valid !== 0) $fatal(1, "stale branch operand");
     step(32'h01000493, 0); // addi x9,x0,16
     force dut.execute_PC = 32'h00001ffc;
     step(32'h000484e7, 1); // jalr x9,0(x9), read the old base and replace it with PC+4
     step(NOP, 0);
-    if (dut.AreaBranch_jumpInterface_valid !== 1 || dut.AreaFetch_targetBase !== 16)
+    if (dut.FazyBranch_jumpInterface_valid !== 1 || dut.FazyFetch_targetBase !== 16)
       $fatal(1, "JALR did not resume with the updated target");
     step(NOP, 0);
     if (dut.RegFilePlugin_regFile[9] !== 32'h00002000) $fatal(1, "bad JALR link");

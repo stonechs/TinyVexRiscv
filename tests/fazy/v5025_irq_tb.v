@@ -6,10 +6,10 @@ module irq_tb;
  `define IRQ_LEAVE dut.irqLeave
  `define IRQ_ACTIVE dut.irqActive
 `else
- `define IRQ_TARGET dut._zz_AreaFetch_jump_pcLoad_payload_5
- `define IRQ_TAKE dut.when_AreaFetch_l122
- `define IRQ_LEAVE dut.when_AreaFetch_l126
- `define IRQ_ACTIVE dut._zz_when_AreaFetch_l122
+ `define IRQ_TARGET dut._zz_FazyFetch_jump_pcLoad_payload_5
+ `define IRQ_TAKE dut.when_FazyFetch_l122
+ `define IRQ_LEAVE dut.when_FazyFetch_l126
+ `define IRQ_ACTIVE dut._zz_when_FazyFetch_l122
 `endif
  GSR GSR(.GSRI(1'b1));
  reg clk=0, rst=1, irq=0; always #10 clk=~clk;
@@ -66,13 +66,13 @@ module irq_tb;
      if(dut.areaInterrupt_buffercc_io_dataOut && !iready) fetchstall<=fetchstall+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dv && !ready) stall<=stall+1;
      if(dut.areaInterrupt_buffercc_io_dataOut && dut.rawStall) hazard<=hazard+1;
-     if(dut.areaInterrupt_buffercc_io_dataOut && dut.AreaBranch_jumpInterface_valid) branches<=branches+1;
+     if(dut.areaInterrupt_buffercc_io_dataOut && dut.FazyBranch_jumpInterface_valid) branches<=branches+1;
      if(`IRQ_TAKE) begin
-       if(`IRQ_ACTIVE || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe interrupt");
+       if(`IRQ_ACTIVE || dut.FazyBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe interrupt");
        entered<=entered+1;
      end
      if(`IRQ_LEAVE) begin
-       if(!`IRQ_ACTIVE || dut.AreaBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe return");
+       if(!`IRQ_ACTIVE || dut.FazyBranch_jumpInterface_valid || dut.decode_arbitration_isStuck) $fatal(1,"unsafe return");
        exited<=exited+1;
      end
      if(dut.execute_arbitration_isFiring) begin

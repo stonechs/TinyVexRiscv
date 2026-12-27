@@ -33,8 +33,8 @@ module rf_address_tb;
       want1=first_address(selected);
       want2=selected[2]?selected[19:15]:selected[24:20];
       #1;
-      if(dut.AreaRegFile_first !== want1 || dut.AreaRegFile_second !== want2)
-       $fatal(1,"dec=%h ex=%h stalled=%b first=%h/%h second=%h/%h",dec,ex,stalled,dut.AreaRegFile_first,want1,dut.AreaRegFile_second,want2);
+      if(dut.FazyRegFile_first !== want1 || dut.FazyRegFile_second !== want2)
+       $fatal(1,"dec=%h ex=%h stalled=%b first=%h/%h second=%h/%h",dec,ex,stalled,dut.FazyRegFile_first,want1,dut.FazyRegFile_second,want2);
       count=count+1;
      end
   $display("PASS RF address selection cases=%0d",count); $finish;

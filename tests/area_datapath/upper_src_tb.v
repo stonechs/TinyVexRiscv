@@ -62,8 +62,8 @@ module upper_src_tb;
       check(imm | 32'h197, pc+imm);                // AUIPC, including carry
       check(32'h0040_01ef, pc+4);                  // JAL link
       check(32'hfff0_81e7, pc+4);                  // JALR link
-      if ((dut.AreaFetch_targetBase & PC_MASK) !== (a & PC_MASK) ||
-          dut.AreaFetch_targetBase[1:0] !== a[1:0])
+      if ((dut.FazyFetch_targetBase & PC_MASK) !== (a & PC_MASK) ||
+          dut.FazyFetch_targetBase[1:0] !== a[1:0])
         $fatal(1,"JALR base truncated inside PC width");
       check(32'h0020_81b3,a+rhs);                  // ADD
       check(32'h4020_81b3,a-rhs);                  // SUB
