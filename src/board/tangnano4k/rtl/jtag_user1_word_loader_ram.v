@@ -82,6 +82,13 @@ module jtag_user1_word_loader_ram
    assign o_wb_dat = i_token[31:0];
    assign o_data_busy = o_wb_cyc;
 
+   // Both ACK and deferred Capture use the same modulo word increment.
+   // A bit toggles exactly when all lower bits are set.
+   wire [WORD_ADDR_WIDTH-1:0] incremented;
+   assign incremented[0] = ~word_address[0];
+   for (genvar k = 1; k < WORD_ADDR_WIDTH; k = k + 1)
+      assign incremented[k] = word_address[k] ^ (&word_address[k-1:0]);
+
    always @(posedge i_clk) begin
       o_address_error_set <= 1'b0;
       o_wb_error_set <= 1'b0;
@@ -99,7 +106,7 @@ module jtag_user1_word_loader_ram
          if (DEFER_READ_ADDRESS_INCREMENT && i_read_capture &&
              read_address_increment_pending) begin
             address_valid <= !increment_invalid;
-            word_address <= word_address + {{(WORD_ADDR_WIDTH-1){1'b0}}, 1'b1};
+            word_address <= incremented;
             read_address_increment_pending <= 1'b0;
          end
 
@@ -142,7 +149,7 @@ module jtag_user1_word_loader_ram
                read_address_increment_pending <= 1'b1;
             end else begin
                address_valid <= !increment_invalid;
-               word_address <= word_address + {{(WORD_ADDR_WIDTH-1){1'b0}}, 1'b1};
+               word_address <= incremented;
                read_address_increment_pending <= 1'b0;
             end
          end

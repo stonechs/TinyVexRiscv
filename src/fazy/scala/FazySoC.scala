@@ -135,7 +135,6 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     iBus.cmd.ready := !io.loaderHold
     val fetchRamEnable = iBus.cmd.fire
     instructionRam.io.cpuEnable := fetchRamEnable
-    instructionRam.io.cpuAddress := iBus.cmd.pc
     val loaderAccess = io.loaderHold && io.loaderCyc && loaderAddressValid
     instructionRam.io.loaderEnable := loaderAccess && !loaderData
     // Reset only the inactive SP output on the accepted loader access.
@@ -150,7 +149,6 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
       val clearForRead = dataMaster.cmd.fire && !dataMaster.cmd.write && dataMaster.cmd.address(31)
       spRam.io.clearOutput := clearForLoader || clearForRead
     } else spRam.io.clearOutput := clearForLoader
-    instructionRam.io.loaderAddress := io.loaderAdr
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
     instructionRam.io.loaderWrite := io.loaderWe
@@ -172,7 +170,22 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     val cpuRamBus = PipelinedMemoryBus(pipelinedMemoryBusConfig)
     // The board wrapper holds the SoC in reset while the loader owns RAM.
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
-    ramBus.cmd.address := Mux(io.loaderHold, io.loaderAdr, cpuRamBus.cmd.address)
+    // Only bits 11:2 address both RAMs. In loader mode both banks
+    // see the same word index. In CPU mode each receives its own bus.
+    // The first LUT drives both its RAM and the adjacent LUT5 mux.
+    val iramAddress = UInt(32 bits)
+    val dramAddress = UInt(32 bits)
+    for (i <- 0 until 32) {
+      if (i >= 2 && i <= 11) {
+        iramAddress(i) := Cells.lut(0xcaca, iBus.cmd.pc(i), io.loaderAdr(i), io.loaderHold, False)
+        dramAddress(i) := Cells.wide(cpuRamBus.cmd.address(i), iramAddress(i), io.loaderHold)
+      } else {
+        iramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), iBus.cmd.pc(i))
+        dramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), cpuRamBus.cmd.address(i))
+      }
+    }
+    instructionRam.io.address := iramAddress
+    ramBus.cmd.address := dramAddress
     if (socDsp == 3) {
       ramBus.cmd.data := WriteSelector(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
     } else if (cpu.service(classOf[FazyMul]).dspOutputReg) {
