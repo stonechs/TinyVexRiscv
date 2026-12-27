@@ -4,8 +4,6 @@ import spinal.core._
 import vexriscv._
 import vexriscv.plugin._
 
-import vexriscv.plugin.IntAluPlugin._
-
 // Explicit Gowin cells for combinational datapath logic.
 private class GowinLut(table: Int) extends BlackBox {
   setDefinitionName("LUT4")
@@ -192,9 +190,11 @@ class AreaSrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       insert(LOW_IMM) := lowImm
       val shamt = insert(SHAMT)
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
-      val altLow = lowImm(4 downto 2) ## Mux(inst(2), B(0, 2 bits), lowImm(1 downto 0))
       for (i <- 0 until 5) {
-        val alt = Cells.lut(0x00ca, altLow(i), input(RS2)(i), rs, zero)
+        // For the aligned PC and for LUI, bits 1:0 are both zero.
+        // Fold the mask into the register/immediate LUT on those bits.
+        val clear = if (i < 2) inst(2) else zero
+        val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
         shamt(i) := alt
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
       }
@@ -248,15 +248,15 @@ class AreaAlu(shift: AreaShift, mul: AreaMul) extends IntAluPlugin {
       // Only integer OP/OP-IMM need bitwise or SLT writeback. Loads
       // must send the address sum to the DSP regardless of funct3.
       val ordinary = if (mul.dspOutputReg) !dsp && input(INSTRUCTION)(4) else !dsp
-      val bitOp = input(ALU_CTRL) === AluCtrlEnum.BITWISE && ordinary
-      val slt = input(ALU_CTRL) === AluCtrlEnum.SLT_SLTU && ordinary
-      val func = input(ALU_BITWISE_CTRL)
-      val useAnd = bitOp && func === AluBitwiseCtrlEnum.AND
-      val useOr = bitOp && func === AluBitwiseCtrlEnum.OR
+      // Decode funct3 directly. 100/110/111 are XOR/OR/AND, 01x
+      // selects SLT/SLTU. Exclude U-type and link instructions.
+      val inst = input(INSTRUCTION)
+      val bitOp = ordinary && !inst(2) && inst(14) && (inst(13) || !inst(12))
+      val slt = ordinary && !inst(2) && inst(14 downto 13) === B"01"
       // For BEQ/BNE, codeHi is zero and setting codeLo selects XOR.
       // Other branches use SRC_LESS and never write a register.
-      val codeLo = (bitOp && !useOr) || input(BRANCH_CTRL) === BranchCtrlEnum.B
-      val codeHi = useAnd || useOr
+      val codeLo = (input(BRANCH_CTRL) === BranchCtrlEnum.B) || (bitOp && (!inst(13) || inst(12)))
+      val codeHi = bitOp && inst(13)
       val logic = Bits(32 bits)
       // Code 00 passes rs1 into the DSP or clears the ordinary OR input.
       val logicTable = if (mul.dspOutputReg) 0x8e6a else 0x8e60

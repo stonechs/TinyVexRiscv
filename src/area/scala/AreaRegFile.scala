@@ -22,7 +22,9 @@ class AreaRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val stalled = execute.arbitration.isStuck
       val ex = execute.input(INSTRUCTION)
       val di = decode.input(INSTRUCTION)
-      def usesFirst(i: Bits): Bool = !i(2) && !(i(6) && i(4) && i(14))
+      // Use the same major-opcode mask as AreaPipeline.regSources.
+      // SYSTEM instructions never consume port 1 on this core.
+      def usesFirst(i: Bits): Bool = !i(2) && !(i(6) && i(4))
       val fromDecode = !stalled && usesFirst(di)
       val fromEx = stalled && usesFirst(ex)
       val first = UInt(5 bits)
@@ -45,7 +47,9 @@ class AreaRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val write = new ClockingArea(cd.copy(config = cd.config.copy(clockEdge = FALLING))) {
         val port = rf.writePort.setName("lastStageRegFileWrite")
         port.address := memory.output(INSTRUCTION)(11 downto 7).asUInt
-        port.valid := memory.arbitration.isFiring && memory.output(REGFILE_WRITE_VALID) && port.address =/= 0
+        // AreaPipeline excludes rd=x0 before registering the write
+        // enable. The MEM tag and enable share the same advance signal.
+        port.valid := memory.arbitration.isFiring && memory.output(REGFILE_WRITE_VALID)
         port.data := memory.output(REGFILE_WRITE_DATA)
       }
     }

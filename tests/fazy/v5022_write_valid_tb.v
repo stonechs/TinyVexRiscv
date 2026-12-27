@@ -48,6 +48,25 @@ module write_valid_tb;
           count=count+1;
         end
     $display("PASS write valid EX, MEM, hold and RF checks=%0d",count);
+`ifdef FAZY_5028
+    // A nonzero result must never reach x0. Exercise the real falling
+    // edge and hold each destination while Decode presents its opposite.
+    force dut.lastStageRegFileWrite_payload_data=32'ha5c3e791;
+    for(rd=1;rd<32;rd=rd+1) begin
+      firing=0; hold=0;
+      insn=32'h00100013; tick();                  // ADDI x0,x0,1
+      insn=32'h00100013 | (rd<<7); firing=1; tick();
+      if(dut.lastStageRegFileWrite_valid !== 0 || dut.RegFilePlugin_regFile[0] !== 0)
+        $fatal(1,"x0 write leaked before x%0d",rd);
+      hold=1; firing=0; insn=32'h00100013; tick();
+      hold=0; firing=1; tick();                   // commit held rd
+      if(dut.lastStageRegFileWrite_valid !== 1 ||
+         dut.RegFilePlugin_regFile[rd] !== 32'ha5c3e791 ||
+         dut.RegFilePlugin_regFile[0] !== 0)
+        $fatal(1,"held destination mismatch x%0d",rd);
+    end
+    $display("PASS physical x0 and held destination pairs=31");
+`endif
     $finish;
   end
 endmodule

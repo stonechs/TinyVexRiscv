@@ -34,7 +34,7 @@ object GenerateArea {
         case _: BranchPlugin => branch
         // Initialize both synchronous RF copies in the FPGA image. x0
         // stays zero across warm resets because writes to rd=0 are blocked
-        // by AreaPipeline and again at the physical RF write port.
+        // by AreaPipeline before the MEM write enable is captured.
         case _: RegFilePlugin => new AreaRegFile
         case _: HazardSimplePlugin => new AreaHazard
         case _: IntAluPlugin => new AreaAlu(shift, mul)

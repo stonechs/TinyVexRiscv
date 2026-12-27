@@ -4,8 +4,6 @@ import spinal.core._
 import vexriscv._
 import vexriscv.plugin._
 
-import vexriscv.plugin.IntAluPlugin._
-
 // Replace the default Pipeline register driver, leaving Stage.input and
 // Stage.output intact for consumers and conditional overrides. This avoids
 // carrying a second copy of control alongside the registered instruction.
@@ -43,8 +41,6 @@ class AreaPipeline(bus: DBusSimplePlugin, src: AreaSrc,
       ex(SRC_USE_SUB_LESS, sub)
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
-      ex(ALU_CTRL, (matches(0x6004,0x6000) || matches(0x5004,0x4000)) ## matches(0x6004,0x2000))
-      ex(ALU_BITWISE_CTRL, i(12) ## (i(13 downto 12) === B"10"))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
       ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
         (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
