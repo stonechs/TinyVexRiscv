@@ -1,0 +1,488 @@
+{
+  "version": "5.0.29",
+  "baseline": "2e2d599d",
+  "configuration": "TimerBits=32, SocDsp=0, BoundsCheck=0; default, IRQ=1, DspOutputReg=0",
+  "totals": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0,
+    "pass_rate": 100.0,
+    "seconds": 132.857
+  },
+  "categories": {
+    "单元": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 51.708
+    },
+    "构建": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 0.008
+    },
+    "端到端": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 55.692
+    },
+    "集成": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 12.225
+    },
+    "静态": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate": 100.0,
+      "seconds": 13.224
+    }
+  },
+  "physical": {
+    "v5029_socdsp0_soc": {
+      "lut": 501,
+      "alu": 79,
+      "ff": 196,
+      "cls": 399,
+      "bsram": 8,
+      "dsp": 2,
+      "SETUP_ns": 4.652,
+      "HOLD_ns": 0.565,
+      "fmax_mhz": 30.878,
+      "benchmark": {
+        "coremark": {
+          "cycles": 345058,
+          "retired": 250881,
+          "raw_stalls": 62563,
+          "dsp_raw_stalls": 8181,
+          "per_mhz": 2.898063513959972
+        },
+        "dhrystone_100": {
+          "cycles": 47816,
+          "retired": 36213,
+          "raw_stalls": 6501,
+          "dsp_raw_stalls": 200,
+          "per_mhz": 1.1902960590059275
+        }
+      }
+    },
+    "v5029_socdsp0_irq_soc": {
+      "lut": 541,
+      "alu": 79,
+      "ff": 212,
+      "cls": 430,
+      "bsram": 8,
+      "dsp": 2,
+      "SETUP_ns": 2.096,
+      "HOLD_ns": 0.587,
+      "fmax_mhz": 29.605,
+      "benchmark": {
+        "coremark": {
+          "cycles": 345058,
+          "retired": 250881,
+          "raw_stalls": 62563,
+          "dsp_raw_stalls": 8181,
+          "per_mhz": 2.898063513959972
+        },
+        "dhrystone_100": {
+          "cycles": 47816,
+          "retired": 36213,
+          "raw_stalls": 6501,
+          "dsp_raw_stalls": 200,
+          "per_mhz": 1.1902960590059275
+        }
+      }
+    },
+    "v5029_ext_socdsp0_soc": {
+      "lut": 607,
+      "alu": 79,
+      "ff": 227,
+      "cls": 431,
+      "bsram": 8,
+      "dsp": 2,
+      "SETUP_ns": 5.835,
+      "HOLD_ns": 0.708,
+      "fmax_mhz": 32.048,
+      "benchmark": {
+        "coremark": {
+          "cycles": 345058,
+          "retired": 250881,
+          "raw_stalls": 62563,
+          "dsp_raw_stalls": 8181,
+          "per_mhz": 2.898063513959972
+        },
+        "dhrystone_100": {
+          "cycles": 47816,
+          "retired": 36213,
+          "raw_stalls": 6501,
+          "dsp_raw_stalls": 200,
+          "per_mhz": 1.1902960590059275
+        }
+      }
+    }
+  },
+  "coverage": "未采集代码覆盖率。定向测试台自报检查次数见 checks。",
+  "limitations": [
+    "未进行物理 FPGA 测试、SDF 或多种子布线。",
+    "Verilator lint 允许非致命警告，详细日志保存在本目录。",
+    "构建项核验已有正式构建产物与时序报告，构建由主代理执行。",
+    "初次辅助仿真误用了 dsp_registered_tb 模块名，已改为 dsp_tb 并在正式 RTL 通过。初次无效运行未计入。",
+    "性能数据读取主代理正式构建的 bench/results.json，仿真跑分不等同硬件实测。"
+  ],
+  "checks": [
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_soc/factor_lane_tb",
+      "status": "pass",
+      "seconds": 2.596,
+      "detail": "PASS shift/store factor and DBus checks=3840\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5029_factor_lane_tb.v:49: $finish called at 7680000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_soc/dsp_tb",
+      "status": "pass",
+      "seconds": 9.269,
+      "detail": "PASS DSP clock/CE checks=107520\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_registered_tb.v:57: $finish called at 645162000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_soc/dsp_lane_tb",
+      "status": "pass",
+      "seconds": 4.624,
+      "detail": "PASS DSP address lane and stall checks=3328\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_lane_tb.v:59: $finish called at 19968000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_soc/ex_writeback_tb",
+      "status": "pass",
+      "seconds": 2.819,
+      "detail": "PASS EX/MEM writeback and stall checks=2560\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\ex_writeback_tb.v:53: $finish called at 15360000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_socdsp0_soc/raw_interlock_tb",
+      "status": "pass",
+      "seconds": 1.514,
+      "detail": "PASS RAW interlock stalls=8 loads=1 stores=1\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\raw_interlock_tb.v:88: $finish called at 234000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_socdsp0_soc/store_regression",
+      "status": "pass",
+      "seconds": 3.178,
+      "detail": "PASS actual decoded stores=300 loader_and_store_checks=1202\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)\n"
+    },
+    {
+      "config": "v5029_socdsp0_soc",
+      "mode": 0,
+      "status": "pass",
+      "seconds": 4.683,
+      "detail": "adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=102000000 t=1015075000\nSCAN sent=102000000 shifted=102000000 tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=0feedbeef t=1054063000\nSCAN sent=0feedbeef shifted=0feedbeef tdi=0 adr=00003000 rdata=c001cafe tdo=0c001cafe\nUPDATE scan=101002ffc t=1093051000\nSCAN sent=101002ffc shifted=101002ffc tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=103000000 t=1132077000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002ffc rdata=feedbeef tdo=0c001cafe\nUPDATE scan=106000000 t=1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_socdsp0_soc/USER1_mode0"
+    },
+    {
+      "config": "v5029_socdsp0_soc",
+      "mode": 1,
+      "status": "pass",
+      "seconds": 12.193,
+      "detail": "0000 tdi=1 adr=0000001c rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=101002000 t=581077000\nSCAN sent=101002000 shifted=101002000 tdi=1 adr=00002000 rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=103000000 t=620065000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002000 rdata=80000000 tdo=0fe0e1ee3\nUPDATE scan=000000000 t=659053000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002004 rdata=0000007b tdo=080000000\nUPDATE scan=000000000 t=698041000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002008 rdata=00000000 tdo=00000007b\nUPDATE scan=106000000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_socdsp0_soc/USER1_mode1"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_irq_soc/factor_lane_tb",
+      "status": "pass",
+      "seconds": 4.356,
+      "detail": "PASS shift/store factor and DBus checks=3840\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5029_factor_lane_tb.v:49: $finish called at 7680000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_irq_soc/dsp_tb",
+      "status": "pass",
+      "seconds": 11.31,
+      "detail": "PASS DSP clock/CE checks=107520\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_registered_tb.v:57: $finish called at 645162000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_irq_soc/dsp_lane_tb",
+      "status": "pass",
+      "seconds": 5.564,
+      "detail": "PASS DSP address lane and stall checks=3328\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_lane_tb.v:59: $finish called at 19968000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_socdsp0_irq_soc/ex_writeback_tb",
+      "status": "pass",
+      "seconds": 3.088,
+      "detail": "PASS EX/MEM writeback and stall checks=2560\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\ex_writeback_tb.v:53: $finish called at 15360000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_socdsp0_irq_soc/raw_interlock_tb",
+      "status": "pass",
+      "seconds": 1.426,
+      "detail": "PASS RAW interlock stalls=8 loads=1 stores=1\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\raw_interlock_tb.v:88: $finish called at 234000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_socdsp0_irq_soc/store_regression",
+      "status": "pass",
+      "seconds": 2.57,
+      "detail": "PASS actual decoded stores=300 loader_and_store_checks=1202\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)\n"
+    },
+    {
+      "category": "端到端",
+      "name": "v5029_socdsp0_irq_soc/irq_reset_tb",
+      "status": "pass",
+      "seconds": 1.806,
+      "detail": "PASS IRQ reset while active, vector restored and subsequent entry/MRET\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5027_irq_reset_tb.v:51: $finish called at 1760000 (1ps)\n"
+    },
+    {
+      "config": "v5029_socdsp0_irq_soc",
+      "mode": 0,
+      "status": "pass",
+      "seconds": 9.945,
+      "detail": "adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=102000000 t=1015075000\nSCAN sent=102000000 shifted=102000000 tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=0feedbeef t=1054063000\nSCAN sent=0feedbeef shifted=0feedbeef tdi=0 adr=00003000 rdata=c001cafe tdo=0c001cafe\nUPDATE scan=101002ffc t=1093051000\nSCAN sent=101002ffc shifted=101002ffc tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=103000000 t=1132077000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002ffc rdata=feedbeef tdo=0c001cafe\nUPDATE scan=106000000 t=1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_socdsp0_irq_soc/USER1_mode0"
+    },
+    {
+      "config": "v5029_socdsp0_irq_soc",
+      "mode": 1,
+      "status": "pass",
+      "seconds": 12.373,
+      "detail": "0000 tdi=1 adr=0000001c rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=101002000 t=581077000\nSCAN sent=101002000 shifted=101002000 tdi=1 adr=00002000 rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=103000000 t=620065000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002000 rdata=80000000 tdo=0fe0e1ee3\nUPDATE scan=000000000 t=659053000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002004 rdata=0000007b tdo=080000000\nUPDATE scan=000000000 t=698041000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002008 rdata=00000000 tdo=00000007b\nUPDATE scan=106000000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_socdsp0_irq_soc/USER1_mode1"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_ext_socdsp0_soc/dsp_lane_tb",
+      "status": "pass",
+      "seconds": 5.879,
+      "detail": "PASS DSP address lane and stall checks=3328\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_lane_tb.v:59: $finish called at 19968000 (1ps)\n"
+    },
+    {
+      "category": "单元",
+      "name": "v5029_ext_socdsp0_soc/ex_writeback_tb",
+      "status": "pass",
+      "seconds": 2.203,
+      "detail": "PASS EX/MEM writeback and stall checks=2560\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\ex_writeback_tb.v:53: $finish called at 15360000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_ext_socdsp0_soc/raw_interlock_tb",
+      "status": "pass",
+      "seconds": 1.476,
+      "detail": "PASS RAW interlock stalls=8 loads=1 stores=1\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\raw_interlock_tb.v:88: $finish called at 234000 (1ps)\n"
+    },
+    {
+      "category": "集成",
+      "name": "v5029_ext_socdsp0_soc/store_regression",
+      "status": "pass",
+      "seconds": 2.061,
+      "detail": "PASS actual decoded stores=300 loader_and_store_checks=1202\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)\n"
+    },
+    {
+      "config": "v5029_ext_socdsp0_soc",
+      "mode": 0,
+      "status": "pass",
+      "seconds": 4.992,
+      "detail": "adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=102000000 t=1015075000\nSCAN sent=102000000 shifted=102000000 tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=0feedbeef t=1054063000\nSCAN sent=0feedbeef shifted=0feedbeef tdi=0 adr=00003000 rdata=c001cafe tdo=0c001cafe\nUPDATE scan=101002ffc t=1093051000\nSCAN sent=101002ffc shifted=101002ffc tdi=1 adr=00002ffc rdata=c001cafe tdo=0c001cafe\nUPDATE scan=103000000 t=1132077000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002ffc rdata=feedbeef tdo=0c001cafe\nUPDATE scan=106000000 t=1171065000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=00003000 rdata=feedbeef tdo=0feedbeef\nPASS USER2 status and USER1 address boundaries\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:334: $finish called at 1173503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_ext_socdsp0_soc/USER1_mode0"
+    },
+    {
+      "config": "v5029_ext_socdsp0_soc",
+      "mode": 1,
+      "status": "pass",
+      "seconds": 9.7,
+      "detail": "0000 tdi=1 adr=0000001c rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=101002000 t=581077000\nSCAN sent=101002000 shifted=101002000 tdi=1 adr=00002000 rdata=fe0e1ee3 tdo=0fe0e1ee3\nUPDATE scan=103000000 t=620065000\nSCAN sent=103000000 shifted=103000000 tdi=1 adr=00002000 rdata=80000000 tdo=0fe0e1ee3\nUPDATE scan=000000000 t=659053000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002004 rdata=0000007b tdo=080000000\nUPDATE scan=000000000 t=698041000\nSCAN sent=000000000 shifted=000000000 tdi=0 adr=00002008 rdata=00000000 tdo=00000007b\nUPDATE scan=106000000 t=737067000\nSCAN sent=106000000 shifted=106000000 tdi=1 adr=0000200c rdata=00000000 tdo=000000000\nPASS USER1 CPU result RAM read after HOLD\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\jtag\\murax_jtag_status8_tb.v:221: $finish called at 739503000 (1ps)\n",
+      "category": "端到端",
+      "name": "v5029_ext_socdsp0_soc/USER1_mode1"
+    },
+    {
+      "category": "静态",
+      "name": "git_diff_check",
+      "status": "pass",
+      "seconds": 0.16,
+      "detail": "git diff --check"
+    },
+    {
+      "category": "静态",
+      "name": "v5029_socdsp0_soc",
+      "status": "pass",
+      "seconds": 4.398,
+      "detail": "Verilator lint, nonfatal warnings permitted; see log"
+    },
+    {
+      "category": "构建",
+      "name": "v5029_socdsp0_soc",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "{'timing': {'SETUP': 4.652, 'HOLD': 0.565}, 'resources': {'T_Bsram': '8(0)', 'T_MULT36X36': '1(0)'}}"
+    },
+    {
+      "category": "静态",
+      "name": "v5029_socdsp0_irq_soc",
+      "status": "pass",
+      "seconds": 4.095,
+      "detail": "Verilator lint, nonfatal warnings permitted; see log"
+    },
+    {
+      "category": "构建",
+      "name": "v5029_socdsp0_irq_soc",
+      "status": "pass",
+      "seconds": 0.002,
+      "detail": "{'timing': {'SETUP': 2.096, 'HOLD': 0.587}, 'resources': {'T_Bsram': '8(0)', 'T_MULT36X36': '1(0)'}}"
+    },
+    {
+      "category": "静态",
+      "name": "v5029_ext_socdsp0_soc",
+      "status": "pass",
+      "seconds": 4.571,
+      "detail": "Verilator lint, nonfatal warnings permitted; see log"
+    },
+    {
+      "category": "构建",
+      "name": "v5029_ext_socdsp0_soc",
+      "status": "pass",
+      "seconds": 0.003,
+      "detail": "{'timing': {'SETUP': 5.835, 'HOLD': 0.708}, 'resources': {'T_Bsram': '8(0)', 'T_MULT36X36': '1(0)'}}"
+    }
+  ],
+  "initial_screening": {
+    "summary": {
+      "total": 15,
+      "passed": 14,
+      "failed": 1,
+      "skipped": 0,
+      "pass_rate": 93.33,
+      "seconds": 110.158
+    },
+    "checks": [
+      {
+        "category": "单元",
+        "name": "scala1/factor_lane_tb",
+        "status": "pass",
+        "seconds": 5.056,
+        "detail": "PASS shift/store factor and DBus checks=3840\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5029_factor_lane_tb.v:49: $finish called at 7680000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/dsp_registered_tb",
+        "status": "fail",
+        "seconds": 1.275,
+        "detail": "error: Unable to find the root module \"dsp_registered_tb\" in the Verilog source.\n     : Perhaps ``-s dsp_registered_tb'' is incorrect?\n1 error(s) during elaboration.\n\\nRuntimeError('exit 1')"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/dsp_lane_tb",
+        "status": "pass",
+        "seconds": 7.145,
+        "detail": "PASS DSP address lane and stall checks=3328\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\dsp_lane_tb.v:59: $finish called at 19968000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/ex_writeback_tb",
+        "status": "pass",
+        "seconds": 4.612,
+        "detail": "PASS EX/MEM writeback and stall checks=2560\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\ex_writeback_tb.v:53: $finish called at 15360000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/raw_interlock_tb",
+        "status": "pass",
+        "seconds": 3.74,
+        "detail": "PASS RAW interlock stalls=8 loads=1 stores=1\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\raw_interlock_tb.v:88: $finish called at 234000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/upper_src_tb",
+        "status": "pass",
+        "seconds": 23.392,
+        "detail": "PASS upper source checks=14560\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_datapath\\upper_src_tb.v:100: $finish called at 63521000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/fetch_offset_tb",
+        "status": "pass",
+        "seconds": 11.666,
+        "detail": "PASS fetch offset checks=24576\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_fetch\\fetch_offset_tb.v:62: $finish called at 24576000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/branch_alu_tb",
+        "status": "pass",
+        "seconds": 18.562,
+        "detail": "PASS branch/ALU decode: 14336 cases\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\area_fetch\\branch_alu_tb.v:68: $finish called at 38912000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/write_valid_tb",
+        "status": "pass",
+        "seconds": 19.476,
+        "detail": "PASS write valid EX, MEM, hold and RF checks=8192\nPASS physical x0 and held destination pairs=31\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5022_write_valid_tb.v:70: $finish called at 156392000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/store_regression",
+        "status": "pass",
+        "seconds": 2.772,
+        "detail": "PASS actual decoded stores=300 loader_and_store_checks=1202\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5021_store_tb.v:57: $finish called at 24212000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/timer_rollover_tb",
+        "status": "pass",
+        "seconds": 0.76,
+        "detail": "PASS timer rollover checks=32\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5018_timer_rollover_tb.v:43: $finish called at 366000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/timer_bus_tb",
+        "status": "pass",
+        "seconds": 3.94,
+        "detail": "PASS timer checks=65549\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\timer_bus_tb.v:28: $finish called at 655486000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/loader_bus_tb",
+        "status": "pass",
+        "seconds": 1.983,
+        "detail": "PASS loader bus transfers=566\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\loader_bus_tb.v:82: $finish called at 19512000 (1ps)\n"
+      },
+      {
+        "category": "集成",
+        "name": "scala1/read_response_tb",
+        "status": "pass",
+        "seconds": 3.394,
+        "detail": "PASS response tags=418\nPASS interconnect checks=334\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\interconnect\\read_response_tb.v:118: $finish called at 9900000 (1ps)\n"
+      },
+      {
+        "category": "单元",
+        "name": "scala1/rf_address_tb",
+        "status": "pass",
+        "seconds": 2.385,
+        "detail": "PASS RF address selection cases=20480\nD:\\CodexWork\\Vex\\fazy_worktree\\tests\\fazy\\v5028_rf_address_tb.v:40: $finish called at 20480000 (1ps)\n"
+      }
+    ],
+    "notes": "初筛 dsp_registered_tb 顶层名错误，已改用 dsp_tb，并在正式默认与 IRQ RTL 通过。初筛 RTL 与正式默认 RTL 的 SHA-256 相同。"
+  }
+}

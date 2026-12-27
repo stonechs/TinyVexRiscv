@@ -61,8 +61,8 @@ class AreaDBus extends DBusSimplePlugin() {
     val size = dBus.cmd.size
     val half = Mux(size === 0, rs2(7 downto 0), rs2(15 downto 8)) ## rs2(7 downto 0)
     val mul = cpu.service(classOf[AreaMul])
-    val low = if (mul.dspOutputReg) execute.input(mul.STORE_BYTE) else rs2(7 downto 0)
-    dBus.cmd.data.removeAssignments() := Mux(size(1), rs2(31 downto 16), half) ## half(15 downto 8) ## low
+    val low = if (mul.dspOutputReg) execute.input(mul.STORE_HALF) else half
+    dBus.cmd.data.removeAssignments() := Mux(size(1), rs2(31 downto 16), low) ## low
 
     memory plug new Area {
       import memory._
@@ -280,7 +280,7 @@ class AreaShift extends LightShifterPlugin {
 }
 
 class AreaMul(shift: AreaShift, val dspOutputReg: Boolean) extends Plugin[VexRiscv] {
-  object STORE_BYTE extends Stageable(Bits(8 bits))
+  object STORE_HALF extends Stageable(Bits(16 bits))
   var storeSource: Bits = null
   object USE_SUM extends Stageable(Bool)
   object LOGIC_OR_SLT extends Stageable(Bits(32 bits))
@@ -317,21 +317,25 @@ class AreaMul(shift: AreaShift, val dspOutputReg: Boolean) extends Plugin[VexRis
       // Scala elaboration emits one implementation. Keep stable RTL
       // hierarchy names for the timing reports and clocked testbenches.
       if (dspOutputReg) {
-        // Ordinary operations use factor 1. Gate four shared columns
-        // instead of masking all 32 bits after the factor/rs2 selector.
+        // Decode the one-hot shift factor as four bytes of eight bits.
+        // The local LUT5 muxes pass rs2[7:0] when not shifting. On SB,
+        // enable byte 1 as well, so it duplicates byte 0 without a
+        // separate byte-wide store mux. SH, SW and MUL pass rs2 through.
         val mul = input(IS_MUL)
-        val enabledCol = Mux(active, col, B(0, 4 bits)).setName("execute_AreaMul_enabledCol")
-        val zeroShift = (row(0) && col(0)).setName("execute_AreaMul_zeroShift")
-        // STORE has no MEM writeback. Reuse these factor LUTs as the
-        // RS2 source for the RAM mux. Loads still multiply the address by 1.
         val bus = pipeline.service(classOf[AreaDBus])
         val storeOrMul = mul || (input(bus.MEMORY_ENABLE) && input(bus.MEMORY_STORE))
+        val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
+        val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## sb ## False)
+        val inByte = Bits(8 bits)
+        for (i <- 0 until 8)
+          inByte(i) := Cells.wide(input(RS2)(i), index(2 downto 0) === i, active)
+        val zeroShift = inByte(0) && lanes(0)
         factor(0) := Mux(storeOrMul, input(RS2)(0), !active || zeroShift)
         for (i <- 1 until 32) {
-          val pass = if (i < 8 || i >= 16) storeOrMul else mul
-          factor(i) := Cells.lut(0x88f0, row(i/4), enabledCol(i%4), input(RS2)(i), !pass)
+          val pass = if (i >= 8 && i < 16) storeOrMul && !sb else storeOrMul
+          factor(i) := Cells.lut(0x88f0, inByte(i%8), lanes(i/8), input(RS2)(i), !pass)
         }
-        insert(STORE_BYTE) := factor(7 downto 0)
+        insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
         storeSource := factor(31 downto 16)
         // Keep the DSP and its high/low mux together across synthesis.
