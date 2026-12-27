@@ -1,80 +1,53 @@
 # Fazy
 
-**An ultra-compact RISC-V CPU for FPGAs.**
+**中文** | [English](README.en.md)
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.29 default configuration uses just 290 CPU LUT4 equivalents on Gowin Tang Nano 4K.
+**面向 FPGA 的超紧凑 RISC-V CPU。**
 
-[![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
-[Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [Version report](docs/fazy_v5.0.29.md) · [Regression report](docs/fazy_reports/v5029_regression.md)
+Fazy 在小型单时钟 RISC-V 内核中实现硬件乘法和移位。V5.0.29 默认配置在高云 Tang Nano 4K 上使用 290 个 CPU LUT4 等效单元。
 
-## FPGA resource highlights
+[版本发布](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [版本报告](docs/fazy_v5.0.29.md) · [回归报告](docs/fazy_reports/v5029_regression.md)
 
-$$
-\color{red}{\Huge\mathbf{290}}\;\text{CPU LUT4 equiv.}
-\qquad
-\color{red}{\Huge\mathbf{501}}\;\text{SoC LUT4 equiv.}
-$$
+## FPGA 资源
 
-$$
-\color{red}{\Huge\mathbf{30.878}}\;\text{MHz Fmax}
-$$
-
-Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run. Gowin LUT totals include LUT1 through LUT4 cells, each counted as one LUT. Dedicated MUX2_LUT5 and MUX2_LUT6 primitives are reported separately in the netlist.
-
-| Resource | CPU | Full SoC |
+| 资源 | CPU | 整机 |
 |---|---:|---:|
-| LUT4 equivalents | 290 | 501 |
+| LUT4 等效单元 | 290 | 501 |
 | FF | 66 | 196 |
 | ALU | 43 | 79 |
 | CLS | — | 399 |
 | DSP | — | 2 |
 | BSRAM | — | 8 |
 
-## Benchmark highlights
+全局布线后 Fmax 为 **30.878 MHz**，板载时钟为 27 MHz。数据来自 GW1NSR-LV4CQN48PC6/I5 的一次高云综合和布局布线。LUT 统计包含 LUT1 至 LUT4，MUX2_LUT5 和 MUX2_LUT6 单独统计。
 
-$$
-\color{red}{\Huge\mathbf{2.898064}}\;\text{CoreMark/MHz}
-\qquad
-\color{red}{\Huge\mathbf{1.190296}}\;\text{DMIPS/MHz}
-\qquad
-\color{red}{\Huge\mathbf{78.25}}\;\text{CoreMark at 27 MHz}
-\qquad
-\color{red}{\Huge\mathbf{32.14}}\;\text{DMIPS at 27 MHz}
-$$
+## 性能与实板验证
 
-## Performance
-
-| Metric | V5.0.29 |
+| 指标 | V5.0.29 |
 |---|---:|
 | CoreMark/MHz | 2.898064 |
-| CoreMark at 27 MHz | 78.25 |
+| 27 MHz CoreMark | 78.25 |
 | Dhrystone DMIPS/MHz | 1.190296 |
-| Dhrystone at 27 MHz | 32.14 DMIPS |
+| 27 MHz DMIPS | 32.14 |
 
-Tang Nano 4K board tests confirmed 345,058 CoreMark cycles and 47,816 Dhrystone cycles for 100 iterations. FPGA SRAM verification and JTAG firmware write/readback passed. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
+默认版在 Tang Nano 4K 上通过 FPGA SRAM 校验和 JTAG 固件写入回读。CoreMark 为 345,058 拍，Dhrystone 100 次为 47,816 拍。中断版尚未实板验证。流水线存在数据相关停顿，单时钟运行并不意味着每拍完成一条指令。
 
-## Board validation
+## 功能
 
-The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
+- 使用 FPGA DSP 实现硬件乘法和移位
+- 同步寄存器堆和加载处理
+- 独立指令与数据 RAM，支持 JTAG 加载
+- GPIO 和 32 位定时器
+- 可选电平中断和 MRET
+- 发布包包含默认与 IRQ 两种高云工程
 
-## Features
+默认关闭地址越界检查，越界地址可能映射到已有存储位置。中断输入需要保持到被接受。
 
-- Hardware multiplication and shifts using FPGA DSP resources
-- Single-clock operation with synchronous register file and load handling
-- Separate instruction and data RAM, with JTAG loading
-- GPIO and a 32-bit timer
-- Optional level-sensitive interrupt and MRET support
-- Default and IRQ Gowin projects included in the release
+## 下载与构建
 
-The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. The V5.0.29 default configuration has passed simulation, timing checks and board validation. The IRQ configuration was not tested on the board.
+从 [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) 下载默认版或 IRQ 版 ZIP。每个压缩包包含高云工程、位流、RTL、固件及主机工具。使用发布页的 SHA256SUMS.txt 校验压缩包。
 
-## Get the release
-
-Download the default or IRQ ZIP from [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29). Each archive includes the Gowin project, bitstream, RTL, firmware and host tools. Verify the archives using the release SHA256SUMS.txt.
-
-## Build from source
-
-Use Java 17, the pinned SBT and SpinalHDL toolchain, and Gowin EDA 1.9.11.03 Education. The build script uses the pinned VexRiscv upstream revision and writes outputs under build/.
+源码构建使用 Java 17、固定版本的 SBT 和 SpinalHDL，以及 Gowin EDA 1.9.11.03 Education。构建脚本使用固定的 VexRiscv 上游提交，输出位于 build/。
 
 ```powershell
 ./script/release_fazy/build.ps1 -Version 5.0.29
@@ -83,13 +56,13 @@ python -B script/release_fazy/test_dsp.py --version 5.0.29
 python -B script/release_fazy/benchmark.py build/v5029_socdsp0_soc
 ```
 
-The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.29.md) for configuration options and comparisons.
+默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [版本报告](docs/fazy_v5.0.29.md)。
 
-## Source and history
+## 源码与历史
 
-- [CPU and SoC Scala sources](src/area/scala)
-- [Board RTL](src/v4835/rtl)
-- [V5 development summary](docs/fazy_area_summary.md)
-- [Historical README and V4 documentation](README-legacy.md)
+- [CPU 和 SoC Scala 源码](src/area/scala)
+- [板级 RTL](src/v4835/rtl)
+- [V5 开发汇总](docs/fazy_area_summary.md)
+- [V4 历史文档](README-legacy.md)
 
-Fazy V5 releases are published from the `fazy` branch using `fazy-v5.0.x` tags.
+Fazy V5 使用 `fazy-v5.0.x` 标签发布。
