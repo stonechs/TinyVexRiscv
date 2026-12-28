@@ -13,22 +13,17 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
   override def buildDecodePrediction(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
+    val dspAdd = pipeline.service(classOf[FazyMul]).dspOutputReg
     execute plug new Area {
       import execute._
       val inst = input(INSTRUCTION)
       val ctrl = input(BRANCH_CTRL)
       val f = inst(14 downto 12)
-      // BEQ/BNE use the same two RF operands as XOR. The ALU
-      // selects XOR for these instructions and SLT is inactive. Compare
-      // before DSP writeback, independently of the add/sub carry chain.
-      // The zero test is only consumed for funct3 000/001. Signed and
-      // unsigned comparisons still select SRC_LESS below. If a future
-      // decoder changes the branch operands or the logic function encoding,
-      // also check branch_alu_tb, which leaves those controls unforced.
-      // No branch writes the computed logic word to the register file.
+      // Equal branches resolve before the DSP. Ordered branches leave
+      // a pending redirect for the registered difference in MEM.
       val equal = !input(pipeline.service(classOf[FazyMul]).branchLogic).orR
-      val compare = Mux(!f(2) && !f(1), equal, input(SRC_LESS)) ^
-        (f(0) && (f(2) || !f(1)))
+      val compare = if (dspAdd) f(2) || (equal ^ f(0)) else
+        Mux(!f(2) && !f(1), equal, input(SRC_LESS)) ^ (f(0) && (f(2) || !f(1)))
       // In the normalized opcode, jumps set bit 3 or (bit 2 and not
       // bit 4). Conditional branches share bit 6 and clear bit 4.
       val taken = inst(6) && (inst(3) || (!inst(4) && (inst(2) || compare)))
@@ -41,7 +36,10 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
     // Linked jumps, ordered comparisons and rejected EX fetches retry in MEM.
     memory plug new Area {
       import memory._
-      jumpInterface.valid := arbitration.isValid && input(BRANCH_DO)
+      val inst = input(INSTRUCTION)
+      val ordered = !inst(2) && inst(14)
+      val allow = if (dspAdd) !ordered || (execute.input(SRC_LESS) ^ inst(12)) else True
+      jumpInterface.valid := arbitration.isValid && input(BRANCH_DO) && allow
       jumpInterface.payload := execute.input(BRANCH_CALC)
       arbitration.flushNext setWhen(jumpInterface.valid)
       decodePrediction.rsp.wasWrong := jumpInterface.valid
