@@ -34,10 +34,8 @@ module jtag_user1_word_loader_sync_ip
    output wire o_serv_hold,
    output wire [7:0] o_status);
 
-   localparam [7:0] OP_WRITE         = 8'h02;
-   localparam [7:0] OP_READ          = 8'h03;
-   localparam [7:0] OP_HOLD_SERV     = 8'h04;
-   localparam [7:0] OP_RESUME_SERV   = 8'h05;
+   // Bit 24 distinguishes the two commands in each opcode pair.
+   localparam [6:0] OP_WRITE_READ = 7'd1, OP_HOLD_RESUME = 7'd2;
 
    // 单级系统时钟采样。异步输入可能发生亚稳态，需在板级验证采样裕量。
    reg tck_sync_sys = 1'b0;
@@ -159,25 +157,25 @@ module jtag_user1_word_loader_sync_ip
          if (overflow_set) overflow <= 1'b1;
 
          if (token_valid && scan_shift_user1[32]) begin
-            write_mode <= scan_shift_user1[31:24] == OP_WRITE;
-            read_mode <= scan_shift_user1[31:24] == OP_READ;
-            case (scan_shift_user1[31:24])
-               OP_HOLD_SERV: begin
-                  serv_hold <= 1'b1;
+            write_mode <= scan_shift_user1[31:25] == OP_WRITE_READ && !scan_shift_user1[24];
+            read_mode <= scan_shift_user1[31:25] == OP_WRITE_READ && scan_shift_user1[24];
+            if (scan_shift_user1[31:25] == OP_HOLD_RESUME) begin
+               serv_hold <= !scan_shift_user1[24];
+               if (!scan_shift_user1[24]) begin
                   address_error <= 1'b0;
                   wb_error <= 1'b0;
                   overflow <= 1'b0;
                end
-               OP_RESUME_SERV: serv_hold <= 1'b0;
-               default: begin end
-            endcase
+            end
          end
       end
    end
 
+   // token_busy rejects the entire frame before SCAN_SHIFT. Only an
+   // accepted frame can reach SCAN_COMPLETE and assert token_valid.
    jtag_user1_word_loader_ram #(.MEM_BYTES(MEM_BYTES),
       .WORD_ADDR_WIDTH(WORD_ADDR_WIDTH), .BUFFER_READ_DATA(0),
-      .DEFER_READ_ADDRESS_INCREMENT(1), .BOUNDS_CHECK(BOUNDS_CHECK)) ram_controller (
+      .DEFER_READ_ADDRESS_INCREMENT(1), .SERIAL_TOKENS(1), .BOUNDS_CHECK(BOUNDS_CHECK)) ram_controller (
       .i_clk(i_sys_clk), .i_rst(i_rst), .i_read_capture(read_capture_start),
       .i_token(scan_shift_user1),
       .i_token_valid(token_valid), .i_write_mode(write_mode),

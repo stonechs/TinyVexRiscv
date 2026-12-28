@@ -9,7 +9,10 @@ module jtag_user1_word_loader_ram
     parameter WORD_ADDR_WIDTH = 16,
     parameter BUFFER_READ_DATA = 1,
     parameter DEFER_READ_ADDRESS_INCREMENT = 0,
-    parameter BOUNDS_CHECK = 0)
+    parameter BOUNDS_CHECK = 0,
+    // Only for a producer that rejects capture throughout a pending
+    // transaction. Other clients retain the overflow checks.
+    parameter SERIAL_TOKENS = 0)
   (input wire i_clk,
    input wire i_rst,
    input wire i_read_capture,
@@ -66,7 +69,7 @@ module jtag_user1_word_loader_ram
    localparam LAST_WORD = (MEM_LAST < ADDR_LAST) ? MEM_LAST : ADDR_LAST;
    wire increment_invalid = BOUNDS_CHECK && (word_address >= LAST_WORD);
    wire immediate_wb_request = token_requests_ram && address_valid &&
-                               !wb_cycle_pending;
+                               (SERIAL_TOKENS || !wb_cycle_pending);
    wire read_acknowledged = wb_cycle_pending && i_wb_ack && !i_wb_error &&
                             !request_is_write;
 
@@ -104,7 +107,7 @@ module jtag_user1_word_loader_ram
          end
 
          if (i_token_valid && token_is_control && token_opcode == OP_SET_ADDR) begin
-            if (wb_cycle_pending) begin
+            if (!SERIAL_TOKENS && wb_cycle_pending) begin
                o_overflow_set <= 1'b1;
             end else begin
                word_address <= token_word_address[WORD_ADDR_WIDTH-1:0];
@@ -118,7 +121,7 @@ module jtag_user1_word_loader_ram
          if (token_requests_ram) begin
             if (!address_valid) begin
                o_address_error_set <= 1'b1;
-            end else if (wb_cycle_pending) begin
+            end else if (!SERIAL_TOKENS && wb_cycle_pending) begin
                // The token could not be consumed by the Wishbone/address
                // path. Report the drop through the sticky USER2 OVERFLOW bit.
                o_overflow_set <= 1'b1;

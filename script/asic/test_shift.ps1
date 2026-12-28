@@ -37,7 +37,18 @@ try {
   }
   # Exercise the registered RAM, GPIO, timer and zero response selection.
   $top = 'read_response_tb'
-  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_5023 -DFAZY_RF_PORTS -DFAZY_NO_BOUNDS -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/interconnect/$top.v"
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_5023 -DFAZY_RF_PORTS -DFAZY_NO_BOUNDS -DFAZY_RAW_STORE -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/interconnect/$top.v"
+  if ($LASTEXITCODE) { throw "$top compilation failed" }
+  & "$suite/bin/vvp.exe" "$out/$top.vvp"
+  if ($LASTEXITCODE) { throw "$top failed" }
+  # Check CPU store replication, loader ownership and the single pending ACK.
+  $top = 'loader_bus_tb'
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_NO_BOUNDS -DFAZY_RAW_STORE -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/fazy/$top.v"
+  if ($LASTEXITCODE) { throw "$top compilation failed" }
+  & "$suite/bin/vvp.exe" "$out/$top.vvp"
+  if ($LASTEXITCODE) { throw "$top failed" }
+  $top = 'jtag_user1_word_loader_sync_tb'
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_BOARD_ACK -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v "$root/tests/jtag/murax_jtag_status8_tb.v"
   if ($LASTEXITCODE) { throw "$top compilation failed" }
   & "$suite/bin/vvp.exe" "$out/$top.vvp"
   if ($LASTEXITCODE) { throw "$top failed" }

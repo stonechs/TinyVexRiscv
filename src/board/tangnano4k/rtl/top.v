@@ -70,12 +70,9 @@ module murax_tangnano4k_jtag (
     wire access_valid = hold_soc && ram_address_valid;
     wire [31:0] loader_ram_rdt;
     assign loader_rdt = loader_ram_rdt;
-    reg loader_ack_q = 1'b0;
-    always @(posedge sys_clk) begin
-        if (sys_rst) loader_ack_q <= 1'b0;
-        else loader_ack_q <= loader_cyc && access_valid;
-    end
-    assign loader_ack = loader_ack_q && loader_cyc && access_valid;
+    // The controller consumes ACK only in wb_cycle_pending, one edge
+    // after the RAM request. Its pending bit already delays completion.
+    assign loader_ack = loader_cyc && access_valid;
     assign loader_error = loader_cyc && !access_valid;
 
     MuraxJtag murax (

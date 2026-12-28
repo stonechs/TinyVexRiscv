@@ -58,6 +58,17 @@ module routed_load_tb;
     check_word(32'h807f01fe);
     emit_write(32'hfff0c093,32'h7f80fe01); // xori x1,x1,-1
     check_word(32'h7f80fe01);
+    // Check real byte enables and replicated write data on both SPs.
+    // x1 = 0x7f80fe01. Read the entire word after each narrow store.
+    rom[n]=32'h00002023; n=n+1; // sw x0,0(x0)
+    for (i=0;i<4;i=i+1) begin
+      rom[n]={7'b0,5'd1,5'b0,3'b000,3'b0,i[1:0],7'h23}; n=n+1;
+      emit_write(32'h00002f83,32'h01010101 >> ((3-i)*8));
+    end
+    rom[n]=32'h00101023; n=n+1; // sh x1,0(x0)
+    emit_write(32'h00002f83,32'h0101fe01);
+    rom[n]=32'h00101123; n=n+1; // sh x1,2(x0)
+    emit_write(32'h00002f83,32'hfe01fe01);
     force dut.sys_clk = clk;
     force dut.loader_status = 0;
     force dut.\murax/resetCtrl_systemReset = reset;
@@ -65,10 +76,10 @@ module routed_load_tb;
     #200;
     repeat (3) begin #20 clk = 1; #20 clk = 0; end
     #10 reset = 0;
-    repeat (110) begin #20 clk = 1; #20 clk = 0; end
+    repeat (150) begin #20 clk = 1; #20 clk = 0; end
     #10;
     if (writes!=total) $fatal(1,"incomplete writes=%0d expected=%0d",writes,total);
-    $display("PASS post-route LB/LBU/LH/LHU/LW lanes and x0 writes=%0d",writes);
+    $display("PASS post-route SB/SH/SW and LB/LBU/LH/LHU/LW lanes and x0 writes=%0d",writes);
     $finish;
   end
 endmodule

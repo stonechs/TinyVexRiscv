@@ -68,6 +68,10 @@ module read_response_tb;
     force dut.system_cpu_storeSource = highWord;
     force dut.system_cpu_dBus_cmd_payload_size = 2'b10;
 `endif
+`ifdef FAZY_RAW_STORE
+    force dut.system_cpu_storeSource = data;
+    force dut.system_cpu_dBus_cmd_payload_size = 2'b10;
+`endif
     force dut.system_timer_io_cycleCount = TIMER_SAMPLE;
     repeat(6) @(negedge clk);
     rst=0; hold=0;

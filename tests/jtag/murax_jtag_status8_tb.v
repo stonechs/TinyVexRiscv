@@ -19,7 +19,7 @@ module jtag_user1_word_loader_sync_tb #(parameter USER2_SCAN_WIDTH = 80, paramet
    wire hold;
    wire [7:0] status;
    wire [31:0] wb_adr, wb_dat, wb_rdt;
-   wire [31:0] cpu_pc, gpio_out;
+   wire [31:0] cpu_pc;
    wire [39:0] cpu_mailbox;
    reg use_cpu_debug = 1'b0;
    wire [3:0] wb_sel;
@@ -69,16 +69,22 @@ module jtag_user1_word_loader_sync_tb #(parameter USER2_SCAN_WIDTH = 80, paramet
       .o_serv_hold(hold), .o_status(status)
    );
 
+`ifdef JTAG_BOARD_ACK
+   assign wb_ack = hold && wb_cyc && !ack_stall;
+   always @(posedge sys_clk) if (!rst && dut.token_valid && dut.ram_controller.wb_cycle_pending)
+      $fatal(1, "USER1 issued a token before the previous transaction completed");
+`else
    reg ack_q = 1'b0;
    always @(posedge sys_clk) ack_q <= !rst && hold && wb_cyc && !ack_stall;
    assign wb_ack = ack_q && wb_cyc && !ack_stall;
+`endif
    MuraxJtag ram (
       .io_asyncReset(rst | hold), .io_mainClk(sys_clk), .io_loaderHold(hold),
       .io_loaderCyc(wb_cyc && !ack_stall), .io_loaderWe(wb_we),
       .io_loaderAdr(wb_adr), .io_loaderDat(wb_dat), .io_loaderSel(wb_sel),
       .io_loaderRdt(wb_rdt), .io_debugPc(cpu_pc), .io_debugMailbox(cpu_mailbox), .io_jtag_tms(1'b0),
       .io_jtag_tdi(1'b0), .io_jtag_tck(1'b0), .io_jtag_tdo(),
-      .io_gpioA_read(32'd0), .io_gpioA_write(gpio_out), .io_gpioA_writeEnable()
+      .io_gpioA_read('0), .io_gpioA_write(), .io_gpioA_writeEnable()
    );
 
    task scan_user1;

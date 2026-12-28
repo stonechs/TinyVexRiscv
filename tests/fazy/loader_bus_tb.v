@@ -10,6 +10,10 @@ module loader_bus_tb;
 `ifdef FAZY_STORE_FACTOR
   wire [15:0] highWord=cpu[31:16];
 `endif
+`ifdef FAZY_RAW_STORE
+  reg [1:0] size=2;
+  reg [31:0] expanded;
+`endif
   integer i,j,checks=0;
   reg [31:0] refword, pat;
   always #10 clk=~clk;
@@ -38,6 +42,10 @@ module loader_bus_tb;
     force dut.system_cpu_storeSource=highWord;
     force dut.system_cpu_dBus_cmd_payload_size=2'b10;
 `endif
+`ifdef FAZY_RAW_STORE
+    force dut.system_cpu_storeSource=cpu;
+    force dut.system_cpu_dBus_cmd_payload_size=size;
+`endif
     repeat(8) @(posedge clk);
     transfer(0,0,32'hf00002b7);
     transfer(36,0,32'hfedff06f);
@@ -65,6 +73,28 @@ module loader_bus_tb;
       transfer('h2ffc,1,pat);
       sel=15; transfer('h2ffc,0,refword);
     end
+`ifdef FAZY_RAW_STORE
+    // Exercise SB on all four lanes, SH on both halves and SW. Leave the
+    // last CPU size active during each independent loader write/read.
+    for (i=0;i<7;i=i+1) begin
+      @(negedge clk); cyc=0; hold=0; valid=1; cpu=$random; data=~cpu; cpuAddr='h2ffc;
+      if (i<4) begin
+        size=0; mask=1<<i; expanded={4{cpu[7:0]}};
+      end else if (i<6) begin
+        size=1; mask=i==4 ? 3 : 12; expanded={2{cpu[15:0]}};
+      end else begin
+        size=2; mask=15; expanded=cpu;
+      end
+      for(j=0;j<4;j=j+1) if(mask[j]) refword[j*8+:8]=expanded[j*8+:8];
+      @(posedge clk); #2;
+      if(dut.system_ramBus_cmd_payload_data!==expanded) $fatal(1,"store replication %d",i);
+      hold=1; valid=0;
+      transfer('h2ffc,0,refword);
+      refword=$random;
+      transfer('h2ffc,1,refword);
+      transfer('h2ffc,0,refword);
+    end
+`endif
     @(negedge clk); addr='h3000; we=1; data=0;
     @(posedge clk); #2;
 `ifdef FAZY_NO_BOUNDS

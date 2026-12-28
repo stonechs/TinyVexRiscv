@@ -172,7 +172,25 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     // The board wrapper holds the SoC in reset while the loader owns RAM.
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
     ramBus.cmd.address := Mux(io.loaderHold, io.loaderAdr, cpuRamBus.cmd.address)
-    ramBus.cmd.data := Mux(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
+    // Choose the full word first. Replicate only CPU byte/halfword stores.
+    // The first stage uses one LUT per bit, shared by the narrow lanes.
+    // Keep dBus.cmd.data unchanged for MMIO and external bus observers.
+    val storeSource = cpu.rework {
+      val raw = out Bits(32 bits)
+      raw.setName("storeSource")
+      raw := cpu.execute.input(cpu.config.RS2)
+      raw
+    }
+    val baseStore = Mux(io.loaderHold, io.loaderDat, storeSource)
+    val takeByte = !io.loaderHold && dBus.cmd.size === 0
+    val takeHalf = !io.loaderHold && !dBus.cmd.size(1)
+    val lowHalf = Bits(16 bits)
+    lowHalf(7 downto 0) := baseStore(7 downto 0)
+    for (i <- 8 until 16)
+      lowHalf(i) := Cells.wide(baseStore(i), baseStore(i - 8), takeByte)
+    ramBus.cmd.data(15 downto 0) := lowHalf
+    for (i <- 16 until 32)
+      ramBus.cmd.data(i) := Cells.wide(baseStore(i), lowHalf(i - 16), takeHalf)
     ramBus.cmd.mask := Mux(io.loaderHold, io.loaderSel, cpuRamBus.cmd.mask)
     ramBus.cmd.write := Mux(io.loaderHold, io.loaderWe, cpuRamBus.cmd.write)
     cpuRamBus.cmd.ready := !io.loaderHold && ramBus.cmd.ready
