@@ -7,7 +7,7 @@
 Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.35 default configuration uses 310 CPU LUT4 equivalents and 55 CPU flip-flops on Gowin Tang Nano 4K.
 
 [![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33)
-[Download Fazy V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.35 report](docs/fazy_v5.0.35.md) · [V5.0.35 build data](docs/fazy_reports/v5035.json)
+[Download Fazy V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.35 report](docs/fazy_reports/fazy_v5.0.35.md) · [V5.0.35 build data](docs/fazy_reports/v5035.json)
 
 ## FPGA resource highlights
 
@@ -85,13 +85,13 @@ python -B script/release_fazy/test_dsp.py --version 5.0.35
 python -B script/release_fazy/benchmark.py build/v5035_socdsp0_soc
 ```
 
-Use `-ExplicitMux2 0` to infer muxes and `--explicit-mux2 0` to test that build. The default build uses ExplicitMux2=1, SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.35.md) for configuration options and comparisons.
+Use `-ExplicitMux2 0` to infer muxes and `--explicit-mux2 0` to test that build. The default build uses ExplicitMux2=1, SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_reports/fazy_v5.0.35.md) for configuration options and comparisons.
 
 ## Source and history
 
 - [CPU and SoC Scala sources](src/fazy/scala)
 - [Board RTL](src/board/tangnano4k/rtl)
-- [V5 development summary](docs/fazy_area_summary.md)
+- [V5 development summary](docs/fazy_reports/fazy_area_summary.md)
 - [Historical README and V4 documentation](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
 
 Fazy V5 releases are published from the `fazy` branch using `fazy-v5.0.x` tags.

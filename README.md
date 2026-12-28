@@ -6,7 +6,7 @@
 
 Fazy 在小型单时钟 RISC-V 内核中实现硬件乘法和移位。V5.0.35 默认配置在高云 Tang Nano 4K 上使用 310 个 CPU LUT4 等效单元和 55 个 CPU FF。
 
-[下载 V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.35 版本报告](docs/fazy_v5.0.35.md) · [V5.0.35 构建数据](docs/fazy_reports/v5035.json)
+[下载 V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.35 版本报告](docs/fazy_reports/fazy_v5.0.35.md) · [V5.0.35 构建数据](docs/fazy_reports/v5035.json)
 
 ## FPGA 资源
 
@@ -56,11 +56,11 @@ python -B script/release_fazy/test_dsp.py --version 5.0.35
 python -B script/release_fazy/benchmark.py build/v5035_socdsp0_soc
 ```
 
-默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [V5.0.35 版本报告](docs/fazy_v5.0.35.md)。
+默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [V5.0.35 版本报告](docs/fazy_reports/fazy_v5.0.35.md)。
 
 ### MUX2 开关
 
-`ExplicitMux2` 默认为 `1`，显式例化 Gowin 的 `MUX2_LUT5` 和 `MUX2_LUT6`。传入 `0` 后，CPU 与 SoC 使用普通二选一表达式，由综合器自行映射。两种配置使用独立输出目录。详见[本版验证记录](docs/fazy_v5.0.35.md)。
+`ExplicitMux2` 默认为 `1`，显式例化 Gowin 的 `MUX2_LUT5` 和 `MUX2_LUT6`。传入 `0` 后，CPU 与 SoC 使用普通二选一表达式，由综合器自行映射。两种配置使用独立输出目录。详见[本版验证记录](docs/fazy_reports/fazy_v5.0.35.md)。
 
 ```powershell
 ./script/release_fazy/build.ps1 -Version 5.0.35 -ExplicitMux2 0
@@ -71,7 +71,7 @@ python -B script/release_fazy/test_dsp.py --version 5.0.35 --explicit-mux2 0
 
 - [CPU 和 SoC Scala 源码](src/fazy/scala)
 - [板级 RTL](src/board/tangnano4k/rtl)
-- [V5 开发汇总](docs/fazy_area_summary.md)
+- [V5 开发汇总](docs/fazy_reports/fazy_area_summary.md)
 - [V4 历史文档](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
 
 Fazy V5 使用 `fazy-v5.0.x` 标签发布。
