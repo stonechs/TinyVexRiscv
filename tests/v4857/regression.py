@@ -126,6 +126,10 @@ def shared(build):
     block = re.search(r'(?ms)^module ExMulShift\s*\(.*?^endmodule\b', rtl)
     if not block:
         raise RuntimeError('ExMulShift module missing')
+    if 'execute_AreaMul_unit_live' in rtl:
+        run([sys.executable, '-B', ROOT / 'tests/dsp_shared/check.py', build],
+            build, 'dsp_shared.log', env)
+        return
     work = build / 'sim/shared_result'
     work.mkdir(parents=True, exist_ok=True)
     (work / 'ExMulShift.v').write_text(block[0] + '\n', encoding='utf8')
@@ -157,6 +161,9 @@ def datapath(build):
             code = code.replace('  reg [1:0] lane;', "  wire [71:0] product={40'b0,ordinary};\n  reg [1:0] lane;")
             code = code.replace('force dut.memory_REGFILE_WRITE_DATA=ordinary;',
                 "force dut.execute_AreaMul_unit.unit_DOUT=product;\n    force dut.execute_AreaMul_unit.lowReg=1'b1;")
+            if 'execute_AreaMul_unit_live' in (build / 'MuraxJtag.v').read_text():
+                code = code.replace("wire [71:0] product={40'b0,ordinary}", "wire [63:0] product={32'b0,ordinary}")
+                code = code.replace('execute_AreaMul_unit.unit_DOUT=', 'execute_AreaMul_unit.product=')
         if top == 'upper_src_tb':
             code = code.replace('VexRiscv dut();', "reg clk=0;\n  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(1'b0), .resetCtrl_mainClkReset(1'b0));")
             code = code.replace('    force dut.execute_arbitration_isValid',

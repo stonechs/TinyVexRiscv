@@ -28,8 +28,27 @@ def prove(reference, candidate):
 module check(input clk, input [31:0] instruction, input stall, fire,
              input [4:0] amount, output bad);
   wire [17:0] old_data, new_data;
-  assign bad = old_data != new_data;
 """
+    if 'execute_AreaMul_unit_live' in candidate.read_text(encoding='utf8'):
+        # The new two-bit LUT function is an encoding, not an architectural
+        # output. Compare the other 16 bits and independently predict both
+        # function bits from the held instruction and reference controls.
+        src += """
+  reg [31:0] ex;
+  always @(posedge clk) if (!stall) ex <= instruction;
+  wire mul = (ex & 32'h02000074) == 32'h02000030;
+  wire shift = |old_data[9:8];
+  wire csr = old_data[16];
+  wire bitop = !(mul || shift || csr) && ex[4] && !ex[2] && ex[14] && (ex[13] || !ex[12]);
+  wire branch = ((ex & 32'h58) == 32'h40) && !(ex[6] && ex[3]) &&
+                ((ex & 32'h1c) != 32'h04);
+  wire mask = (mul && ex[13:12]==0) || (shift && !ex[14]);
+  wire lo = csr || (bitop && (!ex[13] || ex[12])) || (branch && !ex[14]) || mask;
+  wire hi = csr || (bitop && ex[13]) || mul || shift;
+  assign bad = {old_data[17:3],hi,lo,old_data[0]} != new_data;
+"""
+    else:
+        src += "  assign bad = old_data != new_data;\n"
     cpus = []
     commands = ['read_verilog -sv compare.v']
     for module, path in [('old_cpu', reference), ('new_cpu', candidate)]:

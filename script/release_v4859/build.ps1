@@ -1,9 +1,10 @@
 param([switch]$GenerateOnly, [switch]$CheckBounds, [switch]$SkipLoaderAlignmentCheck,
       [switch]$DisableDataAddressDecode, [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
       [switch]$CheckArithmeticOverflow, [string]$OutputDirectory='', [string]$Gowin=$env:GOWIN_SH,
-      [switch]$DisableExplicitMuxLut)
+      [switch]$DisableExplicitMuxLut, [switch]$SharedDspAdd)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
+if ($SharedDspAdd -and !$OutputDirectory) { $OutputDirectory = "build/shared_dsp" }
 if (!$OutputDirectory) {
     $OutputDirectory = if ($DisableExplicitMuxLut) { 'build/v4859_inferred' } else { 'build/v4859_soc' }
 }
@@ -28,7 +29,7 @@ if ($SkipLoaderAlignmentCheck) {
     $top = Get-Content "$out/rtl/top.v" -Raw
     [IO.File]::WriteAllText("$out/rtl/top.v", $top.Replace("parameter CHECK_ALIGNMENT = 1", "parameter CHECK_ALIGNMENT = 0"))
 }
-& "$PSScriptRoot/generate.ps1" -OutputDirectory $out -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut
+& "$PSScriptRoot/generate.ps1" -OutputDirectory $out -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -SharedDspAdd:$SharedDspAdd
 if ($GenerateOnly) { Write-Output "V4.8.59 project ready in $out"; return }
 if (!$Gowin) {
     $version='Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'
