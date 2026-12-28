@@ -1,6 +1,6 @@
 # ASIC V6.0.9 资源优化实验
 
-2026-12-27，基线为 [V6.0.9](asic_v6.0.9.md) 的 `97900b3838c36b6ebf1c1e53c126fa4d442fbe39`。在独立工作树 `D:/CodexWork/Vex/experiments/asic-v609-compact` 中连续构建五种配置。保留 RV32I + Zmmul、逐位移位、乘法提前结束和固定 EX、MEM 交替，考察保持相同指令周期时能省多少资源。推荐最后一组，归档标签 `exp/asic-v609-compact`。正式 asic 工作树未修改。
+2026-12-27，基线为 [V6.0.9](asic_v6.0.9.md) 的 `97900b3838c36b6ebf1c1e53c126fa4d442fbe39`。在独立工作树 `D:/CodexWork/Vex/experiments/asic-v609-compact` 中连续构建五种配置。保留 RV32I + Zmmul、逐位移位、乘法提前结束和固定 EX、MEM 交替，考察保持相同指令周期时能省多少资源。推荐最后一组，归档标签 `exp/asic-v609-compact`。实验阶段未修改正式工作树，最终方案随后合入 [ASIC V6.0.10](asic_v6.0.10.md)。
 
 ## 综合和布线
 
