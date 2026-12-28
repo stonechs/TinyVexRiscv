@@ -161,7 +161,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val a = insert(SRC1)
       val exActive = arbitration.isValid
       val redirect = !exActive && input(REDIRECT)
-      val seqPc = !exActive && !redirect
+      val seqPc = !exActive && !input(REDIRECT)
       // Only a valid branch/jump can consume the MEM displacement.
       val indirect = inst(2) && !inst(3)
       val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
@@ -172,11 +172,14 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         Mux(s1 === Src1CtrlEnum.PC_INCREMENT, B(4,32 bits), B(0,32 bits)) |
         Mux(s1 === Src1CtrlEnum.IMU, imm.u, B(0,32 bits))
       for (i <- 0 until pcWidth) {
-        val disp = if (i == 0) indirect && inst(20)
+        val disp = if (i == 0) inst(20)
                    else if (i <= 4) lowImm(i)
                    else if (i <= 10) inst(i+20)
+                   else if (i == 11) Mux(inst(3), inst(20), Mux(inst(2), inst(31), lowImm(0)))
                    else offset(i)
-        val alt = Cells.lut(0xf888, exActive, ordinaryA(i), redirect, disp)
+        // Only JALR may contribute bit zero to the address carry.
+        val useDisp = if (i == 0) redirect && indirect else redirect
+        val alt = Cells.lut(0xf888, exActive, ordinaryA(i), useDisp, disp)
         a(i) := (if (i < 2) alt else Cells.wide(alt, decode.input(PC)(i), seqPc))
       }
       // U-immediate bits above the PC are already supplied by B.
@@ -185,11 +188,10 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
 
       // In MEM take PC for B/J, port 2 for JALR, or 0/4 for fetch.
       val b = insert(SRC2)
-      val zero = input(SRC2_FORCE_ZERO)
       val useReg = inst(5) && (inst(6) || inst(4))
       val normal = exActive && !inst(2)
-      val rs = (normal && useReg) || (redirect && indirect)
-      val pc = (exActive && inst(2) && !zero) || (redirect && !indirect)
+      val rs = Mux(exActive, !inst(2) && useReg, input(REDIRECT) && indirect)
+      val pc = Mux(exActive, inst(2) && (inst(6) || !inst(5)), input(REDIRECT) && !indirect)
       val im = normal && !useReg
       val shamt = insert(SHAMT)
       for (i <- 0 until 5) {
@@ -255,7 +257,8 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
       val slt = ordinary && !inst(2) && inst(14 downto 13) === B"01"
       // For BEQ/BNE, codeHi is zero and setting codeLo selects XOR.
       // Other branches use SRC_LESS and never write a register.
-      val codeLo = (input(BRANCH_CTRL) === BranchCtrlEnum.B) || (bitOp && (!inst(13) || inst(12)))
+      // Normalized branch opcodes always have bit 5 set.
+      val codeLo = (inst(6 downto 2) === B"11000") || (bitOp && (!inst(13) || inst(12)))
       val codeHi = bitOp && inst(13)
       val logic = Bits(32 bits)
       // Code 00 passes rs1 into the DSP or clears the ordinary OR input.
@@ -335,7 +338,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         // a large left shift in MEM, then clears before the next EX.
         val lift = active && !inst(14) && amount(4)
         when(advance) { second := first || (arbitration.isValid && lift) }
-        val upper = (mul && op.orR) || (active && inst(14) && amount.orR)
+        val upper = Mux(mul, op.orR, active && inst(14) && amount.orR)
         val highWord = RegNextWhen(upper, advance).setName("dual18High")
         val passLo = store || mul
         val passHi = store || (mul && (op.orR === second))

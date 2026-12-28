@@ -92,8 +92,13 @@ module jtag_user1_word_loader_sync_ip
    // a request, even while waiting for ACK. Reuse the scan input LUTs
    // to drive the upper RAM write muxes alongside the CPU LUT5 outputs.
    wire [31:0] scan_next = load_read_data ? read_data : scan_shift_user1[32:1];
-   wire [31:0] token_data;
-   assign o_wb_dat = {scan_next[30:15], token_data[15:0]};
+   // A valid token and every pending bus cycle exclude load_read_data.
+   // Reuse the scan LUTs for SET_ADDR without changing the write bus.
+   localparam SCAN_ADDRESS_MUX = WORD_ADDR_WIDTH == 12;
+   wire [32:0] ram_token = SCAN_ADDRESS_MUX ?
+      {scan_shift_user1[32:14], scan_next[12:1], scan_shift_user1[1:0]} :
+      scan_shift_user1;
+   assign o_wb_dat = {scan_next[30:15], scan_shift_user1[15:0]};
 
    // The TAP samples user TDO on the falling edge. System-clock sampling
    // must load or advance the scan register before that edge.
@@ -185,12 +190,13 @@ module jtag_user1_word_loader_sync_ip
 
    jtag_user1_word_loader_ram #(.MEM_BYTES(MEM_BYTES),
       .WORD_ADDR_WIDTH(WORD_ADDR_WIDTH), .BUFFER_READ_DATA(0),
-      .DEFER_READ_ADDRESS_INCREMENT(1), .BOUNDS_CHECK(BOUNDS_CHECK)) ram_controller (
+      .DEFER_READ_ADDRESS_INCREMENT(1), .BOUNDS_CHECK(BOUNDS_CHECK),
+      .SCAN_ADDRESS_MUX(SCAN_ADDRESS_MUX)) ram_controller (
       .i_clk(i_sys_clk), .i_rst(i_rst), .i_read_capture(read_capture_start),
-      .i_token(scan_shift_user1),
+      .i_token(ram_token),
       .i_token_valid(token_valid), .i_write_mode(write_mode),
       .i_read_mode(read_mode), .o_wb_adr(o_wb_adr),
-      .o_wb_dat(token_data), .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we),
+      .o_wb_dat(), .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we),
       .o_wb_cyc(o_wb_cyc), .i_wb_rdt(i_wb_rdt),
       .i_wb_ack(i_wb_ack), .i_wb_error(i_wb_error),
       .o_read_data(read_data), .o_read_data_toggle(),

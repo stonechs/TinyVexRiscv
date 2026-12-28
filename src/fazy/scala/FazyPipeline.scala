@@ -22,18 +22,19 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Normalize the opcode before EX. Keep all original aliases,
       // including the write predicate for unsupported opcode inputs.
       val di = decode.output(INSTRUCTION)
-      val code = di(5) ^ di(3)
-      val op3 = (di(6) && !code) || (!di(6) && !di(4) && di(2))
-      val op5 = di(6) || (di(4) && code) || (!di(2) && code)
-      val opcode = di(6) ## op5 ## di(4) ## op3 ## di(2)
-      // Decode is held throughout EX. Keep one instruction and PC until
-      // the next Decode transfer, including a stalled load response.
+      // The two normalized bits depend on just one parity bit and
+      // three opcode bits. Keep that parity across EX/MEM, then expand
+      // both bits from the held word. Preserve all opcode aliases.
       val capture = !decode.arbitration.isStuck
-      val saved = RegNextWhen(di(31 downto 7) ## opcode, capture)
+      val saved = RegNextWhen(di(31 downto 6) ## (di(5) ^ di(3)) ## di(4) ## di(2), capture)
+      val code = saved(2)
+      val op3 = Mux(saved(3), !code, !saved(1) && saved(0))
+      val op5 = saved(3) || (code && (saved(1) || !saved(0)))
+      val expanded = saved(28 downto 3) ## op5 ## saved(1) ## op3 ## saved(0)
       execute.dontSampleStageable(PC, execute.arbitration.isValid)
       drive(memory, PC, execute.input(PC).asBits)
       drive(memory, INSTRUCTION, execute.input(INSTRUCTION))
-      drive(execute, INSTRUCTION, saved ## B"11")
+      drive(execute, INSTRUCTION, expanded ## B"11")
       val i = execute.input(INSTRUCTION)
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
@@ -48,8 +49,10 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
-        (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
+      // The datapath reads direction and arithmetic mode from the
+      // instruction. Only the nonzero shift predicate is consumed.
+      val isShift = matches(0x3054, 0x1010) && (i(14) || !i(25) || i(30))
+      ex(shift.SHIFT_CTRL, False ## isShift)
       ex(mul.IS_MUL, matches(0x02000074,0x02000030))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))
