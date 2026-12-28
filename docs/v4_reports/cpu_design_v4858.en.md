@@ -1,6 +1,6 @@
 # Area Processor and SoC Design Guide
 
-[中文](cpu_design_v4858.md) · **English** · [English PDF](../../output/pdf/cpu_design_v4858.en.pdf)
+[中文](cpu_design_v4858.md) · **English** · [English PDF](../cpu_design_v4858.en.pdf)
 
 ## 01  The three-stage pipeline
 

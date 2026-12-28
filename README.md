@@ -75,7 +75,7 @@ python -B script/release_v4858/test.py
 
 ## 源码与历史
 
-- Area 处理器与 SoC 设计说明 · [中文](docs/v4_reports/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf) · [English](docs/v4_reports/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf)
+- Area 处理器与 SoC 设计说明 · [中文](docs/v4_reports/cpu_design_v4858.md) · [中文 PDF](docs/cpu_design_v4858.pdf) · [English](docs/v4_reports/cpu_design_v4858.en.md) · [English PDF](docs/cpu_design_v4858.en.pdf)
 - [CPU 和 SoC Scala 源码](src/area/scala)
 - [板级 RTL](src/board/tangnano4k)
 - [历版资源与性能对比](docs/benchmark_reports/area_performance.md)

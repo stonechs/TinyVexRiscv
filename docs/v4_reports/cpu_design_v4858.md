@@ -1,6 +1,6 @@
 # Area 处理器与 SoC 设计说明
 
-**中文** · [English](cpu_design_v4858.en.md) · [中文 PDF](../../output/pdf/cpu_design_v4858.pdf)
+**中文** · [English](cpu_design_v4858.en.md) · [中文 PDF](../cpu_design_v4858.pdf)
 
 ## 01  三级流水线与系统结构
 

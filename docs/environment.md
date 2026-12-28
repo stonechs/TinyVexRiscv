@@ -1,5 +1,11 @@
 # 已验证工具链
 
+## 2026-12-27 V4.8.58 重建
+
+本机使用 `C:/Program Files/Eclipse Adoptium/jdk-17.0.21.10002-hotspot/bin/java.exe`（Temurin 17.0.21.1）和 `C:/Program Files (x86)/sbt/bin/sbt-launch.jar` 成功生成 RTL，项目使用 SBT 1.6.0。通过 `script/release_v4858/generate.ps1` 的 `-Java`、`-Launcher` 参数覆盖本机不存在的 `D:/toolsBig` 默认路径。Gowin Education 1.9.11.03 完成综合布线。
+
+回归的历史参考重建使用上述 Java。由于默认 RISC-V GCC 路径缺失，汇编测试临时使用 LLVM Clang 23.1.5、ELF LLD 和 GNU objcopy 2.47。参考 RTL 哈希匹配，失败项重测通过。默认工具路径尚未改动。
+
 ## 2026-12-18 Clang RISC-V CoreMark
 
 Windows LLVM 23.1.5 的 `clang.exe` 支持 `riscv32`。CoreMark 构建统一使用项目共享 `tools/ld.lld.exe`，工作树通过 Git 公共目录定位该文件。该文件为 LLVM 的 `lld-link.exe` 副本，使用 ELF LLD 驱动。链接 RISC-V GCC 15.2.0 的 libgcc 提供除法辅助函数。V2.9.3 的 `-Os -flto` 镜像通过 Verilator CoreMark CRC，`-O2 -flto` 超出指令 RAM 容量。复现见 `script/release_v293/test_coremark_clang.ps1`。

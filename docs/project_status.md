@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2026-12-27 V4.8.58 重新构建
+
+基于提交 `2d5183d3` 完成 RTL 生成、Gowin 综合、布局布线和位流生成。CPU 为 489 LUT、102 FF、42 ALU，整机为 695 LUT、231 FF、77 ALU、552 CLS。Fmax 为 27.414 MHz，27 MHz 时序检查通过。重建 RTL 与原交付逐字节一致，位流有效载荷一致。
+
+输出位于 `build/rebuild_v4858_20261227/`，交付包位于其 `delivery/V4.8.58/`，25 项 SHA256 校验通过。回归首轮有 4 项因本机工具路径失效失败，使用本机 Java、LLVM 和 GNU objcopy 补齐参考与测试镜像后，24 个阶段最终通过。CoreMark 为 260113 拍，Dhrystone 100 次为 38215 拍。本轮未上板，未修改正式交付目录。
+
 ## V4.8
 
 固定未连接的旧调试注入状态，布线选项 2。全局 27.238 MHz，1485 LUT。见 [报告](v4_reports/official_v48.md)。
@@ -441,4 +447,4 @@ GW1NSR-4C SRAM 校验成功，USER1 固件回读和 USER2 状态通过。CoreMar
 
 ## 2026-12-21 V4.5.3
 
-正式固件启用 GP 链接松弛。Dhrystone 100 次 40517 拍，CoreMark 269322 拍。布线 Fmax 27.064 MHz。详见 docs/official_v453.md。尚未上板。
+正式固件启用 GP 链接松弛。Dhrystone 100 次 40517 拍，CoreMark 269322 拍。布线 Fmax 27.064 MHz。详见 docs/v4_reports/official_v453.md。尚未上板。
