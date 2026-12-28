@@ -2,13 +2,41 @@
 
 [中文](README.md) · **English** · [Verification report](docs/asic_v6.0.23.md) · [V6.0.19 through V6.0.22](docs/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
-AsicNano is a compact RV32I + Zmmul CPU. **The Tang Nano 4K FPGA implementation uses zero DSP cores.** Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register.
+AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
 ![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32.](docs/asic_v6.0.23_resources.svg)
 
 The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
 
 Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.
+
+## Choosing a branch
+
+All four designs use three stages for decode (ID), execution (EX), and memory access with writeback (MEM). The issue interval below measures how often independent, single-cycle operations can enter EX when instructions are ready and there are no extra stalls. Multi-cycle operations, data dependencies, redirects, and memory waits can reduce throughput.
+
+| Branch | Design goal | Issue interval | Pipeline behavior |
+|---|---|---|---|
+| **AsicNano** | Minimize ASIC area | 1 instruction every 2 cycles | Alternates EX and MEM to share the adder/subtractor and writeback register |
+| [fazy](https://github.com/stonechs/VexRiscv/tree/fazy) | Minimize FPGA area | 1 instruction per cycle | Overlaps EX and MEM, stalling on read-after-write dependencies |
+| [atto](#atto) | Reduce FPGA register and DSP use | 1 instruction every 2 cycles | Alternates EX and MEM and shares one DSP macro across arithmetic and shifts |
+| [area](https://github.com/stonechs/VexRiscv/tree/area) | Balance FPGA throughput and area | 1 instruction per cycle | Forwards the MEM result directly to either source operand of the next instruction |
+
+### FPGA resources and performance at 27 MHz
+
+All rows use the default Tang Nano 4K configuration. Resource counts cover the CPU only. Scores are projections at 27 MHz. The DSP column lists primitive counts and types to distinguish multiplier widths.
+
+| Branch and version | LUT | FF | ALU | DSP primitives | CoreMark | DMIPS |
+|---|---:|---:|---:|---|---:|---:|
+| [AsicNano V6.0.23](docs/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
+| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | 78.25 | 32.14 |
+| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 51.62 | 20.70 |
+| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | **103.80** | **40.21** |
+
+All four builds ran the same CoreMark Zmmul `-O3` and 100-iteration Dhrystone binaries in short RTL simulations. The [published fazy build](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) packs its two DSP macros into one physical block. The local V5.0.35 build uses 310 LUTs, 55 FFs, and 11 ALUs with the same DSP configuration and scores.
+
+### atto
+
+Atto V7.0.10 targets FPGAs with limited registers or DSP resources. Its CPU uses 34 FFs and one MULTALU36X18. While EX is valid, `serialStall` holds decode until the MEM cycle. CoreMark took 523,099 cycles and 100 Dhrystone iterations took 74,228 cycles. This version is available on the local `atto` branch and has not yet been published to GitHub.
 
 ## FPGA resources
 

@@ -2,13 +2,41 @@
 
 **中文** · [English](README.en.md) · [验证报告](docs/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
-AsicNano 是面向小面积实现的 RV32I + Zmmul 处理器。**在 Tang Nano 4K 上，FPGA 实现不使用 DSP Core**。乘法与移位共用 32 位整数加减法器和写回寄存器。
+AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
 ![AsicNano V6.0.23 CPU 使用 252 LUT、66 FF、32 ALU、0 DSP Core。Nangate45 为 1,885 GE，SAED32 为 1,785 GE。](docs/asic_v6.0.23_resources.svg)
 
 图中等效门数（GE）不含寄存器堆。[ASIC 对比表](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
 
 27 MHz 下，仿真短测折算为 **27.76 CoreMark、18.83 DMIPS**。
+
+## 选择适合的分支
+
+四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。表中的发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。多拍运算、数据相关、跳转和访存等待都会影响实际吞吐率。
+
+| 分支 | 优化目标 | 发射间隔 | 设计特点 |
+|---|---|---|---|
+| **AsicNano** | ASIC 面积 | 2 拍 1 条 | EX 与 MEM 交替，复用加减法器和写回寄存器 |
+| [fazy](https://github.com/stonechs/VexRiscv/tree/fazy) | FPGA 面积 | 1 拍 1 条 | EX 与 MEM 重叠，遇到读后写相关时暂停 |
+| [atto](#atto) | FPGA 触发器与 DSP 用量 | 2 拍 1 条 | EX 与 MEM 交替，加减、乘法和移位共用一个 DSP 宏 |
+| [area](https://github.com/stonechs/VexRiscv/tree/area) | FPGA 吞吐率与面积平衡 | 1 拍 1 条 | 双路数据旁路将 MEM 结果直接送入下一条指令的两个源操作数选择器 |
+
+### FPGA 资源与同频跑分
+
+均为 Tang Nano 4K 默认配置。资源只统计 CPU，跑分按 27 MHz 折算。DSP 列给出原语数量和类型，便于区分不同宽度的乘法器。
+
+| 分支与版本 | LUT | FF | ALU | DSP 原语 | CoreMark | DMIPS |
+|---|---:|---:|---:|---|---:|---:|
+| [AsicNano V6.0.23](docs/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
+| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | 78.25 | 32.14 |
+| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 51.62 | 20.70 |
+| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | **103.80** | **40.21** |
+
+四版使用相同的 CoreMark Zmmul `-O3` 和 Dhrystone 100 次固件。结果来自 RTL 仿真短测。表中 [fazy 的 GitHub 版本](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33)把两个 DSP 宏放在同一物理块中。本地 V5.0.35 将 CPU 用量调整为 310 LUT、55 FF、11 ALU，DSP 配置和跑分不变。
+
+### atto
+
+Atto V7.0.10 适合 FF 或 DSP 资源紧张的 FPGA。它用 34 个 FF 和一个 MULTALU36X18 实现 CPU。执行级有效时，`serialStall` 暂停译码发射，下一条指令等到 MEM 拍才可发射。CoreMark 用时 523,099 拍，Dhrystone 100 次用时 74,228 拍。该版本目前仅在本地 `atto` 分支，尚未发布到 GitHub。
 
 ## FPGA 资源
 
