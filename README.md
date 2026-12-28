@@ -2,6 +2,8 @@
 
 **中文** · [English](README.en.md) · [验证报告](docs/fazy_reports/fazy_v5.0.36.md) · [构建数据](docs/fazy_reports/v5036.json) · [IRQ 设计](docs/fazy_reports/irq_default_datapath.md)
 
+**CPU 与 SoC 设计说明** · [中文版 PDF](docs/Fazy_cpu_design_v5036.pdf) · [English PDF](docs/Fazy_cpu_design_v5036.en.pdf)
+
 Fazy 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。它把整数加减、乘法和移位放进**一个物理 DSP 块**，让相邻的独立指令每拍都能进入 EX。遇到读后写（RAW）相关时，流水线暂停，等待结果写回寄存器堆。
 
 ![Fazy V5.0.36 默认配置。CPU 使用 310 LUT、55 FF、11 ALU、2 个 DSP 宏。整机 418 CLS，Fmax 29.431 MHz。仿真短测为 2.898064 CoreMark/MHz、1.190296 DMIPS/MHz。](docs/fazy_reports/fazy_v5.0.36_resources.svg)

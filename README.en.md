@@ -2,6 +2,8 @@
 
 [中文](README.md) · **English** · [Verification report](docs/fazy_reports/fazy_v5.0.36.md) · [Build data](docs/fazy_reports/v5036.json) · [IRQ design](docs/fazy_reports/irq_default_datapath.md)
 
+**CPU and SoC design guide** · [English PDF](docs/Fazy_cpu_design_v5036.en.pdf) · [中文版 PDF](docs/Fazy_cpu_design_v5036.pdf)
+
 Fazy is an **RV32I + Zmmul** processor for small FPGAs. It shares **one physical DSP block** across integer addition, subtraction, multiplication and shifts. Independent instructions can enter EX every cycle. On a read-after-write (RAW) dependency, the pipeline stalls until the result reaches the register file.
 
 ![Fazy V5.0.36, default build. CPU resources are 310 LUTs, 55 FFs, 11 ALUs and 2 DSP macros. The SoC uses 418 CLS and reaches 29.431 MHz. Short simulations yield 2.898064 CoreMark/MHz and 1.190296 DMIPS/MHz.](docs/fazy_reports/fazy_v5.0.36_resources.svg)
