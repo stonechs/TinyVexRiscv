@@ -6,6 +6,8 @@
 
 两份文档页码对应，涵盖三级流水线、PC 与写回寄存器复用、多拍乘移、存储器与 JTAG 接口。第 7 页汇总跑分、CPU 和整机的 FPGA 资源及 ASIC 等效门数。
 
+[AsicNano 设计与优化复盘](AsicNano_design_and_optimization.md) 从无 DSP 基线追溯到 V6.0.23，说明乘移、写回和 PC 如何复用，比较 24 个版本的资源、时序及关键阶段的性能代价。
+
 ## 版本报告
 
 - [AsicNano](asic_reports/) · ASIC 版本、面积数据及相关实验
