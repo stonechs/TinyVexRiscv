@@ -221,9 +221,10 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
           // Keep rs2 available to the XOR comparator even on a taken BEQ.
           val disp = Cells.lut(0x8888, im || redirect, data, False, False)
           val regOrImm = Cells.wide(disp, input(RS2)(i), rs)
-          val pcOrImm = Cells.wide(disp, lowPc(i), usePc)
+          // PC[10:3] is already driven by the reconstruction LUTs.
+          // Select it directly instead of repeating the immediate mux.
           a(i) := Cells.wide(disp, input(RS1)(i), ordinary)
-          b(i) := Cells.wide(regOrImm, pcOrImm, usePc, level = 6)
+          b(i) := Cells.wide(regOrImm, lowPc(i), usePc)
           logicB(i) := regOrImm
           if (i < 5) shamt(i) := regOrImm
         } else {
@@ -243,7 +244,8 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       for (i <- 11 until 32) {
         if (i < upperStart) {
           b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick && !pc, fill)
-          logicB(i) := Mux(rs, input(RS2)(i), inst(31))
+          logicB(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs)
+                        else Mux(rs, input(RS2)(i), inst(31)))
         } else {
           b(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs)
                    else Cells.select(inst(i), input(RS2)(i), pick, upperFill))
@@ -344,6 +346,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
   object SAVED_IMM extends Stageable(Bits(15 bits))
+  object LOAD_LANE extends Stageable(Bits(2 bits))
   object EX_RESULT extends Stageable(Bits(32 bits))
   override def setup(pipeline: VexRiscv): Unit = {
     import pipeline.config._
@@ -401,7 +404,13 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         // In arithmetic mode the signed multiplier is +1 or -1.
         // Share the existing row/column factor decoder for all ones.
         val subtract = input(SRC_USE_SUB_LESS) && !input(USE_LOGIC)
-        val columns = col | B(4 bits, default -> subtract)
+        // The low two bits select a column. Negation modulo 4
+        // exchanges columns 1 and 3. Subtraction enables all four.
+        val columns = Bits(4 bits)
+        for (i <- 0 until 4) {
+          val table = 0xff00 | (1 << i) | (1 << (4 + ((4 - i) & 3)))
+          columns(i) := Cells.lut(table, amount(0), amount(1), inst(14), subtract)
+        }
         val lanes = Bits(4 bits)
         for (i <- 0 until 4)
           lanes(i) := arbitration.isValid && (subtract || (active && !second && index(3 downto 2) === i))
@@ -430,6 +439,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.ordinary := !(mul || active)
         val di = decode.output(INSTRUCTION)
         unit.io.execute := arbitration.isValid
+        insert(LOAD_LANE) := unit.io.addressLane
         unit.io.preload := di(19 downto 15) ## di(31) ## di(29 downto 26) ## di(24 downto 20)
         insert(SAVED_IMM) := unit.io.immediate
         unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck && !decode.arbitration.isFiring

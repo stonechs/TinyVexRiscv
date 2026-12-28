@@ -24,6 +24,7 @@ class ExMulShift(joinUpper: Boolean = false) extends Component {
     val useLogic, slt, execute = in Bool()
     val preload = in Bits(15 bits)
     val immediate = out Bits(15 bits)
+    val addressLane = out Bits(2 bits)
     val less = out Bool()
     val fill, sign, left, right = in Bool()
     val signedA, signedB, ordinary, clear, advance = in Bool()
@@ -58,6 +59,9 @@ class ExMulShift(joinUpper: Boolean = false) extends Component {
     val top = Cells.select(product(i+16), product(i+32), pick, fill)
     hi(i) := Cells.wide(top, product(i), left)
   }
+  // A load stores its address in the registered sum. Take the lane
+  // before the shift and SLT output selectors on the half-cycle path.
+  io.addressLane := product(1 downto 0)
   io.less := product(32)
   io.writeData := hi ## lo(15 downto 1) ## Mux(slt, product(32), lo(0))
   val feedback = hi ## lo
