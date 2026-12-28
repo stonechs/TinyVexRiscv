@@ -54,10 +54,20 @@ class ExMulShift(joinUpper: Boolean = false) extends Component {
   val lowFill = fill || left
   val clearByte = left || slt
   for (i <- 0 until 16) {
-    lo(i) := (if (i < 8) Cells.lut(0x00ca, product(i), product(i+16), right, clearByte)
-              else Cells.select(product(i), product(i+16), pick, lowFill))
-    val top = Cells.select(product(i+16), product(i+32), pick, fill)
-    hi(i) := Cells.wide(top, product(i), left)
+    if (joinUpper && i < 8) {
+      // P[23:16] feeds the low byte on right shifts and the upper
+      // half in the ordinary window. Keep the RAM sign off the low path.
+      val center = Cells.lut(0x2222, product(i+16), clearByte, False, False)
+      lo(i) := Cells.wide(center, product(i), !right && !clearByte)
+      val regular = Cells.wide(center, product(i), left)
+      val extended = Cells.wide(product(i+32), pick, fill)
+      hi(i) := Cells.wide(regular, extended, !left && (right || fill), level = 6)
+    } else {
+      lo(i) := (if (i < 8) Cells.lut(0x00ca, product(i), product(i+16), right, clearByte)
+                else Cells.select(product(i), product(i+16), pick, lowFill))
+      val top = Cells.select(product(i+16), product(i+32), pick, fill)
+      hi(i) := Cells.wide(top, product(i), left)
+    }
   }
   // A load stores its address in the registered sum. Take the lane
   // before the shift and SLT output selectors on the half-cycle path.

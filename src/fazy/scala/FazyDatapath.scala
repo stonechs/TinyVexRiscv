@@ -445,8 +445,12 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck && !decode.arbitration.isFiring
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
-        unit.io.lhs := input(SRC1)
         if (joinUpper) {
+          // Arithmetic uses RS1 on bits 7:3. The logic LUTs already
+          // pass it through and can drive the DSP feedback MUX5s.
+          val bit2 = input(RS1)(2) || (input(SRC1_CTRL) === Src1CtrlEnum.PC_INCREMENT)
+          unit.io.lhs := input(SRC1)(31 downto 8) ## input(LOGIC_DATA)(7 downto 3) ##
+                         bit2 ## input(SRC1)(1 downto 0)
           // Upper bits of the address chain are independent of SRC2.
           // At the DSP input, combine U immediates and bitwise results
           // with the shared register / sign-extension path.
@@ -456,7 +460,10 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
             val other = Cells.wide(inst(i), input(LOGIC_DATA)(i), input(USE_LOGIC))
             unit.io.rhs(i) := Cells.wide(input(SRC2)(i), other, useOther, level = 6)
           }
-        } else unit.io.rhs := input(SRC2)
+        } else {
+          unit.io.lhs := input(SRC1)
+          unit.io.rhs := input(SRC2)
+        }
         unit.io.slt := input(IS_SLT)
         insert(SRC_LESS) := unit.io.less
         unit.io.fill := memory.input(bus.FILL)

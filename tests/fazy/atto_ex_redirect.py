@@ -203,7 +203,14 @@ def verify(build, work):
   wire bad_shift = srcEx && !srcRedirect && !srcBeat && shift_op &&
                    (mult!={2'b00,factor_ref} || rhs[31:0]!=srcRs1 || !execute_USE_LOGIC);
   wire bad_lane = memory_MEMORY_ADDRESS_LOW != prev[1:0];
-  wire bad_math = bad_lane || bad_shift ||""")
+  // Check the six changed DSP pins even for comparisons whose final
+  // result could hide an incorrect operand. Early jumps use the PC chain.
+  wire linked = (jal || jr) && !early;
+  wire check_addend = srcEx && !srcRedirect && !srcBeat &&
+                      (linked || add || slt || relbr || load || utype);
+  wire [5:0] addend_ref = linked ? 6'd1 : utype ? 6'd0 : srcRs1[7:2];
+  wire bad_addend = check_addend && (execute_USE_LOGIC || lhs[7:2] != addend_ref);
+  wire bad_math = bad_addend || bad_lane || bad_shift ||""")
         # Any old multiplier/window state may be present in the feedback
         # path. Cut its FF outputs without constraining the values.
         script = (SCRIPT.replace("delete t:ExMulShift", "")

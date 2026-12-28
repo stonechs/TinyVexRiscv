@@ -1,5 +1,13 @@
 # 项目状态
 
+## 2026-12-28 Atto V7.0.11
+
+本地标签 `atto-v7.0.11`。从 V7.0.10（`f0214434`）合入 `68cd1e55`，含 `7afff969`。共享 DSP 低字节选择，加载符号扩展与低字节分离，DSP C[7:2] 使用六个 MUX5。默认 CPU 为 253 LUT、34 FF、13 ALU、2 BSRAM、1 DSP，整机为 462 LUT、163 FF、48 ALU、519 CLS、8 BSRAM、1 DSP。相比正式前版，CPU 少 5 LUT，整机少 2 LUT、增加 18 CLS。
+
+布线 Fmax 为 30.131 MHz，27 MHz 最小建立和保持余量为 2.283 ns 和 0.411 ns。SP、地址与窗口 SAT、两组 JTAG 和布线网表 768 次读回通过。`dist/V7.0.11/` 的工程和发布文件均通过 SHA256 校验，ZIP 解压重建的位流仅创建时间不同。20/20 项定向回归通过，CoreMark 与 Dhrystone 跑分和 V7.0.10 一致。未上板，未推送。
+
+[默认版构建命令](../README.md#构建与测试) · [正式版对照及实验记录](../EXPERIMENT.md)
+
 ## 2026-12-28 Atto V7.0.10
 
 本地标签 `atto-v7.0.10`。从 V7.0.9（`425cb036`）合入 `c197a7cc`。简化 PC 低位选择和移位列译码，直接用 DSP 寄存的地址低位选择加载数据。默认 CPU 为 258 LUT、34 FF、13 ALU，整机为 464 LUT、163 FF、48 ALU、501 CLS、8 BSRAM、1 DSP。CPU 减少 3 LUT，整机减少 5 LUT 和 5 CLS。
