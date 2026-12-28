@@ -128,7 +128,8 @@ for variant,candidate in (('baseline',baseline),('candidate',rtl)):
     flags=['-DAREA_TRAP'] if trap else []
     if 'AreaRegFile_src' in design.read_text():
         flags+=['-DRF_FALL_WRITE']
-    if 'ALU54D' in design.read_text() or 'MULT36X36' in design.read_text():
+    rtl = design.read_text()
+    if any(cell in rtl for cell in ('ALU54D', 'MULT36X36', 'MULTALU36X18')):
         flags+=['-DAREA_DSP_REG']
     if zero_boot and by_retire:
         flags+=['-DRF_ZERO_BOOT']

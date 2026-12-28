@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 V4.8.59 双 18×36 乘法
+
+两个并行 MULTALU36X18 的内部寄存器复用为 EX→MEM 存储。CPU 489 LUT、102 FF、42 ALU，整机 695 LUT、231 FF、77 ALU、551 CLS。27 MHz 布线通过，Fmax 27.649 MHz。回归 23 个阶段通过，CoreMark 260113 拍，Dhrystone 100 次 38215 拍。未上板。见[报告](v4_reports/official_v4859.md)和[回归记录](v4_reports/regression_v4859.json)。
+
 ## 2026-12-27 V4.8.58 重新构建
 
 基于提交 `2d5183d3` 完成 RTL 生成、Gowin 综合、布局布线和位流生成。CPU 为 489 LUT、102 FF、42 ALU，整机为 695 LUT、231 FF、77 ALU、552 CLS。Fmax 为 27.414 MHz，27 MHz 时序检查通过。重建 RTL 与原交付逐字节一致，位流有效载荷一致。

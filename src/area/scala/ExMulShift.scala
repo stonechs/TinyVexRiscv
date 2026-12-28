@@ -17,6 +17,23 @@ private class RegisteredMultiplier extends BlackBox {
   val DOUT = out Bits(72 bits)
 }
 
+// One DSP block, two macro halves. Register the lower result after
+// its ALU and the upper product before its ALU on the same EX/MEM edge.
+private class HalfProduct(upper: Boolean) extends BlackBox {
+  setDefinitionName("MULTALU36X18")
+  addGeneric("MULTALU36X18_MODE", 0)
+  addGeneric("PIPE_REG", spinal.core.B(if (upper) 1 else 0, 1 bits))
+  addGeneric("OUT_REG", spinal.core.B(if (upper) 0 else 1, 1 bits))
+  addGeneric("MULT_RESET_MODE", "SYNC")
+  val A = in Bits(18 bits)
+  val B = in Bits(36 bits)
+  val C = in Bits(54 bits)
+  val CASI = in Bits(55 bits)
+  val ASIGN, BSIGN, ACCLOAD, CLK, CE, RESET = in Bool()
+  val DOUT = out Bits(54 bits)
+  val CASO = out Bits(55 bits)
+}
+
 class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, csrData, sum, factor = in Bits(32 bits)
@@ -38,25 +55,50 @@ class ExMulShift extends Component {
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
   val signedB = io.mul && !io.op(1)
-  private val unit = new RegisteredMultiplier
   // With factor one, A[32] becomes bit zero of the high word.
   // This gives SLT/SLTU a zero-extended result without clearing A[31:0].
   val extend = signedA && a.msb
-  unit.A := B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
-  unit.B := B(4 bits, default -> (signedB && b.msb)) ## b
-  unit.ASIGN := True
-  unit.BSIGN := True
-  unit.CLK := ClockDomain.current.readClockWire
-  unit.CE := io.advance
-  unit.RESET := False
+  val x = B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
+  val product = if (Cells.dualDsp.getOrElse(true)) {
+    val lower = new HalfProduct(false)
+    val upper = new HalfProduct(true)
+    for (m <- Seq(lower, upper)) {
+      m.B := x
+      m.ASIGN := True
+      m.BSIGN := True
+      m.CASI := 0
+      m.ACCLOAD := False
+      m.CLK := ClockDomain.current.readClockWire
+      m.CE := io.advance
+      m.RESET := False
+    }
+    // BL is always unsigned. Only BH carries the sign of B.
+    lower.A := b(15 downto 0).resize(18)
+    lower.C := 0
+    upper.A := B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
+    // U = X * BH + (T >>> 16), T = X * BL. The signed cross term
+    // must be extended even when X is negative and BH is zero.
+    upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
+    (upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)).setName("unit_DOUT")
+  } else {
+    val unit = new RegisteredMultiplier
+    unit.A := x
+    unit.B := B(4 bits, default -> (signedB && b.msb)) ## b
+    unit.ASIGN := True
+    unit.BSIGN := True
+    unit.CLK := ClockDomain.current.readClockWire
+    unit.CE := io.advance
+    unit.RESET := False
+    unit.DOUT
+  }
   val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   val lowReg = RegNextWhen(low, io.advance)
   // During narrow loads the upper word mux supplies sign or zero.
   // Keep bits 1:0 (the load address) outside the fill feedback path.
   val pick = Mux(io.fill, io.sign, lowReg)
   for (i <- 0 until 8)
-    io.writeData(i) := Cells.lut(0xcaca, unit.DOUT(i+32), unit.DOUT(i), lowReg, False)
+    io.writeData(i) := Cells.lut(0xcaca, product(i+32), product(i), lowReg, False)
   for (i <- 8 until 32)
-    io.writeData(i) := Cells.select(unit.DOUT(i+32), unit.DOUT(i), pick, io.fill)
+    io.writeData(i) := Cells.select(product(i+32), product(i), pick, io.fill)
   io.readyInMem := io.ordinaryReady || io.mul || io.shift
 }

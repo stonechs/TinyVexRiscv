@@ -26,6 +26,7 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  val dualDsp = new ScopeProperty[Boolean]
   // One elaboration setting covers both sides of each LUT5 -> LUT6 cascade,
   // including the SoC and the DSP wrapper. Never mix forced and inferred levels.
   val explicitMuxLut = new ScopeProperty[Boolean]

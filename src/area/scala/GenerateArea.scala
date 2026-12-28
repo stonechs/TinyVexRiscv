@@ -41,9 +41,11 @@ object GenerateArea {
       }
       plugins += mul
       plugins += new AreaPipeline(bus, csr, src, shift, mul)
-      val soc = Cells.explicitMuxLut(useExplicitMuxLut) {
-        AreaSoC(cfg, width, checkBounds, checkLoaderAlignment,
-          decodeDataAddress, fixedDataTarget, checkArithmeticOverflow)
+      val soc = Cells.dualDsp(args.lift(8).exists(_.toBoolean)) {
+        Cells.explicitMuxLut(useExplicitMuxLut) {
+          AreaSoC(cfg, width, checkBounds, checkLoaderAlignment,
+            decodeDataAddress, fixedDataTarget, checkArithmeticOverflow)
+        }
       }
       soc.setDefinitionName("MuraxJtag")
       soc
