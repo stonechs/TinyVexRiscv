@@ -8,7 +8,7 @@ import spinal.lib._
 
 
 class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
-    earlyBranch = false, catchAddressMisaligned = false) {
+    earlyBranch = true, catchAddressMisaligned = false) {
   override def buildDecodePrediction(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
@@ -28,20 +28,15 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
       val equal = !input(pipeline.service(classOf[FazyMul]).branchLogic).orR
       val compare = Mux(!f(2) && !f(1), equal, input(SRC_LESS)) ^
         (f(0) && (f(2) || !f(1)))
-      // In the normalized opcode, jumps set bit 3 or (bit 2 and not
-      // bit 4). Conditional branches share bit 6 and clear bit 4.
-      val taken = inst(6) && (inst(3) || (!inst(4) && (inst(2) || compare)))
+      val taken = ctrl === BranchCtrlEnum.JAL || ctrl === BranchCtrlEnum.JALR ||
+        (ctrl === BranchCtrlEnum.B && compare)
       val misaligned = if (debugAlignment) taken && ctrl.mux(
         BranchCtrlEnum.JALR -> (inst(21) ^ input(RS2)(1)),
         BranchCtrlEnum.JAL -> inst(21), default -> inst(8)) else False
       insert(BRANCH_COND_RESULT) := taken
       insert(BRANCH_DO) := taken || misaligned
-    }
-    // Only the decision crosses the edge. The ALU is free in MEM.
-    memory plug new Area {
-      import memory._
-      jumpInterface.valid := arbitration.isValid && input(BRANCH_DO)
-      jumpInterface.payload := execute.input(BRANCH_CALC)
+      jumpInterface.valid := arbitration.isValid && input(BRANCH_DO) && !hasHazardOnBranch
+      jumpInterface.payload := input(BRANCH_CALC)
       arbitration.flushNext setWhen(jumpInterface.valid)
       decodePrediction.rsp.wasWrong := jumpInterface.valid
     }
@@ -83,31 +78,50 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       iBusRsp.output.rsp.error := False
       iBusRsp.output.isRvc := False
 
-      // The fetch address is consumed only when Decode is free (EX idle).
+      // The word-aligned PC has one carry chain for hold, sequential
+      // fetch and redirects. JALR alone can carry from the low two bits.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
-      val src = pipeline.service(classOf[FazySrc])
-      execute.insert(src.REDIRECT) := branch.jumpInterface.valid
-      execute.insert(src.PC_INC) := fetchPc.inc
+      val ex = execute.input(INSTRUCTION)
+      val ei = Riscv.IMM(ex)
+      val ctrl = execute.input(BRANCH_CTRL)
+      val indirect = ctrl === BranchCtrlEnum.JALR
+      // FazyRegFile routes the JALR base (architectural rs1) to port 2.
+      // Other redirects use the EX PC.
+      val targetBase = {
+        val t = UInt(32 bits)
+        for (i <- 0 until 32) {
+          if (i >= 3 && i < width)
+            t(i) := Cells.lut(0xcaca, execute.input(PC)(i), execute.input(RS2)(i), indirect, False)
+          else t(i) := Mux(indirect, execute.input(RS2)(i), execute.input(PC)(i))
+        }
+        t
+      }
+      // B, J and I share immediate bits 10:5, and J/I also share bits 4:1.
+      // Do not clear bit 0 of the JALR immediate before addition.
+      val offset = {
+        val j = ctrl === BranchCtrlEnum.JAL
+        val low = execute.input(pipeline.service(classOf[FazySrc]).LOW_IMM)
+        val x = Mux(indirect, ei.i_sext, Mux(j, ei.j_sext, ei.b_sext))
+        x(31 downto 11) ## ex(30 downto 25) ##
+          low(4 downto 1) ##
+          (indirect && ex(20))
+      }
       if (interruptEnable) {
-        // Accept at the Decode boundary. Older MEM redirects take priority.
+        // Accept at the Decode boundary. Older EX redirects take priority.
         // The interrupted instruction is removed before entering EX.
         val irqLevel = BufferCC(irqInput, init = False)
         val inInterrupt = RegInit(False).setName("irqActive")
-        // Preserve a synchronized request across serialized Decode bubbles.
-        val pending = RegInit(False).setName("irqPending")
         // Outside the handler the register holds the fixed vector. On entry
         // capture the interrupted PC, on MRET restore the vector for re-entry.
         val irqEpc = Reg(UInt(width bits)).setName("irqTarget")
         val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
           !decode.arbitration.isFlushed && !branch.jumpInterface.valid
-        val take = (slot && !inInterrupt && (irqLevel || pending)).setName("irqTake")
+        val take = (slot && !inInterrupt && irqLevel).setName("irqTake")
         val leave = (slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)).setName("irqLeave")
         irqJump.valid := take || leave
         irqJump.payload := irqEpc.resize(32)
-        when(!inInterrupt && irqLevel) { pending := True }
         when(take) {
-          pending := False
           irqEpc := decode.input(PC)(width-1 downto 0)
           inInterrupt := True
         }
@@ -117,8 +131,22 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 
-      // Add before clipping, including both low bits of the JALR base.
-      val sum = (execute.input(SRC_ADD_SUB)(width-1 downto 2) ## B"00").asUInt
+      val redirect = branch.jumpInterface.valid
+      val predictedBase = decode.input(PC)(width-1 downto 0)
+      val rs = execute.input(RS2)
+      val jalrCarry = (rs(1) && ex(21)) || ((rs(1) || ex(21)) && rs(0) && ex(20))
+      val sum = UInt(width bits)
+      sum(1 downto 0) := 0
+      (2 until width).foldLeft(redirect && indirect && jalrCarry) { (carry, i) =>
+        val cell = new AddSubBit(0)
+        cell.I0 := (if (i == 2) Mux(redirect, targetBase(i), predictedBase(i))
+                    else Cells.wide(predictedBase(i), targetBase(i), redirect))
+        cell.I1 := Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
+        cell.I3 := False
+        cell.CIN := carry
+        sum(i) := cell.SUM
+        cell.COUT
+      }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
       // The fetcher's jump interface also updates its correction and PC
