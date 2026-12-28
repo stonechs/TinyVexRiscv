@@ -12,6 +12,9 @@ from atto_v700_equiv import CELLS, extract_cpu
 # Mode 2 implements the PC and address carry chain. Resolve parameters before flattening
 # so all explicit LUT4 instances use their individual truth tables.
 ADDSUB = """
+module MUX2_LUT6(input I0,I1,S0,output O);
+  assign O=S0?I1:I0;
+endmodule
 module ALU #(parameter ALU_MODE=2)(input I0,I1,I3,CIN,output SUM,COUT);
   wire s = I0 ^ I1 ^ !I3;
   assign SUM = s ^ CIN;
@@ -119,7 +122,7 @@ hierarchy -top cpu
 proc
 delete -output cpu/o:iBus* cpu/o:dBus* cpu/o:debug* cpu/o:storeSource cpu/o:_zz_io_debugPc
 delete -output cpu/o:instr cpu/o:a cpu/o:b cpu/o:logicBits cpu/o:factor cpu/o:amount cpu/o:ctrl
-delete t:ExMulShift t:MUX2_LUT6
+delete t:ExMulShift
 flatten cpu
 hierarchy -top cpu
 opt -full
@@ -190,7 +193,7 @@ def verify(build, work):
 """).replace("bad_tag ||", "bad_tag || bad_capture || bad_retry || bad_fields || bad_extend || bad_logic ||")
         # Any old multiplier/window state may be present in the feedback
         # path. Cut its FF outputs without constraining the values.
-        script = (SCRIPT.replace("delete t:ExMulShift t:MUX2_LUT6", "delete t:MUX2_LUT6")
+        script = (SCRIPT.replace("delete t:ExMulShift", "")
                   .replace("check -assert", "cutpoint t:$*dff*\nopt_clean\ncheck -assert"))
     for name, expr in cuts.items():
         rtl, n = re.subn(rf"  assign {name} = .*?;", f"  assign {name} = {expr};", rtl)

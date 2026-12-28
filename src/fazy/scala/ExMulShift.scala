@@ -17,7 +17,7 @@ private class RegisteredMultiplier extends BlackBox {
   val CASO = out Bits(55 bits)
 }
 
-class ExMulShift extends Component {
+class ExMulShift(joinUpper: Boolean = false) extends Component {
   val io = new Bundle {
     val logicData, lhs, rhs = in Bits(32 bits)
     val factor = in Bits(16 bits)
@@ -32,7 +32,8 @@ class ExMulShift extends Component {
   noIoPrefix()
   val a = Bits(32 bits)
   for (i <- 0 until 32)
-    a(i) := Cells.wide(io.rhs(i), io.logicData(i), io.useLogic)
+    a(i) := (if (joinUpper && i >= 13) io.rhs(i)
+             else Cells.wide(io.rhs(i), io.logicData(i), io.useLogic))
 
   private val unit = new RegisteredMultiplier
   val product = unit.DOUT
@@ -78,10 +79,19 @@ class ExMulShift extends Component {
   // In feedback mode the select input doubles as the replicated sign.
   val feedbackMode = io.execute && io.useLogic
   val selectHeld = io.execute && (!io.useLogic || product(48))
-  val held = Bits(10 bits)
-  for (i <- 0 until 10)
-    held(i) := Cells.select(io.preload(i), product(i+36), selectHeld, feedbackMode)
   val extend = feedbackMode && product(48)
+  val held = Bits(10 bits)
+  for (i <- 0 until 10) {
+    if (joinUpper) {
+      // Decode loads the next displacement, EX preserves it for a
+      // redirect retry. Both paths replicate the sign during feedback.
+      val fresh = Cells.wide(extend, io.preload(i), !feedbackMode)
+      val saved = Cells.wide(extend, product(i+36), !feedbackMode)
+      held(i) := Cells.wide(fresh, saved, io.execute, level = 6)
+    } else {
+      held(i) := Cells.select(io.preload(i), product(i+36), selectHeld, feedbackMode)
+    }
+  }
   val upper = extend ## Mux(feedbackMode, B(2 bits, default -> product(48)), io.preload(11 downto 10)) ##
     held ## (!feedbackMode || product(48)) ## extend ## extend
   // Complementary bits 49 and 48 keep C[49:0] in [2^48, 3*2^48).

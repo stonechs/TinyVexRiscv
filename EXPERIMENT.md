@@ -1,3 +1,68 @@
+# Atto V7.0.9 默认版 CPU 操作数复用
+
+2026-12-28，正式 `atto` 基于 V7.0.8（`616bb753`）合入 `exp/atto-v708-area10` 的 `46cf81ae`，本地标签 `atto-v7.0.9`。仅交付默认版，未上板，未推送。
+
+**CPU LUT 减少 34 个（11.53%），整机 LUT 减少 26 个（5.25%），整机 CLS 增加 58 个（12.95%）。** CPU 达到减少 10% LUT 的目标，整机未达到。
+
+## 默认版实测
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，place 2、route 2。CPU 为综合报告 `system_cpu` 子树，整机为布线报告。保持 13 位 PC、32 位计时器、原有 JTAG、无外部中断和无额外边界检查。各项均使用 CPU 2 块、整机 8 块 BSRAM 和同一个 MULTALU36X18。未占用寄存器堆空闲地址。
+
+| 方案 | CPU LUT / ALU / FF | 整机 LUT / ALU / FF | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|
+| V7.0.8 | 295 / 13 / 34 | 495 / 48 / 163 | 448 | 29.013 |
+| 单独保存 PC 低位，生成 RTL 对照 | 286 / 13 / 43 | 492 / 48 / 172 | 462 | 30.625 |
+| 共享低位立即数和高位操作数，Scala | 273 / 13 / 34 | 477 / 48 / 163 | 490 | 29.432 |
+| **V7.0.9 再改 DSP 位移暂存选择** | 261 / 13 / 34 | 469 / 48 / 163 | 506 | 28.601 |
+
+V7.0.9 的 27 MHz 建立、保持最小余量为 1.618 ns、0.675 ns，违例端点均为 0。原版分别为 2.017 ns、0.690 ns。整机 LUT 加 ALU 从 543 降到 517。布线网表中的 MUX2_LUT5 从 220 增至 275，MUX2_LUT6 从 24 增至 61，增加的选择器都位于 CPU。宽选择器对局部连接和布局有额外要求，LUT 节省没有转化为 CLS 节省。CPU 之外的 LUT 净增 8，其中 Loader 子树综合结果从 97 增至 103，Loader 源码未变。
+
+## 实现
+
+- [FazyDatapath.scala](src/fazy/scala/FazyDatapath.scala) 在位 3 至 10 共用立即数门控。普通 EX 从 B 读取立即数，重定向从 A 读取位移。BEQ/BNE 的 XOR 比较仍能读取 rs2。位 13 至 31 的 U 型立即数在 DSP 入口与逻辑运算结果共用选择路径，地址链保持原有 13 位。
+- [ExMulShift.scala](src/fazy/scala/ExMulShift.scala) 将 10 位重试位移的四选逻辑改用专用选择器。Decode 预装，EX 保留至 MEM 重试，乘移反馈时各位复制乘积符号。原有 DSP 共暂存 15 位指令字段，未新增存储。
+- [SAT 检查](tests/fazy/atto_ex_redirect.py) 为 MUX2_LUT6 提供组合模型并保留其逻辑。另在副本中强制 B 操作数第 7 位为零，SAT 找到反例。
+- [布线网表测试](tests/interconnect/atto_onehot_routed_tb.v) 的旧激励只驱动了 APB 译码的一份输出，V7.0.9 网表把该函数复制进 SP 清零 LUT，原测试在第 3 次检查失败。现改为驱动译码输入，保留 SP 清零、存储阵列和读回网络。基线和 V7.0.9 均通过 768 次检查。此测试不含 SDF。
+
+## 构建和验证
+
+在正式 `atto` 工作树按[工具链记录](docs/environment.md)配置环境，用下列命令在空输出目录构建。正式版与实验分支 `build/shared10` 的 RTL 逐字节相同，布线网表和位流仅创建时间不同。工程、板级 RTL、约束、固件和初始化等 15 个输入文件与 V7.0.8 及实验版一致。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.9 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe" -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar"
+$d = 'build/v709_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B script/release_fazy/test_dsp.py --version 7.0.9 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/v709-sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/v709-sp.vvp
+iverilog -g2012 -DSYNTHESIS -s routed_onehot -o build/v709-gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/v709-gate.vvp
+$tb = (Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top = 'jtag_user1_word_loader_sync_tb'
+Push-Location $d
+foreach ($r in 0,1) {
+    iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=$r" -o "jtag$r.vvp" MuraxJtag.v $p rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+    vvp "jtag$r.vvp"
+}
+Pop-Location
+python -B script/release_fazy/package_atto.py --version 7.0.9
+```
+
+实际回归使用 `build/v709_socdsp0_soc`，将上述定向测试按 dual18 和其余 19 项并行运行。20 项全部通过，其中 dual18 完成 113664 次写回检查，额外 EX 周期 36736。Yosys SAT、SP 保持与清零、布线读回、JTAG 两种 RAM_RESULTS 配置均通过。日志及报告保留在本工作树的 `build/`。
+
+`dist/V7.0.9/` 的 22 个工程文件和 2 个发布文件均通过 SHA256 校验。解压 ZIP 后重新运行 `gw_sh.exe build_gowin.tcl`，Fmax 为 28.601 MHz，建立和保持违例端点均为零。重建位流与随包位流仅创建时间不同，重建网表通过 768 次读回检查。V7.0.8 原交付件校验通过。
+
+两项仿真跑分的 results.json 与 V7.0.8 逐字节相同。Fmax 列按各自布线频率换算，未在板上测量。
+
+| 项目 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz | V7.0.8 Fmax | V7.0.9 Fmax |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 55.46 | 54.68 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 22.25 | 21.93 |
+
+---
+
 # Atto V7.0.8 默认版 BSRAM 独热读回
 
 2026-12-28，正式 `atto` 基于 V7.0.7（`599d6540`）合入 `exp/atto-v707-onehot` 的 `eb2a3437`，本地标签 `atto-v7.0.8`。数据 RAM 与外设使用独热读回，保留完整的 32 位计时器、原有读写周期和 JTAG 写数据选择器。未上板，未推送。
