@@ -153,19 +153,12 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       // Issue has already selected the B/S or I/J field in IMM_OR_COUNT.
       val lowImm = inst(24 downto 20)
       insert(LOW_IMM) := lowImm
-      // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
-      for (i <- 0 until 5) {
-        // For the aligned PC and for LUI, bits 1:0 are both zero.
-        // Fold the mask into the register/immediate LUT on those bits.
-        val clear = if (i < 2) !(im || rs) else zero || zeroTerm
-        val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
-        b(i) := (if (i < 2) alt else Cells.wide(alt, pcBase(i), pc))
-      }
-      // I and S share bits 10:5. Gate the register and immediate in
-      // one LUT. The same mux takes the held fetch PC.
-      for (i <- 5 to 10) {
+      // Issue already assembled the low I/S field. The same one-hot
+      // register and immediate enables now cover every bit below the sign.
+      // An aligned PC contributes nothing on the bottom two bits.
+      for (i <- 0 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
-        b(i) := Cells.wide(alt, pcBase(i), pc)
+        b(i) := (if (i < 2) alt else Cells.wide(alt, pcBase(i), pc))
       }
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
@@ -266,6 +259,7 @@ class FazyShift extends LightShifterPlugin {
   object IMM_OR_COUNT extends Stageable(Bits(5 bits))
   object MUL_BIT extends Stageable(Bool)
   object RUNNING extends Stageable(Bool)
+  object CONTINUE extends Stageable(Bool)
   object DOUBLE extends Stageable(Bool)
   object MUL_SUB extends Stageable(Bool)
   object TOP_BIT extends Stageable(Bool)
@@ -306,12 +300,16 @@ class FazyShift extends LightShifterPlugin {
       val position = Mux(running, count, U(31, 5 bits))
       val index = Mux(high, ~position, position)
       val amount = Mux(initialReg, firstAmount, count)
-      val more = !drain && (amount =/= 0 || (mul && high))
+      val more = Mux(mul && high, !drain, amount.orR)
       insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
-      insert(DOUBLE) := running && Mux(mul, !high, ctrl === ShiftCtrlEnum.SLL)
-      insert(MUL_SUB) := position === 0 && op.xorR
+      // Once running, funct3[2] alone distinguishes left from right
+      // shift. The upper instruction bits already hold feedback data.
+      insert(DOUBLE) := running && !Mux(mul, high, input(INSTRUCTION)(14))
+      insert(MUL_SUB) := running && !count.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
+      val continue = step && more
+      insert(CONTINUE) := continue
       val nextCount = amount - 1
       // MUL consumes bit 31 first, then resumes at bit 6, 14 or 30.
       when(mul && !high && !running) {
@@ -320,15 +318,13 @@ class FazyShift extends LightShifterPlugin {
         nextCount(3) := groups(2) || groups(1)
       }
       val issue = decode.arbitration.isFiring
-      when(issue || (step && !arbitration.isStuckByOthers && more)) {
+      when(issue || (continue && !arbitration.isStuckByOthers)) {
         for (i <- 0 until 5)
           count(i) := Cells.wide(nextCount(i), seed(i), issue)
       }
-      when(step) {
-        arbitration.haltItself setWhen(more)
-        when(!arbitration.isStuckByOthers) {
-          running := more
-        }
+      arbitration.haltItself setWhen(continue)
+      when(!arbitration.isStuckByOthers) {
+        running := continue
       }
       when(arbitration.removeIt) { running := False }
     }

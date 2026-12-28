@@ -8,6 +8,10 @@ module serial_mul_tb;
   reg [31:0] issued_insn;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
   integer mul_cycles = 0;
+  integer shift_steps = 0, shift_cycles = 0, shifts = 0;
+  wire shift_op = issued_insn[13:12] == 2'b01 &&
+      (issued_insn[6:0] == 7'h13 ||
+       (issued_insn[6:0] == 7'h33 && !issued_insn[25]));
   integer short_mul = 0, medium_mul = 0, full_mul = 0, high_mul = 0;
   integer issued = 0, writes = 0;
   reg [36:0] expected [0:4095];
@@ -26,6 +30,20 @@ module serial_mul_tb;
       response <= dut.dBus_cmd_payload_address[2] ? y : x;
       wait_left <= 3;
     end else if (wait_left != 0) wait_left <= wait_left - 1;
+    // Derive the expected N+1 EX steps from the issued word and rs2,
+    // independently of the shared multiplier/shift continuation signal.
+    if (dut.execute_arbitration_isValid && shift_op &&
+        !dut.execute_arbitration_isStuckByOthers) begin
+      if (shift_steps == 0)
+        shift_cycles = 1 + (issued_insn[5] ? dut.execute_RS2[4:0] : issued_insn[24:20]);
+      shift_steps = shift_steps + 1;
+      if (dut.execute_arbitration_isFiring !== (shift_steps == shift_cycles))
+        $fatal(1,"shift %h step=%0d expected=%0d",issued_insn,shift_steps,shift_cycles);
+      if (shift_steps == shift_cycles) begin
+        shifts = shifts + 1;
+        shift_steps = 0;
+      end
+    end
     if (dut.execute_arbitration_isValid && dut.execute_IS_MUL &&
         !dut.execute_arbitration_isStuckByOthers) begin
       // Sample the operand only after a pending producer has written back.
@@ -177,6 +195,9 @@ module serial_mul_tb;
       end
     end
     repeat (4) send(NOP,0);
+    if (shifts != 6*32 + 6 || shift_steps != 0)
+      $fatal(1,"incomplete shift duration checks=%0d",shifts);
+    $display("Shift duration checks=%0d",shifts);
     if (writes != issued || products != pairs*4+4 || steps != 0 ||
         !short_mul || !medium_mul || !full_mul || high_mul != pairs*3)
       $fatal(1,"incomplete writes=%0d issued=%0d products=%0d",writes,issued,products);

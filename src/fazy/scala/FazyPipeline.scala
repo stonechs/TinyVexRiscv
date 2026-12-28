@@ -48,7 +48,13 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       when(capture) { bit1 := encoded(1) }
       val code = saved(2 downto 1) ## (bit1 && !running) ## saved(0)
       execute.insert(shift.TOP_BIT) := bit1
+      // Decode the saved tags directly. Branch, JAL and JALR are
+      // 1001, 1010 and 1011 respectively. 1101 never writes rd.
       val oddFunct7 = code(3) && code(2) && !code(0)
+      val memOp = code(3 downto 1) === B"000"
+      val intOp = code(3 downto 1) === B"010"
+      val jump = code(3 downto 1) === B"101"
+      val mul = code === B"1100"
       val op4 = Mux(oddFunct7, B"0101", code)
       val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))
       val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
@@ -71,32 +77,23 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
       // Keep DIV/REM and other unsupported OP encodings out of writeback.
-      val mul = code === B"1100"
       ex(shift.IS_MUL, mul)
-      val shiftOp = !oddFunct7 && matches(0x3054,0x1010)
+      val shiftOp = intOp && i(13 downto 12) === B"01"
       // After the first step the upper slice holds data. Keep SLL
       // enabled, and use the saved fill for either right shift.
       ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
         (shiftOp && (fn30 || (!i(14) && (!high(0) || running)))))
-      val ctrl = execute.input(shift.SHIFT_CTRL)
-      val serial = mul || ctrl =/= shift.ShiftCtrlEnum.DISABLE
-      when(execute.arbitration.isValid && serial && !execute.arbitration.isStuckByOthers) {
-        when(execute.arbitration.isFiring) {
-          bit1 := False
-        } elsewhen(mul) {
-          bit1 := execute.input(shift.MUL_TOP)
-        } elsewhen(!running) {
-          bit1 := ctrl === shift.ShiftCtrlEnum.SRA && execute.input(RS1).msb
-        }
+      val nextSerial = execute.input(shift.CONTINUE)
+      when(execute.arbitration.isValid && !execute.arbitration.isStuckByOthers &&
+          (running || nextSerial)) {
+        val fill = Mux(running, bit1, i(14) && fn30 && execute.input(RS1).msb)
+        bit1 := nextSerial && Mux(mul, execute.input(shift.MUL_TOP), fill)
       }
-      ex(bus.MEMORY_ENABLE, matches(0x58,0))
+      ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
-      // The reconstructed opcodes split at bit 6. In the high group
-      // only jumps write a link. In the low group bit 4 covers integer
-      // and U-type results. Reuse the bus decode for the remaining loads.
-      def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
-        Mux(i(6), i(2) || i(3), i(4) || isLoad) && (!oddFunct7 || mul))
+      val isLoad = memOp && !code(0)
+      val aluWrite = !code(3) && code(2)
+      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && (jump || aluWrite || isLoad || mul))
 
       // Decode cannot replace the saved EX instruction before MEM commits.
       // Keep using its rd, load format and decoded enables through any wait.
@@ -119,7 +116,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         // Only OP, OP-IMM and U-type consume this slice as result
         // data. Serial EX steps update it on every active cycle.
         val active = execute.arbitration.isValid
-        val update = active && !i(6) && i(4)
+        val update = active && (aluWrite || mul)
         val seed = di(31 downto 25)
         val field = RegNextWhen(Mux(active, result(31 downto 25), seed), capture || update)
         execute.insert(src.HIGH_IMM) := field
