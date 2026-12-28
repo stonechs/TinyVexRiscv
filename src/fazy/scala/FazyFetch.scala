@@ -53,6 +53,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
   object TARGET_PENDING extends Stageable(Bool)
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
+  object SHARED_PC extends Stageable(UInt(32 bits))
   object PC_DELTA extends Stageable(Bits(width bits))
   var irqInput: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
@@ -134,7 +135,24 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val slot = !execute.arbitration.isValid
       execute.insert(TARGET_PENDING) := pending
       execute.insert(PC_SLOT) := slot
+      // At issue the RAM either accepts the sequential successor, or
+      // holds this instruction's PC. In EX and on a redirect retry only,
+      // undo that one-word advance in bits 10:2. Capture the upper bits
+      // before prefetch, so the borrow stops at each 2 KiB boundary.
+      val ahead = RegNextWhen(iBus.cmd.fire, decode.arbitration.isFiring) init(False)
+      val previous = ahead && (!slot || pending)
       execute.insert(PC_BASE) := base
+      val sharedPc = UInt(width bits)
+      val split = scala.math.min(width, 11)
+      if (width > split) {
+        sharedPc(width-1 downto split) := RegNextWhen(base(width-1 downto split), decode.arbitration.isFiring)
+      }
+      sharedPc(1 downto 0) := 0
+      for (i <- 2 until split) {
+        val borrow = if (i == 2) previous else previous && !base(i-1 downto 2).orR
+        sharedPc(i) := base(i) ^ borrow
+      }
+      execute.insert(SHARED_PC) := sharedPc.resize(32)
       execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
       execute.insert(branch.BRANCH_CALC) := targetBase
       val sum = execute.input(SRC_ADD).asUInt

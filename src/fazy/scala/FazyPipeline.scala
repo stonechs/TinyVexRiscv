@@ -27,10 +27,10 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Encode the supported major opcodes in four bits before the EX register.
       val di = decode.output(INSTRUCTION)
       val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
-      // Capture PC, instruction and RF operands on exactly the same edge.
+      // Capture the instruction and RF operands together with the fetch advance.
       // A redirect flushes Decode, keeping the old EX inputs for its target.
       val capture = decode.arbitration.isFiring
-      drive(execute, PC, RegNextWhen(decode.output(PC), capture).asBits)
+      drive(execute, PC, execute.input(pipeline.service(classOf[FazyFetch]).SHARED_PC).asBits)
       val saved = RegNextWhen(di(31 downto 7) ## op, capture)
       val op4 = saved(3 downto 0)
       val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))

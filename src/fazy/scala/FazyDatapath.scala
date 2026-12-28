@@ -154,13 +154,13 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         // Fold the mask into the register/immediate LUT on those bits.
         val clear = (if (i < 2) Mux(target, !indirect, pcSlot || inst(2)) else zero) || zeroTerm
         val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
-        b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
+        b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc || sequential))
       }
       // I and S share bits 10:5. Gate the register and immediate in
-      // one LUT, then take the registered PC on the dedicated mux.
+      // one LUT. The same mux takes the fetch or reconstructed EX PC.
       for (i <- 5 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
-        b(i) := Cells.wide(alt, input(PC)(i), pc)
+        b(i) := Cells.wide(alt, input(PC)(i), pc || sequential)
       }
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
@@ -195,10 +195,8 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
         cell.I0 := lhs(i)
-        // The sequential base is aligned. Bits 1:0 are already cleared
-        // in the operand LUT. Bits 11 and up have a free level-5 mux.
-        cell.I1 := (if (i < 2 || i >= pcWidth) b(i)
-          else if (i < 11) Mux(sequential, input(fetch.PC_BASE)(i), b(i))
+        // Only the unshared high bits need a separate base selection.
+        cell.I1 := (if (i < 11 || i >= pcWidth) b(i)
           else Cells.wide(b(i), input(fetch.PC_BASE)(i), sequential))
         cell.I3 := !sub
         cell.CIN := cin
