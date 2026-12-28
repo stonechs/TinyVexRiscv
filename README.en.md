@@ -1,97 +1,40 @@
-# Fazy
+# Atto V7.0.0
 
 [中文](README.md) | **English**
 
-**An ultra-compact RISC-V CPU for FPGAs.**
+Atto is a compact RISC-V CPU for the Tang Nano 4K. V7.0.0 builds on [Fazy V5.0.30](docs/fazy_v5.0.30.md) and incorporates the [multiply, shift and JTAG mux changes](docs/experiments/fazy-v5030-mux.md). The default configuration uses **254 CPU LUTs** and **450 LUTs for the complete design**.
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.30 default configuration uses 272 CPU LUT4 equivalents on Gowin Tang Nano 4K.
+[Version report](docs/atto_v7.0.0.md) · [Resource counts, timing and bitstream hashes](docs/atto_reports/v700.json)
 
-[![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
-[Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [V5.0.30 integration and verification](docs/fazy_v5.0.30.md)
+## Default configuration
 
-## FPGA resource highlights
-
-$$
-\color{red}{\Huge\mathbf{272}}\;\text{CPU LUT4 equiv.}
-\qquad
-\color{red}{\Huge\mathbf{474}}\;\text{SoC LUT4 equiv.}
-$$
-
-$$
-\color{red}{\Huge\mathbf{29.615}}\;\text{MHz Fmax}
-$$
-
-Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run. Gowin LUT totals include LUT1 through LUT4 cells, each counted as one LUT. Dedicated MUX2_LUT5 and MUX2_LUT6 primitives are reported separately in the netlist.
-
-| Resource | CPU | Full SoC |
+| Resource | CPU | Complete design |
 |---|---:|---:|
-| LUT4 equivalents | 272 | 474 |
-| FF | 59 | 189 |
-| ALU | 32 | 67 |
-| CLS | — | 414 |
-| DSP | — | 1 |
-| BSRAM | — | 8 |
+| LUTs | 254 | 450 |
+| ALUs | 32 | 67 |
+| Flip-flops | 59 | 189 |
+| BSRAMs | 2 | 8 |
+| DSPs | 1 | 1 |
+| CLS | — | 433 |
 
-## Benchmark highlights
+CPU figures come from synthesis. The routed design also uses 180 MUX2_LUT5 and 24 MUX2_LUT6 cells. Global Fmax is 28.084 MHz at a target clock of 27 MHz.
 
-$$
-\color{red}{\Huge\mathbf{1.820847}}\;\text{CoreMark/MHz}
-\qquad
-\color{red}{\Huge\mathbf{0.734124}}\;\text{DMIPS/MHz}
-\qquad
-\color{red}{\Huge\mathbf{49.16}}\;\text{CoreMark at 27 MHz}
-\qquad
-\color{red}{\Huge\mathbf{19.82}}\;\text{DMIPS at 27 MHz}
-$$
+EX and MEM run in separate cycles. Multiplication and shifts share one MULTALU36X18. All left shifts complete in one EX cycle. The SoC includes separate instruction and data RAM, a JTAG loader, GPIO, a 32-bit timer and optional level-sensitive interrupts with MRET. Bounds checks are disabled by default, so addresses can alias memory. Hold IRQ high until accepted.
 
-## Performance
+Short Verilator runs took 549,195 cycles for CoreMark and 77,528 cycles for 100 Dhrystone iterations. At 27 MHz this corresponds to 49.16 CoreMark and 19.82 DMIPS. V7.0.0 has not been tested on hardware or published remotely.
 
-| Metric | V5.0.30 |
-|---|---:|
-| CoreMark/MHz | 1.820847 |
-| CoreMark at 27 MHz | 49.16 |
-| Dhrystone DMIPS/MHz | 0.734124 |
-| Dhrystone at 27 MHz | 19.82 DMIPS |
+## Build and test
 
-The V5.0.30 RTL simulation took 549,195 cycles for the CoreMark short run and 77,528 cycles for 100 Dhrystone iterations. Scores at 27 MHz are projections. EX and MEM run in separate cycles. A single DSP macro handles multiplication and shifts, with all left shifts completing in one EX cycle.
-
-## Board validation
-
-V5.0.30 has not been tested on hardware. The released V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. Its board results were 345,058 CoreMark cycles and 47,816 cycles for 100 Dhrystone iterations.
-
-## Features
-
-- Hardware multiplication and shifts using FPGA DSP resources
-- Single-clock operation with synchronous register file and load handling
-- Separate instruction and data RAM, with JTAG loading
-- GPIO and a 32-bit timer
-- Optional level-sensitive interrupt and MRET support
-- Default and IRQ Gowin projects included in the release
-
-The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. Both V5.0.30 configurations meet the 27 MHz timing constraint.
-
-## Get the release
-
-The current source is V5.0.30. Download the previous default or IRQ ZIP from [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29). Each archive includes the Gowin project, bitstream, RTL, firmware and host tools. Verify the archives using the release SHA256SUMS.txt.
-
-## Build from source
-
-Use Java 17, the pinned SBT and SpinalHDL toolchain, and Gowin EDA 1.9.11.03 Education. The build script uses the pinned VexRiscv upstream revision and writes outputs under build/.
+Run these commands from the `atto` worktree. V7.0.0 keeps the existing `src/fazy` and `script/release_fazy` paths and writes to `build/v700_*`. See the [toolchain notes](docs/environment.md).
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.30
-./script/release_fazy/build.ps1 -Version 5.0.30 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.30
-python -B script/release_fazy/benchmark.py build/v5030_socdsp0_soc
+./script/release_fazy/build.ps1 -Version 7.0.0
+./script/release_fazy/build.ps1 -Version 7.0.0 -InterruptEnable 1
+python -B script/release_fazy/test_dsp.py --version 7.0.0
+python -B script/release_fazy/test_dsp.py --version 7.0.0 --interrupt-enable 1
+python -B script/release_fazy/benchmark.py build/v700_socdsp0_soc
 ```
 
-The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.30.md) for configuration options and comparisons.
+[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_area_summary.md)
 
-## Source and history
-
-- [CPU and SoC Scala sources](src/fazy/scala)
-- [Board RTL](src/board/tangnano4k/rtl)
-- [V5 development summary](docs/fazy_area_summary.md)
-- [Historical README and V4 documentation](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
-
-Fazy V5 releases are published from the `fazy` branch using `fazy-v5.0.x` tags.
+The local version tag is `atto-v7.0.0`.

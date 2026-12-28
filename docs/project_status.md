@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2026-12-27 Atto V7.0.0
+
+正式分支 `atto` 从 `fazy-v5.0.30`（`4b339f80`）分出，合入 `a4022845` 的乘移因子与 USER1 扫描逻辑优化。初始版本标签为 `atto-v7.0.0`。沿用 `src/fazy` 和 `script/release_fazy`，独立输出到 `build/v700_*`。
+
+默认 CPU 254 LUT、32 ALU、59 FF，整机 450 LUT、67 ALU、189 FF、433 CLS、1 DSP、8 BSRAM，Fmax 28.084 MHz。默认、IRQ 和外部写回均通过 27 MHz 时序、指令回归、JTAG 仿真和基准测试。尚未上板或推送。见[版本报告和复现命令](atto_v7.0.0.md)。
+
 ## V4.8
 
 固定未连接的旧调试注入状态，布线选项 2。全局 27.238 MHz，1485 LUT。见 [报告](official_v48.md)。
