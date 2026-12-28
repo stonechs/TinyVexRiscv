@@ -303,6 +303,14 @@ class FazyShift extends LightShifterPlugin {
           running := more
           when(more) {
             count := amount - 1
+            // MUL always consumes bit 31 first. Skip only a zero prefix:
+            // resume at bit 6, 14 or 30. All three indices end in 110.
+            // Keep the first bit selection and the MULH* scan unchanged.
+            when(mul && !high && !running) {
+              val upper = input(RS1)(31 downto 15).orR
+              count(4) := upper
+              count(3) := upper || input(RS1)(14 downto 7).orR
+            }
             // MEM is a bubble on every intermediate step. Reuse its load
             // sign control bit for the carry/sign of the next right shift.
             output(INSTRUCTION)(14) := Mux(mul, input(MUL_TOP),

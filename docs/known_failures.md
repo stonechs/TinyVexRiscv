@@ -1,5 +1,21 @@
 # 已知问题
 
+## 2026-12-27 ASIC V6.0.7 仿真模型编译空间不足
+
+本机 D 盘剩余空间不足以生成 Verilator 模型的两份预编译头。若 `bench/compile.log` 出现 `cannot write PCH file: No space left on device`，可以仅在当前 PowerShell 进程中让 Make 合并模型源文件编译。本次按以下方式通过，RISC-V 固件和 RTL 不变。
+
+```powershell
+$oldFlags = $env:MAKEFLAGS
+try {
+  $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
+  python -B script/asic/benchmark.py build/asic_v607_soc --coremark-o3
+} finally {
+  $env:MAKEFLAGS = $oldFlags
+}
+```
+
+独立调用 Icarus 时，应从包含 `MuraxJtag.v` 和寄存器堆初始化文件的构建目录运行 vvp。在仓库根目录运行会导致初始化文件相对路径失效。正式测试脚本已切换工作目录。
+
 ## 2026-12-27 ASIC V6.0.6 开发版高半乘法误选比较结果（已修复）
 
 将右移移到反馈端后，原来的右移写回覆盖逻辑被移除。MULHSU 和 MULHU 与 SLT 和 SLTU 共用 funct3，首版仍按比较指令选择输出。在 serial_mul_tb 的第一组零操作数上，第 5 次写回 x3 得到 1，预期为 0。失败产物保存在本机 `build/asic_v606_slt_failed`。

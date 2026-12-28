@@ -1,4 +1,4 @@
-// Functional test of the default V6.0.6 Gowin post-route netlist, no SDF.
+// Functional test of the default V6.0.7 Gowin post-route netlist, no SDF.
 // Inject instructions and RF reads. Keep the actual stall logic, EX/MEM
 // feedback and both the write data and enable of the physical RF.
 `timescale 1ns/1ps
@@ -46,6 +46,13 @@ module routed_feedback_tb;
     repeat (3) pulse();
     reset = 0;
     repeat (5) pulse();
+    b = 32'h89abcdef;
+    a = 0;     check(32'h022081b3,a*b,8);
+    a = 127;   check(32'h022081b3,a*b,8);
+    a = 128;   check(32'h022081b3,a*b,16);
+    a = 32767; check(32'h022081b3,a*b,16);
+    a = 32768; check(32'h022081b3,a*b,32);
+    a = -1;    check(32'h022081b3,a*b,32);
     for (k = 0; k < 64; k = k+1) begin
       a = $random(seed);
       b = $random(seed);
@@ -62,7 +69,7 @@ module routed_feedback_tb;
       check(32'h002091b3,a<<b[4:0],1+b[4:0]);
       check(32'h0020d1b3,a>>b[4:0],1+b[4:0]);
       check(32'h4020d1b3,$signed(a)>>>b[4:0],1+b[4:0]);
-      check(32'h022081b3,ux*uy,32);
+      check(32'h022081b3,ux*uy,a < 128 ? 8 : a < 32768 ? 16 : 32);
       check(32'h022091b3,(sx*sy)>>32,33);
       check(32'h0220a1b3,(sx*uy)>>32,33);
       check(32'h0220b1b3,(ux*uy)>>32,33);

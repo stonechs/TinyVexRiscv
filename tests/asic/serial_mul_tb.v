@@ -6,8 +6,8 @@ module serial_mul_tb;
   localparam [31:0] NOP = 32'h00000013;
   reg [31:0] insn = NOP, x, y, response;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
-  // MULH* shifts the last partial sum through the feedback path once more.
-  wire [5:0] mul_cycles = |dut.execute_INSTRUCTION[13:12] ? 33 : 32;
+  integer mul_cycles = 0;
+  integer short_mul = 0, medium_mul = 0, full_mul = 0, high_mul = 0;
   integer issued = 0, writes = 0;
   reg [36:0] expected [0:4095];
   reg [31:0] edges [0:7];
@@ -26,10 +26,24 @@ module serial_mul_tb;
     end else if (wait_left != 0) wait_left <= wait_left - 1;
     if (dut.execute_arbitration_isValid && dut.execute_IS_MUL &&
         !dut.execute_arbitration_isStuckByOthers) begin
+      // Sample the operand only after a pending producer has written back.
+      if (steps == 0) begin
+        if (|dut.execute_INSTRUCTION[13:12]) mul_cycles = 33;
+        else if (dut.execute_RS1 < 128) mul_cycles = 8;
+        else if (dut.execute_RS1 < 32768) mul_cycles = 16;
+        else mul_cycles = 32;
+      end
       steps = steps + 1;
       if (dut.execute_arbitration_isFiring !== (steps == mul_cycles))
-        $fatal(1,"bad multiply duration, step=%0d",steps);
+        $fatal(1,"bad multiply duration rs1=%h step=%0d expected=%0d",
+               dut.execute_RS1,steps,mul_cycles);
       if (steps == mul_cycles) begin
+        case (mul_cycles)
+          8: short_mul = short_mul + 1;
+          16: medium_mul = medium_mul + 1;
+          32: full_mul = full_mul + 1;
+          33: high_mul = high_mul + 1;
+        endcase
         products = products + 1;
         steps = 0;
       end
@@ -92,6 +106,11 @@ module serial_mul_tb;
     edges[4]=32'h80000000; edges[5]=32'h7fffffff;
     edges[6]=32'h80000001; edges[7]=32'haaaaaaaa;
     for (i=0;i<8;i=i+1) for (j=0;j<8;j=j+1) check_pair(edges[i],edges[j]);
+    // Cross both thresholds with delayed loads and all four operations.
+    check_pair(127,32'h80000001);
+    check_pair(128,32'hffffffff);
+    check_pair(32767,32'h89abcdef);
+    check_pair(32768,3);
     // Exercise every dynamic rs1 bit index in both scan directions.
     for (i=0;i<32;i=i+1) check_pair(32'h1 << i,32'h89abcdef);
     for (i=0;i<128;i=i+1) check_pair($random(seed),$random(seed));
@@ -138,8 +157,10 @@ module serial_mul_tb;
     send(32'h02002193,1);            // slti x3,x0,32
     send(32'h02003193,1);            // sltiu x3,x0,32
     repeat (4) send(NOP,0);
-    if (writes != issued || products != pairs*4+4 || steps != 0)
+    if (writes != issued || products != pairs*4+4 || steps != 0 ||
+        !short_mul || !medium_mul || !full_mul || high_mul != pairs*3)
       $fatal(1,"incomplete writes=%0d issued=%0d products=%0d",writes,issued,products);
+    $display("MUL cycles 8/16/32/33: %0d/%0d/%0d/%0d",short_mul,medium_mul,full_mul,high_mul);
     $display("PASS serial multiply pairs=%0d products=%0d writes=%0d",pairs,products,writes);
     $finish;
   end
