@@ -1,4 +1,5 @@
 package vexriscv.demo
+
 import spinal.core._
 import vexriscv._
 import vexriscv.plugin._
@@ -21,7 +22,6 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
-  def rhsMuxMode(bit: Int): Int = if (bit < 16) 1 else 2
   val wideMuxMode = ScopeProperty(2) // 0: infer, 1: selected paths, 2: all wide() sites
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5, minMode: Int = 1): Bool = {
     if (wideMuxMode.get < minMode) return Mux(sel, b, a)
@@ -88,21 +88,21 @@ class FazyDBus extends DBusSimplePlugin() {
         val signLo = Cells.lut(0xca00, raw(7), raw(15), odd, !mem(14) && !high)
         val signHi = Cells.lut(0xca00, raw(23), raw(31), odd, !mem(14) && high)
         insert(SIGN) := signLo || signHi
-        // Pair the DSP result with byte 0, then fold byte 1 and the
+        // Mode 1 pairs the DSP result with byte 0 and folds byte 1 and the
         // selected high byte into the same dedicated LUT6 writeback mux.
         val otherByte = load && lane.orR
         for (i <- 0 until 8) {
-          val base = Cells.wide(ordinary(i), raw(i), load, minMode = 2)
-          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0), minMode = 2)
-          val other = Cells.wide(highByte, raw(i + 8), !lane(1), minMode = 2)
-          writeData(i) := Cells.wide(base, other, otherByte, level = 6, minMode = 2)
+          val base = Cells.wide(ordinary(i), raw(i), load)
+          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
+          val other = Cells.wide(highByte, raw(i + 8), !lane(1))
+          writeData(i) := Cells.wide(base, other, otherByte, level = 6)
         }
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
         val byteMuxLevel = if (cpu.service(classOf[FazySrc]).pcWidth == 13) 6 else 5
         for (i <- 8 until 16) {
-          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2, minMode = 2)
-          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper, level = byteMuxLevel, minMode = 2)
+          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
+          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper, level = byteMuxLevel)
         }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord, minMode = 2)
@@ -248,10 +248,10 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       for (i <- 11 until 32) {
         if (i < upperStart) {
           b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick && !pc, fill)
-          logicB(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs, minMode = Cells.rhsMuxMode(i))
+          logicB(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs)
                         else Mux(rs, input(RS2)(i), inst(31)))
         } else {
-          b(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs, minMode = Cells.rhsMuxMode(i))
+          b(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs)
                    else Cells.select(inst(i), input(RS2)(i), pick, upperFill))
           logicB(i) := b(i)
         }
@@ -469,8 +469,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           unit.io.rhs(12 downto 0) := input(SRC2)(12 downto 0)
           val useOther = input(USE_LOGIC) || input(source.USE_UPPER)
           for (i <- 13 until 32) {
-            val other = Cells.wide(inst(i), input(LOGIC_DATA)(i), input(USE_LOGIC), minMode = Cells.rhsMuxMode(i))
-            unit.io.rhs(i) := Cells.wide(input(SRC2)(i), other, useOther, level = 6, minMode = Cells.rhsMuxMode(i))
+            val other = Cells.wide(inst(i), input(LOGIC_DATA)(i), input(USE_LOGIC))
+            unit.io.rhs(i) := Cells.wide(input(SRC2)(i), other, useOther, level = 6)
           }
         } else {
           unit.io.lhs := input(SRC1)

@@ -49,11 +49,18 @@ def routed_bits(build):
         if kind == "SDPB":
             if "RegFilePlugin_regFile" in name:
                 data = pins["DI"].strip("{}")
-                bus = re.fullmatch(r"(\S+) \[31:0\]", data)
-                if bus:
-                    words.append([f"{bus[1]} [{i}]" for i in range(32)])
-                else:
-                    words.append([n.strip() for n in data.split(",")][::-1])
+                # Gowin can concatenate scalar mux outputs and a bus slice.
+                # DI is MSB first, while the reachability check numbers from bit 0.
+                word = []
+                for net in reversed(data.split(",")):
+                    bus = re.fullmatch(r"(\S+) \[(\d+):(\d+)\]", net.strip())
+                    if bus:
+                        high, low = int(bus[2]), int(bus[3])
+                        step = 1 if high >= low else -1
+                        word.extend(f"{bus[1]} [{i}]" for i in range(low, high + step, step))
+                    else:
+                        word.append(net.strip())
+                words.append(word)
             continue
         output = pins.pop("F" if kind.startswith("LUT") else "O").strip()
         if name == r"\murax/system_cpu/execute_FazyMul_unit/pick_s0":

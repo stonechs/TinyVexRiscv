@@ -56,11 +56,11 @@ class ExMulShift(joinUpper: Boolean = false) extends Component {
   for (i <- 0 until 16) {
     if (joinUpper) {
       // P[31:16] feeds both windows. Keep the load sign off byte 0.
-      // Byte 1 shares the fill value with its upper-half counterpart.
+      // Mode 1 also uses lo[15:8] to drive the byte-1 load MUX6.
       val mask = if (i < 8) clearByte else lowFill
       val center = if (i < 8) Cells.lut(0x2222, product(i+16), mask, False, False)
                    else Cells.lut(0xcaca, product(i+16), pick, mask, False)
-      lo(i) := Cells.wide(center, product(i), !right && !mask, minMode = 2)
+      lo(i) := Cells.wide(center, product(i), !right && !mask)
       val regular = Cells.wide(center, product(i), left, minMode = 2)
       val extended = Cells.wide(product(i+32), pick, fill, minMode = 2)
       hi(i) := Cells.wide(regular, extended, !left && (right || fill), level = 6, minMode = 2)
