@@ -135,14 +135,20 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     iBus.cmd.ready := !io.loaderHold
     val fetchRamEnable = iBus.cmd.fire
     instructionRam.io.cpuEnable := fetchRamEnable
-    instructionRam.io.cpuAddress := iBus.cmd.pc
     val loaderAccess = io.loaderHold && io.loaderCyc && loaderAddressValid
     instructionRam.io.loaderEnable := loaderAccess && !loaderData
     // Reset only the inactive SP output on the accepted loader access.
     // Both outputs then hold through the delayed USER1 capture.
     instructionRam.io.clearOutput := loaderAccess && loaderData
     val clearForLoader = loaderAccess && !loaderData
-    instructionRam.io.loaderAddress := io.loaderAdr
+    // On narrow builds an accepted MMIO read clears only the RAM output,
+    // so unused upper bits need no counter mux. With bounds checking keep
+    // the previous RAM response for addresses outside the decoded windows.
+    val narrowRead = timerBits < 32 && !boundsCheck
+    if (narrowRead) {
+      val clearForRead = dataMaster.cmd.fire && !dataMaster.cmd.write && dataMaster.cmd.address(31)
+      spRam.io.clearOutput := clearForLoader || clearForRead
+    } else spRam.io.clearOutput := clearForLoader
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
     instructionRam.io.loaderWrite := io.loaderWe
@@ -164,7 +170,22 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     val cpuRamBus = PipelinedMemoryBus(pipelinedMemoryBusConfig)
     // The board wrapper holds the SoC in reset while the loader owns RAM.
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
-    ramBus.cmd.address := Mux(io.loaderHold, io.loaderAdr, cpuRamBus.cmd.address)
+    // Only bits 11:2 address both RAMs. In loader mode both banks
+    // see the same word index. In CPU mode each receives its own bus.
+    // The first LUT drives both its RAM and the adjacent LUT5 mux.
+    val iramAddress = UInt(32 bits)
+    val dramAddress = UInt(32 bits)
+    for (i <- 0 until 32) {
+      if (i >= 2 && i <= 11) {
+        iramAddress(i) := Cells.lut(0xcaca, iBus.cmd.pc(i), io.loaderAdr(i), io.loaderHold, False)
+        dramAddress(i) := Cells.wide(cpuRamBus.cmd.address(i), iramAddress(i), io.loaderHold)
+      } else {
+        iramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), iBus.cmd.pc(i))
+        dramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), cpuRamBus.cmd.address(i))
+      }
+    }
+    instructionRam.io.address := iramAddress
+    ramBus.cmd.address := dramAddress
     if (socDsp == 3) {
       ramBus.cmd.data := WriteSelector(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
     } else if (cpu.service(classOf[FazyMul]).dspOutputReg) {
@@ -236,8 +257,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
       Mux(gpioSel, gpioACtrl.io.apb.PRDATA, B(0, 32 bits)))
     // This tag is consumed only on a valid APB response. Avoid decoding
     // PSEL and the timer control register again in the counter read path.
-    val readApb = apbCmdBus.cmd.fire && !apbCmdBus.cmd.write
-    val cycles = RegNext(readApb && deviceId === 6 && regIndex === 6) init(False)
+    val cycles = RegNext(deviceId === 6 && regIndex === 6)
     val gpio = RegNext(gpioSel && gpioACtrl.io.apb.PRDATA(0))
     apbCmdBus.rsp.data := Mux(cycles, timer.io.cycleCount, B(0, 32 bits)) |
       gpio.asBits.resize(32)
@@ -270,23 +290,20 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     cpuRamBus.cmd.valid := dataMaster.cmd.valid && maskedHits(0) && !io.loaderHold
     apbCmdBus.cmd.valid := dataMaster.cmd.valid && maskedHits(1) && !io.loaderHold
     dataMaster.rsp.valid := readPending
-    // CE low holds the previous RAM output. Clear that output during
-    // APB setup and access, including writes. The request excludes loader
-    // ownership, so delayed JTAG reads retain their data.
-    spRam.io.clearOutput := (if (boundsCheck) clearForLoader else clearForLoader || apbCmdBus.cmd.valid)
+    // Bits 31:1 have two possible nonzero sources. LUT4 0xf444 implements
+    // (!apbValid & ramBit) | (tickRead & counterBit). Other APB reads return
+    // zero here. Bit 0 also carries the GPIO sample, so keep its full mux.
+    // readPending already checks fire, direction and loader ownership.
+    // Delay the target alongside it so the next address cannot change
+    // the current response. APB setup cannot produce a valid response.
+    val apbRead = readPending && RegNext(maskedHits(1))
+    val ramRead = !apbRead
+    val tickRead = cycles && !ramRead
     val readWord = Bits(32 bits)
-    if (!boundsCheck) {
-      // CPU RAM and APB reads are mutually exclusive. On a RAM read
-      // the sampled GPIO and cycle tag are zero, and vice versa.
-      // Only bit zero includes GPIO. Merge RAM | GPIO | (cycles & timer)
-      // in one LUT4, leaving the other bits as two-source ORs.
-      readWord(0) := Cells.lut(0xfeee, cpuRamBus.rsp.data(0), gpio, cycles, timer.io.cycleCount(0))
-      readWord(31 downto 1) := cpuRamBus.rsp.data(31 downto 1) | apbCmdBus.rsp.data(31 downto 1)
-    } else {
-      val apbRead = RegNext(readApb) init(False)
-      readWord(0) := Mux(apbRead, apbCmdBus.rsp.data(0), cpuRamBus.rsp.data(0))
-      for (i <- 1 until 32)
-        readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), cycles, timer.io.cycleCount(i))
+    readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
+    for (i <- 1 until 32) {
+      if (narrowRead && i >= timerBits) readWord(i) := cpuRamBus.rsp.data(i)
+      else readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
     }
     dataMaster.rsp.data := readWord
   }

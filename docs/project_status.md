@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2026-12-28 Atto V7.1.0
+
+从 `atto` 的 `ac82f593` 引入 `fazy` 最新本地提交 `f7bc1bba`（V5.0.36），以其源码、板级设计和测试建立 V7.1 基线。本地标签 `atto-v7.1.0`。旧设计和专用测试可从 `atto-v7.0.13` 复现。
+
+默认 CPU 310 LUT、55 FF、11 ALU，整机 503 LUT、185 FF、45 ALU、418 CLS，Fmax 29.431 MHz。两个 MULTALU36X18 宏位于同一物理 DSP 块。默认回归 21/21，JTAG 及增址测试通过。CoreMark 345058 拍，Dhrystone 100 次 47816 拍。交付目录 `dist/V7.1.0/`，清单和 ZIP 解压重建通过。未上板，未推送。见[验证报告](../EXPERIMENT.md)及[构建入口](../README.md#构建与测试)。
+
 ## 2026-12-28 Atto V7.0.13
 
 本地标签 `atto-v7.0.13`。从 `7feb0be1` 合入 `4933c733`，新增生成参数 `-WideMuxMode 0/1/2`。默认模式 2 与 V7.0.12 的 RTL 相同，CPU 246 LUT、34 FF、13 ALU，整机 454 LUT、163 FF、48 ALU、532 CLS，Fmax 28.242 MHz。模式 1 为 CPU 337 LUT、整机 542 LUT、462 CLS，Fmax 27.324 MHz。两者 FF、ALU 不变，均使用整机 8 BSRAM 和 1 DSP。

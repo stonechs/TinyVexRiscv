@@ -2,11 +2,12 @@ package vexriscv.demo
 
 import spinal.core._
 
-// One DSP macro uses its two 18x18 multipliers and internal adder.
-private class RegisteredMultiplier extends BlackBox {
+private class HalfProduct(upper: Boolean) extends BlackBox {
   setDefinitionName("MULTALU36X18")
   addGeneric("MULTALU36X18_MODE", 0)
-  addGeneric("OUT_REG", spinal.core.B(1, 1 bits))
+  addGeneric("PIPE_REG", spinal.core.B(if (upper) 1 else 0, 1 bits))
+  addGeneric("OUT_REG", spinal.core.B(if (upper || Cells.sharedAdd.get) 0 else 1, 1 bits))
+  if (Cells.sharedAdd.get && upper) addGeneric("CREG", spinal.core.B(1, 1 bits))
   addGeneric("MULT_RESET_MODE", "SYNC")
   val A = in Bits(18 bits)
   val B = in Bits(36 bits)
@@ -17,116 +18,105 @@ private class RegisteredMultiplier extends BlackBox {
   val CASO = out Bits(55 bits)
 }
 
-class ExMulShift(joinUpper: Boolean = false) extends Component {
+class ExMulShift extends Component {
   val io = new Bundle {
-    val logicData, lhs, rhs = in Bits(32 bits)
-    val factor = in Bits(16 bits)
-    val useLogic, slt, execute = in Bool()
-    val preload = in Bits(15 bits)
-    val immediate = out Bits(15 bits)
-    val addressLane = out Bits(2 bits)
-    val less = out Bool()
-    val fill, sign, left, right = in Bool()
-    val signedA, signedB, ordinary, clear, advance = in Bool()
+    val logicData, sum, factor = in Bits(32 bits)
+    val useLogic, slt, less = in Bool()
+    val addend = if (Cells.sharedAdd.get) in(Bits(33 bits)) else null
+    val live = if (Cells.sharedAdd.get) out(Bits(33 bits)) else null
+    val fill, sign = in Bool()
+    val op = in Bits(2 bits)
+    val zeroShift = in Bool()
+    val mul, shift, left, arithmetic, ordinaryReady, advance = in Bool()
     val writeData = out Bits(32 bits)
+    val readyInMem = out Bool()
   }
   noIoPrefix()
-  val a = Bits(32 bits)
-  for (i <- 0 until 32)
-    a(i) := (if (joinUpper && i >= 13) io.rhs(i)
-             else Cells.wide(io.rhs(i), io.logicData(i), io.useLogic))
-
-  private val unit = new RegisteredMultiplier
-  val product = unit.DOUT
-  // EX feeds C with P >> 16 or P << 16. In MEM, reuse both
-  // halves for normal, upper and left-shifted writeback windows.
-  val lo = Bits(16 bits)
-  val hi = Bits(16 bits)
-  val right = io.right
-  val left = io.left
-  // SLT/SLTU use bit 32 of the extended difference. Zero the rest
-  // of the word in the same LUTs that implement load sign extension.
-  val slt = product(53)
-  val fill = io.fill || slt
-  // A valid SLT or narrow load never selects the upper window.
-  // Decode clears the window flag together with the preloaded sign.
-  val pick = right || (io.fill && io.sign)
-  val lowFill = fill || left
-  val clearByte = left || slt
-  for (i <- 0 until 16) {
-    if (joinUpper) {
-      // P[31:16] feeds both windows. Keep the load sign off byte 0.
-      // Mode 1 also uses lo[15:8] to drive the byte-1 load MUX6.
-      val mask = if (i < 8) clearByte else lowFill
-      val center = if (i < 8) Cells.lut(0x2222, product(i+16), mask, False, False)
-                   else Cells.lut(0xcaca, product(i+16), pick, mask, False)
-      lo(i) := Cells.wide(center, product(i), !right && !mask)
-      val regular = Cells.wide(center, product(i), left, minMode = 2)
-      val extended = Cells.wide(product(i+32), pick, fill, minMode = 2)
-      hi(i) := Cells.wide(regular, extended, !left && (right || fill), level = 6, minMode = 2)
-    } else {
-      lo(i) := (if (i < 8) Cells.lut(0x00ca, product(i), product(i+16), right, clearByte)
-                else Cells.select(product(i), product(i+16), pick, lowFill))
-      val top = Cells.select(product(i+16), product(i+32), pick, fill)
-      hi(i) := Cells.wide(top, product(i), left, minMode = 2)
-    }
+  // Encoded arithmetic uses SRC1 directly. The logic result enters via C.
+  val a = if (Cells.sharedAdd.get) io.sum else {
+    val word = Bits(32 bits)
+    for (i <- 0 until 32)
+      word(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+    word
   }
-  // A load stores its address in the registered sum. Take the lane
-  // before the shift and SLT output selectors on the half-cycle path.
-  io.addressLane := product(1 downto 0)
-  io.less := product(32)
-  io.writeData := hi ## lo(15 downto 1) ## Mux(slt, product(32), lo(0))
-  val feedback = hi ## lo
-  // C holds the first operand for arithmetic and the partial product
-  // for multiply/shift. Only bit 32 needs arithmetic sign extension.
-  val sign = io.signedA && io.lhs.msb
-  // For arithmetic the upper logic lanes pass rs1 through their LUT4.
-  // Reuse those outputs to drive the dedicated addend selectors.
-  val addend = Bits(32 bits)
-  for (i <- 0 until 32)
-    addend(i) := (if (i < 16) Cells.wide(io.lhs(i), feedback(i), io.useLogic)
-                  else Cells.wide(io.logicData(i), feedback(i), io.useLogic))
-  // During Decode reuse the SLT zero-fill tag to suppress stale feedback
-  // on the first EX beat. The feedback path taps lo before the bit-0 mux.
-  // A branch/jump uses factor +/-1 and may retry in MEM. Bias bit 35
-  // so that adding the signed operand cannot carry into the displacement.
-  io.immediate := product(52 downto 50) ## product(47 downto 36)
-  // Four states per bit: Decode input, held displacement, zero, one.
-  // In feedback mode the select input doubles as the replicated sign.
-  val feedbackMode = io.execute && io.useLogic
-  val selectHeld = io.execute && (!io.useLogic || product(48))
-  val extend = feedbackMode && product(48)
-  val held = Bits(10 bits)
-  for (i <- 0 until 10) {
-    if (joinUpper) {
-      // Decode loads the next displacement, EX preserves it for a
-      // redirect retry. Both paths replicate the sign during feedback.
-      val fresh = Cells.wide(extend, io.preload(i), !feedbackMode, minMode = 2)
-      val saved = Cells.wide(extend, product(i+36), !feedbackMode, minMode = 2)
-      held(i) := Cells.wide(fresh, saved, io.execute, level = 6, minMode = 2)
-    } else {
-      held(i) := Cells.select(io.preload(i), product(i+36), selectHeld, feedbackMode)
-    }
+  val b = io.factor
+  val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
+  // A low MUL is modulo 2^32. Treat its upper half as unsigned so that
+  // the contribution cannot borrow from the payload above bit 48.
+  val signedB = io.mul && !io.op(1) && (if (Cells.sharedAdd.get) io.op(0) else True)
+  // For SLT/SLTU put the comparison at bit 32 and use factor one.
+  val extend = signedA && a.msb
+  // Scaling by two leaves a carry-in bit for subtraction. For other
+  // operations both trailing bits are zero, including signed products.
+  val x = if (Cells.sharedAdd.get) B(3 bits, default -> extend) ## a ## io.addend(0)
+          else B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
+  val bl = b(15 downto 0).resize(18)
+  val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
+  private val lower = new HalfProduct(false)
+  private val upper = new HalfProduct(true)
+  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
+  lower.B := x
+  // Only U[16:0] contributes to a low result. Bound the unsigned upper
+  // product to 38 bits so adding the carry cannot reach U[39].
+  if (Cells.sharedAdd.get) {
+    // The ALU already masks bits 31:21 on MUL and SLL. On SRA by
+    // zero, bh is zero so the extension of the unused operand is harmless.
+    val gatedUpper = io.logicData(31 downto 21).setName("gatedUpper")
+    upper.B := x(35 downto 33) ## gatedUpper ## x(21 downto 0)
+  } else upper.B := x
+  for (m <- Seq(lower, upper)) {
+    m.ASIGN := True
+    m.BSIGN := True
+    m.CASI := 0
+    m.ACCLOAD := False
+    m.CLK := ClockDomain.current.readClockWire
+    m.CE := io.advance
+    m.RESET := False
   }
-  val upper = extend ## Mux(feedbackMode, B(2 bits, default -> product(48)), io.preload(11 downto 10)) ##
-    held ## (!feedbackMode || product(48)) ## extend ## extend
-  // Complementary bits 49 and 48 keep C[49:0] in [2^48, 3*2^48).
-  // A signed 49-bit product cannot change bits 53:50.
-  unit.C := (io.slt || !io.execute) ## io.preload(14 downto 12) ## !upper.msb ## upper ##
-    Mux(io.useLogic, product(48), sign) ## addend
-  val neg = io.signedB && io.factor.msb
-  unit.A := neg ## neg ## (io.factor | io.ordinary.asBits.resize(16))
-  unit.B := B(4 bits, default -> (io.signedA && a.msb)) ## a
-  unit.ASIGN := True
-  unit.BSIGN := True
-  unit.CASI := 0
-  unit.ACCLOAD := False
-  unit.CLK := ClockDomain.current.readClockWire
-  unit.CE := io.advance
-  unit.RESET := io.clear
+  upper.A := bh
+  val product = if (Cells.sharedAdd.get) {
+    // Store data also travels on factor. Its address still requires A=1.
+    lower.A := bl
+    lower.C := io.addend.resize(54)
+    io.live := lower.DOUT(33 downto 1)
+    // For SLT, T is an unsigned 33-bit sum after rescaling. The upper
+    // product is zero. Replace its carry with the architectural comparison.
+    val cross = (lower.DOUT.asSInt >> 16).resize(54).asBits
+    val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
+    // U[53:49] never contributes to a high product. For high-word
+    // operations U[48:39] needs the original sign extension instead.
+    val middle = if (Cells.explicitMux2.get) {
+      // Co-locate the C mux with existing factor LUTs. The factor inputs
+      // are only selected on the leg masked by the outer LUT6 mux.
+      val mid = Bits(10 bits)
+      for (i <- 0 until 10) {
+        val hi = Cells.wide(c(39+i), b(2*i+1), low)
+        val lo = Cells.wide(b(2*i+2), lower.DOUT(1+i), low)
+        mid(i) := Cells.wide(hi, lo, low, level = 6)
+      }
+      mid
+    } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
+    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
+    upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
+  } else {
+    lower.A := bl
+    lower.C := 0
+    upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
+    upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
+  }
+  // Right shift by zero uses factor 1 and must return the low word.
+  val lowReg = RegNextWhen(low, io.advance)
+  // The extension depends only on the load response and the low byte.
+  // Keep the address bits independent of these MEM-stage controls.
+  val pick = Mux(io.fill, io.sign, lowReg)
+  for (i <- 0 until 8)
+    io.writeData(i) := Cells.lut(0xcaca, product(i+32), product(i), lowReg, False)
+  for (i <- 8 until 32)
+    io.writeData(i) := Cells.select(product(i+32), product(i), pick, io.fill)
+  io.readyInMem := io.ordinaryReady || io.mul || io.shift
 }
 
-// With external writeback, ordinary results use the external FFs.
+// With external writeback, ordinary results bypass the multiplier.
 // FazyPipeline registers the merged word once at the EX/MEM boundary.
 class ExMulShiftExternal extends Component {
   setDefinitionName("ExMulShift")
@@ -137,8 +127,9 @@ class ExMulShiftExternal extends Component {
     val op = in Bits(2 bits)
     val zeroShift = in Bool()
     val isProduct = in Bool()
-    val mul, shift, left, arithmetic = in Bool()
+    val mul, shift, left, arithmetic, ordinaryReady = in Bool()
     val writeData = out Bits(32 bits)
+    val readyInMem = out Bool()
   }
   noIoPrefix()
   // The factor is always positive, even when its bit 31 is set.
@@ -161,4 +152,5 @@ class ExMulShiftExternal extends Component {
   // (sum & useSum) | DSP | logic/SLT, one LUT4 per output bit.
   for (i <- 0 until 32)
     io.writeData(i) := Cells.lut(0xfff8, io.sum(i), io.useSum, result(i), io.ordinary(i))
+  io.readyInMem := io.ordinaryReady || dsp
 }

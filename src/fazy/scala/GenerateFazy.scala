@@ -18,10 +18,12 @@ object GenerateFazy {
       case "0" => false
       case value => throw new IllegalArgumentException(s"InterruptEnable must be 0 or 1, got $value")
     }
-    val wideMuxMode = args.lift(7).getOrElse("2").toInt
-    require(wideMuxMode >= 0 && wideMuxMode <= 2, "WideMuxMode must be 0, 1 or 2")
+    val explicitMux2 = args.lift(7).getOrElse("1") match {
+      case "1" => true
+      case "0" => false
+      case value => throw new IllegalArgumentException(s"ExplicitMux2 must be 0 or 1, got $value")
+    }
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
-      Cells.wideMuxMode.set(wideMuxMode)
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
       val plugins = cfg.cpuPlugins
@@ -53,7 +55,14 @@ object GenerateFazy {
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
-      val soc = FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+      // IRQ removes the interrupted Decode word before it can enter EX.
+      // Both modes use the same EX PC reconstruction and DSP datapath.
+      val shared = dspOutputReg && width == 13 && !debugAlignment
+      val soc = Cells.explicitMux2(explicitMux2) {
+        Cells.sharedAdd(shared) {
+          FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+        }
+      }
       soc.setDefinitionName("MuraxJtag")
       soc
     }

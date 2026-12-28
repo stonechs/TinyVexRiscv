@@ -1,3 +1,65 @@
+# Atto V7.1.0 · Fazy V5.0.36 新基线
+
+2026-12-28，以 `fazy` 提交 `f7bc1bba676b842472d4b2e4900ce75c3f347475` 为设计来源，取代 `atto` 的 V7.0.13 设计。合入时本地 `fazy` 比远端 `github/fazy` 的 `e92c2c2f` 多两个提交。保留旧历史、标签和本地交付件。本次只验证默认配置。
+
+## 来源与配置
+
+- `src/`、`tests/` 和 Scala 生成入口与来源提交相同。V7.0 系列专用测试随原设计保存在 `atto-v7.0.13`。Atto 保留独立的版本、打包和发布记录。
+- 构建入口为 V7.1.0 选择 V5.0.36 的约束和布线配置。回归入口选择同一版的流水线、双 DSP 宏、共享加法及 JTAG 测试配置。版本输出为 `build/v710_socdsp0_soc/`。
+- 目标为 Tang Nano 4K，GW1NSR-LV4CQN48PC6/I5，Gowin Education 1.9.11.03，27 MHz，布局 2、布线 2。默认 `DspOutputReg=1`、`SocDsp=0`、`ExplicitMux2=1`、`TimerBits=32`、`BoundsCheck=0`、`InterruptEnable=0`。保留 8 KiB 指令 RAM 和 4 KiB 数据 RAM。
+
+## 正式构建
+
+CPU 取综合报告 `system_cpu` 子树，整机取布线报告。差值为新基线减旧默认版。
+
+| 资源 | V7.0.13 | V7.1.0 | 变化 |
+|---|---:|---:|---:|
+| CPU LUT | 246 | 310 | +64 |
+| CPU FF | 34 | 55 | +21 |
+| CPU ALU | 13 | 11 | −2 |
+| 整机 LUT | 454 | 503 | +49 |
+| 整机 FF | 163 | 185 | +22 |
+| 整机 ALU | 48 | 45 | −3 |
+| 整机 MUX5 / MUX6 | 301 / 77 | 189 / 53 | −112 / −24 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
+| MULTALU36X18 宏 | 1 | 2 | +1 |
+| 整机 CLS | 532 | 418 | −114 |
+| Fmax MHz | 28.242 | 29.431 | +1.189 |
+
+V7.1.0 的两个乘加宏分别约束在 `DSP_R19[3][A]` 和 `DSP_R19[3][B]`，共占一个物理 DSP 块。建立、保持余量为 3.060 ns、0.411 ns，违例端点均为 0。整机 CLS 比旧版减少 21.43%。以上为单次布线结果。
+
+## 仿真与短测
+
+21/21 项 Icarus 定向测试通过。EX PC 检查 5119 次、共享加法和地址检查 18496 次、编码操作数检查 3584 次、DSP 时钟和使能检查 107520 次、乘法边界和停顿检查 2048 次。JTAG 的丢帧期间 ACK、USER2 状态、USER1 地址边界、HOLD 后结果 RAM 读回和 32768 次地址增量测试均通过。
+
+| Verilator 短测 | 旧版周期 | 新版周期 | 退休指令 | RAW 停顿 | 每 MHz | 27 MHz | Fmax |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 345058 | 250881 | 62563 | 2.898064 | 78.25 | 85.29 |
+| Dhrystone 100 次（DMIPS） | 74228 | 47816 | 36213 | 6501 | 1.190296 | 32.14 | 35.03 |
+
+EX 与 MEM 恢复重叠。取指就绪且没有相关或停顿时，独立普通指令可以逐拍进入 EX。表中分数按仿真周期折算，CoreMark 短测不满足正式计分的 10 秒运行要求。未上板，未推送。
+
+## 复现与校验
+
+按 [README](README.md#构建与测试) 运行默认构建、回归、JTAG、跑分及打包。完整增址测试和结果 RAM 测试命令如下。
+
+```powershell
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+iverilog -g2012 -s loader_increment_tb -o build/v710-inc.vvp src/board/tangnano4k/rtl/jtag_user1_word_loader_ram.v tests/jtag/v5030_loader_increment_tb.v
+vvp build/v710-inc.vvp
+$tb=(Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top='jtag_user1_word_loader_sync_tb'
+Push-Location build/v710_socdsp0_soc
+iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=1" -o jtag1.vvp MuraxJtag.v "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v" rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+vvp jtag1.vvp
+Pop-Location
+```
+
+- 与 Fazy 默认构建对照，板级 RTL、约束、工程、固件、寄存器堆初始化、生成的 `MuraxJtag.v` 和 `bench/results.json` 逐字节一致。布线网表和位流只差创建时间。RTL SHA256 为 `5cbe51df4e39df3aec6a1c47d0045586aa59a2eed079a49e65f83fac0f9cee2f`。
+- V7.1.0 与 V7.0.13 各 22 个工程文件、2 个发布文件均通过 SHA256 校验。将 `dist/V7.1.0/release/AttoV7.1.0.zip` 解压到 `build/v710_rebuild/`，执行 `gw_sh.exe build_gowin.tcl`，资源、时序均复现，网表和位流仅创建时间不同。重建工程通过 JTAG 同步 ACK 和地址边界仿真。
+
+---
+
 # Atto V7.0.13 · 宽多路选择器映射
 
 2026-12-28，`atto` 以 `7feb0be1` 为基线合入 `4933c733`，本地标签 `atto-v7.0.13`。本版一次合入三个实验提交，提供 `WideMuxMode` 生成参数。默认值 2 保留 V7.0.12 的映射和交付路径。模式 1 采用下方 66 组实验中选出的 `acdesbqlt`，在操作数、DSP 低窗口和写回低 16 位保留专用 MUX5/6。模式 0 由综合器映射普通 RTL。三种模式不增加运行时选择逻辑。

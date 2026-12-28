@@ -19,43 +19,28 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
     import pipeline.config._
     require(!config.withRvc && memory != null && writeBack == null)
     pipeline plug new Area {
-      // Normalize the opcode before EX. Keep all original aliases,
-      // including the write predicate for unsupported opcode inputs.
+      // Encode the supported major opcodes in four bits before the EX register.
       val di = decode.output(INSTRUCTION)
-      // The two normalized bits depend on just one parity bit and
-      // three opcode bits. Keep that parity across EX/MEM, then expand
-      // both bits from the held word. Preserve all opcode aliases.
-      val capture = !decode.arbitration.isStuck
-      val saved = RegNextWhen(di(31 downto 6) ## (di(5) ^ di(3)) ## di(4) ## di(2), capture)
-      val code = saved(2)
-      val op3 = Mux(saved(3), !code, !saved(1) && saved(0))
-      val op5 = saved(3) || (code && (saved(1) || !saved(0)))
-      val expanded = saved(28 downto 3) ## op5 ## saved(1) ## op3 ## saved(0)
-      // Preserve only the upper PC bits across a 2 KiB boundary. The
-      // fetch register already holds the sequential word at EX entry.
-      // Keep the normal EX-to-MEM PC sample for the unconnected trace port.
-      val base = decode.input(PC)
-      val split = scala.math.min(11, src.pcWidth)
-      val previous = execute.arbitration.isValid || execute.input(src.REDIRECT)
-      val current = Bits(32 bits)
-      current(31 downto split) := RegNextWhen(base(31 downto split), capture).asBits
-      current(1 downto 0) := 0
-      for (i <- 2 until split) {
-        val borrow = if (i == 2) previous else previous && !base(i-1 downto 2).orR
-        current(i) := base(i) ^ borrow
+      val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
+      val saved = RegNextWhen(di(31 downto 7) ## op, !execute.arbitration.isStuck)
+      val op4 = saved(3 downto 0)
+      val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))
+      val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
+      val opcode = op4(3) ## op5 ## op4(2) ## op3 ## op4(1) ## B"11"
+      drive(execute, INSTRUCTION, saved(28 downto 4) ## opcode)
+      if (Cells.sharedAdd.get) {
+        // In this single-entry fetch buffer, with no prediction or injection,
+        // the active EX word is either the current fetch PC or one word back.
+        // Keep its parity across stalls, including an empty fetch response.
+        require(src.upperStart == 13)
+        val current = decode.input(PC)
+        val parity = RegNextWhen(current(2), !execute.arbitration.isStuck).setName("exPcParity")
+        val restored = Bits(13 bits)
+        restored(2 downto 0) := parity ## B"00"
+        for (bit <- 3 until 13)
+          restored(bit) := current(bit) ^ (parity && !current(bit-1 downto 2).orR)
+        drive(execute, PC, restored.resize(32))
       }
-      drive(execute, PC, current)
-      val original = expanded ## B"11"
-      // Preserve the complete retirement trace when the DSP holds a result.
-      drive(memory, INSTRUCTION, original(31 downto 15) ## execute.input(INSTRUCTION)(14 downto 0))
-      if (mul.dspOutputReg) {
-        // Keep the raw instruction for trace only. The 13-bit PC needs
-        // no J offset above bit 12, so bits 19:15 are dead after EX.
-        require(src.pcWidth <= 15)
-        val imm = execute.input(mul.SAVED_IMM)
-        drive(execute, INSTRUCTION, imm(9) ## original(30) ## imm(8 downto 5) ##
-          original(25) ## imm(4 downto 0) ## imm(14 downto 10) ## original(14 downto 0))
-      } else drive(execute, INSTRUCTION, original)
       val i = execute.input(INSTRUCTION)
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
@@ -70,29 +55,53 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      // The datapath reads direction and arithmetic mode from the
-      // instruction. Only the nonzero shift predicate is consumed.
-      val isShift = matches(0x3054, 0x1010) && (i(14) || !i(25) || i(30))
-      ex(shift.SHIFT_CTRL, False ## isShift)
+      ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
+        (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
       ex(mul.IS_MUL, matches(0x02000074,0x02000030))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))
+      // Only load, store, OP, OP-IMM, branch and JALR read rs1.
+      // JALR uses the second physical port but compares the rs1 tag.
+      val regSources = !i(2) && !(i(6) && i(4))
+      ex(RS1_USE, regSources || (i(2) && i(6) && !i(3)))
+      ex(RS2_USE, regSources && i(5))
       // The reconstructed opcodes split at bit 6. In the high group
       // only jumps write a link. In the low group bit 4 covers integer
       // and U-type results. Reuse the bus decode for the remaining loads.
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
-        Mux(i(6), i(2) || i(3), i(4) || isLoad))
+      def decodeWriter = Mux(i(6), i(2) || i(3), i(4) || isLoad)
+      val writesRd = if (Cells.sharedAdd.get) Some(decodeWriter.setName("FazyPipeline_writesRd")) else None
+      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && writesRd.getOrElse(decodeWriter))
+
+      val majorOpcode = i(6 downto 0)
+      // For OP the old mask already required bit 25 clear, which
+      // excludes funct7=1. Multiply/shift readiness comes from FazyMul.
+      val integer = {
+        val op = majorOpcode === 0x13 || (majorOpcode === 0x33 && !i(25))
+        (op && i(13 downto 12) =/= B"01") || majorOpcode === 0x37 || majorOpcode === 0x17
+      }
+      ex(BYPASSABLE_MEMORY_STAGE, integer || majorOpcode === 3)
 
       // Both paths capture exactly once when MEM advances. A load uses
       // the low two bits of the captured word to select the addressed lane.
       val advance = !memory.arbitration.isStuck
+      if (Cells.sharedAdd.get) {
+        // Hold both the load format and the encoded tag across a MEM stall.
+        // A writer to x0 already has the disabled tag. Only the opcode
+        // is needed to decide whether to clear the tag.
+        val keepTag = writesRd.getOrElse(execute.input(REGFILE_WRITE_VALID))
+        val writeTag = Mux(keepTag, i(11 downto 7), B(0,5 bits))
+        val memTag = RegNextWhen(writeTag, advance).setName("encodedMemTag")
+        val format = RegNextWhen(i(14 downto 12), advance)
+        drive(memory, INSTRUCTION, B(0,17 bits) ## format ## memTag ## B(0,7 bits))
+        drive(memory, REGFILE_WRITE_VALID, memTag.orR.asBits)
+      }
       val data = execute.input(mul.EX_RESULT)
       val access = execute.input(bus.MEMORY_ENABLE)
       if (mul.dspOutputReg) {
         // DSP already captured the result (address sum for a load).
         drive(memory, REGFILE_WRITE_DATA, data)
-        drive(memory, bus.MEMORY_ADDRESS_LOW, execute.input(mul.LOAD_LANE))
+        drive(memory, bus.MEMORY_ADDRESS_LOW, data(1 downto 0))
       } else {
         val lane = Mux(access, execute.output(bus.MEMORY_ADDRESS_LOW).asBits, data(1 downto 0))
         lane.setName("FazyPipeline_lane")
@@ -102,8 +111,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
 
       // Stores complete their command in EX. Only loads need a MEM
       // response and lane formatting, so one bit replaces two flags.
-      drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
-      drive(memory, bus.MEMORY_ENABLE, isLoad.asBits)
+      val pendingLoad = isLoad
+      drive(memory, bus.MEMORY_ENABLE, RegNextWhen(pendingLoad, advance).asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
     }
   }

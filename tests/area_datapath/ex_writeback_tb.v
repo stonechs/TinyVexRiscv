@@ -37,11 +37,6 @@ module ex_writeback_tb;
   endtask
 
   initial begin
-`ifdef FAZY_DSP_IMM
-    // EX is injected directly. Keep Decode idle and its bus defined.
-    force dut.decode_INSTRUCTION = insn;
-    force dut.decode_arbitration_isFiring = 1'b0;
-`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;
@@ -66,6 +61,19 @@ module ex_writeback_tb;
       check(32'h002091b3, a << b[4:0], 0);        // SLL
       check(32'h4020d1b3, $signed(a) >>> b[4:0], 0); // SRA
       check(32'h0020a1b3, $signed(a) < $signed(b), 0); // SLT
+`ifdef FAZY_GATED_UPPER
+      // Check all ALU mask choices using decoded instructions, including
+      // an immediate shift whose amount differs from the register source.
+      product = $signed({{32{a[31]}},a}) * $signed({32'b0,b});
+      check(32'h0220a1b3, product[63:32], 0); // MULHSU
+      product = {32'b0,a} * {32'b0,b};
+      check(32'h0220b1b3, product[63:32], 0); // MULHU
+      check(32'h00009193 | {7'd0,~b[4:0],20'd0}, a << (~b[4:0] & 31), 0);
+      check(32'h0000d193 | {7'd0,~b[4:0],20'd0}, a >> (~b[4:0] & 31), 0);
+      check(32'h4000d193 | {7'd0,~b[4:0],20'd0}, $signed(a) >>> (~b[4:0] & 31), 0);
+      check(32'h0020e1b3, a | b, 0); // OR
+      check(32'h0020f1b3, a & b, 0); // AND
+`endif
     end
     $display("PASS EX/MEM writeback and stall checks=%0d", n);
     $finish;

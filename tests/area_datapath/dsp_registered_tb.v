@@ -6,7 +6,22 @@ module dsp_tb;
  reg useLogic=0,slt=0,less=0,zeroShift=0,mul=0,shift=0,left=0,arithmetic=0;
  reg [1:0] op=0;
  wire [31:0] result; wire ready;
- ExMulShift dut(.logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
+ ExMulShift dut(
+`ifdef FAZY_DSP_ADD
+    .addend(33'b0),
+`endif
+`ifdef FAZY_ENCODED_MAC
+`ifdef FAZY_GATED_UPPER
+    // Model the CPU-side ALU input contract. Expected products below
+    // still use the original full operands, including for MUL and SLL.
+    .logicData((mul && op==0) || (shift && left) ? 32'd0 : a),
+`else
+    .logicData(a),
+`endif
+    .factor(b),.sum(useLogic ? a : sum),.useLogic(useLogic),.slt(slt),.less(less),
+`else
+    .logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
+`endif
 `ifndef FAZY_PRE_5017
    .fill(1'b0),.sign(1'b0),
 `endif

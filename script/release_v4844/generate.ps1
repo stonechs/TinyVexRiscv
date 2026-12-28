@@ -9,7 +9,7 @@ param(
     [ValidateSet(0,1)][int]$BoundsCheck=0,
     [ValidateSet(0,1)][int]$InterruptEnable=0,
     [ValidateSet(20,24,32)][int]$TimerBits=32,
-    [ValidateSet(0,1,2)][int]$WideMuxMode=2
+    [ValidateSet(0,1)][int]$ExplicitMux2=1
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
@@ -26,6 +26,6 @@ $env:VEX_BOOT_HEX="$root/src/firmware/fazy/boot.hex"
 $env:VEX_OUT=(Resolve-Path $out).Path.Replace('\','/')
 Push-Location $work
 try {
-    & $Java '-Dsbt.override.build.repos=true' "-Dsbt.repository.config=$root/script/release_v4819/spinal/repositories" '-Dsbt.supershell=false' '-Dsbt.log.noformat=true' '-jar' $Launcher "runMain vexriscv.demo.GenerateFazy $PcWidth $($DebugBranchAlignment.IsPresent) $DspOutputReg $SocDsp $BoundsCheck $InterruptEnable $TimerBits $WideMuxMode"
+    & $Java '-Dsbt.override.build.repos=true' "-Dsbt.repository.config=$root/script/release_v4819/spinal/repositories" '-Dsbt.supershell=false' '-Dsbt.log.noformat=true' '-jar' $Launcher "runMain vexriscv.demo.GenerateFazy $PcWidth $($DebugBranchAlignment.IsPresent) $DspOutputReg $SocDsp $BoundsCheck $InterruptEnable $TimerBits $ExplicitMux2"
     if ($LASTEXITCODE) { throw 'Full SpinalHDL CPU generation failed' }
 } finally { Pop-Location }

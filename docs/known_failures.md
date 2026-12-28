@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-28 Fazy V5.0.34 关闭显式 MUX2 的 Load 半周期路径
+
+合入 ctrl 时，在同步 RAM 输出与下降沿写 RF 之间，原 Load 符号位依赖低字节写回结果。以内部写回、IRQ=0 和 `-ExplicitMux2 0` 构建，原布局 0、布线 2 的首条路径为 gowinSp16/DO[15] 到 RF/DI[21]，建立余量 −0.014 ns，Fmax 26.979 MHz。布局和布线选项 0、1、2 的九种组合均未通过，旧报告保存在本地 build/v5034_timing_02 及其他 v5034_timing_* 目录。
+
+仅在共享加法器且关闭显式 MUX2 时，从 RAM 四个字节并行选择符号位。原布局下余量变为 0.006 ns，布局 2、布线 2 下为 1.102 ns，保持余量 0.558 ns，Fmax 27.828 MHz。最终采用布局 2、布线 2，时钟和约束未放宽。其他三套配置重新生成的 RTL 与改动前相同。复现命令见 [V5.0.34](fazy_reports/fazy_v5.0.34.md)。
+
 ## 2026-12-27 V5.0.30 IRQ 仿真输入及覆盖修正
 
 使用带中断的 RTL 运行 `test_dsp.py --version 5.0.30 --interrupt-enable 1` 时，mem_redirect_tb 曾在 135000 ps 报 wrong-path store or resource conflict。该用例没有驱动新增的 areaInterrupt 端口。用同一份 RTL 仅将中断输入接低，跳转、同寄存器 JALR 和 PC 回绕全部通过。正式测试通过 FAZY_IRQ 给四个新增的非中断激励用例接入低电平，保留 IRQ 专项用例的主动激励。

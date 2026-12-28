@@ -1,69 +1,46 @@
-# Atto V7.0.13
+# Atto V7.1.0
 
-[中文](README.md) | **English**
+[中文](README.md) | **English** | [Version history](docs/project_status.md) | [Measurements](EXPERIMENT.md)
 
-Atto is a compact RISC-V CPU for the Tang Nano 4K. V7.0.13 adds `WideMuxMode`. The default mode 2 generates the same RTL as V7.0.12. Mode 1 reduces total occupancy from 532 to 462 CLS, increases LUT use from 454 to 542 and lowers Fmax from 28.242 to 27.324 MHz. The release package uses mode 2. To build mode 1 from source, use the commands below.
+Atto V7.1 starts from Fazy V5.0.36. In V7.1.0 the `src/` and `tests/` trees match commit `f7bc1bba` on `fazy`. The previous design is available at `atto-v7.0.13`.
 
-[Version history](docs/project_status.md) · [Measurements and verification](EXPERIMENT.md)
+## Default design
 
-## Default configuration
+- RV32I + Zmmul on Tang Nano 4K, with integer multiplication and software division and remainder.
+- Three pipeline stages (ID, EX, MEM). Independent ordinary instructions can enter EX every cycle when fetch is ready. A read after write stalls until register file writeback.
+- Two `MULTALU36X18` macros occupy halves A and B of one physical DSP block and implement addition, subtraction, multiplication and shifts.
+- 8 KiB instruction RAM, 4 KiB data RAM, GPIO, a 32-bit timer and JTAG loading and status readout. Interrupts and bounds checks are disabled by default. Out-of-range accesses can alias valid memory.
 
-| Resource | CPU | Complete design |
+See the [Fazy V5.0.36 design guide](docs/Fazy_cpu_design_v5036.en.pdf) and [baseline report](docs/fazy_reports/fazy_v5.0.36.md).
+
+## Resources and performance
+
+| Resource | CPU | SoC |
 |---|---:|---:|
-| LUTs | 246 | 454 |
-| ALUs | 13 | 48 |
-| Flip-flops | 34 | 163 |
-| BSRAMs | 2 | 8 |
-| DSPs | 1 | 1 |
-| CLS | — | 532 |
+| LUT | 310 | 503 |
+| FF | 55 | 185 |
+| ALU | 11 | 45 |
+| BSRAM | 2 | 8 |
+| DSP macros | 2 | 2 |
+| CLS | — | 418 |
 
-CPU figures come from synthesis. The routed design reaches 28.242 MHz at a target clock of 27 MHz. Setup and hold margins are 0.814 ns and 0.408 ns, respectively.
+CPU counts come from the `system_cpu` synthesis hierarchy. SoC counts come from the routed design. Setup and hold slack at 27 MHz are 3.060 ns and 0.411 ns. Fmax is **29.431 MHz**. Compared with the V7.0.13 default build, the SoC uses 114 fewer CLS, 49 more LUTs, 22 more FFs and 3 fewer ALUs.
 
-EX and MEM run in separate cycles. Multiplication, shifts, addition and subtraction share one MULTALU36X18. BEQ/BNE and unlinked JAL/JALR retain early EX fetch. Ordered branches use the registered comparison result in MEM. The SoC includes separate instruction and data RAM, a JTAG loader, GPIO, a 32-bit timer and optional level-sensitive interrupts with MRET. Bounds checks are disabled by default, so addresses can alias memory. Hold IRQ high until accepted.
-
-Verilator measured 523,099 cycles for CoreMark and 74,228 cycles for 100 Dhrystone iterations, matching V7.0.12. At 27 MHz these correspond to 51.62 CoreMark and 20.70 DMIPS. V7.0.13 has not been tested on hardware.
+Verilator short runs took 345,058 cycles for CoreMark and 47,816 cycles for 100 Dhrystone iterations. At 27 MHz these translate to **78.25 CoreMark and 32.14 DMIPS**. Hardware testing is pending.
 
 ## Build and test
 
-Run these commands from the `atto` worktree. V7.0.13 keeps the existing `src/fazy` and `script/release_fazy` paths and writes to `build/v7013_*`. See the [toolchain notes](docs/environment.md).
+Use the source at `atto-v7.1.0` and run the following from the worktree root after setting up the [toolchain](docs/environment.md). The version argument selects the build profile and output directory. V7.1 uses Fazy's `-ExplicitMux2` switch, which defaults to 1. The earlier `-WideMuxMode` switch applies to V7.0.13.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.0.13
-python -B script/release_fazy/test_dsp.py --version 7.0.13
-python -B tests/fazy/atto_ex_redirect.py build/v7013_socdsp0_soc
-python -B tests/fazy/atto_mux.py build/v7013_socdsp0_soc
-python -B tests/fazy/atto_dsp_window.py build/v7013_socdsp0_soc --routed --feedback-mux
-python -B script/release_fazy/benchmark.py build/v7013_socdsp0_soc
-python -B script/release_fazy/package_atto.py --version 7.0.13
+./script/release_fazy/build.ps1 -Version 7.1.0 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v710_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.0
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.0
 ```
 
-### Mux implementation
+The default build goes to `build/v710_socdsp0_soc/`. Packaging generates a local [project archive](dist/V7.1.0/release/AttoV7.1.0.zip), [bitstream](dist/V7.1.0/release/AttoV7.1.0.fs) and [checksum manifest](dist/V7.1.0/release/SHA256SUMS.txt). Use a fresh directory for rebuilds. Earlier releases remain in their own version directories.
 
-`-WideMuxMode` controls CPU and SoC mux mapping at RTL generation time. The board's JTAG loader controls its address muxes separately. Build the modes sequentially because they share an sbt workspace.
-
-| Mode | Mapping | CPU LUT | SoC LUT | SoC CLS | Fmax |
-|---|---|---:|---:|---:|---:|
-| 0 | Infer muxes from ordinary RTL | 623 | 843 | 526 | 30.971 MHz |
-| 1 | Instantiate MUX2_LUT5/6 on selected paths to balance CLS and LUT usage | 337 | 542 | **462** | 27.324 MHz |
-| 2 (default) | Instantiate MUX2_LUT5/6 at all `Cells.wide` sites and keep the original packaging paths | 246 | 454 | 532 | 28.242 MHz |
-
-```powershell
-./script/release_fazy/build.ps1 -Version 7.0.13 -WideMuxMode 0
-python -B script/release_fazy/test_dsp.py --version 7.0.13 --wide-mux-mode 0
-python -B tests/fazy/atto_ex_redirect.py build/v7013_socdsp0_mux0_soc
-python -B tests/fazy/atto_mux.py build/v7013_socdsp0_mux0_soc
-python -B tests/fazy/atto_dsp_window.py build/v7013_socdsp0_mux0_soc --routed
-
-./script/release_fazy/build.ps1 -Version 7.0.13 -WideMuxMode 1
-python -B script/release_fazy/test_dsp.py --version 7.0.13 --wide-mux-mode 1
-python -B tests/fazy/atto_ex_redirect.py build/v7013_socdsp0_mux1_soc
-python -B tests/fazy/atto_mux.py build/v7013_socdsp0_mux1_soc
-python -B tests/fazy/atto_dsp_window.py build/v7013_socdsp0_mux1_soc --routed --feedback-mux
-python -B script/release_fazy/benchmark.py build/v7013_socdsp0_mux1_soc
-```
-
-Use `--feedback-mux` in modes 1 and 2 to verify the direct MUX5 drivers on the DSP feedback pins. [Resource and timing comparison](EXPERIMENT.md)
-
-[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_reports/fazy_area_summary.md)
-
-Packaging creates the [project archive](dist/V7.0.13/release/AttoV7.0.13.zip) and [bitstream](dist/V7.0.13/release/AttoV7.0.13.fs) locally. The local version tag is `atto-v7.0.13`.
+[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [Documentation](docs/README.md)

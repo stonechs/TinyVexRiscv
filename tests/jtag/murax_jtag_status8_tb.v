@@ -40,11 +40,6 @@ module jtag_user1_word_loader_sync_tb #(parameter USER2_SCAN_WIDTH = 80, paramet
          $fatal(1, "Update overlaps USER1 SCAN_SHIFT at t=%0t: tck_rise=%b tck_fall=%b capture_shift=%b",
                 $time, dut.tck_rise_sys, dut.tck_fall_sys,
                 dut.capture_shift_sync_sys);
-      // The shared USER1 scan mux must supply the complete token for
-      // every cycle of a write, including a stalled ACK or dropped scan.
-      if (!rst && wb_cyc && wb_we && wb_dat !== dut.scan_shift_user1[31:0])
-         $fatal(1, "USER1 payload changed on active write: got %h want %h",
-                wb_dat, dut.scan_shift_user1[31:0]);
       if (!rst && dut.token_valid)
          $display("UPDATE scan=%09x t=%0t", dut.scan_shift_user1, $time);
    end

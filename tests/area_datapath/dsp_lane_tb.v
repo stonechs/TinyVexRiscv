@@ -34,11 +34,6 @@ module dsp_lane_tb;
   endtask
 
   initial begin
-`ifdef FAZY_DSP_IMM
-    // EX is injected directly. Keep Decode idle and its bus defined.
-    force dut.decode_INSTRUCTION = insn;
-    force dut.decode_arbitration_isFiring = 1'b0;
-`endif
 `ifdef FAZY_DUAL18
     force dut.dBus_cmd_ready=1;
 `endif

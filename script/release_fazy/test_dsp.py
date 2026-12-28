@@ -10,17 +10,24 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '7.0.0', '7.0.1', '7.0.2', '7.0.3', '7.0.4', '7.0.5', '7.0.6', '7.0.7', '7.0.8', '7.0.9', '7.0.10', '7.0.11', '7.0.12', '7.0.13'), default='7.0.13')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0'), default='7.1.0')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
-parser.add_argument('--wide-mux-mode', type=int, choices=(0, 1, 2), default=2)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
 parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
+parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
+build_number = args.version.replace('.', '')
+# Keep Atto output separate while selecting all Fazy V5.0.36 checks.
+if args.version == '7.1.0':
+    args.version = '5.0.36'
 version = args.version.replace('.', '')
-# Atto V7.0.x uses the V5.0.30 serial test suite, with its own build directory.
-if args.version.startswith('7.0.'):
-    args.version = '5.0.30'
+# V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
+shared_loader = args.version in ('5.0.33', '5.0.34', '5.0.35', '5.0.36')
+dual_mac = args.version == '5.0.32' or shared_loader
+pipelined_load = args.version == '5.0.31' or dual_mac
+if pipelined_load:
+    args.version = '5.0.29'
 if args.timer_bits != 32 and args.version not in ('5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     parser.error('TimerBits is configurable from V5.0.27')
 irq = args.interrupt_enable if args.interrupt_enable is not None else int(args.version == '5.0.24')
@@ -40,12 +47,25 @@ if args.timer_bits != 32:
     suffix += f'_t{args.timer_bits}'
 if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     suffix += '_bounds'
-if args.wide_mux_mode != 2:
-    suffix += f'_mux{args.wide_mux_mode}'
-build = f'v{version}{suffix}_soc'
+if not args.explicit_mux2:
+    suffix += '_nomux2'
+build = f'v{build_number}{suffix}_soc'
+rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
-rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
+if shared_loader:
+    source = rtl.read_text()
+    if version in ('5034', '5035', '5036'):
+        # Reject a stale build before selecting the test cases from its ports.
+        shared = bool(mode and (not irq or version == '5036'))
+        for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
+            if (signal in source) != shared:
+                parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
+    for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
+        # The external writeback path uses only level 5.
+        expected = bool(args.explicit_mux2 and (mode or primitive == 'MUX2_LUT5'))
+        if (primitive in source) != expected:
+            parser.error(f'{rtl} does not match --explicit-mux2 {args.explicit_mux2} for {primitive}')
 defines = ['-DFAZY_RF_PORTS'] + (['-DFAZY_DSP_REG'] if mode else [])
 if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and mode:
     defines.append('-DFAZY_STORE_FACTOR')
@@ -56,17 +76,6 @@ if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.2
 serial = args.version == '5.0.30'
 if serial:
     defines.append('-DFAZY_MEM_ALU')
-    source = rtl.read_text()
-    if not bounds and 'system_spRam_io_clearOutput' in source and 'system_apbRead' not in source:
-        defines.append('-DFAZY_ONEHOT_READ')
-    if 'execute_FazyMul_unit_less' in source:
-        defines.append('-DFAZY_DSP_ADD')
-    if 'execute_SAVED_IMM' in source:
-        defines.append('-DFAZY_DSP_IMM')
-    if 'FazyPipeline_previous' in source:
-        defines.append('-DFAZY_SHARED_PC')
-    if 'execute_EX_TARGET' in source:
-        defines.append('-DFAZY_EX_REDIRECT')
     if irq:
         defines.append('-DFAZY_IRQ')
     if mode:
@@ -100,17 +109,34 @@ if args.version in ('5.0.28', '5.0.29', '5.0.30'):
     cases.append(('rf_address_tb', 'fazy/v5028_rf_address_tb.v'))
 if args.version in ('5.0.29', '5.0.30') and mode:
     cases.append(('factor_lane_tb', 'fazy/v5029_factor_lane_tb.v'))
-if serial and '-DFAZY_DSP_IMM' in defines:
-    cases.append(('dsp_imm_tb', 'fazy/atto_imm_tb.v'))
-if serial and '-DFAZY_DSP_ADD' in defines:
-    cases.append(('dsp_branch_tb', 'fazy/atto_dsp_branch_tb.v'))
-if serial and '-DFAZY_SHARED_PC' in defines:
-    cases.append(('pc_sweep_tb', 'fazy/atto_pc_sweep_tb.v'))
+if pipelined_load:
+    if irq:
+        defines.append('-DFAZY_IRQ')
+    cases.append(('load_sign_tb', 'fazy/load_sign_tb.v'))
 if serial:
     cases.extend([('load_sign_tb', 'fazy/load_sign_tb.v'),
                   ('mem_redirect_tb', 'fazy/mem_redirect_tb.v')])
 if mode:
     cases.append(('dsp_tb', 'fazy/dual18_tb.v' if serial else 'area_datapath/dsp_registered_tb.v'))
+if shared_loader:
+    cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
+    if 'addend' in source:
+        defines.append('-DFAZY_DSP_ADD')
+    if 'gatedUpper' in source:
+        defines.append('-DFAZY_GATED_UPPER')
+    if 'exPcParity' in source:
+        cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
+    if 'encodedMemTag' in source:
+        defines.append('-DFAZY_RD_ZERO')
+    if 'encodedAddend' in source:
+        defines.append('-DFAZY_ENCODED_MAC')
+        cases.extend([('encoded_rf_tb', 'fazy/encoded_rf_tb.v'),
+                      ('shared_add_tb', 'fazy/shared_add_tb.v')])
+if irq and version == '5036':
+    cases.extend([('irq_reset_tb', 'fazy/v5027_irq_reset_tb.v'),
+                  ('irq_target_tb', 'fazy/irq_target_tb.v')])
+if dual_mac and mode:
+    cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:
     image = out / (top + '.vvp')
     subprocess.run([

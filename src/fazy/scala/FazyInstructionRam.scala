@@ -24,7 +24,7 @@ private class InstructionBank(image: Array[Int]) extends BlackBox {
 
 class FazyInstructionRam(hexFile: String) extends Component {
   val io = new Bundle {
-    val cpuAddress, loaderAddress = in UInt(32 bits)
+    val address = in UInt(32 bits)
     val cpuEnable, loaderSelect, loaderEnable, loaderWrite, clearOutput = in Bool()
     val loaderData = in Bits(32 bits)
     val cpuData, loaderRead = out Bits(32 bits)
@@ -34,12 +34,11 @@ class FazyInstructionRam(hexFile: String) extends Component {
     require(address >= 0 && address < image.length)
     image(address) = data
   })
-  val address = Mux(io.loaderSelect, io.loaderAddress, io.cpuAddress)
   val enable = Mux(io.loaderSelect, io.loaderEnable, io.cpuEnable)
   for (i <- 0 until 4) {
     val bank = new InstructionBank(image.drop(i).grouped(4).map(_.head).toArray)
     bank.setName(s"ram_ram_$i") // Keep the existing SDC address pin pattern.
-    bank.AD := address(12 downto 2).asBits ## B"000"
+    bank.AD := io.address(12 downto 2).asBits ## B"000"
     bank.DI := io.loaderData(i*8+7 downto i*8).resize(32)
     bank.BLKSEL := 0
     bank.CE := enable
