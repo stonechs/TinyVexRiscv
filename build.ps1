@@ -24,6 +24,7 @@ param(
     [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
     [switch]$CheckArithmeticOverflow,
     [switch]$DisableExplicitMuxLut,
+    [switch]$V4862,
     [switch]$V4861,
     [switch]$V4860,
     [switch]$V4859,
@@ -103,8 +104,8 @@ $ErrorActionPreference = 'Stop'
 if ($args.Count) { throw 'Unknown build argument' }
 $versions = @($PSBoundParameters.Keys | Where-Object { ($_ -like 'V*') -and $PSBoundParameters[$_] })
 if ($versions.Count -gt 1) { throw 'Select one build version' }
-if ($DisableExplicitMuxLut -and $versions.Count -and !$V4858 -and !$V4859 -and !$V4860 -and !$V4861) {
-    throw '-DisableExplicitMuxLut is supported by the Area builds -V4858, -V4859, -V4860 and -V4861 only.'
+if ($DisableExplicitMuxLut -and $versions.Count -and !$V4858 -and !$V4859 -and !$V4860 -and !$V4861 -and !$V4862) {
+    throw '-DisableExplicitMuxLut is supported by the Area builds -V4858, -V4859, -V4860, -V4861 and -V4862 only.'
 }
 if ($V4818) {
     & "$PSScriptRoot/script/release_v4818/build.ps1" -GenerateOnly:$GenerateOnly
@@ -114,7 +115,11 @@ if ($V4817) {
     & "$PSScriptRoot/script/release_v4817/build.ps1" -GenerateOnly:$GenerateOnly
     return
 }
-if (!$versions.Count -or $V4861) {
+if (!$versions.Count -or $V4862) {
+    & "$PSScriptRoot/script/release_v4862/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -OutputDirectory $OutputDirectory
+    return
+}
+if ($V4861) {
     & "$PSScriptRoot/script/release_v4861/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -OutputDirectory $OutputDirectory
     return
 }

@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 V4.8.62 共享 PC 加法器通过 27 MHz 时序
+
+area 合入 7058122c。CPU 487 LUT、102 FF、11 ALU，整机 693 LUT、231 FF、44 ALU、549 CLS。布线 Fmax 27.007 MHz，建立余量 +0.010 ns，保持余量 +0.708 ns。未上板验证。运行 ./build.ps1 -V4862 复建。[版本报告](v4_reports/official_v4862.md) · [交付件](../dist/V4.8.62/README.md)
+
 ## 2026-12-28 V4.8.61 取指 PC 专用选择器
 
 area 采用 54733bd6 的 r1pc1 方案。CPU 487 LUT、102 FF、10 ALU，整机 693 LUT、231 FF、43 ALU、540 CLS。布线 Fmax 25.608 MHz，27 MHz 时序未通过，未上板。运行 ./build.ps1 -V4861 复建。[版本报告](v4_reports/official_v4861.md) · [交付件](../dist/V4.8.61/README.md)

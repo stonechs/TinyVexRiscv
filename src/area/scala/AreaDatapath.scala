@@ -14,9 +14,9 @@ private class GowinLut(table: Int) extends BlackBox {
   val I0, I1, I2, I3 = in Bool()
   val F = out Bool()
 }
-private class AddSubBit extends BlackBox {
+private class AddSubBit(mode: Int = 2) extends BlackBox {
   setDefinitionName("ALU")
-  addGeneric("ALU_MODE", 2)
+  addGeneric("ALU_MODE", mode)
   val I0, I1, I3, CIN = in Bool()
   val SUM, COUT = out Bool()
 }
@@ -271,7 +271,7 @@ class AreaSrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         val sub = input(SRC_USE_SUB_LESS)
         val sum = Bits(32 bits)
         val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
-          val cell = new AddSubBit
+          val cell = new AddSubBit()
           cell.I0 := a(i)
           cell.I1 := b(i)
           cell.I3 := !sub
@@ -318,8 +318,16 @@ class AreaAlu(shift: AreaShift, mul: AreaMul, csr: AreaCsr) extends IntAluPlugin
       // Code 00 computes ~B for subtraction. For MUL/shift, B is
       // zero and the upper DSP needs either A OR 0 or A AND 0.
       val logicTable = if (Cells.sharedAdd.get) 0x8e63 else 0x8e6a
-      for (i <- 0 until 32)
-        logic(i) := Cells.lut(logicTable, a(i), b(i), codeLo, codeHi)
+      for (i <- 0 until 32) {
+        // Bit 11 feeds the CSR merge on the DSP C input. For bitwise
+        // instructions and BEQ/BNE its A operand is always forwarded RS1.
+        // Subtraction ignores A here (~B), CSR reads AND with zero, and
+        // the upper DSP consumes only bits 31:21 of this logic word.
+        // Retain the normal gated SRC1 for the arithmetic and CSR paths.
+        val direct = i == 11 && Cells.sharedAdd.get && Cells.explicitMuxLut.getOrElse(true)
+        val lhs = if (direct) input(RS1)(i) else a(i)
+        logic(i) := Cells.lut(logicTable, lhs, b(i), codeLo, codeHi)
+      }
       // On CSR reads SRC2 is zero. AND clears the word while
       // preserving SRC1 for the register or zimm CSR write operand.
       insert(mul.USE_LOGIC) := dsp || bitOp || csrRead
