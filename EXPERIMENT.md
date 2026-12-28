@@ -1,3 +1,116 @@
+# Atto V7.0.12 默认版合入记录
+
+2026-12-28，基于 `atto` 的 `311516d0` 合入 `exp/atto-v7011-lut` 的 `043e89b1`，本地标签 `atto-v7.0.12`。选择下方实验的三项组合，优先减少 CPU LUT。保留 13 位 PC、32 位计时器、JTAG 和同一个 MULTALU36X18。未上板、未推送。
+
+## 正式版实测
+
+GW1NSR-4C，Gowin Education 1.9.11.03，27 MHz，place 2、route 2。CPU 取综合报告 system_cpu 子树，整机取布局布线报告。两版 CPU 均为 34 FF、13 ALU、2 BSRAM、1 DSP，整机均为 163 FF、48 ALU、8 BSRAM、1 DSP。
+
+| 默认版 | CPU LUT | DSP 外围 LUT | 整机 LUT | 整机 MUX5 / MUX6 | CLS | Fmax MHz | 建立 / 保持 ns |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V7.0.11 | 253 | 47 | 462 | 293 / 61 | 519 | 30.131 | 2.283 / 0.411 |
+| V7.0.12 | 246 | 40 | 454 | 301 / 77 | 532 | 28.242 | 0.814 / 0.408 |
+
+CPU 减少 7 LUT（2.77%），整机减少 8 LUT（1.73%）。额外的宽选择器使 CLS 增至 532。Fmax 降低 1.889 MHz，27 MHz 建立和保持违例端点均为 0。当前最紧路径从数据 RAM 经加载符号、DSP 窗口和写回选择到下降沿寄存器堆。
+
+| Verilator | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz | 28.242 MHz |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 53.99 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 21.65 |
+
+分数按仿真周期折算。两项基准的 results.json 与 V7.0.11 逐字节一致。
+
+## 验证和交付
+
+正式版 20/20 项定向仿真通过，乘移测试完成 113664 次寄存器堆写回检查，额外 EX 周期为 36736。与前版对比，板级 RTL、约束、固件、寄存器堆初始化和工程配置共 15 个输入逐字节相同。与实验候选对比，生成的 MuraxJtag.v 完全一致，.vo 和 .fs 仅创建时间不同。地址和 DSP 窗口 SAT、C[15:2] 的 14 个 MUX5 驱动检查、SP 原语和两组 JTAG 仿真均通过。
+
+`dist/V7.0.12/` 的 22 个工程文件和 2 个发布文件通过 SHA256 校验。旧版 V7.0.11 的两份清单也通过校验。ZIP 解压到 `build/v7012_rebuild/` 并运行 `gw_sh.exe build_gowin.tcl` 后，AttoV7.vo 和 AttoV7.fs 与正式版仅创建时间不同。正式工程和重建工程的布线网表均通过 768 次独热读回检查，无 SDF。
+
+按[环境记录](docs/environment.md)设置工具路径，在当前版本工作树运行。下方旧版命令中的 ATTO_FEEDBACK_MUX5 宏仅适用于旧版网表。V7.0.12 使用 valid_6 和 valid_5 作为 SP 清零逻辑的激励点。
+
+```powershell
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+./script/release_fazy/build.ps1 -Version 7.0.12 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7012_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B tests/fazy/atto_dsp_window.py $d --routed --feedback-mux
+python -B script/release_fazy/test_dsp.py --version 7.0.12 --rtl "$d/MuraxJtag.v"
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/v7012-sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/v7012-sp.vvp
+iverilog -g2012 -DSYNTHESIS -s routed_onehot -o build/v7012-gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/v7012-gate.vvp
+$tb = (Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top = 'jtag_user1_word_loader_sync_tb'
+Push-Location $d
+foreach ($r in 0,1) {
+    iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=$r" -o "jtag$r.vvp" MuraxJtag.v $p rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+    vvp "jtag$r.vvp"
+}
+Pop-Location
+python -B script/release_fazy/package_atto.py --version 7.0.12
+```
+
+---
+
+# Atto V7.0.11 默认版 LUT 实验
+
+2026-12-28，14:53 本地开始。以 `atto` 的 `311516d0d2063804a4ecdc734e2d6d2b54938f46` 为基线，在独立分支 `exp/atto-v7011-lut` 测试 DSP 第二字节共享、立即数门控和移位行译码。实验目录没有复制原构建目录。沿用 V7.0.11 构建入口，未合入、发版或上板。
+
+## 面积与时序
+
+GW1NSR-4C、Gowin Education 1.9.11.03、27 MHz，place 2、route 2。CPU 取综合报告 system_cpu 子树，DSP 外围包含在 CPU 内。整机取布线报告。所有布线成功的方案均为 CPU 34 FF、13 ALU、2 BSRAM，整机 163 FF、48 ALU、8 BSRAM，均用 1 个 MULTALU36X18。保留 13 位 PC、32 位计时器和 JTAG。
+
+| 构建 | DSP 外围 LUT | CPU LUT | 整机 LUT | 整机 MUX5 / MUX6 | CLS | Fmax MHz | 建立 / 保持 ns |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| base | 47 | 253 | 462 | 293 / 61 | 519 | 30.131 | 2.283 / 0.411 |
+| byte（放置失败） | 40 | 248 | — | — | — | — | — |
+| imm | 47 | 251 | 458 | 293 / 61 | 517 | 28.617 | 2.094 / 0.418 |
+| row | 47 | 253 | 458 | 293 / 61 | 518 | 28.558 | 1.665 / 0.408 |
+| imm-row | 47 | 253 | 459 | 293 / 61 | 517 | 28.487 | 0.967 / 0.415 |
+| byte-tap | 40 | 248 | 456 | 301 / 77 | 530 | 28.463 | 0.952 / 0.709 |
+| byte-tap-imm | 40 | 248 | 452 | 301 / 77 | 525 | 27.986 | 0.653 / 0.709 |
+| **byte-tap-imm-row** | **40** | **246** | **454** | **301 / 77** | **532** | **28.242** | **0.814 / 0.408** |
+
+按 CPU LUT 优先保留三项组合。CPU 直属逻辑仍为 206 LUT，DSP 外围净省 7 LUT。整机少 8 LUT，多 13 CLS，Fmax 降低 1.889 MHz。最紧建立路径从数据 RAM 经 readWord[31]、符号选择、pick、第二字节公共 LUT 和写回选择到下降沿寄存器堆。若优先控制 CLS，imm 单项同时减少 CPU 2 LUT 和整机 2 CLS。各项映射相互影响，不能叠加单项收益。
+
+## 改动和失败记录
+
+- byte 让 P[31:24] 同时驱动写回位 15:8 与 31:24，保持低字节不受加载符号影响。第二字节写回在两个 MUX5 之后用 MUX6。直接让第 12 位 C 端反馈也用 MUX6 时，地址和窗口 SAT 通过，但 Gowin PR0003 报一对 MUX5/MUX6 无法放置。
+- tap 在 C[15:13]、C[11:3] 使用逻辑 LUT 的 RS1 透传，C[12] 直接选 RS1 或 U 立即数贡献。14 个 C[15:2] 反馈选择器均为 MUX5。保留原 DSP 生命周期、访存拍数和寄存器堆地址。
+- imm 将 I/J 与 S/B 的位 3、4 来源和使能合并进每位一个 LUT4。row 用移位量低两位非零标志作为右移借位，按方向直接译码四行，保留减法全选和 Store 数据复用。
+- 加强 Yosys 操作数检查与布线引脚检查至 C[15:2]。仅在实验生成 RTL 副本去掉 C[12] 上的 U 立即数项后，SAT 找到指令 0x00001617 的反例。运行 Yosys 时需要将 OSS CAD Suite 的 bin 和 lib 同时放在进程 PATH 前端。
+
+## 验证与复现
+
+默认版 20/20 项定向仿真通过，乘移回归检查 113664 次 RF 写回、36736 个额外 EX 周期。SP 原语、两组 JTAG、布线网表 768 次独热读回（无 SDF）通过。基线与最终版的工程、板级 RTL、约束、固件及寄存器堆初始化共 15 个输入逐字节相同。所有完成布线的方案在 27 MHz 下均为 0 个建立和保持违例端点。
+
+基线重新生成的 RTL 与正式默认版 SHA256 一致。三项组合整理后使用标准入口重建，生成 RTL 和候选完全相同，布线网表和位流去掉时间字段后一致。其余方案仅用于比较。各方案补丁、构建日志及报告留在实验工作树的 `build/` 下。基准和回归使用 `build/byte-tap-imm-row`，标准入口重建的 `build/v7011_socdsp0_soc` 另行通过了扩展 SAT 和布线引脚检查。
+
+Verilator 的 results.json 与正式 V7.0.11 逐字节一致。CoreMark 为 523099 拍、250881 条退休指令、1.911684/MHz，Dhrystone 100 次为 74228 拍、36213 条退休指令、0.766762 DMIPS/MHz。按 27 MHz 折算为 51.62 CoreMark 和 20.70 DMIPS。
+
+在新实验工作树按环境记录设置 JAVA_HOME、SBT_HOME、GOWIN_IDE 和 OSS_CAD_SUITE。下列命令使用标准输出目录。该候选的 SP 清零网表激励使用 valid_6、valid_5，因此无需旧版的 ATTO_FEEDBACK_MUX5 宏。
+
+```powershell
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+./script/release_fazy/build.ps1 -Version 7.0.11 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7011_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B tests/fazy/atto_dsp_window.py $d --routed --feedback-mux
+python -B script/release_fazy/test_dsp.py --version 7.0.11 --rtl "$d/MuraxJtag.v"
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/sp.vvp
+iverilog -g2012 -DSYNTHESIS -s routed_onehot -o build/gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/gate.vvp
+```
+
+两组 JTAG 采用下方 V7.0.11 正式记录中的命令，RAM_RESULTS 取 0 和 1。
+
+---
+
 # Atto V7.0.11 默认版合入记录
 
 2026-12-28 · 由 V7.0.10（`f0214434`）合入 `68cd1e55`，包含前置的 `7afff969`。本地标签 `atto-v7.0.11`。以下两节保留两轮实验的对照和失败记录。

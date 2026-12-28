@@ -82,11 +82,11 @@ def feedback_muxes(build):
     for kind, body in re.findall(r"^(MUX2_LUT[56])\s+\S+\s+\((.*?)\);", text, re.M | re.S):
         pins = dict(re.findall(r"\.(\w+)\(([^)]+)\)", body))
         drivers[pins["O"].strip()] = kind
-    kinds = [drivers.get(pin) for pin in inputs[2:8]]
-    print("DSP C[2] through C[7]:", kinds)
+    kinds = [drivers.get(pin) for pin in inputs[2:16]]
+    print("DSP C[2] through C[15]:", kinds)
     print("Routed MUX2_LUT5/6:", *(list(drivers.values()).count("MUX2_LUT" + i) for i in "56"))
-    if kinds != ["MUX2_LUT5"] * 6:
-        raise ValueError("Expected six direct MUX2_LUT5 drivers on DSP C[7:2]")
+    if kinds != ["MUX2_LUT5"] * 14:
+        raise ValueError("Expected fourteen direct MUX2_LUT5 drivers on DSP C[15:2]")
 
 
 def verify(build, work):
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("--routed", action="store_true", help="also inspect Gowin V7.0.10 RF routes")
-    parser.add_argument("--feedback-mux", action="store_true", help="verify DSP C[7:2] drivers")
+    parser.add_argument("--feedback-mux", action="store_true", help="verify DSP C[15:2] drivers")
     args = parser.parse_args()
     if args.feedback_mux:
         feedback_muxes(args.build)

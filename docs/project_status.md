@@ -1,5 +1,13 @@
 # 项目状态
 
+## 2026-12-28 Atto V7.0.12
+
+本地标签 `atto-v7.0.12`。从 `311516d0` 合入 `043e89b1`。DSP 写回和反馈共享 P[31:24]，立即数位 3、4 合并门控，按低两位借位直接译码移位行。CPU 为 246 LUT、34 FF、13 ALU、2 BSRAM、1 DSP，整机为 454 LUT、163 FF、48 ALU、532 CLS、8 BSRAM、1 DSP。相比 V7.0.11，CPU 少 7 LUT，整机少 8 LUT、多 13 CLS。
+
+Fmax 为 28.242 MHz，27 MHz 建立和保持余量为 0.814 ns 和 0.408 ns。Verilator 的 CoreMark 为 523099 拍，Dhrystone 100 次为 74228 拍，均与前版一致。20/20 项定向回归、地址和窗口 SAT、SP、两组 JTAG 和 768 次网表读回通过。默认版交付目录 `dist/V7.0.12/`，SHA256 和 ZIP 解压重建通过。未上板，未推送。
+
+[正式版对照及实验记录](../EXPERIMENT.md) · [构建与测试](../README.md#构建与测试)
+
 ## 2026-12-28 Atto V7.0.11
 
 本地标签 `atto-v7.0.11`。从 V7.0.10（`f0214434`）合入 `68cd1e55`，含 `7afff969`。共享 DSP 低字节选择，加载符号扩展与低字节分离，DSP C[7:2] 使用六个 MUX5。默认 CPU 为 253 LUT、34 FF、13 ALU、2 BSRAM、1 DSP，整机为 462 LUT、163 FF、48 ALU、519 CLS、8 BSRAM、1 DSP。相比正式前版，CPU 少 5 LUT，整机少 2 LUT、增加 18 CLS。
