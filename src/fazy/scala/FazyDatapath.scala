@@ -23,12 +23,17 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  // Elaboration-local choice shared by the SoC and its CPU subcomponents.
+  val explicitMux2 = ScopeProperty(true)
+
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
-    val cell = new WideMux(level)
-    cell.I0 := a
-    cell.I1 := b
-    cell.S0 := sel
-    cell.O
+    if (explicitMux2.get) {
+      val cell = new WideMux(level)
+      cell.I0 := a
+      cell.I1 := b
+      cell.S0 := sel
+      cell.O
+    } else Mux(sel, b, a)
   }
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)

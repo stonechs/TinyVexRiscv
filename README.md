@@ -4,33 +4,33 @@
 
 **面向 FPGA 的超紧凑 RISC-V CPU。**
 
-Fazy 在小型单时钟 RISC-V 内核中实现硬件乘法和移位。V5.0.32 默认配置在高云 Tang Nano 4K 上使用 280 个 CPU LUT4 等效单元。
+Fazy 在小型单时钟 RISC-V 内核中实现硬件乘法和移位。V5.0.33 默认配置在高云 Tang Nano 4K 上使用 280 个 CPU LUT4 等效单元。
 
-[已发布的 V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [版本报告](docs/fazy_v5.0.32.md) · [构建数据](docs/fazy_reports/v5032.json)
+[下载 V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [版本报告](docs/fazy_v5.0.33.md) · [构建数据](docs/fazy_reports/v5033.json)
 
 ## FPGA 资源
 
 | 资源 | CPU | 整机 |
 |---|---:|---:|
-| LUT4 等效单元 | 280 | 483 |
+| LUT4 等效单元 | 280 | 477 |
 | FF | 66 | 196 |
 | ALU | 43 | 79 |
-| CLS | — | 416 |
+| CLS | — | 419 |
 | DSP Macro | 2 | 2 |
 | BSRAM | — | 8 |
 
-全局布线后 Fmax 为 **30.904 MHz**，板载时钟为 27 MHz。数据来自 GW1NSR-LV4CQN48PC6/I5 的一次高云综合和布局布线。LUT 统计包含 LUT1 至 LUT4，MUX2_LUT5 和 MUX2_LUT6 单独统计。
+全局布线后 Fmax 为 **30.407 MHz**，板载时钟为 27 MHz。数据来自 GW1NSR-LV4CQN48PC6/I5 的一次高云综合和布局布线。LUT 统计包含 LUT1 至 LUT4，MUX2_LUT5 和 MUX2_LUT6 单独统计。
 
 ## 性能与实板验证
 
-| 指标 | V5.0.32 |
+| 指标 | V5.0.33 |
 |---|---:|
 | CoreMark/MHz | 2.898064 |
 | 27 MHz CoreMark | 78.25 |
 | Dhrystone DMIPS/MHz | 1.190296 |
 | 27 MHz DMIPS | 32.14 |
 
-V5.0.32 默认版和 IRQ 版将两个 `MULTALU36X18` 放在同一个 DSP Block 中，保留 EX/MEM 流水重叠、RAW 互锁和高低字选择。仿真短测 CoreMark 为 345,058 拍，Dhrystone 100 次为 47,816 拍，与 V5.0.29 相同。V5.0.32 尚未上板。V5.0.29 默认版已在 Tang Nano 4K 上实测相同周期数。
+V5.0.33 让指令与数据 RAM 共用 JTAG 装载地址选择逻辑。默认版和 IRQ 版将两个 `MULTALU36X18` 放在同一个 DSP Block 中，保留 EX/MEM 流水重叠、RAW 互锁和高低字选择。仿真短测 CoreMark 为 345,058 拍，Dhrystone 100 次为 47,816 拍，与 V5.0.29 相同。V5.0.33 尚未上板。V5.0.29 默认版已在 Tang Nano 4K 上实测相同周期数。
 
 ## 功能
 
@@ -45,18 +45,27 @@ V5.0.32 默认版和 IRQ 版将两个 `MULTALU36X18` 放在同一个 DSP Block �
 
 ## 下载与构建
 
-V5.0.32 是本地版本。可从 [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) 下载默认版或 IRQ 版 ZIP。每个压缩包包含高云工程、位流、RTL、固件及主机工具。使用发布页的 SHA256SUMS.txt 校验压缩包。
+可从 [Fazy V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) 下载默认版或 IRQ 版 ZIP。每个压缩包包含高云工程、位流、RTL、固件及主机工具。使用发布页的 SHA256SUMS.txt 校验压缩包。
 
 源码构建使用 Java 17、固定版本的 SBT 和 SpinalHDL，以及 Gowin EDA 1.9.11.03 Education。构建脚本使用固定的 VexRiscv 上游提交，输出位于 build/。
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.32
-./script/release_fazy/build.ps1 -Version 5.0.32 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.32
-python -B script/release_fazy/benchmark.py build/v5032_socdsp0_soc
+./script/release_fazy/build.ps1 -Version 5.0.33
+./script/release_fazy/build.ps1 -Version 5.0.33 -InterruptEnable 1
+python -B script/release_fazy/test_dsp.py --version 5.0.33
+python -B script/release_fazy/benchmark.py build/v5033_socdsp0_soc
 ```
 
-默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [版本报告](docs/fazy_v5.0.32.md)。
+默认配置为 SocDsp=0、DspOutputReg=1、TimerBits=32、BoundsCheck=0。配置说明见 [版本报告](docs/fazy_v5.0.33.md)。
+
+### MUX2 开关
+
+`ExplicitMux2` 默认为 `1`，显式例化 Gowin 的 `MUX2_LUT5` 和 `MUX2_LUT6`。传入 `0` 后，CPU 与 SoC 使用普通二选一表达式，由综合器自行映射。两种配置使用独立输出目录。详见[本版验证记录](docs/fazy_v5.0.33.md)。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 5.0.33 -ExplicitMux2 0
+python -B script/release_fazy/test_dsp.py --version 5.0.33 --explicit-mux2 0
+```
 
 ## 源码与历史
 

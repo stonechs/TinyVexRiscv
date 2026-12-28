@@ -10,15 +10,17 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32'), default='5.0.32')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33'), default='5.0.33')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
 parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
+parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
-dual_mac = args.version == '5.0.32'
+shared_loader = args.version == '5.0.33'
+dual_mac = args.version == '5.0.32' or shared_loader
 pipelined_load = args.version == '5.0.31' or dual_mac
 if pipelined_load:
     args.version = '5.0.29'
@@ -41,10 +43,19 @@ if args.timer_bits != 32:
     suffix += f'_t{args.timer_bits}'
 if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     suffix += '_bounds'
+if not args.explicit_mux2:
+    suffix += '_nomux2'
 build = f'v{version}{suffix}_soc'
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
+if shared_loader:
+    source = rtl.read_text()
+    for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
+        # The external writeback path uses only level 5.
+        expected = bool(args.explicit_mux2 and (mode or primitive == 'MUX2_LUT5'))
+        if (primitive in source) != expected:
+            parser.error(f'{rtl} does not match --explicit-mux2 {args.explicit_mux2} for {primitive}')
 defines = ['-DFAZY_RF_PORTS'] + (['-DFAZY_DSP_REG'] if mode else [])
 if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and mode:
     defines.append('-DFAZY_STORE_FACTOR')
@@ -97,6 +108,8 @@ if serial:
                   ('mem_redirect_tb', 'fazy/mem_redirect_tb.v')])
 if mode:
     cases.append(('dsp_tb', 'fazy/dual18_tb.v' if serial else 'area_datapath/dsp_registered_tb.v'))
+if shared_loader:
+    cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:

@@ -1,0 +1,284 @@
+{
+  "version": "5.0.30",
+  "base": "9cd70778f41a51c5c6152403b3ac0a008d731ea3",
+  "branch": "exp/fazy5030",
+  "device": "GW1NSR-LV4CQN48PC6/I5",
+  "gowin": "1.9.11.03 Education",
+  "configuration": {
+    "soc_dsp": 0,
+    "dsp_output_reg": 1,
+    "timer_bits": 32,
+    "interrupt_enable": 0,
+    "bounds_check": 0
+  },
+  "resource_order": [
+    "LUT4",
+    "FF",
+    "ALU"
+  ],
+  "trials": {
+    "v5029_socdsp0_soc": {
+      "cpu": [
+        290,
+        66,
+        43
+      ],
+      "soc": [
+        501,
+        196,
+        79
+      ],
+      "cls": 399,
+      "mhz": 30.878,
+      "loader": 105,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.652,
+      "hold_slack_ns": 0.565
+    },
+    "scala-normal": {
+      "cpu": [
+        301,
+        66,
+        43
+      ],
+      "soc": [
+        495,
+        196,
+        79
+      ],
+      "cls": 405,
+      "mhz": 29.021,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 2.58,
+      "hold_slack_ns": 0.592
+    },
+    "scala-rev": {
+      "cpu": [
+        301,
+        66,
+        43
+      ],
+      "soc": [
+        495,
+        196,
+        79
+      ],
+      "cls": 408,
+      "mhz": 28.821,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 2.341,
+      "hold_slack_ns": 0.561
+    },
+    "scala-normal-pc": {
+      "cpu": [
+        298,
+        66,
+        43
+      ],
+      "soc": [
+        492,
+        196,
+        79
+      ],
+      "cls": 402,
+      "mhz": 30.349,
+      "loader": 103,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.088,
+      "hold_slack_ns": 0.561
+    },
+    "scala-rev-pc": {
+      "cpu": [
+        298,
+        66,
+        43
+      ],
+      "soc": [
+        492,
+        196,
+        79
+      ],
+      "cls": 403,
+      "mhz": 30.497,
+      "loader": 103,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.247,
+      "hold_slack_ns": 0.558
+    },
+    "share8-pc2": {
+      "cpu": [
+        291,
+        66,
+        43
+      ],
+      "soc": [
+        487,
+        196,
+        79
+      ],
+      "cls": 401,
+      "mhz": 30.567,
+      "loader": 105,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.322,
+      "hold_slack_ns": 0.558
+    },
+    "candidateA": {
+      "cpu": [
+        298,
+        66,
+        43
+      ],
+      "soc": [
+        495,
+        196,
+        79
+      ],
+      "cls": 404,
+      "mhz": 28.443,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 0.94,
+      "hold_slack_ns": 0.558
+    },
+    "place0": {
+      "cpu": [
+        298,
+        66,
+        43
+      ],
+      "soc": [
+        495,
+        196,
+        79
+      ],
+      "cls": 398,
+      "mhz": 29.103,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 2.677,
+      "hold_slack_ns": 0.422
+    },
+    "scala-rev-addr": {
+      "cpu": [
+        294,
+        66,
+        43
+      ],
+      "soc": [
+        489,
+        196,
+        79
+      ],
+      "cls": 402,
+      "mhz": 30.504,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.255,
+      "hold_slack_ns": 0.558
+    },
+    "scala-normal-pc-addr": {
+      "cpu": [
+        296,
+        66,
+        43
+      ],
+      "soc": [
+        489,
+        196,
+        79
+      ],
+      "cls": 399,
+      "mhz": 28.28,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 1.678,
+      "hold_slack_ns": 0.561
+    },
+    "v5030_socdsp0_soc": {
+      "cpu": [
+        294,
+        66,
+        43
+      ],
+      "soc": [
+        489,
+        196,
+        79
+      ],
+      "cls": 397,
+      "mhz": 30.716,
+      "loader": 104,
+      "bsram": 8,
+      "dsp": 2,
+      "setup_slack_ns": 4.481,
+      "hold_slack_ns": 0.558
+    }
+  },
+  "screening_only": [
+    "share8-pc2"
+  ],
+  "rtl_sha256": "2b5285354327002ae363fe9993724cd8601d9288aa67d80cc9acb95a65aeabea",
+  "bitstream_sha256": "2ee92d2e7e5245703b98ed78924591b57a13c1f055b4f205bee1921fac8bbe74",
+  "benchmarks": {
+    "coremark": {
+      "cycles": 345058,
+      "retired": 250881,
+      "raw_stalls": 62563,
+      "dsp_raw_stalls": 8181,
+      "per_mhz": 2.898063513959972
+    },
+    "dhrystone_100": {
+      "cycles": 47816,
+      "retired": 36213,
+      "raw_stalls": 6501,
+      "dsp_raw_stalls": 200,
+      "per_mhz": 1.1902960590059275
+    }
+  },
+  "benchmarks_reference": "v5029.json#0",
+  "jtag_increment_checks": 32768,
+  "jtag_sync": [
+    "default",
+    "bounded_loader"
+  ],
+  "regression": {
+    "testbenches": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 208.46,
+    "pass_messages": [
+      "PASS fetch offset checks=24576",
+      "PASS RAW interlock stalls=8 loads=1 stores=1",
+      "PASS EX/MEM writeback and stall checks=2560",
+      "PASS DSP address lane and stall checks=3328",
+      "PASS branch/ALU decode: 14336 cases",
+      "PASS upper source checks=14560",
+      "PASS loader bus transfers=566",
+      "PASS timer checks=65549",
+      "PASS actual decoded stores=300 loader_and_store_checks=1202",
+      "PASS write valid EX, MEM, hold and RF checks=8192",
+      "PASS physical x0 and held destination pairs=31",
+      "PASS timer rollover checks=32",
+      "PASS response tags=418",
+      "PASS interconnect checks=334",
+      "PASS RF address selection cases=20480",
+      "PASS shift/store factor and DBus checks=3840",
+      "PASS address selection checks=8192",
+      "PASS DSP clock/CE checks=107520"
+    ]
+  }
+}
