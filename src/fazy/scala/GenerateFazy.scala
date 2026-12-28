@@ -35,7 +35,7 @@ object GenerateFazy {
       val mul = new FazyMul(shift, dspOutputReg)
       for (i <- plugins.indices) plugins(i) = plugins(i) match {
         case _: DBusSimplePlugin => bus
-        case _: IBusSimplePlugin => new FazyFetch(width, branch, interruptEnable, compactFetch = dspOutputReg && width == 13 && !debugAlignment)
+        case _: IBusSimplePlugin => new FazyFetch(width, branch, interruptEnable)
         case _: BranchPlugin => branch
         // Initialize both synchronous RF copies in the FPGA image. x0
         // stays zero across warm resets because writes to rd=0 are blocked
@@ -48,15 +48,16 @@ object GenerateFazy {
         case other => other
       }
       plugins += mul
-      plugins += new FazyPipeline(bus, src, shift, mul, compactPc = dspOutputReg && width == 13 && !debugAlignment)
+      plugins += new FazyPipeline(bus, src, shift, mul)
       val boundsCheck = args.lift(4).getOrElse("0") match {
         case "0" => false
         case "1" => true
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
-      // Compact PC and packed fetch also work with IRQ. Keep the fabric adder for IRQ.
-      val shared = dspOutputReg && width == 13 && !debugAlignment && !interruptEnable
+      // IRQ removes the interrupted Decode word before it can enter EX.
+      // Both modes use the same EX PC reconstruction and DSP datapath.
+      val shared = dspOutputReg && width == 13 && !debugAlignment
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {
           FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
