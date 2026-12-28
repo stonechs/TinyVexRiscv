@@ -21,7 +21,7 @@ CPU figures come from synthesis. The routed design reaches 30.131 MHz at a targe
 
 EX and MEM run in separate cycles. Multiplication, shifts, addition and subtraction share one MULTALU36X18. BEQ/BNE and unlinked JAL/JALR retain early EX fetch. Ordered branches use the registered comparison result in MEM. The SoC includes separate instruction and data RAM, a JTAG loader, GPIO, a 32-bit timer and optional level-sensitive interrupts with MRET. Bounds checks are disabled by default, so addresses can alias memory. Hold IRQ high until accepted.
 
-Short Verilator runs took 523,099 cycles for CoreMark and 74,228 cycles for 100 Dhrystone iterations. At 27 MHz this corresponds to 51.62 CoreMark and 20.70 DMIPS. V7.0.11 has not been tested on hardware or published remotely.
+On the Tang Nano 4K, V7.0.11 completed the short CoreMark run in 523,099 cycles and 100 Dhrystone iterations in 74,228 cycles. Both counts match Verilator. At 27 MHz these results correspond to 51.62 CoreMark and 20.70 DMIPS. This version has not been published remotely.
 
 ## Build and test
 

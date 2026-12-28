@@ -21,7 +21,7 @@ CPU 取综合报告，整机取布局布线报告。全局 Fmax 为 30.131 MHz�
 
 EX 与 MEM 分时执行，乘法、移位和加减法共用一个 MULTALU36X18。BEQ/BNE 和无链接 JAL/JALR 仍可在 EX 提前取指，大小分支在 MEM 使用 DSP 的比较结果。支持独立指令和数据 RAM、JTAG 加载、GPIO、32 位定时器、可选电平中断和 MRET。默认关闭地址越界检查，越界地址可能映射到已有存储位置。中断输入需要保持到被接受。
 
-Verilator 短测中，CoreMark 为 523,099 拍，Dhrystone 100 次为 74,228 拍，按 27 MHz 折算为 51.62 CoreMark 和 20.70 DMIPS。V7.0.11 尚未上板，未发布远程版本。
+V7.0.11 已通过 Tang Nano 4K 实板短测。CoreMark 为 523,099 拍，Dhrystone 100 次为 74,228 拍，与 Verilator 仿真一致。按 27 MHz 折算为 51.62 CoreMark 和 20.70 DMIPS。未发布远程版本。
 
 ## 构建与测试
 

@@ -2,6 +2,21 @@
 
 2026-12-28 · 由 V7.0.10（`f0214434`）合入 `68cd1e55`，包含前置的 `7afff969`。本地标签 `atto-v7.0.11`。以下两节保留两轮实验的对照和失败记录。
 
+## 2026-12-28 实板验证
+
+对本地标签 `atto-v7.0.11`（`978c5380`）的默认交付件进行一次实板短测。Tang Nano 4K，GW1NSR-4C，ID `0x0100981B`，USB Debugger A 通道 0，位置 305。Gowin Programmer Education 1.9.11.03 执行一次 SRAM Program and Verify，返回 Verify success，状态 `0x0003B020`。未写 Flash。
+
+`dist/V7.0.11/AttoV7.0.11.fs`、release 中的位流与正式布线输出 SHA256 均为 `e562e96ab8776f5f8a9c4b9a6d3e4ebec2e189c9a78576f427a23e779b984eaf`。22 个工程文件和 2 个发布文件均通过校验。保留了生成时的原始 ZIP 和校验清单。
+
+| 固件 | USER1 逐字回读 | 数据 RAM 0x2000 起的状态 / 周期 / 详情（十六进制） | 实板周期 | 与仿真相差 | 按 27 MHz 折算 |
+|---|---:|---|---:|---:|---:|
+| Dhrystone 100 次 | 2088 / 2088 | 80000000 / 000121F4 / 00000000 | 74228 | 0 | 20.70 DMIPS |
+| CoreMark | 2246 / 2246 | 80000000 / 0007FB5B / 00000000 | 523099 | 0 | 51.62 CoreMark |
+
+两项均先暂停 CPU，写入固件并完整回读，再释放 CPU。等待 300 ms 后暂停 CPU，从 0x2000 读取 8 个字。最后保留 CoreMark 结果，CPU 处于 HOLD。计分使用板载标称 27 MHz 和板上周期计数，未测量振荡器频率，也未在布线 Fmax 下运行。退休指令数与 EX 有效拍仅来自仿真。
+
+实测使用交付目录的 `program_fpga_sram.ps1`，先带 `-CheckOnly` 读取设备，再以 `-Channel 0 -Location 305` 配置 SRAM。依次使用 `tools/jtag_port/host/murax_jtag_load.py` 加载 `firmware/dhrystone_100.bin`、`firmware/coremark.bin`，参数为 `--memory-bytes 12288 --channel 0`。每项使用 `murax_read_results.py --channel 0` 读回。D2XX 使用同版 Programmer 的 ftd2xx.dll。编程、下载和读回日志在本机 `build/v7011-board/`。
+
 ## 正式版本对照
 
 Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz，place 2、route 2。CPU 读取综合报告 system_cpu，整机读取布局布线报告。两版 CPU 均为 34 FF、13 ALU、2 BSRAM、1 DSP，整机均为 163 FF、48 ALU、8 BSRAM、1 DSP。
@@ -26,7 +41,7 @@ Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz，place 2、route 2。CPU 读�
 | CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 57.60 |
 | Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 23.10 |
 
-按[环境记录](docs/environment.md)配置工具链，在对应版本的工作树运行。频率折算分数来自仿真。交付件在本机生成，未上板，未推送。
+按[环境记录](docs/environment.md)配置工具链，在对应版本的工作树运行。上表分数由仿真周期折算。交付件在本机生成，未推送。
 
 ```powershell
 ./script/release_fazy/build.ps1 -Version 7.0.11 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe" -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar"
