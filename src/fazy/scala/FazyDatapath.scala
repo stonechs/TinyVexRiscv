@@ -99,9 +99,10 @@ class FazyDBus extends DBusSimplePlugin() {
         }
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
+        val byteMuxLevel = if (cpu.service(classOf[FazySrc]).pcWidth == 13) 6 else 5
         for (i <- 8 until 16) {
           val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
-          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper)
+          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper, level = byteMuxLevel)
         }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
@@ -217,9 +218,12 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       for (i <- 0 to 10) {
         val data = if (i < 5) lowImm(i) else inst(i+20)
         if (share && i >= 3) {
-          // In EX use the immediate on B, on a redirect use it on A.
-          // Keep rs2 available to the XOR comparator even on a taken BEQ.
-          val disp = Cells.lut(0x8888, im || redirect, data, False, False)
+          // Fold the two low immediate sources and their enables into one LUT per bit.
+          val disp = if (i < 5) {
+            val useLow = inst(5) && !inst(2)
+            Cells.lut(0xf888, (im || redirect) && useLow, inst(i+7),
+                       (im || redirect) && !useLow, inst(i+20))
+          } else Cells.lut(0x8888, im || redirect, data, False, False)
           val regOrImm = Cells.wide(disp, input(RS2)(i), rs)
           // PC[10:3] is already driven by the reconstruction LUTs.
           // Select it directly instead of repeating the immediate mux.
@@ -412,8 +416,14 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           columns(i) := Cells.lut(table, amount(0), amount(1), inst(14), subtract)
         }
         val lanes = Bits(4 bits)
-        for (i <- 0 until 4)
-          lanes(i) := arbitration.isValid && (subtract || (active && !second && index(3 downto 2) === i))
+        // Right shift uses -row with a borrow from the low two bits.
+        val borrow = amount(1 downto 0).orR
+        for (i <- 0 until 4) {
+          val rowTable = (1 << i) | (1 << (4 + i)) |
+                         (1 << (8 + ((4 - i) & 3))) | (1 << (15 - i))
+          val hit = Cells.lut(rowTable, amount(2), amount(3), borrow, inst(14))
+          lanes(i) := arbitration.isValid && (subtract || (active && !second && hit))
+        }
         for (i <- 0 until 16) {
           val data = if (i < 8) input(RS2)(i)
                      else Cells.wide(input(RS2)(i), factor(i-8), sb)
@@ -446,10 +456,12 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         if (joinUpper) {
-          // Arithmetic uses RS1 on bits 7:3. The logic LUTs already
-          // pass it through and can drive the DSP feedback MUX5s.
+          // Reuse the logic LUTs for RS1 on the feedback MUX5s.
+          // Bit 12 also carries the low bit of a U immediate.
           val bit2 = input(RS1)(2) || (input(SRC1_CTRL) === Src1CtrlEnum.PC_INCREMENT)
-          unit.io.lhs := input(SRC1)(31 downto 8) ## input(LOGIC_DATA)(7 downto 3) ##
+          unit.io.lhs := input(SRC1)(31 downto 16) ## input(LOGIC_DATA)(15 downto 13) ##
+                         (input(RS1)(12) || (input(source.USE_UPPER) && inst(12))) ##
+                         input(LOGIC_DATA)(11 downto 3) ##
                          bit2 ## input(SRC1)(1 downto 0)
           // Upper bits of the address chain are independent of SRC2.
           // At the DSP input, combine U immediates and bitwise results
