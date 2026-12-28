@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 Fazy V5.0.36
+
+合入 [IRQ 实验](fazy_reports/irq_default_datapath.md)（`b9a653b2`）。默认核 RTL 与 V5.0.35 一致。IRQ 版沿用默认核共享 DSP 加法、EX PC 压缩和取指 MUX，CPU 333 LUT、11 ALU、69 FF，整机 530 LUT、45 ALU、201 FF、445 CLS，Fmax 29.365 MHz。两套正式构建均满足 27 MHz 时序，未上板。见[版本报告](fazy_reports/fazy_v5.0.36.md)。
+
 ## 2026-12-28 Fazy V5.0.35
 
 从 V5.0.34（`12520a3c`）合入 [LUT 实验](fazy_reports/fazy_v5034_lut.md)（`a6a77516`）。默认 CPU 310 LUT、11 ALU、55 FF，整机 503 LUT、45 ALU、185 FF、418 CLS，Fmax 29.431 MHz。整机节省 23 LUT，增加 12 CLS。默认、IRQ、外部写回、关闭显式 MUX2 四组均通过 27 MHz 时序、定向仿真与短测，周期保持不变。JTAG 两项仿真通过，未上板。见[版本报告](fazy_reports/fazy_v5.0.35.md)。

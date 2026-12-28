@@ -36,6 +36,10 @@ module fetch_offset_tb;
 `ifdef FAZY_MEM_ALU
     force dut.serialStall = 0; // ALU is available to the fetcher.
 `endif
+`ifdef FAZY_IRQ
+    force dut.irqActive = 0;
+    force dut.areaInterrupt_buffercc_io_dataOut = 0;
+`endif
     force dut.decode_INSTRUCTION = insn;
     force dut.execute_INSTRUCTION = insn;
     force dut.decode_PC = dec_pc;

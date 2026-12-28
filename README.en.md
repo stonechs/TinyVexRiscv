@@ -4,10 +4,10 @@
 
 **An ultra-compact RISC-V CPU for FPGAs.**
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.35 default configuration uses 310 CPU LUT4 equivalents and 55 CPU flip-flops on Gowin Tang Nano 4K.
+Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.36 default configuration uses 310 CPU LUT4 equivalents and 55 CPU flip-flops on Gowin Tang Nano 4K.
 
 [![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33)
-[Download Fazy V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.35 report](docs/fazy_reports/fazy_v5.0.35.md) · [V5.0.35 build data](docs/fazy_reports/v5035.json)
+[Download Fazy V5.0.33](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) · [V5.0.36 report](docs/fazy_reports/fazy_v5.0.36.md) · [V5.0.36 build data](docs/fazy_reports/v5036.json)
 
 ## FPGA resource highlights
 
@@ -46,18 +46,18 @@ $$
 
 ## Performance
 
-| Metric | V5.0.35 |
+| Metric | V5.0.36 |
 |---|---:|
 | CoreMark/MHz | 2.898064 |
 | CoreMark at 27 MHz | 78.25 |
 | Dhrystone DMIPS/MHz | 1.190296 |
 | Dhrystone at 27 MHz | 32.14 DMIPS |
 
-The V5.0.35 default core shares register file address selection and uses dedicated multiplexers for the fetch base and part of the DSP input. The SoC uses 23 fewer LUTs and 12 more CLS than V5.0.34. The IRQ build retains the full EX PC and fabric adder. Both builds use two `MULTALU36X18` macros in one DSP block and keep the EX/MEM pipeline with RAW interlocks. Simulations take 345,058 cycles for CoreMark and 47,816 cycles for 100 Dhrystone iterations, matching V5.0.34.
+The default V5.0.36 RTL matches V5.0.35. The IRQ build keeps DSP arithmetic, compressed EX PC storage and packed fetch multiplexers. The fetch adder also handles interrupt entry and return. The IRQ CPU uses 333 LUTs, 11 ALUs and 69 flip-flops. The full IRQ design uses 445 CLS and reaches 29.365 MHz after routing. Both builds use two `MULTALU36X18` macros in one DSP block and retain the EX/MEM pipeline with RAW interlocks. With IRQ held low, simulations take 345,058 cycles for CoreMark and 47,816 cycles for 100 Dhrystone iterations.
 
 ## Board validation
 
-V5.0.35 has not been tested on hardware. The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
+V5.0.36 has not been tested on hardware. The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
 
 ## Features
 
@@ -79,13 +79,15 @@ Download the default or IRQ ZIP from [Fazy V5.0.33](https://github.com/stonechs/
 Use Java 17, the pinned SBT and SpinalHDL toolchain, and Gowin EDA 1.9.11.03 Education. The build script uses the pinned VexRiscv upstream revision and writes outputs under build/.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.35
-./script/release_fazy/build.ps1 -Version 5.0.35 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.35
-python -B script/release_fazy/benchmark.py build/v5035_socdsp0_soc
+./script/release_fazy/build.ps1 -Version 5.0.36
+./script/release_fazy/build.ps1 -Version 5.0.36 -InterruptEnable 1
+python -B script/release_fazy/test_dsp.py --version 5.0.36
+python -B script/release_fazy/benchmark.py build/v5036_socdsp0_soc
+python -B script/release_fazy/test_dsp.py --version 5.0.36 --interrupt-enable 1
+python -B script/release_fazy/benchmark.py build/v5036_socdsp0_irq_soc
 ```
 
-Use `-ExplicitMux2 0` to infer muxes and `--explicit-mux2 0` to test that build. The default build uses ExplicitMux2=1, SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_reports/fazy_v5.0.35.md) for configuration options and comparisons.
+Use `-ExplicitMux2 0` to infer muxes and `--explicit-mux2 0` to test that build. The default build uses ExplicitMux2=1, SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_reports/fazy_v5.0.36.md) for configuration options and comparisons.
 
 ## Source and history
 
