@@ -2,21 +2,28 @@ package vexriscv.demo
 
 import spinal.core._
 
-// FazyMul supplies the row/column shift-factor decoder on the EX B input.
-private class RegisteredMultiplier extends BlackBox {
-  setDefinitionName("MULT36X36")
-  addGeneric("AREG", spinal.core.B(0, 1 bits))
-  addGeneric("BREG", spinal.core.B(0, 1 bits))
-  addGeneric("PIPE_REG", spinal.core.B(0, 1 bits))
-  addGeneric("OUT0_REG", spinal.core.B(1, 1 bits))
-  addGeneric("OUT1_REG", spinal.core.B(0, 1 bits))
-  addGeneric("MULT_RESET_MODE", "SYNC")
-  val A, B = in Bits(36 bits)
-  val ASIGN, BSIGN, CLK, CE, RESET = in Bool()
-  val DOUT = out Bits(72 bits)
+// Two corner products and a pair of cross products, all 18x18.
+private class CornerProduct extends BlackBox {
+  setDefinitionName("MULT18X18")
+  val A, B, SIA, SIB = in Bits(18 bits)
+  val ASIGN, BSIGN, ASEL, BSEL, CLK, CE, RESET = in Bool()
+  val DOUT = out Bits(36 bits)
+  val SOA, SOB = out Bits(18 bits)
 }
 
-// The multiplier output registers hold the result when MEM stalls.
+private class CrossSum extends BlackBox {
+  setDefinitionName("MULTADDALU18X18")
+  addGeneric("MULTADDALU18X18_MODE", 0)
+  val A0, A1, B0, B1, SIA, SIB = in Bits(18 bits)
+  val C = in Bits(54 bits)
+  val CASI = in Bits(55 bits)
+  val ASIGN, BSIGN, ASEL, BSEL = in Bits(2 bits)
+  val ACCLOAD, CLK, CE, RESET = in Bool()
+  val DOUT = out Bits(54 bits)
+  val CASO = out Bits(55 bits)
+  val SOA, SOB = out Bits(18 bits)
+}
+
 class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
@@ -36,28 +43,58 @@ class ExMulShift extends Component {
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
   val signedB = io.mul && !io.op(1)
-  private val unit = new RegisteredMultiplier
-  // SLT/SLTU use factor 1. Place the comparison at A[32] and select
-  // the high word, so A[31:0] need no clearing or special bit-zero mux.
+  // SLT uses bit 32 of A and factor 1, just as in the wide multiplier.
   val extend = signedA && a.msb
-  unit.A := B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
-  unit.B := B(4 bits, default -> (signedB && b.msb)) ## b
-  unit.ASIGN := True
-  unit.BSIGN := True
-  unit.CLK := ClockDomain.current.readClockWire
-  unit.CE := io.advance
-  unit.RESET := False
-  val product = unit.DOUT
-  // Right shift by zero uses factor 1 and must return the low word.
-  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
-  val lowReg = RegNextWhen(low, io.advance)
-  // The extension depends only on the load response and the low byte.
-  // Keep the address bits independent of these MEM-stage controls.
-  val pick = Mux(io.fill, io.sign, lowReg)
+  val al = a(15 downto 0).resize(18)
+  val ah = extend ## (extend || (io.slt && io.less)) ## a(31 downto 16)
+  val bl = b(15 downto 0).resize(18)
+  val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
+  private def corner(x: Bits, y: Bits): Bits = {
+    val m = new CornerProduct
+    m.A := x
+    m.B := y
+    m.ASIGN := True
+    m.BSIGN := True
+    m.ASEL := False
+    m.BSEL := False
+    m.SIA := 0
+    m.SIB := 0
+    m.CLK := ClockDomain.current.readClockWire
+    m.CE := True
+    m.RESET := False
+    m.DOUT
+  }
+  val ll = corner(al, bl)
+  val hh = corner(ah, bh)
+  private val cross = new CrossSum
+  cross.A0 := ah
+  cross.B0 := bl
+  cross.A1 := al
+  cross.B1 := bh
+  cross.C := ll(31 downto 16).resize(54)
+  cross.ASIGN := B"11"
+  cross.BSIGN := B"11"
+  cross.ASEL := 0
+  cross.BSEL := 0
+  cross.SIA := 0
+  cross.SIB := 0
+  cross.CASI := 0
+  cross.ACCLOAD := False
+  cross.CLK := ClockDomain.current.readClockWire
+  cross.CE := True
+  cross.RESET := False
+
+  // P = ll[15:0] + (cross << 16) + (hh << 32).
+  // Align both terms before the final add. Keep just one word across EX/MEM.
+  val high = io.slt || (io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift)
+  val base = Mux(high, hh(31 downto 0), ll(15 downto 0).resize(32))
+  val delta = Mux(high, cross.DOUT(47 downto 16), cross.DOUT(15 downto 0) ## B(0,16 bits))
+  val word = RegNextWhen((base.asUInt + delta.asUInt).asBits, io.advance)
+  // Leave the low address bits intact and feed the dedicated load muxes.
   for (i <- 0 until 8)
-    io.writeData(i) := Cells.lut(0xcaca, product(i+32), product(i), lowReg, False)
+    io.writeData(i) := Cells.lut(0xaaaa, word(i), False, False, False)
   for (i <- 8 until 32)
-    io.writeData(i) := Cells.select(product(i+32), product(i), pick, io.fill)
+    io.writeData(i) := Cells.lut(0xcaca, word(i), io.sign, io.fill, False)
   io.readyInMem := io.ordinaryReady || io.mul || io.shift
 }
 
