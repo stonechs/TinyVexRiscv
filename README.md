@@ -1,85 +1,86 @@
 # AsicNano V6.0.23
 
-**中文** · [English](README.en.md) · [验证报告](docs/asic_reports/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.23.md) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
-AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
+**Processor and SoC Design Guide** · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf)
 
-![AsicNano V6.0.23 CPU 使用 252 LUT、66 FF、32 ALU、0 DSP Core。Nangate45 为 1,885 GE，SAED32 为 1,785 GE。](docs/asic_reports/asic_v6.0.23_resources.svg)
+AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-图中等效门数（GE）不含寄存器堆。[ASIC 对比表](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
+![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32.](docs/asic_reports/asic_v6.0.23_resources.svg)
 
-27 MHz 下，仿真短测折算为 **27.76 CoreMark、18.83 DMIPS**。
+The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
 
-## 选择适合的分支
+Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.
 
-四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。表中的发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。多拍运算、数据相关、跳转和访存等待都会影响实际吞吐率。
+## Choosing a branch
 
-| 分支 | 优化目标 | 发射间隔 | 设计特点 |
+All four designs use three stages for decode (ID), execution (EX), and memory access with writeback (MEM). The issue interval below measures how often independent, single-cycle operations can enter EX when instructions are ready and there are no extra stalls. Multi-cycle operations, data dependencies, redirects, and memory waits can reduce throughput.
+
+| Branch | Design goal | Issue interval | Pipeline behavior |
 |---|---|---|---|
-| **AsicNano** | ASIC 面积 | 2 拍 1 条 | EX 与 MEM 交替，复用加减法器和写回寄存器 |
-| [fazy](https://github.com/stonechs/VexRiscv/tree/fazy) | FPGA 面积 | 1 拍 1 条 | EX 与 MEM 重叠，遇到读后写相关时暂停 |
-| [atto](#atto) | FPGA 触发器与 DSP 用量 | 2 拍 1 条 | EX 与 MEM 交替，加减、乘法和移位共用一个 DSP 宏 |
-| [area](https://github.com/stonechs/VexRiscv/tree/area) | FPGA 吞吐率与面积平衡 | 1 拍 1 条 | 双路数据旁路将 MEM 结果直接送入下一条指令的两个源操作数选择器 |
+| **AsicNano** | Minimize ASIC area | 1 instruction every 2 cycles | Alternates EX and MEM to share the adder/subtractor and writeback register |
+| [fazy](https://github.com/stonechs/VexRiscv/tree/fazy) | Minimize FPGA area | 1 instruction per cycle | Overlaps EX and MEM, stalling on read-after-write dependencies |
+| [atto](#atto) | Reduce FPGA register and DSP use | 1 instruction every 2 cycles | Alternates EX and MEM and shares one DSP macro across arithmetic and shifts |
+| [area](https://github.com/stonechs/VexRiscv/tree/area) | Balance FPGA throughput and area | 1 instruction per cycle | Forwards the MEM result directly to either source operand of the next instruction |
 
-### FPGA 资源与同频跑分
+### FPGA resources, Fmax and benchmarks at 27 MHz
 
-均为 Tang Nano 4K 默认配置。资源只统计 CPU，跑分按 27 MHz 折算。DSP 列给出原语数量和类型，便于区分不同宽度的乘法器。
+All rows use the default Tang Nano 4K configuration. Resource counts cover the CPU only. Fmax is the post-route frequency of the full design. All scores use a common 27 MHz clock. The DSP column lists primitive counts and types to distinguish multiplier widths.
 
-| 分支与版本 | LUT | FF | ALU | DSP 原语 | CoreMark | DMIPS |
-|---|---:|---:|---:|---|---:|---:|
-| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
-| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | 78.25 | 32.14 |
-| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 51.62 | 20.70 |
-| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | **103.80** | **40.21** |
+| Branch and version | LUT | FF | ALU | DSP primitives | Fmax (MHz) | CoreMark | DMIPS |
+|---|---:|---:|---:|---|---:|---:|---:|
+| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.300 | 27.76 | 18.83 |
+| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | **30.407** | 78.25 | 32.14 |
+| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 29.972 | 51.62 | 20.70 |
+| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | 27.414 | **103.80** | **40.21** |
 
-四版使用相同的 CoreMark Zmmul `-O3` 和 Dhrystone 100 次固件。结果来自 RTL 仿真短测。表中 [fazy 的 GitHub 版本](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33)把两个 DSP 宏放在同一物理块中。本地 V5.0.35 将 CPU 用量调整为 310 LUT、55 FF、11 ALU，DSP 配置和跑分不变。
+All four builds ran the same CoreMark Zmmul `-O3` and 100-iteration Dhrystone binaries in short RTL simulations. The [published fazy build](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) packs its two DSP macros into one physical block. The local V5.0.35 build uses 310 LUTs, 55 FFs, and 11 ALUs with the same DSP configuration and scores.
 
 ### atto
 
-Atto V7.0.10 适合 FF 或 DSP 资源紧张的 FPGA。它用 34 个 FF 和一个 MULTALU36X18 实现 CPU。执行级有效时，`serialStall` 暂停译码发射，下一条指令等到 MEM 拍才可发射。CoreMark 用时 523,099 拍，Dhrystone 100 次用时 74,228 拍。该版本目前仅在本地 `atto` 分支，尚未发布到 GitHub。
+Atto V7.0.10 targets FPGAs with limited registers or DSP resources. Its CPU uses 34 FFs and one MULTALU36X18. While EX is valid, `serialStall` holds decode until the MEM cycle. CoreMark took 523,099 cycles and 100 Dhrystone iterations took 74,228 cycles. This version is available on the local `atto` branch and has not yet been published to GitHub.
 
-## FPGA 资源
+## FPGA resources
 
-| CPU 版本 | LUT | FF | ALU | BSRAM | DSP Core |
+| Version | LUT | FF | ALU | BSRAM | DSP cores | Board Fmax (MHz) |
+|---|---:|---:|---:|---:|---:|---:|
+| V6.0.22 | 248 | 66 | 32 | 2 | 0 | 27.676 |
+| **V6.0.23** | **252** | **66** | **32** | 2 | **0** | **27.300** |
+
+Gowin reports resource counts for `system_cpu` after synthesis and Fmax for the full design after routing on the GW1NSR-LV4CQN48PC6/I5. Compared with [V6.0.22](docs/asic_reports/asic_v6.0.22.md), the CPU uses 4 more LUTs. The board design meets the 27 MHz constraint with 0.407 ns of setup slack and 0.708 ns of hold slack.
+
+## Benchmarks
+
+| Benchmark | Cycles | Instructions retired | Per MHz | 27 MHz | Board Fmax (27.300 MHz) |
 |---|---:|---:|---:|---:|---:|
-| V6.0.22 | 248 | 66 | 32 | 2 | 0 |
-| **V6.0.23** | **252** | **66** | **32** | 2 | **0** |
+| CoreMark (Zmmul `-O3`) | 972,637 | 250,881 | 1.028133 | **27.76** | 28.07 |
+| Dhrystone (100 iterations, DMIPS) | 81,629 | 36,213 | 0.697242 | **18.83** | 19.03 |
 
-数据取自 Gowin 对 GW1NSR-LV4CQN48PC6/I5 的综合报告，统计层级为 `system_cpu`。相比 [V6.0.22](docs/asic_reports/asic_v6.0.22.md)，CPU 增加 4 LUT。板级设计满足 27 MHz 约束，最小建立余量为 0.407 ns，最小保持余量为 0.708 ns。
+Both versions took the same number of cycles in RTL simulation. The single CoreMark iteration was too short for an official score. The 27 MHz and Fmax columns are projections from simulation. This version has not been tested on a board.
 
-## 跑分
+## ASIC gate equivalents
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 27 MHz | 板级 Fmax（27.300 MHz） |
-|---|---:|---:|---:|---:|---:|
-| CoreMark（Zmmul `-O3`） | 972,637 | 250,881 | 1.028133 | **27.76** | 28.07 |
-| Dhrystone（100 次，DMIPS） | 81,629 | 36,213 | 0.697242 | **18.83** | 19.03 |
-
-两版 RTL 仿真周期相同。CoreMark 仅运行一次迭代，未达到正式计分时长。27 MHz 和 Fmax 两列按仿真周期折算，尚未上板验证。
-
-## ASIC 等效门数
-
-| 标准单元库 | 寄存器堆（RF） | V6.0.22 CPU | V6.0.23 CPU |
+| Cell library | Register file (RF) | V6.0.22 CPU | V6.0.23 CPU |
 |---|---|---:|---:|
-| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,908 | **1,885** |
-| Nangate45 | 展开 | 15,563 | **15,486** |
-| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,796 | **1,785** |
-| SAED32 RVT SS | 展开 | 11,679 | **12,229** |
+| [Nangate45](docs/asic_nangate45.md) | Excluded | 1,908 | **1,885** |
+| Nangate45 | Standard cells | 15,563 | **15,486** |
+| [SAED32 RVT SS](docs/asic_saed32.md) | Excluded | 1,796 | **1,785** |
+| SAED32 RVT SS | Standard cells | 11,679 | **12,229** |
 
-Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 NAND2_X1 和 NAND2X0_RVT 为 1 GE。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
+Yosys and ABC mapping results are rounded to whole gate equivalents (GE). One GE corresponds to NAND2_X1 in Nangate45 and NAND2X0_RVT in SAED32. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells.
 
-## 默认配置
+## Default configuration
 
-- RV32I + Zmmul，支持 MUL、MULH、MULHSU、MULHU，无除法和取余
-- 无外部停顿时，移位量 N 用 N+1 拍 EX，MUL 按 rs1 无符号值分为 8、16、32 拍 EX，三种高半乘法用 33 拍 EX。最后再用一拍 MEM。分支、跳转和 AUIPC 在发射时保留 PC，后继指令需要一拍补取
-- 默认关闭 IRQ，目标 Tang Nano 4K
+- RV32I + Zmmul supports MUL, MULH, MULHSU, and MULHU. Division and remainder instructions are unsupported.
+- Without external stalls, an N-bit shift takes N+1 EX cycles. MUL takes 8, 16, or 32 EX cycles depending on the unsigned value of rs1. High-half multiplies take 33 EX cycles. Each instruction then spends one cycle in MEM.
+- Branches, jumps, and AUIPC preserve the PC at issue and require one fetch refill cycle for the next instruction.
+- The Tang Nano 4K configuration disables IRQs and uses a 13-bit PC, 8 KiB of instruction RAM, 4 KiB of data RAM, a 32-bit timer, and JTAG loading and status readback.
 
-系统使用 13 位 PC、8 KiB 指令 RAM、4 KiB 数据 RAM 和 32 位计时器，支持 JTAG 加载与状态读回。
+V6.0.23 restores the [V6.0.21 datapath](docs/asic_reports/asic_v6.0.21.md). Nonzero register shifts again load N−1 after the first cycle, and the multiplier indexes the upper 16 bits of rs1 directly. The [V6.0.22 guide](doc/asic_v6.0.22_mul_shift.en.md) describes the same instruction latencies with different internal counter values.
 
-V6.0.23 恢复 [V6.0.21 的数据通路](docs/asic_reports/asic_v6.0.21.md)。非零寄存器移位首拍装入 N−1，乘数高 16 位直接按索引选位。[V6.0.22 乘移说明](doc/asic_v6.0.22_mul_shift.md)中的指令拍数仍适用，内部计数值有变化。
+## Build and test
 
-## 构建与测试
-
-按[环境说明](docs/environment.md)配置工具。先用 `-SkipArea` 完成 FPGA 构建和验证，再对同一份 RTL 分别映射两套库。省略该参数时，构建脚本会在 Gowin 成功后自动运行 Nangate45。
+Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build and verify the FPGA design first, then map the same RTL to both libraries. Omitting this flag runs Nangate45 mapping automatically after a successful Gowin build.
 
 ```powershell
 ./script/asic/build.ps1 -SkipArea
@@ -91,6 +92,8 @@ python -B script/asic/nangate45.py build/asic_v6023_soc
 python -B script/asic/nangate45.py build/asic_v6023_soc --tech saed32
 ```
 
-构建输出位于 `build/asic_v6023_soc`。构建脚本默认使用本机 Java 17、sbt 和 Gowin 工具路径，可通过参数覆盖。已有布线目录时构建脚本会停止，避免覆盖产物。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
+The build writes to `build/asic_v6023_soc` and stops if the place-and-route directory already exists. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
 
-从 V6.0.5 起，CoreMark 只报告 Zmmul `-O3`，Dhrystone 保留 100 次。以上命令将结果写入 `bench/o3_results.json`。已完成默认版综合、布线、位流生成、RTL 跑分、专项仿真和布线后网表功能检查，尚未上板。
+Benchmark results go to `bench/o3_results.json` inside the build directory. The default build passed synthesis, place and route, bitstream generation, RTL benchmarks, targeted simulations, and post-route functional checks.
+
+[Scala sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [Earlier Fazy V5.0.29 release](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
