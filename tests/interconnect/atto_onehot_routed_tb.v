@@ -26,7 +26,12 @@ module routed_onehot;
   initial begin
     force dut.sys_clk=clk;
     force dut.n144_4=1'b0;
-    force dut.\murax/system_ramBus_cmd_valid_4 =apb;
+    // Drive the inputs of the APB request decode (LUT3 8'h90).
+    // The mapper can duplicate this decode into the SP reset LUT.
+    force dut.loader_status[4]=1'b0;
+    force dut.\murax/RegFilePlugin_regFile_spinal_port0 [31]=1'b0;
+    force dut.\murax/system_ramBus_cmd_valid_6 =1'b0;
+    force dut.\murax/system_ramBus_cmd_valid_5 =apb;
     force dut.\murax/system_ramBus_cmd_valid =ce;
     force dut.\murax/system_ramBus_cmd_payload_write =we;
     force dut.\murax/system_ramBus_cmd_payload_mask =4'hf;

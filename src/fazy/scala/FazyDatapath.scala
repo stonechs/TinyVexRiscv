@@ -145,6 +145,7 @@ class FazyHazard extends HazardSimplePlugin() {
 
 class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
   object EX_TARGET extends Stageable(Bool)
+  object USE_UPPER extends Stageable(Bool)
   object LOGIC_B extends Stageable(Bits(32 bits))
   object REDIRECT extends Stageable(Bool)
   object PC_INC extends Stageable(Bool)
@@ -160,6 +161,8 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val inst = input(INSTRUCTION)
       val imm = Riscv.IMM(inst)
       val s1 = input(SRC1_CTRL)
+      val share = pipeline.service(classOf[FazyMul]).dspOutputReg && pcWidth == 13
+      insert(USE_UPPER) := s1 === Src1CtrlEnum.IMU
       val a = insert(SRC1)
       val exActive = arbitration.isValid
       // Equality uses the logic path. Unlinked jumps need no link sum.
@@ -181,7 +184,7 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val ordinaryA = input(RS1) |
         Mux(s1 === Src1CtrlEnum.PC_INCREMENT, B(4,32 bits), B(0,32 bits)) |
         Mux(s1 === Src1CtrlEnum.IMU, imm.u, B(0,32 bits))
-      for (i <- 0 until pcWidth) {
+      for (i <- 0 until pcWidth if !share || i < 3 || i > 10) {
         val disp = if (i == 0) inst(20)
                    else if (i <= 4) lowImm(i)
                    else if (i <= 10) inst(i+20)
@@ -211,16 +214,24 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val shamt = insert(SHAMT)
       val lowPc = input(PC)
       val usePc = pc || seqPc
-      for (i <- 0 until 5) {
-        val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, lowImm(i))
-        shamt(i) := alt
-        logicB(i) := alt
-        b(i) := (if (i < 2) alt && !pc else Cells.wide(alt, lowPc(i), usePc))
-      }
-      for (i <- 5 to 10) {
-        val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
-        logicB(i) := alt
-        b(i) := Cells.wide(alt, lowPc(i), usePc)
+      for (i <- 0 to 10) {
+        val data = if (i < 5) lowImm(i) else inst(i+20)
+        if (share && i >= 3) {
+          // In EX use the immediate on B, on a redirect use it on A.
+          // Keep rs2 available to the XOR comparator even on a taken BEQ.
+          val disp = Cells.lut(0x8888, im || redirect, data, False, False)
+          val regOrImm = Cells.wide(disp, input(RS2)(i), rs)
+          val pcOrImm = Cells.wide(disp, lowPc(i), usePc)
+          a(i) := Cells.wide(disp, input(RS1)(i), ordinary)
+          b(i) := Cells.wide(regOrImm, pcOrImm, usePc, level = 6)
+          logicB(i) := regOrImm
+          if (i < 5) shamt(i) := regOrImm
+        } else {
+          val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, data)
+          if (i < 5) shamt(i) := alt
+          logicB(i) := alt
+          b(i) := (if (i < 2) alt && !pc else Cells.wide(alt, lowPc(i), usePc))
+        }
       }
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
@@ -234,7 +245,8 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
           b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick && !pc, fill)
           logicB(i) := Mux(rs, input(RS2)(i), inst(31))
         } else {
-          b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
+          b(i) := (if (share) Cells.wide(pick, input(RS2)(i), rs)
+                   else Cells.select(inst(i), input(RS2)(i), pick, upperFill))
           logicB(i) := b(i)
         }
       }
@@ -403,7 +415,9 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
         storeSource := factor(31 downto 16)
-        val unit = new ExMulShift
+        val source = pipeline.service(classOf[FazySrc])
+        val joinUpper = source.pcWidth == 13
+        val unit = new ExMulShift(joinUpper)
         unit.setName("execute_FazyMul_unit")
         unit.io.factor := factor(31 downto 16)
         // Only comparisons consume arithmetic bit 32. The unsigned flag
@@ -422,7 +436,17 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         unit.io.lhs := input(SRC1)
-        unit.io.rhs := input(SRC2)
+        if (joinUpper) {
+          // Upper bits of the address chain are independent of SRC2.
+          // At the DSP input, combine U immediates and bitwise results
+          // with the shared register / sign-extension path.
+          unit.io.rhs(12 downto 0) := input(SRC2)(12 downto 0)
+          val useOther = input(USE_LOGIC) || input(source.USE_UPPER)
+          for (i <- 13 until 32) {
+            val other = Cells.wide(inst(i), input(LOGIC_DATA)(i), input(USE_LOGIC))
+            unit.io.rhs(i) := Cells.wide(input(SRC2)(i), other, useOther, level = 6)
+          }
+        } else unit.io.rhs := input(SRC2)
         unit.io.slt := input(IS_SLT)
         insert(SRC_LESS) := unit.io.less
         unit.io.fill := memory.input(bus.FILL)
