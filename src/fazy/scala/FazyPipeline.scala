@@ -66,20 +66,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
         Mux(i(6), i(2) || i(3), i(4) || isLoad) && (!oddFunct7 || mul))
 
-      // Both paths capture exactly once when MEM advances. A load uses
-      // the low two bits of the captured word to select the addressed lane.
-      val advance = !memory.arbitration.isStuck
-      val data = execute.output(REGFILE_WRITE_DATA)
-      val access = execute.input(bus.MEMORY_ENABLE)
-      val lane = Mux(access, execute.output(bus.MEMORY_ADDRESS_LOW).asBits, data(1 downto 0))
-      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(data(31 downto 2) ## lane, advance))
-      drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
-
-      // Stores complete their command in EX. Only loads need a MEM
-      // response and lane formatting, so one bit replaces two flags.
-      val pendingLoad = isLoad
-      drive(memory, bus.MEMORY_ENABLE, RegNextWhen(pendingLoad, advance).asBits)
+      // Decode cannot replace the saved EX instruction before MEM commits.
+      // Keep using its rd, load format and decoded enables through any wait.
+      drive(memory, INSTRUCTION, i)
+      drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
+      drive(memory, bus.MEMORY_ENABLE, isLoad.asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
+
+      // Loads already select the unmodified adder result, including lane bits.
+      val advance = !memory.arbitration.isStuck
+      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(execute.output(REGFILE_WRITE_DATA), advance))
+      drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
     }
   }
 }

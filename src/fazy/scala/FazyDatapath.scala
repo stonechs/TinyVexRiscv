@@ -65,27 +65,30 @@ class FazyDBus extends DBusSimplePlugin() {
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
-      // Select the byte within each halfword in parallel.
+      // The sign is shared by both extension slices.
       val loadLo = Mux(lane(0), raw(15 downto 8), raw(7 downto 0))
-      val loadHi = Mux(lane(0), raw(31 downto 24), raw(23 downto 16))
-      val byte = Mux(lane(1), loadHi, loadLo)
-      val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
+      val byteSign = Cells.wide(loadLo.msb, Mux(lane(0), raw(31), raw(23)), lane(1))
+      val upperSign = Mux(lane === 2, raw(31), raw(15))
       val lb = mem(13 downto 12) === B"00"
-      val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
+      val sign = !mem(14) && Mux(lb, byteSign, upperSign)
       val writeData = Bits(32 bits)
       val fill = load && !mem(13)
-      writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
-      val ext = load && lb
-      val selectUpper = {
-        val signedByte = load && lb && !mem(14)
-        val lo = signedByte && !lane(1)
-        val hi = signedByte && lane(1)
-        val x = Cells.lut(0xca00, raw(7), raw(15), lane(0), lo)
-        val y = Cells.lut(0xca00, raw(23), raw(31), lane(0), hi)
-        x || y || (load && !lb)
+      // Pair the normal result and low half with the two upper bytes.
+      // Both inputs of the level-6 mux must be level-5 muxes.
+      for (i <- 0 until 8) {
+        val lo = Cells.wide(ordinary(i), loadLo(i), load)
+        val hi = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
+        writeData(i) := Cells.wide(lo, hi, load && lane(1), 6)
       }
-      for (i <- 8 until 16)
-        writeData(i) := Cells.select(ordinary(i), upper(i - 8), selectUpper, ext)
+      val ext = load && lb
+      val selectUpper = load && (!lb || sign)
+      // Only the aligned upper halfword needs raw[31:24]. Keep the
+      // normal result, byte fill and raw[15:8] in a single LUT per bit.
+      val highHalf = load && !lb && lane === 2
+      for (i <- 8 until 16) {
+        val normal = Cells.select(ordinary(i), raw(i), selectUpper, ext)
+        writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
+      }
       val pick = load && (mem(13) || sign)
       for (i <- 16 until 32)
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
@@ -135,6 +138,8 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       // base. A JALR reads the held port 2, while JAL and B use EX PC.
       val fetch = pipeline.service(classOf[FazyFetch])
       val target = input(fetch.TARGET_PENDING)
+      val pcSlot = input(fetch.PC_SLOT)
+      val sequential = pcSlot && !target
       val indirect = input(BRANCH_CTRL) === BranchCtrlEnum.JALR
       val rs = Mux(target, indirect, regOperand && !zeroTerm)
       val pc = Mux(target, !indirect, inst(2) && !zero)
@@ -147,7 +152,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       for (i <- 0 until 5) {
         // For the aligned PC and for LUI, bits 1:0 are both zero.
         // Fold the mask into the register/immediate LUT on those bits.
-        val clear = (if (i < 2) Mux(target, !indirect, inst(2)) else zero) || zeroTerm
+        val clear = (if (i < 2) Mux(target, !indirect, pcSlot || inst(2)) else zero) || zeroTerm
         val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
       }
@@ -174,11 +179,10 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val useA = !running && !mul
       val left = input(shift.DOUBLE)
       val feedback = memory.input(REGFILE_WRITE_DATA)
-      val pcSlot = input(fetch.PC_SLOT)
       val lhs = Bits(32 bits)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
-        val down = if (i == 31) memory.input(INSTRUCTION)(14) else feedback(i + 1)
+        val down = if (i == 31) input(shift.TOP_BIT) else feedback(i + 1)
         val base = Cells.lut(0xf888, useA, a(i), left, up)
         // Share the right-shift input mux with the PC increment/offset.
         if (i < pcWidth) {
@@ -191,7 +195,11 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
         cell.I0 := lhs(i)
-        cell.I1 := (if (i < pcWidth) Mux(pcSlot && !target, input(fetch.PC_BASE)(i), b(i)) else b(i))
+        // The sequential base is aligned. Bits 1:0 are already cleared
+        // in the operand LUT. Bits 11 and up have a free level-5 mux.
+        cell.I1 := (if (i < 2 || i >= pcWidth) b(i)
+          else if (i < 11) Mux(sequential, input(fetch.PC_BASE)(i), b(i))
+          else Cells.wide(b(i), input(fetch.PC_BASE)(i), sequential))
         cell.I3 := !sub
         cell.CIN := cin
         sum(i) := cell.SUM
@@ -247,6 +255,7 @@ class FazyShift extends LightShifterPlugin {
   object RUNNING extends Stageable(Bool)
   object DOUBLE extends Stageable(Bool)
   object MUL_SUB extends Stageable(Bool)
+  object TOP_BIT extends Stageable(Bool)
   object MUL_TOP extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
     super.setup(pipeline)
@@ -268,6 +277,8 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       val running = RegInit(False)
       val count = Reg(UInt(5 bits))
+      val topBit = Reg(Bool())
+      insert(TOP_BIT) := topBit
       // SRC2 is masked during shifts. Read the original shamt independently.
       val shamt = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0), input(INSTRUCTION)(24 downto 20))
       // Shifts capture rs1 first. MUL finishes on the last add, while
@@ -296,9 +307,8 @@ class FazyShift extends LightShifterPlugin {
               count(4) := upper
               count(3) := upper || input(RS1)(14 downto 7).orR
             }
-            // MEM is a bubble on every intermediate step. Reuse its load
-            // sign control bit for the carry/sign of the next right shift.
-            output(INSTRUCTION)(14) := Mux(mul, input(MUL_TOP),
+            // High product carry or arithmetic shift fill for the next step.
+            topBit := Mux(mul, input(MUL_TOP),
               ctrl === ShiftCtrlEnum.SRA && input(SRC_ADD_SUB).msb)
           }
         }

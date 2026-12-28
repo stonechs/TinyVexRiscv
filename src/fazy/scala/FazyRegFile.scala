@@ -33,8 +33,8 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val write = new ClockingArea(cd.copy(config = cd.config.copy(clockEdge = FALLING))) {
         val port = rf.writePort.setName("lastStageRegFileWrite")
         port.address := memory.output(INSTRUCTION)(11 downto 7).asUInt
-        // FazyPipeline excludes rd=x0 before registering the write
-        // enable. The MEM tag and enable share the same advance signal.
+        // FazyPipeline decodes rd and the write enable (excluding x0)
+        // from the same held instruction until the MEM write commits.
         port.valid := memory.arbitration.isFiring && memory.output(REGFILE_WRITE_VALID)
         port.data := memory.output(REGFILE_WRITE_DATA)
       }
