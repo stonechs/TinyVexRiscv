@@ -1,97 +1,65 @@
-# Fazy
+# Fazy ASIC V6.0.22
 
-[中文](README.md) | **English**
+[中文](README.md) · **English** · [Verification report](docs/asic_v6.0.22.md) · [V6.0.19 through V6.0.22](docs/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
-**An ultra-compact RISC-V CPU for FPGAs.**
+Fazy is a compact RV32I + Zmmul processor. The default Tang Nano 4K build uses **248 LUTs for the CPU and 475 LUTs for the full SoC, with no DSP blocks**. Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.29 default configuration uses just 290 CPU LUT4 equivalents on Gowin Tang Nano 4K.
+## FPGA resources
 
-[![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
-[Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [Version report](docs/fazy_v5.0.29.md) · [Regression report](docs/fazy_reports/v5029_regression.md)
+| Scope | Version | LUT | FF | ALU | BSRAM | DSP | CLS | Fmax (MHz) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| CPU | V6.0.21 | 252 | 66 | 32 | 2 | 0 | — | — |
+| CPU | **V6.0.22** | **248** | 66 | 32 | 2 | 0 | — | — |
+| SoC | V6.0.21 | 480 | 193 | 67 | 8 | 0 | 406 | 27.300 |
+| SoC | **V6.0.22** | **475** | 193 | 67 | 8 | 0 | 411 | **27.676** |
 
-## FPGA resource highlights
+CPU figures come from the synthesized `system_cpu` hierarchy. SoC figures include the CPU and come from Gowin place and route for the GW1NSR-LV4CQN48PC6/I5, with placement option 2 and routing option 1. Compared with [V6.0.21](docs/asic_v6.0.21.md), the CPU saves 4 LUTs and the SoC saves 5 LUTs while using 5 more CLS. At 27 MHz, minimum setup and hold slack are 0.905 ns and 0.709 ns.
 
-$$
-\color{red}{\Huge\mathbf{290}}\;\text{CPU LUT4 equiv.}
-\qquad
-\color{red}{\Huge\mathbf{501}}\;\text{SoC LUT4 equiv.}
-$$
+## Benchmarks
 
-$$
-\color{red}{\Huge\mathbf{30.878}}\;\text{MHz Fmax}
-$$
+| Benchmark | Cycles | Instructions retired | Per MHz | 27 MHz | Fmax (27.676 MHz) |
+|---|---:|---:|---:|---:|---:|
+| CoreMark (Zmmul `-O3`) | 972,637 | 250,881 | 1.028133 | **27.76** | 28.45 |
+| Dhrystone (100 iterations, DMIPS) | 81,629 | 36,213 | 0.697242 | **18.83** | 19.30 |
 
-Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run. Gowin LUT totals include LUT1 through LUT4 cells, each counted as one LUT. Dedicated MUX2_LUT5 and MUX2_LUT6 primitives are reported separately in the netlist.
+Both versions took the same number of cycles in RTL simulation. The single CoreMark iteration was too short for an official score. The 27 MHz and Fmax columns are projections from simulation. This version has not been tested on a board.
 
-| Resource | CPU | Full SoC |
-|---|---:|---:|
-| LUT4 equivalents | 290 | 501 |
-| FF | 66 | 196 |
-| ALU | 43 | 79 |
-| CLS | — | 399 |
-| DSP | — | 2 |
-| BSRAM | — | 8 |
+## ASIC gate equivalents
 
-## Benchmark highlights
+| Cell library | Register file (RF) | V6.0.21 CPU | V6.0.22 CPU | V6.0.21 SoC | V6.0.22 SoC |
+|---|---|---:|---:|---:|---:|
+| [Nangate45](docs/asic_nangate45.md) | Excluded | 1,885 | **1,908** | 3,485 | **3,508** |
+| Nangate45 | Standard cells | 15,486 | **15,563** | 17,093 | **17,170** |
+| [SAED32 RVT SS](docs/asic_saed32.md) | Excluded | 1,785 | **1,796** | 3,262 | **3,273** |
+| SAED32 RVT SS | Standard cells | 12,229 | **11,679** | 13,685 | **13,135** |
 
-$$
-\color{red}{\Huge\mathbf{2.898064}}\;\text{CoreMark/MHz}
-\qquad
-\color{red}{\Huge\mathbf{1.190296}}\;\text{DMIPS/MHz}
-\qquad
-\color{red}{\Huge\mathbf{78.25}}\;\text{CoreMark at 27 MHz}
-\qquad
-\color{red}{\Huge\mathbf{32.14}}\;\text{DMIPS at 27 MHz}
-$$
+Yosys and ABC mapping results are rounded to whole gate equivalents (GE). One GE corresponds to NAND2_X1 in Nangate45 and NAND2X0_RVT in SAED32. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells. All SoC totals exclude instruction and data memory macros, the PLL, and the JTAG hard macro.
 
-## Performance
+## Default configuration
 
-| Metric | V5.0.29 |
-|---|---:|
-| CoreMark/MHz | 2.898064 |
-| CoreMark at 27 MHz | 78.25 |
-| Dhrystone DMIPS/MHz | 1.190296 |
-| Dhrystone at 27 MHz | 32.14 DMIPS |
+- RV32I + Zmmul supports MUL, MULH, MULHSU, and MULHU. Division and remainder instructions are unsupported.
+- Without external stalls, an N-bit shift takes N+1 EX cycles. MUL takes 8, 16, or 32 EX cycles depending on the unsigned value of rs1. High-half multiplies take 33 EX cycles. Each instruction then spends one cycle in MEM.
+- Branches, jumps, and AUIPC preserve the PC at issue and require one fetch refill cycle for the next instruction.
+- The Tang Nano 4K configuration disables IRQs and uses a 13-bit PC, 8 KiB of instruction RAM, 4 KiB of data RAM, a 32-bit timer, and JTAG loading and status readback.
 
-Tang Nano 4K board tests confirmed 345,058 CoreMark cycles and 47,816 Dhrystone cycles for 100 iterations. FPGA SRAM verification and JTAG firmware write/readback passed. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
+V6.0.22 shares a remaining-step counter between multiplication and shifts and groups the selectors for the upper 16 multiplier bits. See [Multi-Cycle Multiplication and Bit-Serial Shifts](doc/asic_v6.0.22_mul_shift.en.md).
 
-## Board validation
+## Build and test
 
-The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
-
-## Features
-
-- Hardware multiplication and shifts using FPGA DSP resources
-- Single-clock operation with synchronous register file and load handling
-- Separate instruction and data RAM, with JTAG loading
-- GPIO and a 32-bit timer
-- Optional level-sensitive interrupt and MRET support
-- Default and IRQ Gowin projects included in the release
-
-The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. The V5.0.29 default configuration has passed simulation, timing checks and board validation. The IRQ configuration was not tested on the board.
-
-## Get the release
-
-Download the default or IRQ ZIP from [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29). Each archive includes the Gowin project, bitstream, RTL, firmware and host tools. Verify the archives using the release SHA256SUMS.txt.
-
-## Build from source
-
-Use Java 17, the pinned SBT and SpinalHDL toolchain, and Gowin EDA 1.9.11.03 Education. The build script uses the pinned VexRiscv upstream revision and writes outputs under build/.
+Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build and verify the FPGA design first, then map the same RTL to both libraries. Omitting this flag runs Nangate45 mapping automatically after a successful Gowin build.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.29
-./script/release_fazy/build.ps1 -Version 5.0.29 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.29
-python -B script/release_fazy/benchmark.py build/v5029_socdsp0_soc
+./script/asic/build.ps1 -SkipArea
+./script/asic/firmware.ps1 -CoreMarkO3
+$env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
+python -B script/asic/benchmark.py build/asic_v6022_soc --coremark-o3
+./script/asic/test_shift.ps1
+python -B script/asic/nangate45.py build/asic_v6022_soc
+python -B script/asic/nangate45.py build/asic_v6022_soc --tech saed32
 ```
 
-The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.29.md) for configuration options and comparisons.
+The build writes to `build/asic_v6022_soc` and stops if the place-and-route directory already exists. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
 
-## Source and history
+Benchmark results go to `bench/o3_results.json` inside the build directory. The default build passed synthesis, place and route, bitstream generation, RTL benchmarks, targeted simulations, and post-route functional checks.
 
-- [CPU and SoC Scala sources](src/fazy/scala)
-- [Board RTL](src/board/tangnano4k/rtl)
-- [V5 development summary](docs/fazy_area_summary.md)
-- [Historical README and V4 documentation](https://github.com/stonechs/VexRiscv/blob/1446d896/README-legacy.md)
-
-Fazy V5 releases are published from the `fazy` branch using `fazy-v5.0.x` tags.
+[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [Earlier Fazy V5.0.29 release](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
