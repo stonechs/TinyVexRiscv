@@ -144,6 +144,8 @@ class FazyHazard extends HazardSimplePlugin() {
 }
 
 class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
+  object EX_TARGET extends Stageable(Bool)
+  object LOGIC_B extends Stageable(Bits(32 bits))
   object REDIRECT extends Stageable(Bool)
   object PC_INC extends Stageable(Bool)
   object SHAMT extends Stageable(Bits(5 bits))
@@ -160,7 +162,15 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
       val exActive = arbitration.isValid
-      val redirect = !exActive && input(REDIRECT)
+      // Equality uses the logic path. Unlinked jumps need no link sum.
+      // Select the target operands before the comparison resolves.
+      val early = insert(EX_TARGET)
+      // In this opcode group only jumps with a link write a register.
+      early := exActive && inst(6) && !input(REGFILE_WRITE_VALID) &&
+        (inst(2) || !inst(14 downto 13).orR)
+      val ordinary = exActive && !early
+      // MEM redirects and valid EX are mutually exclusive (FazyHazard).
+      val redirect = early || input(REDIRECT)
       val seqPc = !exActive && !input(REDIRECT)
       // Only a valid branch/jump can consume the MEM displacement.
       val indirect = inst(2) && !inst(3)
@@ -179,7 +189,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
                    else offset(i)
         // Only JALR may contribute bit zero to the address carry.
         val useDisp = if (i == 0) redirect && indirect else redirect
-        val alt = Cells.lut(0xf888, exActive, ordinaryA(i), useDisp, disp)
+        val alt = Cells.lut(0xf888, ordinary, ordinaryA(i), useDisp, disp)
         a(i) := (if (i < 2) alt else Cells.wide(alt, decode.input(PC)(i), seqPc))
       }
       // U-immediate bits above the PC are already supplied by B.
@@ -190,8 +200,9 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val b = insert(SRC2)
       val useReg = inst(5) && (inst(6) || inst(4))
       val normal = exActive && !inst(2)
-      val rs = Mux(exActive, !inst(2) && useReg, input(REDIRECT) && indirect)
-      val pc = Mux(exActive, inst(2) && (inst(6) || !inst(5)), input(REDIRECT) && !indirect)
+      val rs = (normal && useReg) || (redirect && indirect)
+      val logicB = insert(LOGIC_B)
+      val pc = Mux(ordinary, inst(2) && (inst(6) || !inst(5)), redirect && !indirect)
       val im = normal && !useReg
       val shamt = insert(SHAMT)
       for (i <- 0 until 5) {
@@ -199,10 +210,12 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         val useImm = if (i == 2) im || seqPc else im
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), useImm, immBit)
         shamt(i) := alt
-        b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
+        logicB(i) := alt
+        b(i) := (if (i < 2) alt && !pc else Cells.wide(alt, input(PC)(i), pc))
       }
       for (i <- 5 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
+        logicB(i) := alt
         b(i) := Cells.wide(alt, input(PC)(i), pc)
       }
       val fill = !(rs || pc)
@@ -213,11 +226,16 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       // Reuse the same register/immediate choice across the word.
       val upperFill = !(rs || s1 === Src1CtrlEnum.IMU)
       for (i <- 11 until 32) {
-        if (i < upperStart) b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick, fill)
-        else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
+        if (i < upperStart) {
+          b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick && !pc, fill)
+          logicB(i) := Mux(rs, input(RS2)(i), inst(31))
+        } else {
+          b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
+          logicB(i) := b(i)
+        }
       }
 
-      val sub = exActive && input(SRC_USE_SUB_LESS)
+      val sub = ordinary && input(SRC_USE_SUB_LESS)
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
@@ -242,8 +260,9 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
     import pipeline.config._
     execute plug new Area {
       import execute._
-      val a = input(SRC1)
-      val b = input(SRC2)
+      // Keep the XOR inputs independent of the low PC/offset muxes.
+      val a = input(RS1)
+      val b = input(pipeline.service(classOf[FazySrc]).LOGIC_B)
       // On multiply and shift, SRC1 is rs1. Pass it through the fourth
       // logic function to avoid another word-wide mux at the DSP input.
       val dsp = input(mul.IS_MUL) || input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE

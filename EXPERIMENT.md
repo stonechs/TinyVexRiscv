@@ -1,3 +1,63 @@
+# Atto 默认版 EX 提前跳转
+
+2026-12-27（本地）。在 `D:/CodexWork/Vex/experiments/atto-ex-redirect` 创建长期分支 `exp/atto-ex-redirect`，基于 `D:/2026work/Vex/atto_worktree` 的 `atto` 提交 `98a6b733b13b2db9243c58b97f9d1807095bc197`。下方保留上轮面积实验的原始记录。
+
+## 目标与实现
+
+验证能否在不增加进位链的情况下，每次命中的 BEQ、BNE、JAL x0、JALR x0 少用一拍。BEQ/BNE 的 XOR 从 PC 选择之前取两个寄存器操作数，原 32 位加法器同时计算目标。无链接跳转复用写使能判定，JALR 仍从第二读口取基址，保留低位进位，最后按 13 位 PC 对齐截断。
+
+EX 有效时仍阻止 Decode 和寄存器文件前进。只有跳转成立并且 EX 前进才允许提前替换同步指令 RAM 的输出。取指成功则抑制原 MEM 重定向，下一拍 MEM 退休的同时 Decode 接收目标指令。拒绝请求时仍在 MEM 重定向。需要写链接的跳转和大小比较留在 MEM 计算目标。不改变普通指令的串行间隔。
+
+## 实测
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局和布线选项均为 2。对照用上轮 `build/runs/r2` 默认版。CPU 取综合报告 `MuraxV4_syn_rsc.xml` 的 `system_cpu` 子树，整机取布线报告 `MuraxV4.rpt.txt`，时序取 `MuraxV4_tr_content.html`。
+
+| 默认版 | CPU LUT / FF / ALU | 整机 LUT / FF / ALU | CLS | Fmax MHz | 27 MHz 最小 Setup / Hold ns |
+|---|---:|---:|---:|---:|---:|
+| 基线 | 249 / 58 / 32 | 440 / 188 / 67 | 433 | 28.982 | 1.267 / 0.703 |
+| 首版，单独判断 rd | 267 / 58 / 32 | 460 / 188 / 67 | 445 | 29.507 | 1.574 / 0.558 |
+| 最终版，复用写使能 | 264 / 58 / 32 | 452 / 188 / 67 | 436 | 29.210 | 1.496 / 0.704 |
+
+CPU 增加 15 LUT，整机增加 12 LUT、3 CLS。CPU 保持 2 BSRAM、1 DSP，整机保持 8 BSRAM、1 DSP。最终版系统时钟建立和保持违例均为零。试筛控制表达式后重新由 Scala 生成最终 RTL，未使用手改 Verilog 交付。单次布线的 Fmax 差值不能代表多种子平均提升。
+
+| Verilator 短测 | 基线周期 | 最终周期 | 退休指令 | 每 MHz | 27 MHz 折算 | Fmax 折算 | 同频提升 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 549195 | 523099 | 250881 | 1.911684 | 51.62 | 55.84 | 4.99% |
+| Dhrystone 100 次（DMIPS） | 77528 | 74228 | 36213 | 0.766762 | 20.70 | 22.40 | 4.45% |
+
+退休数和 EX 有效周期分别保持不变，Dhrystone 恰好减少 3300 拍。CoreMark 未做正式长测。未上板，未做 SDF 回标。
+
+## 验证与复现
+
+```powershell
+$env:OSS_CAD_SUITE = "$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+$env:PATH = "$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+./script/release_fazy/build.ps1 -Version 7.0.0
+$d = 'build/v700_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.0.0 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+以上用于干净工作树，版本号仅选择目录。本次首版占用 `build/v700_socdsp0_soc`。最终版在 `build/final` 复用相同的板级输入、固件、工程和约束，执行以下命令后按上面三条 Python 命令验证。JTAG 按[现有命令](docs/experiments/fazy-v5030-mux.md#复现)仅在最终目录运行 RAM_RESULTS=0、1。
+
+```powershell
+$d = 'build/final'
+./script/release_v4844/generate.ps1 -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar" -OutputDirectory $d
+Push-Location $d
+& "$env:GOWIN_IDE/bin/gw_sh.exe" build_gowin.tcl
+Pop-Location
+```
+
+Yosys 0.71+50 在有效 EX、取指器运行、Decode 暂停、13 位对齐 PC 和实际 RF 端口约定下验证分支条件、目标地址、链接和任意取指 ready 下的重试决定。仅证明组合逻辑。临时取消取指握手判定后得到 ready 为零的反例。将目标地址位 2 固定为零或反转跳转条件也分别得到反例。两组 JTAG 通过。Icarus 定向回归 17/17 通过，覆盖提前跳转、拒绝后重试和 112640 次乘移写回检查。
+
+## 归档
+
+本地分支 `exp/atto-ex-redirect`。本次输出保留于 `build/final/`，包括日志、综合与布线报告和位流。位流 `impl/pnr/MuraxV4.fs` 的 SHA-256 为 `4b950badafb92485bfdce3355236e4527225610a189194fd7156d15c235ba019`。未改正式交付目录或标签。
+
+---
+
 # Atto V7.0.0 默认版 CPU 面积实验
 
 2026-12-27 19:39（本地）。从 D:/2026work/Vex/atto_worktree 的 atto 分支提交 `634a8b1b4e34f495b5909a323393a3d89d5ab77c` 创建实验分支 `exp/atto-v700-area`。目标是优先减少 CPU 的 LUT 和 FF，保持指令拍数、32 位计时器和 27 MHz 时序，同时减少整机占用。

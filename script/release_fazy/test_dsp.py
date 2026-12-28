@@ -53,6 +53,8 @@ if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.2
 serial = args.version == '5.0.30'
 if serial:
     defines.append('-DFAZY_MEM_ALU')
+    if 'execute_EX_TARGET' in rtl.read_text():
+        defines.append('-DFAZY_EX_REDIRECT')
     if irq:
         defines.append('-DFAZY_IRQ')
     if mode:

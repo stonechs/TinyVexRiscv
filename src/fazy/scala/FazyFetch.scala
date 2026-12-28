@@ -9,6 +9,7 @@ import spinal.lib._
 
 class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
     earlyBranch = false, catchAddressMisaligned = false) {
+  object EX_ACCEPTED extends Stageable(Bool)
   override def buildDecodePrediction(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
@@ -35,9 +36,9 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
         BranchCtrlEnum.JALR -> (inst(21) ^ input(RS2)(1)),
         BranchCtrlEnum.JAL -> inst(21), default -> inst(8)) else False
       insert(BRANCH_COND_RESULT) := taken
-      insert(BRANCH_DO) := taken || misaligned
+      insert(BRANCH_DO) := (taken || misaligned) && !input(EX_ACCEPTED)
     }
-    // Only the decision crosses the edge. The ALU is free in MEM.
+    // Linked jumps, ordered comparisons and rejected EX fetches retry in MEM.
     memory plug new Area {
       import memory._
       jumpInterface.valid := arbitration.isValid && input(BRANCH_DO)
@@ -76,17 +77,22 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       issue.halt setWhen(issue.input.valid && (!issue.output.ready || !iBus.cmd.ready))
       iBus.cmd.valid := issue.input.valid && issue.output.ready
       iBus.cmd.pc := issue.input.payload
-      response.ready := iBusRsp.output.ready
+      // Replace the buffered fall-through without releasing Decode or RF.
+      // If IRAM refuses the request, MEM retries from the held instruction.
+      val src = pipeline.service(classOf[FazySrc])
+      val earlyFetch = execute.arbitration.isFiring && execute.input(src.EX_TARGET) &&
+        execute.input(branch.BRANCH_COND_RESULT)
+      response.ready := iBusRsp.output.ready || earlyFetch
+      execute.insert(branch.EX_ACCEPTED) := earlyFetch && iBus.cmd.fire
       iBusRsp.output.valid := response.valid
       iBusRsp.output.pc := response.payload
       iBusRsp.output.rsp.inst := iBus.rsp.inst
       iBusRsp.output.rsp.error := False
       iBusRsp.output.isRvc := False
 
-      // The fetch address is consumed only when Decode is free (EX idle).
+      // No speculation: an EX fetch requires a resolved, taken branch.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
-      val src = pipeline.service(classOf[FazySrc])
       execute.insert(src.REDIRECT) := branch.jumpInterface.valid
       execute.insert(src.PC_INC) := fetchPc.inc
       if (interruptEnable) {
