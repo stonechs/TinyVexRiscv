@@ -1,5 +1,13 @@
 # 已验证工具链
 
+## 2026-12-28 ASIC 分支 SAED32 RVT SS
+
+使用下列 Nangate45 流程相同的 Python、Yosys 和 ABC。可选的 Synopsys 32/28 nm 教育库为 `saed32rvt_ss0p75v125c.lib`，2012-02-06 修订版，SS、0.75 V、125 °C。库文件不随项目分发。[Synopsys 大学计划](https://www.synopsys.com/academic-research/university.html)提供 Generic Libraries 入口。请按适用许可使用。
+
+脚本查找 `%LOCALAPPDATA%\Vex\saed32\saed32rvt_ss0p75v125c.lib`，也可以用环境变量 `SAED32_LIB` 或参数 `--lib` 指定已有文件。已验证文件为 61,615,937 字节，SHA-256 为 `a2f46b410985e5b9993c45723969cfc9cd171f429ae1156e74bff1c087fef1c1`。其他工艺角或修订版需要重新核对格式和映射结果。
+
+在已有的构建目录上运行 `python -B script/asic/nangate45.py build/asic_v6014_soc --tech saed32`。输出位于该构建的 `saed32/`。见[两版报告](asic_saed32.md)和[ABC 兼容性说明](known_failures.md)。
+
 ## 2026-12-28 ASIC 分支 Yosys + Nangate45
 
 Windows x64 上使用 Python 3.12.10 和 OSS CAD Suite 20261118 中的 Yosys 0.71+50（`583f380c6`）及随附 ABC、`+/gowin/cells_sim.v`。脚本优先使用 `OSS_CAD_SUITE`，本机默认为 `%LOCALAPPDATA%\oss-cad-suite`。仅子进程的 PATH 增加套件的 bin 和 lib 目录。

@@ -1,4 +1,4 @@
-"""Map a generated ASIC branch board build to Nangate45, with and without RF."""
+"""Map a generated board build to Nangate45 or SAED32 RVT SS, with and without RF."""
 import argparse
 import hashlib
 import json
@@ -10,8 +10,19 @@ import subprocess
 import tempfile
 
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
-LIB = LOCAL / "Vex/nangate45/NangateOpenCellLibrary_typical.lib"
-SHA256 = "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1"
+LIBRARIES = {
+    "nangate45": {
+        "file": "NangateOpenCellLibrary_typical.lib",
+        "sha256": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+        "nand2": "NAND2_X1",
+    },
+    "saed32": {
+        "file": "saed32rvt_ss0p75v125c.lib",
+        "sha256": "a2f46b410985e5b9993c45723969cfc9cd171f429ae1156e74bff1c087fef1c1",
+        "nand2": "NAND2X1_RVT",
+        "min_nand2": "NAND2X0_RVT",
+    },
+}
 CPU = "VexRiscv"
 TOP = "murax_tangnano4k_jtag"
 MACROS = {"SP": 6, "GW_JTAG": 1, "PLLVR": 1}
@@ -20,10 +31,31 @@ INPUTS = ["MuraxJtag.v", "MuraxJtag.v_toplevel_system_cpu_RegFilePlugin_regFile.
           "rtl/jtag_user1_word_loader_sync_ip.v", "rtl/top.v"]
 
 
-def stage(build, lib, work):
+def saed_abc_view(data, work):
+    # ABC cannot read this library's compact CCS timing tables. Strip timing
+    # only for ABC. dfflibmap, stat and the independent audit use the original.
+    skip = re.compile(rb"\s*(base_curves|timing)\s*\(")
+    depth = 0
+    with (work / "comb.lib").open("wb") as out:
+        for line in data.splitlines(keepends=True):
+            if not depth and not skip.match(line):
+                out.write(line)
+                continue
+            depth += line.count(b"{") - line.count(b"}")
+    digest = hashlib.sha256((work / "comb.lib").read_bytes()).hexdigest()
+    if depth or digest != "88d82584d207e7d045090d7e3af28395ecd810fcada0c1d1b07bc394ea159421":
+        raise ValueError("Unexpected SAED32 ABC view")
+    script = work / "map.ys"
+    text = script.read_text(encoding="utf-8")
+    script.write_text(text.replace("abc -liberty cells.lib", "abc -liberty comb.lib"),
+                      encoding="utf-8")
+
+
+def stage(build, lib, work, tech):
+    sha256 = LIBRARIES[tech]["sha256"]
     data = lib.read_bytes()
-    if hashlib.sha256(data).hexdigest() != SHA256:
-        raise ValueError(f"Unexpected Nangate45 SHA-256 for {lib}, expected {SHA256}")
+    if hashlib.sha256(data).hexdigest() != sha256:
+        raise ValueError(f"Unexpected Liberty SHA-256 for {lib}, expected {sha256}")
     (work / "cells.lib").write_bytes(data)
     hashes = {}
     for name in INPUTS:
@@ -39,6 +71,8 @@ def stage(build, lib, work):
                         "        else if (!pll_lock) reset_sync <= 2'b00;")
     top.write_text(text, encoding="utf-8")
     shutil.copyfile(Path(__file__).with_suffix(".ys"), work / "map.ys")
+    if tech == "saed32":
+        saed_abc_view(data, work)
     return hashes
 
 
@@ -50,7 +84,7 @@ def check_rf(work):
         raise ValueError(f"Review the RF area boundary, found {rf['type']} {shape}")
 
 
-def measure(stat, areas, expected):
+def measure(stat, areas, expected, library):
     counts = stat["num_cells_by_type"]
     # stat includes hierarchy markers and black boxes as well as priced cells.
     extra = {k: n for k, n in counts.items() if k not in areas and k != "$scopeinfo"}
@@ -61,22 +95,37 @@ def measure(stat, areas, expected):
     if abs(total - stat["area"]) > 1e-5 or total <= 0:
         raise ValueError(f"Liberty sum {total} disagrees with Yosys area {stat['area']}")
     seq = stat["sequential_area"]
-    return {"cells": sum(cells.values()), "area_um2": round(total, 3),
-            "sequential_um2": round(seq, 3), "combinational_um2": round(total - seq, 3),
-            "nand2_ge": round(total / areas["NAND2_X1"], 2)}
+    ff_area = sum(areas[k] * n for k, n in cells.items() if k.startswith("DFF"))
+    if abs(seq - ff_area) > 1e-5:
+        raise ValueError(f"Review sequential cells: FF sum {ff_area}, Yosys area {seq}")
+    row = {"cells": sum(cells.values()), "area_um2": round(total, 3),
+           "sequential_um2": round(seq, 3), "combinational_um2": round(total - seq, 3),
+           "nand2_ge": round(total / areas[library["nand2"]], 2)}
+    if "min_nand2" in library:
+        row["min_nand2_ge"] = round(total / areas[library["min_nand2"]], 2)
+    return row
 
 
-def report(work, hashes):
+def report(work, hashes, library):
     check_rf(work)
     # Independently verify stat -liberty using the pinned library's cell areas.
     areas = {}
-    for line in (work / "cells.lib").read_text(encoding="utf-8").splitlines():
-        if match := re.match(r"\s*cell\s*\((\w+)\)", line):
-            name = match[1]
-        elif match := re.match(r"\s*area\s*:\s*([\d.]+)\s*;", line):
-            areas[name] = float(match[1])
-    result = {"liberty_sha256": SHA256, "inputs_sha256": hashes,
-              "excluded_board_macros": MACROS, "nand2_um2": areas["NAND2_X1"]}
+    cell_re = re.compile(r'\s*cell\s*\(\s*"?(\w+)"?\s*\)')
+    area_re = re.compile(r"\s*area\s*:\s*([\d.]+)\s*;")
+    name = None
+    with (work / "cells.lib").open(encoding="utf-8") as stream:
+        for line in stream:
+            if match := cell_re.match(line):
+                name = match[1]
+            elif name and (match := area_re.match(line)):
+                areas[name] = float(match[1])
+                name = None
+    nand2 = library["nand2"]
+    result = {"liberty_sha256": library["sha256"], "inputs_sha256": hashes,
+              "excluded_board_macros": MACROS, "nand2_um2": areas[nand2]}
+    if "min_nand2" in library:
+        result.update(liberty=library["file"], nand2=nand2, min_nand2=library["min_nand2"],
+                      min_nand2_um2=areas[library["min_nand2"]], abc_timing_tables=False)
     for mode in ("logic", "with_rf"):
         stat = json.loads((work / f"{mode}.json").read_bytes())
         result["yosys"] = stat["creator"]
@@ -85,8 +134,8 @@ def report(work, hashes):
             raise ValueError(f"Unexpected hierarchy: {list(modules)}")
         rf = {"$mem_v2": 1} if mode == "logic" else {}
         result[mode] = {
-            "cpu": measure(modules["\\" + CPU], areas, rf),
-            "soc": measure(stat["design"], areas, {**rf, **MACROS, CPU: 1}),
+            "cpu": measure(modules["\\" + CPU], areas, rf, library),
+            "soc": measure(stat["design"], areas, {**rf, **MACROS, CPU: 1}, library),
         }
     return result
 
@@ -94,11 +143,15 @@ def report(work, hashes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
-    parser.add_argument("--lib", type=Path, default=os.environ.get("NANGATE45_LIB", LIB))
+    parser.add_argument("--tech", choices=LIBRARIES, default="nangate45")
+    parser.add_argument("--lib", type=Path)
     args = parser.parse_args()
-    if not args.lib.is_file():
-        parser.error(f"Missing {args.lib}. See docs/environment.md for Nangate45 setup.")
-    out = args.build.resolve() / "nangate45"
+    library = LIBRARIES[args.tech]
+    default = LOCAL / "Vex" / args.tech / library["file"]
+    lib = args.lib or Path(os.environ.get(args.tech.upper() + "_LIB", default))
+    if not lib.is_file():
+        parser.error(f"Missing {lib}. See docs/environment.md for {args.tech} setup.")
+    out = args.build.resolve() / args.tech
     out.mkdir(exist_ok=True)
     env = os.environ.copy()
     suite = Path(env.get("OSS_CAD_SUITE", LOCAL / "oss-cad-suite"))
@@ -106,7 +159,7 @@ def main():
         env["PATH"] = os.pathsep.join([str(suite / "bin"), str(suite / "lib"), env["PATH"]])
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
-        hashes = stage(args.build, args.lib, work)
+        hashes = stage(args.build, lib, work, args.tech)
         log = out / "yosys.log"
         with log.open("wb") as stream:
             yosys = shutil.which("yosys", path=env["PATH"]) or "yosys"
@@ -114,16 +167,19 @@ def main():
                                  stdout=stream, stderr=subprocess.STDOUT)
         if run.returncode:
             raise SystemExit(f"Yosys failed ({run.returncode}), see {log}")
-        result = report(work, hashes)
+        result = report(work, hashes, library)
         (work / "area.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         for name in ("logic.json", "with_rf.json", "area.json"):
             (work / name).replace(out / name)
-    print(result["yosys"])
+    print(result["yosys"], library["file"], library["nand2"])
+    if result.get("abc_timing_tables") is False:
+        print("Area only. ABC used a view without CCS timing tables.")
     for mode in ("logic", "with_rf"):
         for scope, row in result[mode].items():
+            extra = f" / {row['min_nand2_ge']:.2f} GE (X0)" if "min_nand2_ge" in row else ""
             print(f"{mode:8} {scope:3} {row['cells']:5} cells {row['area_um2']:10.3f} um^2 "
                   f"({row['combinational_um2']:.3f} comb + {row['sequential_um2']:.3f} seq)"
-                  f" {row['nand2_ge']:.2f} NAND2 GE")
+                  f" {row['nand2_ge']:.2f} NAND2 GE{extra}")
     print("Excluded: 6 SP, GW_JTAG, PLLVR. Logic also excludes the 32x32 RF.")
     print(out / "area.json")
 

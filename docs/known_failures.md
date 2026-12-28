@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-28 SAED32 RVT SS 的 compact CCS 表
+
+Windows OSS CAD Suite 20261118 的 `yosys-abc.exe -c "read_lib saed32rvt_ss0p75v125c.lib"` 在读取原库时栈溢出，返回 `0xC00000FD`。只移除 `base_curves` 后，ABC 仍会报告 `Table cannot be found`。本次使用的库含 compact CCS 数据。
+
+面积脚本仅在 ABC 使用的临时副本里去掉一组 `base_curves` 和 2,539 组 `timing`，并核对副本 SHA-256。保留单元功能、面积、引脚与禁用标记。两版 ABC 都读取 106 个可用单元，`dfflibmap`、`stat -liberty` 和独立面积复算均使用原库。该方法只适合面积评估，不能从中获取 SS 时序或 Fmax。
+
 ## 2026-12-28 ASIC 整机顶层的 Yosys 复位识别
 
 对原始 `rtl/top.v` 执行 Yosys 0.71+50 的 `proc`，`reset_sync` 的 `if (!reset_n || !pll_lock)` 会触发 `Multiple edge sensitive events found for this signal!`。面积脚本只在临时副本中将条件拆为先判 `!reset_n`、再判 `!pll_lock`，两条分支均清零。敏感列表不变，只有 `reset_n` 下降沿异步触发，PLL 失锁仍在时钟沿采样。两版均通过 `check -assert`。
