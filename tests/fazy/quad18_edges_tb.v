@@ -9,7 +9,11 @@ module quad18_edges_tb;
   reg [31:0] expected;
   integer i, j, k, count = 0;
 
-  ExMulShift dut(.logicData(a), .sum(32'b0), .factor(b), .useLogic(active),
+  ExMulShift dut(
+`ifdef FAZY_DSP_ADD
+    .addend(33'b0),
+`endif
+    .logicData(a), .sum(32'b0), .factor(b), .useLogic(active),
     .slt(1'b0), .less(1'b0), .fill(1'b0), .sign(1'b0), .op(op),
     .zeroShift(1'b0), .mul(1'b1), .shift(1'b0), .left(1'b0),
     .arithmetic(1'b0), .ordinaryReady(1'b0), .advance(advance),

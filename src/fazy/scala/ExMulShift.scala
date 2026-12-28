@@ -2,13 +2,17 @@ package vexriscv.demo
 
 import spinal.core._
 
-// Both 36x18 products are captured on the same edge. The upper macro
-// adds C after its pipeline register, the lower one uses its output register.
+// Setting FAZY_DSP_ADD=1 uses the lower combinational MAC for EX and
+// captures its upper bits in the other macro's C register on EX advance.
+private object SharedAdd {
+  def enabled: Boolean = sys.env.get("FAZY_DSP_ADD").contains("1")
+}
 private class HalfProduct(upper: Boolean) extends BlackBox {
   setDefinitionName("MULTALU36X18")
   addGeneric("MULTALU36X18_MODE", 0)
   addGeneric("PIPE_REG", spinal.core.B(if (upper) 1 else 0, 1 bits))
-  addGeneric("OUT_REG", spinal.core.B(if (upper) 0 else 1, 1 bits))
+  addGeneric("OUT_REG", spinal.core.B(if (upper || SharedAdd.enabled) 0 else 1, 1 bits))
+  if (SharedAdd.enabled && upper) addGeneric("CREG", spinal.core.B(1, 1 bits))
   addGeneric("MULT_RESET_MODE", "SYNC")
   val A = in Bits(18 bits)
   val B = in Bits(36 bits)
@@ -23,6 +27,8 @@ class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
     val useLogic, slt, less = in Bool()
+    val addend = if (SharedAdd.enabled) in(Bits(33 bits)) else null
+    val live = if (SharedAdd.enabled) out(Bits(33 bits)) else null
     val fill, sign = in Bool()
     val op = in Bits(2 bits)
     val zeroShift = in Bool()
@@ -40,7 +46,10 @@ class ExMulShift extends Component {
   val signedB = io.mul && !io.op(1)
   // For SLT/SLTU put the comparison at bit 32 and use factor one.
   val extend = signedA && a.msb
-  val x = B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
+  // Scaling by two leaves a carry-in bit for subtraction. For other
+  // operations both trailing bits are zero, including signed products.
+  val x = if (SharedAdd.enabled) B(3 bits, default -> extend) ## a ## io.addend(0)
+          else B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
   val bl = b(15 downto 0).resize(18)
   val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
   private val lower = new HalfProduct(false)
@@ -55,12 +64,24 @@ class ExMulShift extends Component {
     m.CE := io.advance
     m.RESET := False
   }
-  lower.A := bl
-  lower.C := 0
   upper.A := bh
-  upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
-  // T = x * bl, U = x * bh + floor(T / 65536).
-  val product = upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
+  val product = if (SharedAdd.enabled) {
+    // Store data also travels on factor. Its address still requires A=1.
+    lower.A := Mux(io.useLogic, bl, B(1,18 bits))
+    lower.C := io.addend.resize(54)
+    io.live := lower.DOUT(33 downto 1)
+    // For SLT, T is an unsigned 33-bit sum after rescaling. The upper
+    // product is zero. Replace its carry with the architectural comparison.
+    val cross = (lower.DOUT.asSInt >> 16).resize(54).asBits
+    upper.C := cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
+    val lowBits = RegNextWhen(lower.DOUT(15 downto 1), io.advance)
+    upper.DOUT(48 downto 0) ## lowBits
+  } else {
+    lower.A := bl
+    lower.C := 0
+    upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
+    upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
+  }
   // Right shift by zero uses factor 1 and must return the low word.
   val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   val lowReg = RegNextWhen(low, io.advance)

@@ -20,6 +20,11 @@ if ($InterruptEnable) { $suffix += "_irq" }
 if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
 if (!$ExplicitMux2) { $suffix += "_nomux2" }
+if ($env:FAZY_TIMER_LOW) {
+    if ($env:FAZY_TIMER_LOW -notin '4','8','12','16','20','24','28','32') { throw 'Bad timer split' }
+    $suffix += "_low$env:FAZY_TIMER_LOW"
+}
+if ($env:FAZY_DSP_ADD -eq '1') { $suffix += '_dspadd' }
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null

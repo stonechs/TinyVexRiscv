@@ -13,6 +13,7 @@ object GenerateFazy {
       case "0" => false
       case value => throw new IllegalArgumentException(s"DspOutputReg must be 0 or 1, got $value")
     }
+    require(!SharedAdd.enabled || dspOutputReg, "DSP addition requires internal writeback")
     val interruptEnable = args.lift(5).getOrElse("0") match {
       case "1" => true
       case "0" => false

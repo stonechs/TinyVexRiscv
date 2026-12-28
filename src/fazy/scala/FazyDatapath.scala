@@ -224,20 +224,22 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
-      val sub = input(SRC_USE_SUB_LESS)
-      val sum = Bits(32 bits)
-      val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
-        val cell = new AddSubBit()
-        cell.I0 := a(i)
-        cell.I1 := b(i)
-        cell.I3 := !sub
-        cell.CIN := cin
-        sum(i) := cell.SUM
-        cell.COUT
+      if (!SharedAdd.enabled) {
+        val sub = input(SRC_USE_SUB_LESS)
+        val sum = Bits(32 bits)
+        val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
+          val cell = new AddSubBit()
+          cell.I0 := a(i)
+          cell.I1 := b(i)
+          cell.I3 := !sub
+          cell.CIN := cin
+          sum(i) := cell.SUM
+          cell.COUT
+        }
+        insert(SRC_ADD) := sum
+        insert(SRC_ADD_SUB) := sum
+        insert(SRC_LESS) := !carry ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
       }
-      insert(SRC_ADD) := sum
-      insert(SRC_ADD_SUB) := sum
-      insert(SRC_LESS) := !carry ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
     }
     decode.insert(SRC2_FORCE_ZERO) := decode.input(SRC_ADD_ZERO) && !decode.input(SRC_USE_SUB_LESS)
   }
@@ -360,7 +362,18 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.arithmetic := inst(30)
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
-        unit.io.sum := input(SRC_ADD_SUB)
+        if (SharedAdd.enabled) {
+          val a = input(SRC1)
+          val b = input(SRC2)
+          val sub = input(SRC_USE_SUB_LESS) && !input(USE_LOGIC)
+          // (2*a+sub) + (2*(b XOR -sub)+sub) = 2*(a + (b XOR -sub) + sub).
+          val rhs = Mux(input(USE_LOGIC), B(0,32 bits), b ^ B(32 bits, default -> sub))
+          unit.io.sum := a
+          unit.io.addend := rhs ## sub
+          insert(SRC_ADD) := unit.io.live(31 downto 0)
+          insert(SRC_ADD_SUB) := unit.io.live(31 downto 0)
+          insert(SRC_LESS) := !unit.io.live(32) ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
+        } else unit.io.sum := input(SRC_ADD_SUB)
         unit.io.slt := input(IS_SLT)
         unit.io.less := input(SRC_LESS)
         unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)

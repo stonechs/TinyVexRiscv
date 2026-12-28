@@ -43,8 +43,12 @@ class MuraxCompactTimer(useDsp: Boolean, timerBits: Int = 32) extends Component 
       config = ClockDomain.current.config.copy(resetKind = SYNC))
     val counter = countDomain(Reg(UInt(timerBits bits)) init(0))
     // Clear wins over a carry, including a restart on the wrap cycle.
-    val next = UInt(timerBits bits)
-    (0 until timerBits).foldLeft(True: Bool) { (carry, i) =>
+    // A single ALU chain drives the low bits. Each group of four upper
+    // FFs has a common enable and four independent LUT4 next-state bits.
+    val low = sys.env.getOrElse("FAZY_TIMER_LOW", timerBits.toString).toInt
+    require(low >= 4 && low <= timerBits && (timerBits - low) % 4 == 0)
+    val next = UInt(low bits)
+    val overflow = (0 until low).foldLeft(True: Bool) { (carry, i) =>
       val bit = new TimerIncrementBit
       bit.I0 := counter(i)
       bit.I1 := False
@@ -53,7 +57,19 @@ class MuraxCompactTimer(useDsp: Boolean, timerBits: Int = 32) extends Component 
       next(i) := bit.SUM
       bit.COUT
     }
-    when(start) { counter := 0 } elsewhen(running) { counter := next }
+    when(start) { counter(low-1 downto 0) := 0 } elsewhen(running) {
+      counter(low-1 downto 0) := next
+    }
+    (low until timerBits by 4).foldLeft(overflow) { (enable, base) =>
+      val digit = counter(base+3 downto base)
+      val advanced = UInt(4 bits)
+      advanced(0) := !digit(0)
+      for (i <- 1 until 4) advanced(i) := digit(i) ^ digit(i-1 downto 0).andR
+      when(start) { counter(base+3 downto base) := 0 } elsewhen(running && enable) {
+        counter(base+3 downto base) := advanced
+      }
+      enable && digit.andR
+    }
     counter
   }
   io.cycleCount := counter.asBits.resize(32)

@@ -6,7 +6,11 @@ module dsp_tb;
  reg useLogic=0,slt=0,less=0,zeroShift=0,mul=0,shift=0,left=0,arithmetic=0;
  reg [1:0] op=0;
  wire [31:0] result; wire ready;
- ExMulShift dut(.logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
+ ExMulShift dut(
+`ifdef FAZY_DSP_ADD
+    .addend(33'b0),
+`endif
+    .logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
 `ifndef FAZY_PRE_5017
    .fill(1'b0),.sign(1'b0),
 `endif

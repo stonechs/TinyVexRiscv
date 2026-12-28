@@ -110,6 +110,8 @@ if mode:
     cases.append(('dsp_tb', 'fazy/dual18_tb.v' if serial else 'area_datapath/dsp_registered_tb.v'))
 if shared_loader:
     cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
+    if 'addend' in source:
+        defines.append('-DFAZY_DSP_ADD')
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:
