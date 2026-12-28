@@ -156,6 +156,18 @@ module serial_mul_tb;
     // Bit 25 is an immediate bit for SLTI and SLTIU.
     send(32'h02002193,1);            // slti x3,x0,32
     send(32'h02003193,1);            // sltiu x3,x0,32
+    // An odd OP funct7 uses the folded bit 30. All 508 encodings
+    // outside Zmmul must leave rd untouched, including DIV and REM.
+    for (i=1;i<128;i=i+2) for (j=0;j<8;j=j+1) begin
+      if (i!=1 || j>=4) begin
+        insn = {i[6:0],5'd2,5'd1,j[2:0],5'd3,7'h33};
+        @(posedge clk);
+        while (dut.decode_arbitration_isStuck) @(posedge clk);
+        #1;
+        if (dut.execute_IS_MUL !== 0 || dut.execute_REGFILE_WRITE_VALID !== 0)
+          $fatal(1,"unexpected odd OP decode %h",insn);
+      end
+    end
     repeat (4) send(NOP,0);
     if (writes != issued || products != pairs*4+4 || steps != 0 ||
         !short_mul || !medium_mul || !full_mul || high_mul != pairs*3)

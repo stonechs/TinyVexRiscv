@@ -87,7 +87,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // EX slot next cycle, retaining the old rs1 for JALR rd == rs1.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
-      val ex = execute.input(INSTRUCTION)
+      val ex = execute.input(pipeline.service(classOf[FazySrc]).HIGH_IMM) ##
+        execute.input(INSTRUCTION)(24 downto 0)
       val ei = Riscv.IMM(ex)
       val ctrl = execute.input(BRANCH_CTRL)
       val indirect = ctrl === BranchCtrlEnum.JALR

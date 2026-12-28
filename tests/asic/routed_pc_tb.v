@@ -17,7 +17,14 @@ module routed_pc_tb;
       0:  inst <= 32'h02f06293; // ori x5,x0,47
       4:  inst <= 32'h001282e7; // jalr x5,1(x5), link = 8, target = 48
       48: inst <= 32'h00128313; // addi x6,x5,1
-      52: inst <= 32'h0000006f; // jal x0,0
+      // All five shared offset bits are set. Check that neither link
+      // leaks them, including the 0x2000 carry at the last IRAM word.
+      52:   inst <= 32'hfc9ff3ef; // jal x7,-56
+      8188: inst <= 32'hfc000467; // jalr x8,-64(x0)
+      8128: inst <= 32'hfc0000e3; // beq x0,x0,-64
+      8064: inst <= 32'h060004b3; // reserved odd funct7, no write
+      8068: inst <= 32'hfc000493; // addi x9,x0,-64
+      8072: inst <= 32'h0000006f; // jal x0,0
       default: inst <= 32'hfff00513; // wrong path
     endcase
   end
@@ -26,6 +33,9 @@ module routed_pc_tb;
       0: if (rd !== 5 || wb !== 47) $fatal(1,"bad base x%0d=%h",rd,wb);
       1: if (rd !== 5 || wb !== 8) $fatal(1,"bad link x%0d=%h",rd,wb);
       2: if (rd !== 6 || wb !== 9) $fatal(1,"bad target x%0d=%h",rd,wb);
+      3: if (rd !== 7 || wb !== 56) $fatal(1,"bad JAL link x%0d=%h",rd,wb);
+      4: if (rd !== 8 || wb !== 8192) $fatal(1,"bad wrap link x%0d=%h",rd,wb);
+      5: if (rd !== 9 || wb !== 32'hffffffc0) $fatal(1,"bad immediate x%0d=%h",rd,wb);
       default: $fatal(1,"unexpected write x%0d=%h",rd,wb);
     endcase
     writes = writes + 1;
@@ -40,8 +50,8 @@ module routed_pc_tb;
     #10 reset = 0;
     repeat (32) begin #20 clk = 1; #20 clk = 0; end
     #10;
-    if (writes != 3) $fatal(1,"incomplete writes=%0d pc=%h",writes,pc);
-    $display("PASS post-route JALR alias and link writes=%0d",writes);
+    if (writes != 6) $fatal(1,"incomplete writes=%0d pc=%h",writes,pc);
+    $display("PASS post-route JALR alias, negative redirects and link writes=%0d",writes);
     $finish;
   end
 endmodule

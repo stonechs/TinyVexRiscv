@@ -90,14 +90,23 @@ class FazyDBus extends DBusSimplePlugin() {
         writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
       }
       val pick = load && (mem(13) || sign)
-      for (i <- 16 until 32)
-        writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
+      // Redirects retain five offset bits in the high writeback slice.
+      // Only jumps write with opcode bit 6 set. PC+4 fits below bit 27
+      // and pick is false for jumps, so the existing fill LUT emits zero.
+      val shared = cpu.service(classOf[FazySrc]).shareOffset
+      val upperFill = fill || mem(6)
+      for (i <- 16 until 32) {
+        val clear = if (shared && i >= 27) upperFill else fill
+        writeData(i) := Cells.select(ordinary(i), raw(i), pick, clear)
+      }
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
     }
   }
 }
 
 class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion = true) {
+  val shareOffset = pcWidth < 27
+  object HIGH_IMM extends Stageable(Bits(7 bits))
   object LOW_IMM extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
   val upperStart = scala.math.max(12, pcWidth)
@@ -111,7 +120,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val feedback = memory.input(REGFILE_WRITE_DATA)
       // rs1 has already been read. Only the U immediate needs these
       // five bits on the ALU path. Keep INSTRUCTION intact for tracing.
-      val inst = rawInst(31 downto 25) ## input(shift.IMM_OR_COUNT) ##
+      val inst = input(HIGH_IMM) ## input(shift.IMM_OR_COUNT) ##
         feedback(19 downto 15) ## rawInst(14 downto 0)
       val imm = Riscv.IMM(inst)
       val s1 = input(SRC1_CTRL)
