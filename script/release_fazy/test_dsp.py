@@ -18,8 +18,9 @@ parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
 parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 build_number = args.version.replace('.', '')
-# Keep Atto output separate while selecting all Fazy V5.0.36 checks.
-if args.version == '7.1.0':
+# Keep Fazy arithmetic coverage but use Atto's non-overlapping pipeline.
+atto_serial = args.version == '7.1.0'
+if atto_serial:
     args.version = '5.0.36'
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
@@ -58,7 +59,10 @@ if shared_loader:
     if version in ('5034', '5035', '5036'):
         # Reject a stale build before selecting the test cases from its ports.
         shared = bool(mode and (not irq or version == '5036'))
-        for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
+        if atto_serial and ('serialStall' not in source or 'rawStall' in source or 'encodedMemTag' in source):
+            parser.error(f'{rtl} does not match the Atto serial pipeline')
+        signals = ('gatedUpper', 'exPcParity', 'encodedAddend')
+        for signal in signals + (('savedImm',) if atto_serial else ('encodedMemTag',)):
             if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
@@ -73,6 +77,10 @@ if not bounds:
     defines.append('-DFAZY_NO_BOUNDS')
 if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     defines.append('-DFAZY_PRE_5017')
+if atto_serial:
+    defines.append('-DATTO_SERIAL')
+    if mode:
+        defines.append('-DATTO_PRELOAD')
 serial = args.version == '5.0.30'
 if serial:
     defines.append('-DFAZY_MEM_ALU')
@@ -82,7 +90,7 @@ if serial:
         defines.append('-DFAZY_DUAL18')
 cases = [
     ('fetch_offset_tb', 'area_fetch/fetch_offset_tb.v'),
-    ('serial_interlock_tb', 'fazy/serial_interlock_tb.v') if serial else
+    ('serial_interlock_tb', 'fazy/serial_interlock_tb.v') if serial or atto_serial else
     ('raw_interlock_tb', 'area_datapath/raw_interlock_tb.v'),
     ('ex_writeback_tb', 'area_datapath/ex_writeback_tb.v'),
     ('dsp_lane_tb', 'area_datapath/dsp_lane_tb.v'),

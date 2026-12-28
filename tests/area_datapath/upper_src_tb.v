@@ -12,6 +12,9 @@ module upper_src_tb;
   task issue(input [31:0] op);
     begin
       insn=op;
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=0;
+`endif
 `ifdef FAZY_DUAL18
       force dut.decode_arbitration_isStuck=0;
       force dut.serialStall=0;
@@ -20,6 +23,10 @@ module upper_src_tb;
 `ifdef FAZY_DUAL18
       force dut.decode_arbitration_isStuck=1;
       force dut.serialStall=1;
+      #1;
+`endif
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=1;
       #1;
 `endif
       if (dut.execute_INSTRUCTION !== op)
@@ -61,6 +68,11 @@ module upper_src_tb;
     force dut.execute_PC=pc;
     #1;
     for (k=3;k<32;k=k+1) dut.RegFilePlugin_regFile[k]=32'hdeadbeef;
+`ifdef ATTO_PRELOAD
+    // Clock an idle Decode before the first DSP preload, as during reset.
+    force dut.execute_arbitration_isValid=0;
+    insn=32'h13; pc=0; #2; clk=1; #2; clk=0; #2;
+`endif
     n=0; seed=4841;
     for (k=0;k<1024;k=k+1) begin
       rf=$random(seed); rhs=$random(seed);

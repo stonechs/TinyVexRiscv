@@ -26,6 +26,9 @@ module store_regression;
 `ifdef FAZY_MEM_ALU
     force dut.system_cpu.serialStall=1;
 `endif
+`ifdef ATTO_SERIAL
+    force dut.system_cpu.execute_arbitration_isValid=1;
+`endif
     force dut.system_cpu.execute_INSTRUCTION=insn;
     force dut.system_cpu.execute_RS1=base;
     force dut.system_cpu.execute_RS2=operand;

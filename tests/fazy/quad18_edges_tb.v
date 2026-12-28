@@ -10,6 +10,9 @@ module quad18_edges_tb;
   integer i, j, k, count = 0;
 
   ExMulShift dut(
+`ifdef ATTO_PRELOAD
+    .execute(1'b1), .preload(17'b0),
+`endif
 `ifdef FAZY_DSP_ADD
     .addend(33'b0),
 `endif

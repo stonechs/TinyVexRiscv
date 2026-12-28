@@ -5,6 +5,34 @@ module serial_interlock_tb;
   reg [31:0] insn=32'h13;
   integer delay_count=0, cmd_delay=3, loads=0, stores=0, bubbles=0, retired=0;
   always #5 clk=~clk;
+`ifdef ATTO_SERIAL
+  reg expected_ex=0, expected_mem=0;
+  integer cycles=0, issued=0, last_issue=0, ex_wait=0, mem_wait=0;
+  // This stream has no redirects. Every accepted Decode must run in EX
+  // next cycle, then in MEM, with no overlap even for independent insns.
+  always @(posedge clk) if (!reset) begin
+    if ({dut.execute_arbitration_isValid,dut.memory_arbitration_isValid}
+        !== {expected_ex,expected_mem})
+      $fatal(1,"stage occupancy mismatch at cycle %0d",cycles);
+    expected_ex <= (dut.execute_arbitration_isValid && dut.execute_arbitration_isStuck)
+                || (valid && !dut.decode_arbitration_isStuck);
+    expected_mem <= (dut.memory_arbitration_isValid && dut.memory_arbitration_isStuck)
+                 || (dut.execute_arbitration_isValid && !dut.execute_arbitration_isStuck);
+    if (dut.execute_arbitration_isValid && dut.execute_arbitration_isStuck)
+      ex_wait <= ex_wait+1;
+    if (dut.memory_arbitration_isValid && dut.memory_arbitration_isStuck)
+      mem_wait <= mem_wait+1;
+    if (valid && !dut.decode_arbitration_isStuck) begin
+      if (issued > 0 && !dut.memory_arbitration_isFiring)
+        $fatal(1,"successor issued before or after retirement");
+      if (issued > 0 && issued < 5 && cycles-last_issue != 2)
+        $fatal(1,"expected two-cycle spacing, got %0d",cycles-last_issue);
+      issued <= issued+1;
+      last_issue <= cycles;
+    end
+    cycles <= cycles+1;
+  end
+`endif
   VexRiscv dut(
 `ifdef FAZY_IRQ
     .areaInterrupt(1'b0),
@@ -68,6 +96,11 @@ module serial_interlock_tb;
     send(32'h00528333); // add x6,x5,x5
     @(negedge clk); valid=0;
     repeat(15) @(negedge clk);
+`ifdef ATTO_SERIAL
+    if (issued != 7 || bubbles != 7 || ex_wait == 0 || mem_wait == 0)
+      $fatal(1,"schedule coverage issued=%0d EX wait=%0d MEM wait=%0d",issued,ex_wait,mem_wait);
+    $display("PASS two-cycle spacing, EX wait=%0d MEM wait=%0d",ex_wait,mem_wait);
+`endif
     if (dut.RegFilePlugin_regFile[1] !== 7 ||
         dut.RegFilePlugin_regFile[2] !== 14 ||
         dut.RegFilePlugin_regFile[3] !== 15 ||

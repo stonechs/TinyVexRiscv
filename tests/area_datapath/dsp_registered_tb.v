@@ -7,6 +7,9 @@ module dsp_tb;
  reg [1:0] op=0;
  wire [31:0] result; wire ready;
  ExMulShift dut(
+`ifdef ATTO_PRELOAD
+    .execute(1'b1), .preload(17'b0),
+`endif
 `ifdef FAZY_DSP_ADD
     .addend(33'b0),
 `endif

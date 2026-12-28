@@ -22,6 +22,9 @@ class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
     val useLogic, slt, less = in Bool()
+    val execute = if (Cells.sharedAdd.get) in Bool() else null
+    val preload = if (Cells.sharedAdd.get) in(Bits(17 bits)) else null
+    val savedImm = if (Cells.sharedAdd.get) out(Bits(17 bits)) else null
     val addend = if (Cells.sharedAdd.get) in(Bits(33 bits)) else null
     val live = if (Cells.sharedAdd.get) out(Bits(33 bits)) else null
     val fill, sign = in Bool()
@@ -73,6 +76,8 @@ class ExMulShift extends Component {
     m.CE := io.advance
     m.RESET := False
   }
+  // Decode and EX alternate. With A zero, the existing upper pipeline
+  // registers return C unchanged. CE holds both operands on retries.
   upper.A := bh
   val product = if (Cells.sharedAdd.get) {
     // Store data also travels on factor. Its address still requires A=1.
@@ -96,7 +101,9 @@ class ExMulShift extends Component {
       }
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
-    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
+    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 17) ##
+      Mux(io.execute, c(16 downto 0), io.preload)
+    io.savedImm := upper.DOUT(16 downto 0)
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
     lower.A := bl

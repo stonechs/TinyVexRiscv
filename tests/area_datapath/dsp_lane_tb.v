@@ -37,6 +37,13 @@ module dsp_lane_tb;
 `ifdef FAZY_DUAL18
     force dut.dBus_cmd_ready=1;
 `endif
+`ifdef ATTO_SERIAL
+    force dut.dBus_cmd_ready=1;
+`endif
+`ifdef ATTO_SERIAL
+    // These vectors bypass Decode, including its registered EBREAK bit.
+    force dut.execute_DO_EBREAK = 1'b0;
+`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = base;
     force dut.execute_RS2 = 32'hdeadbeef;
@@ -71,8 +78,13 @@ module dsp_lane_tb;
           // The single instruction register holds the load through MEM.
           force dut.decode_INSTRUCTION = 32'h022091b3;
 `else
+`ifdef ATTO_SERIAL
+          // Only Decode may present a successor while MEM waits.
+          force dut.decode_INSTRUCTION = 32'h022091b3;
+`else
           // A following MULH requests the high word during a held load.
           insn = 32'h022091b3;
+`endif
 `endif
           base = ~base;
           check();

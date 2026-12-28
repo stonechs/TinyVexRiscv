@@ -49,6 +49,10 @@ module branch_alu_tb;
 `endif
     force dut.system_cpu.execute_RS1=a;
     force dut.system_cpu.execute_RS2=b;
+`ifdef ATTO_SERIAL
+    // These vectors bypass Decode, including its registered EBREAK bit.
+    force dut.system_cpu.execute_DO_EBREAK = 1'b0;
+`endif
     force dut.system_cpu.execute_INSTRUCTION=insn;
     for(i=0;i<1024;i=i+1) begin
       a=$random;

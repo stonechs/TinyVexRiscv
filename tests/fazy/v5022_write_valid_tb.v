@@ -3,6 +3,9 @@
 `timescale 1ns/1ps
 module write_valid_tb;
   GSR GSR(1'b1);
+`ifdef ATTO_SERIAL
+  `define FAZY_MEM_ALU
+`endif
   reg clk=0, hold=0, firing=0;
   reg [31:0] insn=0, ex;
   reg expected;
@@ -32,12 +35,22 @@ module write_valid_tb;
   endtask
   initial begin
 `ifdef FAZY_MEM_ALU
+`ifdef ATTO_SERIAL
+    // PC-relative opcodes need a defined PC even with fetch bypassed.
+    force dut.decode_PC=32'h100;
+    force dut.execute_arbitration_isValid=occupied;
+`else
     force dut.serialStall=occupied;
+`endif
 `endif
     force dut.decode_INSTRUCTION=insn;
     force dut.execute_arbitration_isStuck=hold;
     force dut.memory_arbitration_isStuck=hold;
     force dut.memory_arbitration_isFiring=firing;
+`ifdef ATTO_PRELOAD
+    // Clock an idle Decode before the first DSP preload, as during reset.
+    insn=32'h13; tick();
+`endif
     for(op=0;op<32;op=op+1)
       for(rd=0;rd<32;rd=rd+1)
         for(f=0;f<8;f=f+1) begin

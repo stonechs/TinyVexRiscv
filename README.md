@@ -2,6 +2,12 @@
 
 **中文** | [English](README.en.md) | [版本记录](docs/project_status.md) | [实测报告](EXPERIMENT.md)
 
+## 串行 EX/MEM 实验 · 2026-12-28
+
+当前分支 `exp/atto-v710-serial` 基于 V7.1.0。普通指令占用 EX、MEM 各一拍，两级互斥，下一条在前一条退出 MEM 时进入 EX。默认 CPU 用 29 FF，整机 407 CLS、28.922 MHz。见[实验记录与复现命令](EXPERIMENT.md)。下文保留正式基线的配置、数据和发布说明。
+
+## V7.1.0 正式基线
+
 Atto V7.1 从 Fazy V5.0.36 重新起步。首版 V7.1.0 的 `src/` 和 `tests/` 与 `fazy` 提交 `f7bc1bba` 一致。旧版可从标签 `atto-v7.0.13` 检出。
 
 ## 默认设计

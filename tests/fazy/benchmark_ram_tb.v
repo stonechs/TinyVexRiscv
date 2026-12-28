@@ -82,6 +82,8 @@ module benchmark_ram_tb;
       ticks=ticks+1;
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
 `ifdef FAZY_MEM_ALU
+      if (dut.system_cpu.serialStall && dut.system_cpu.memory_arbitration_isValid)
+        $fatal(1,"overlapping EX and MEM at tick %0d",ticks);
       if (dut.system_cpu.serialStall) exValid=exValid+1;
 `else
       if (dut.system_cpu.rawStall) begin

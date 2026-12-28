@@ -47,6 +47,9 @@ module factor_lane_tb;
 `ifdef FAZY_DUAL18
     force dut.dual18Second=0;
 `endif
+`ifdef ATTO_SERIAL
+    force dut.execute_arbitration_isValid=1;
+`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS2 = operand;
     force dut.execute_RS1 = 32'h808000ff;

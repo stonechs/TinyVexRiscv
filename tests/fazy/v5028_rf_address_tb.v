@@ -35,7 +35,11 @@ module rf_address_tb;
       selected=dec;
       want1={op>=5,dec[19:15]};
 `else
+`ifdef ATTO_SERIAL
+      selected=dec;
+`else
       selected=stalled?ex:dec;
+`endif
       want1=first_address(selected);
 `endif
       want2=selected[2]?selected[19:15]:selected[24:20];

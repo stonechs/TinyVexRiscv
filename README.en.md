@@ -2,6 +2,12 @@
 
 [中文](README.md) | **English** | [Version history](docs/project_status.md) | [Measurements](EXPERIMENT.md)
 
+## Serial EX and MEM experiment · 2026-12-28
+
+On `exp/atto-v710-serial`, ordinary instructions spend one cycle each in EX and MEM. The next instruction enters EX when the previous instruction leaves MEM. The default CPU uses 29 FFs. The SoC uses 407 CLS and reaches 28.922 MHz. See the [experiment log](EXPERIMENT.md) for reproduction steps. The sections below describe the released baseline.
+
+## Released V7.1.0 baseline
+
 Atto V7.1 starts from Fazy V5.0.36. In V7.1.0 the `src/` and `tests/` trees match commit `f7bc1bba` on `fazy`. The previous design is available at `atto-v7.0.13`.
 
 ## Default design

@@ -39,7 +39,7 @@ object GenerateFazy {
         case _: BranchPlugin => branch
         // Initialize both synchronous RF copies in the FPGA image. x0
         // stays zero across warm resets because writes to rd=0 are blocked
-        // by FazyPipeline before the MEM write enable is captured.
+        // by the held instruction decode in FazyPipeline.
         case _: RegFilePlugin => new FazyRegFile
         case _: HazardSimplePlugin => new FazyHazard
         case _: IntAluPlugin => new FazyAlu(shift, mul)
