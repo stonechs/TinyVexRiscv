@@ -25,7 +25,7 @@ module read_response_tb;
   // Check the delayed selector against both the address map and the
   // original bridge response. Include setup, idle and write cycles.
   integer tags=0;
-  reg apbHit, expectedTag;
+  reg apbHit, expectedTag, ramTag;
   always @(posedge clk) if (!rst && !dut.resetCtrl_systemReset) begin
 `ifdef FAZY_NO_BOUNDS
     apbHit = addr[31];
@@ -33,10 +33,20 @@ module read_response_tb;
     apbHit = addr[31] && addr[30] && (addr[29] || addr[28]);
 `endif
     expectedTag = valid && !wr && dut.system_dataMaster_cmd_ready && apbHit;
+    ramTag = valid && !wr && dut.system_dataMaster_cmd_ready && !apbHit;
     #1;
+`ifdef FAZY_ONEHOT_READ
+    if (dut.system_apbCmdBus_rsp_valid !== expectedTag)
+      $fatal(1,"APB tag mismatch addr=%h step=%d",addr,tags);
+    if (expectedTag && dut.system_cpuRamBus_rsp_payload_data !== 32'b0)
+      $fatal(1,"stale RAM data on APB read addr=%h step=%d",addr,tags);
+    if (ramTag && dut.system_apbCmdBus_rsp_payload_data !== 32'b0)
+      $fatal(1,"stale APB data on RAM read addr=%h step=%d",addr,tags);
+`else
     if (dut.system_apbRead !== expectedTag ||
         dut.system_apbRead !== dut.system_apbCmdBus_rsp_valid)
       $fatal(1,"response tag mismatch addr=%h step=%d",addr,tags);
+`endif
     tags=tags+1;
   end
 `endif
@@ -86,6 +96,17 @@ module read_response_tb;
 `endif
     beat('hf0000004,1,1,0,0);
     beat('hf0000004,1,1,1,0);
+`ifdef FAZY_ONEHOT_READ
+    // All ones expose any uncleared bit. Follow a nonzero GPIO sample
+    // with an all-zero RAM read, then confirm the cleared word survived.
+    beat('h2008,1,32'hffffffff,1,0);
+    beat('h200c,1,0,1,0);
+    beat('h2008,0,0,1,32'hffffffff);
+    beat('hf0000004,0,0,0,0);
+    beat('hf0000004,0,0,1,1);
+    beat('h200c,0,0,1,0);
+    beat('h2008,0,0,1,32'hffffffff);
+`endif
     for(i=0;i<32;i=i+1) begin
       beat('he0000018,0,0,0,0);
       beat('he0000018,0,0,1,TIMER_SAMPLE);

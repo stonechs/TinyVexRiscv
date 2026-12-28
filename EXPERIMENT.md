@@ -1,3 +1,51 @@
+# Atto V7.0.7 默认版 BSRAM 独热读回实验
+
+2026-12-28，`exp/atto-v707-onehot` 从正式 `atto-v7.0.7`（`599d6540bbc6a0a6090fbc92c2a3d04de45175b4`）建立。验证能否利用 SP 输出清零合并数据 RAM、计时器和 GPIO，保留 32 位计时器、原有读写周期及 JTAG 功能。实验未合入、未推送、未上板。
+
+## 默认版结果
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，place 2、route 2。CPU 取综合报告 system_cpu 子树，整机取布线报告。表中各构建 CPU 均为 2 BSRAM，整机 8 BSRAM、1 DSP。27 MHz 建立及保持违例均为零。
+
+| 读回与写入方案 | CPU LUT / ALU / FF | 整机 LUT / ALU / FF | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|
+| V7.0.7 基线 | 296 / 13 / 34 | 504 / 48 / 164 | 453 | 28.467 |
+| APB 接受读时清零，按位或 | 301 / 13 / 34 | 513 / 48 / 163 | 456 | 28.128 |
+| APB 请求有效时清零，按位或 | 297 / 13 / 34 | 502 / 48 / 163 | 452 | 28.833 |
+| **请求有效时清零，bit 0 合入一个 LUT4，保留写选择器** | **295 / 13 / 34** | **495 / 48 / 163** | **448** | **29.013** |
+| 上一行改为两路写数据分别门控再或，生成 RTL 对照 | 294 / 13 / 34 | 556 / 48 / 163 | 447 | 29.862 |
+
+最终方案在 27 MHz 下最小建立、保持余量为 2.017 ns、0.690 ns。相同的 15 个工程、约束、板级 RTL、固件、初始化等输入。标准入口重建与候选 `build/bit0` 的 RTL 逐字节相同，位流和网表仅生成时间不同。综合层次中 SoC 直属 LUT 由 83 降至 80，Loader 子树 100 降至 97，顶层、CPU 和 Timer 各减 1。CPU 源码未改动，这 9 个 LUT 包含跨层综合映射的变化，不能全部归因于读回选择器。
+
+## 实现与边界
+
+- [SP 封装](src/memory/scala/MuraxDataSp4k.scala) 用两块 1024×16 SP。Gowin 原语仿真中，CE 低或 BLKSEL 不匹配保持 0xA55A。同步 RESET 将输出清零，重读仍是 0xA55A，低字节写后得到 0xA533。
+- [SoC](src/fazy/scala/FazySoC.scala) 默认版在 APB 请求有效的时钟沿清零 RAM 输出，包括准备和访问两个阶段。APB 与 RAM 的命令互斥。RAM 读响应时，计数器读标志和 GPIO 采样均为零。外设读响应时，RAM 输出已为零。Loader 接管时 APB 请求被禁止，继续按原规则只在访问另一块 RAM 时清零，允许延迟抓取。保留带边界检查路径的旧行为。
+- 省去原有的 apbRead 寄存器。读回高 31 位由 31 个 LUT4 变为 31 个 LUT3，函数为 RAM | (cycles & timer)。最低位增加 GPIO 输入，用一个 0xFEEE LUT4 取代两个 LUT。读回网络由 33 减到 32 LUT。直接将 BSRAM 和计时器接到 MUX2_LUT5 的尝试被 Gowin CK3001 拒绝，两个数据输入至少一个需要 LUT 驱动。
+- 写入侧的 CPU 和 JTAG 数据来自独立信号，BSRAM 输出清零无法约束它们。直接相或时，store_regression 回读 0x1234564E，预期 0x12345644。用 loaderHold 分别门控完整 CPU 写字与 Loader 写字再或，566 次 Loader 传输和 300 次译码写测试通过，但增加 61 LUT。保留原有 32 个 MUX2_LUT5、16 个 MUX2_LUT6 和字节写掩码。
+
+## 验证与复现
+
+在本实验提交的新工作树配置[本机工具链](docs/environment.md)，使用默认版构建入口。版本参数沿用基线。以下路径均相对工作树。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.7 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe"
+$d = 'build/v707_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B script/release_fazy/test_dsp.py --version 7.0.7 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/sp.vvp
+iverilog -g2012 -DSYNTHESIS -s routed_onehot -o build/gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/gate.vvp
+```
+
+- 默认版 20 项定向仿真全部通过，两路实际执行 19+1 项。包括 566 次 Loader 传输、300 次实际译码存储、1202 次 Loader 与存储检查、113664 次 dual18 写回检查和 36736 个额外 EX 拍。
+- [互连测试](tests/interconnect/read_response_tb.v) 逐拍核对 425 次响应标记和 341 次总线操作，包含全 1 RAM、非零 GPIO、全零 RAM 交替访问及原数据回读。对照副本撤去 APB 清零后，在 0xF0000004 的读响应检测到 RAM 残值。
+- [布线后局部仿真](tests/interconnect/atto_onehot_routed_tb.v) 通过 768 次检查。注入总线使能、写数据及外设采样值，保留 SP、输出清零和读回网络。依赖此版布线节点名，未做 SDF 回标。
+- Yosys SAT 及[两组 JTAG 仿真](docs/experiments/fazy-v5030-mux.md#复现)通过。Verilator 短测 results.json 与基线逐字节相同，CoreMark 523099 拍、退休 250881 条，每 MHz 1.911684，27 MHz 为 51.62，29.013 MHz 为 55.46。Dhrystone 100 次 74228 拍、退休 36213 条，每 MHz 0.766762 DMIPS，两频率折算为 20.70 和 22.25 DMIPS。
+- 实验输出保存在本地 build 目录。主要日志为 bit0-tests.log、bit0-dual18.log、bit0-sat.log、bit0-jtag.log、bit0-bench.log、sp-verified.log、gate.log、verified.log。生成 RTL 对照目录为 write_raw 和 write_gated。
+
 # Atto V7.0.7 默认版分支判等与比较译码优化
 
 2026-12-28，正式 `atto` 基于 V7.0.6（`fad7e4e8`）合入 `exp/atto-v706-lut2` 的 `795cffea`，本地标签 `atto-v7.0.7`。保留指令时序、15 位 DSP 暂存及原有寄存器堆布局。

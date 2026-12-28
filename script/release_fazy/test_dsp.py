@@ -54,6 +54,8 @@ serial = args.version == '5.0.30'
 if serial:
     defines.append('-DFAZY_MEM_ALU')
     source = rtl.read_text()
+    if not bounds and 'system_spRam_io_clearOutput' in source and 'system_apbRead' not in source:
+        defines.append('-DFAZY_ONEHOT_READ')
     if 'execute_FazyMul_unit_less' in source:
         defines.append('-DFAZY_DSP_ADD')
     if 'execute_SAVED_IMM' in source:

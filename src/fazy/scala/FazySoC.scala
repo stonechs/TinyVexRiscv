@@ -142,14 +142,6 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     // Both outputs then hold through the delayed USER1 capture.
     instructionRam.io.clearOutput := loaderAccess && loaderData
     val clearForLoader = loaderAccess && !loaderData
-    // On narrow builds an accepted MMIO read clears only the RAM output,
-    // so unused upper bits need no counter mux. With bounds checking keep
-    // the previous RAM response for addresses outside the decoded windows.
-    val narrowRead = timerBits < 32 && !boundsCheck
-    if (narrowRead) {
-      val clearForRead = dataMaster.cmd.fire && !dataMaster.cmd.write && dataMaster.cmd.address(31)
-      spRam.io.clearOutput := clearForLoader || clearForRead
-    } else spRam.io.clearOutput := clearForLoader
     instructionRam.io.loaderAddress := io.loaderAdr
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
@@ -278,19 +270,23 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     cpuRamBus.cmd.valid := dataMaster.cmd.valid && maskedHits(0) && !io.loaderHold
     apbCmdBus.cmd.valid := dataMaster.cmd.valid && maskedHits(1) && !io.loaderHold
     dataMaster.rsp.valid := readPending
-    // Bits 31:1 have two possible nonzero sources. LUT4 0xf444 implements
-    // (!apbValid & ramBit) | (tickRead & counterBit). Other APB reads return
-    // zero here. Bit 0 also carries the GPIO sample, so keep its full mux.
-    // Qualify both selectors at EX command acceptance. No readPending
-    // decode in the half-cycle between RAM return and RF writeback.
-    val apbRead = RegNext(readApb) init(False)
-    val ramRead = !apbRead
-    val tickRead = cycles
+    // CE low holds the previous RAM output. Clear that output during
+    // APB setup and access, including writes. The request excludes loader
+    // ownership, so delayed JTAG reads retain their data.
+    spRam.io.clearOutput := (if (boundsCheck) clearForLoader else clearForLoader || apbCmdBus.cmd.valid)
     val readWord = Bits(32 bits)
-    readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
-    for (i <- 1 until 32) {
-      if (narrowRead && i >= timerBits) readWord(i) := cpuRamBus.rsp.data(i)
-      else readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
+    if (!boundsCheck) {
+      // CPU RAM and APB reads are mutually exclusive. On a RAM read
+      // the sampled GPIO and cycle tag are zero, and vice versa.
+      // Only bit zero includes GPIO. Merge RAM | GPIO | (cycles & timer)
+      // in one LUT4, leaving the other bits as two-source ORs.
+      readWord(0) := Cells.lut(0xfeee, cpuRamBus.rsp.data(0), gpio, cycles, timer.io.cycleCount(0))
+      readWord(31 downto 1) := cpuRamBus.rsp.data(31 downto 1) | apbCmdBus.rsp.data(31 downto 1)
+    } else {
+      val apbRead = RegNext(readApb) init(False)
+      readWord(0) := Mux(apbRead, apbCmdBus.rsp.data(0), cpuRamBus.rsp.data(0))
+      for (i <- 1 until 32)
+        readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), cycles, timer.io.cycleCount(i))
     }
     dataMaster.rsp.data := readWord
   }
