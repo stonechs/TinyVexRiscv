@@ -46,7 +46,9 @@ class ExMulShift extends Component {
   // of the word in the same LUTs that implement load sign extension.
   val slt = product(53)
   val fill = io.fill || slt
-  val pick = Mux(fill, io.sign && !slt, right)
+  // A valid SLT or narrow load never selects the upper window.
+  // Decode clears the window flag together with the preloaded sign.
+  val pick = right || (io.fill && io.sign)
   val lowFill = fill || left
   val clearByte = left || slt
   for (i <- 0 until 16) {
@@ -61,20 +63,27 @@ class ExMulShift extends Component {
   // C holds the first operand for arithmetic and the partial product
   // for multiply/shift. Only bit 32 needs arithmetic sign extension.
   val sign = io.signedA && io.lhs.msb
-  // Only the low feedback word comes directly from a LUT4. The high
-  // half already ends in a dedicated mux, so let synthesis map it.
+  // For arithmetic the upper logic lanes pass rs1 through their LUT4.
+  // Reuse those outputs to drive the dedicated addend selectors.
   val addend = Bits(32 bits)
   for (i <- 0 until 32)
     addend(i) := (if (i < 16) Cells.wide(io.lhs(i), feedback(i), io.useLogic)
-                  else Mux(io.useLogic, feedback(i), io.lhs(i)))
+                  else Cells.wide(io.logicData(i), feedback(i), io.useLogic))
   // During Decode reuse the SLT zero-fill tag to suppress stale feedback
   // on the first EX beat. The feedback path taps lo before the bit-0 mux.
   // A branch/jump uses factor +/-1 and may retry in MEM. Bias bit 35
   // so that adding the signed operand cannot carry into the displacement.
   io.immediate := product(52 downto 50) ## product(47 downto 36)
-  val held = Mux(io.execute, product(45 downto 36), io.preload(9 downto 0))
-  val packed = False ## io.preload(11 downto 10) ## held ## B"100"
-  val upper = Mux(io.execute && io.useLogic, B(16 bits, default -> product(48)), packed)
+  // Four states per bit: Decode input, held displacement, zero, one.
+  // In feedback mode the select input doubles as the replicated sign.
+  val feedbackMode = io.execute && io.useLogic
+  val selectHeld = io.execute && (!io.useLogic || product(48))
+  val held = Bits(10 bits)
+  for (i <- 0 until 10)
+    held(i) := Cells.select(io.preload(i), product(i+36), selectHeld, feedbackMode)
+  val extend = feedbackMode && product(48)
+  val upper = extend ## Mux(feedbackMode, B(2 bits, default -> product(48)), io.preload(11 downto 10)) ##
+    held ## (!feedbackMode || product(48)) ## extend ## extend
   // Complementary bits 49 and 48 keep C[49:0] in [2^48, 3*2^48).
   // A signed 49-bit product cannot change bits 53:50.
   unit.C := (io.slt || !io.execute) ## io.preload(14 downto 12) ## !upper.msb ## upper ##
