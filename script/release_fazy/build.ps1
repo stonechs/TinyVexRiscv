@@ -9,7 +9,7 @@ param(
     [ValidateSet(20,24,32)][int]$TimerBits = 32,
     [string]$Java,
     [string]$Launcher,
-    [ValidateSet(0,2)][int]$WideMuxMode = 2
+    [ValidateSet(0,1,2)][int]$WideMuxMode = 2
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -19,7 +19,7 @@ if ($SocDsp -ne 3) { $suffix += "_socdsp$SocDsp" }
 if ($InterruptEnable) { $suffix += "_irq" }
 if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
-if ($WideMuxMode -eq 0) { $suffix += "_mux0" }
+if ($WideMuxMode -ne 2) { $suffix += "_mux$WideMuxMode" }
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null

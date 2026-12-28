@@ -38,16 +38,27 @@ python -B script/release_fazy/package_atto.py --version 7.0.12
 
 ### Mux implementation
 
-`-WideMuxMode` accepts only `0` and `2`. The default, `2`, instantiates Gowin MUX2_LUT5/6 in CPU and SoC calls to `Cells.wide` and preserves the original build and packaging paths. Mode `0` lets synthesis map ordinary RTL muxes. The board's JTAG loader controls its address muxes separately. Build the modes sequentially because they share an sbt workspace.
+`-WideMuxMode` controls CPU and SoC mux mapping at RTL generation time. The board's JTAG loader controls its address muxes separately. Build the modes sequentially because they share an sbt workspace.
+
+| Mode | Mapping | SoC CLS | Fmax |
+|---|---|---:|---:|
+| 0 | Infer muxes from ordinary RTL | 526 | 30.971 MHz |
+| 1 | Instantiate MUX2_LUT5/6 on selected paths to minimize CLS | **461** | 28.510 MHz |
+| 2 (default) | Instantiate MUX2_LUT5/6 at all `Cells.wide` sites and keep the original packaging paths | 532 | 28.242 MHz |
 
 ```powershell
 ./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 0
 python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode 0
 python -B tests/fazy/atto_ex_redirect.py build/v7012_socdsp0_mux0_soc
 python -B tests/fazy/atto_dsp_window.py build/v7012_socdsp0_mux0_soc --routed
+
+./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 1
+python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode 1
+python -B tests/fazy/atto_ex_redirect.py build/v7012_socdsp0_mux1_soc
+python -B tests/fazy/atto_dsp_window.py build/v7012_socdsp0_mux1_soc --routed --feedback-mux
 ```
 
-Use `--feedback-mux` only in mode 2 to verify the direct MUX5 drivers on the DSP feedback pins. [Resource and timing comparison](EXPERIMENT.md)
+Use `--feedback-mux` in modes 1 and 2 to verify the direct MUX5 drivers on the DSP feedback pins. [Resource and timing comparison](EXPERIMENT.md)
 
 [CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_reports/fazy_area_summary.md)
 

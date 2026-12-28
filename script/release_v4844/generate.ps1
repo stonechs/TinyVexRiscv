@@ -9,7 +9,7 @@ param(
     [ValidateSet(0,1)][int]$BoundsCheck=0,
     [ValidateSet(0,1)][int]$InterruptEnable=0,
     [ValidateSet(20,24,32)][int]$TimerBits=32,
-    [ValidateSet(0,2)][int]$WideMuxMode=2
+    [ValidateSet(0,1,2)][int]$WideMuxMode=2
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path

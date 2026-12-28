@@ -38,16 +38,27 @@ python -B script/release_fazy/package_atto.py --version 7.0.12
 
 ### 选择 MUX 实现
 
-`-WideMuxMode` 只接受 `0` 和 `2`。默认值 `2` 让 CPU 与 SoC 的 `Cells.wide` 显式使用 Gowin MUX2_LUT5/6，保持原有输出目录和打包路径。值 `0` 生成普通 RTL Mux，由综合器映射。板级 JTAG Loader 的地址选择独立配置。两种模式共用 sbt 工作目录，请依次构建。
+`-WideMuxMode` 在生成 RTL 时选择 CPU 和 SoC 的多路选择器实现。板级 JTAG Loader 的地址选择独立配置。三种模式共用 sbt 工作目录，请依次构建。
+
+| 模式 | 映射方式 | 整机 CLS | Fmax |
+|---|---|---:|---:|
+| 0 | 普通 RTL，由综合器映射 | 526 | 30.971 MHz |
+| 1 | 仅在选定路径显式使用 MUX2_LUT5/6，优先减少 CLS | **461** | 28.510 MHz |
+| 2（默认） | 所有 `Cells.wide` 显式使用 MUX2_LUT5/6，保留原打包路径 | 532 | 28.242 MHz |
 
 ```powershell
 ./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 0
 python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode 0
 python -B tests/fazy/atto_ex_redirect.py build/v7012_socdsp0_mux0_soc
 python -B tests/fazy/atto_dsp_window.py build/v7012_socdsp0_mux0_soc --routed
+
+./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 1
+python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode 1
+python -B tests/fazy/atto_ex_redirect.py build/v7012_socdsp0_mux1_soc
+python -B tests/fazy/atto_dsp_window.py build/v7012_socdsp0_mux1_soc --routed --feedback-mux
 ```
 
-`--feedback-mux` 检查 DSP 反馈端是否由 MUX5 直接驱动，仅适用于模式 2。[两种模式的资源与时序对照](EXPERIMENT.md)
+模式 1 和 2 可加 `--feedback-mux` 检查 DSP 反馈端是否由 MUX5 直接驱动。[三种模式的资源与时序对照](EXPERIMENT.md)
 
 [CPU 和 SoC 源码](src/fazy/scala) · [板级 RTL](src/board/tangnano4k/rtl) · [V5 历史](docs/fazy_reports/fazy_area_summary.md)
 
