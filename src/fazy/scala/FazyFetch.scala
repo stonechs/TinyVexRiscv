@@ -21,7 +21,19 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
       val f = inst(14 downto 12)
       // Equal branches resolve before the DSP. Ordered branches leave
       // a pending redirect for the registered difference in MEM.
-      val equal = !input(pipeline.service(classOf[FazyMul]).branchLogic).orR
+      val diff = input(pipeline.service(classOf[FazyMul]).branchLogic)
+      // OR each byte of the XOR result using two adjacent LUT4s and
+      // their dedicated selector. A set upper nibble forces a mismatch.
+      val equal = if (dspAdd) {
+        val mismatches = Bits(4 bits)
+        for (i <- 0 until 4) {
+          val bits = diff(8*i+7 downto 8*i)
+          val low = Cells.lut(0xfffe, bits(0), bits(1), bits(2), bits(3))
+          val high = Cells.lut(0xfffe, bits(4), bits(5), bits(6), bits(7))
+          mismatches(i) := Cells.wide(low, high, high)
+        }
+        !mismatches.orR
+      } else !diff.orR
       val compare = if (dspAdd) f(2) || (equal ^ f(0)) else
         Mux(!f(2) && !f(1), equal, input(SRC_LESS)) ^ (f(0) && (f(2) || !f(1)))
       // In the normalized opcode, jumps set bit 3 or (bit 2 and not
