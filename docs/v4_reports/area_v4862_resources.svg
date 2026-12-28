@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img" aria-labelledby="title desc">
+  <title id="title">Area V4.8.62 | Tang Nano 4K</title>
+  <desc id="desc">CPU synthesis and full SoC post-route resources. Two DSP macros share one physical block. Post-route Fmax is 27.007 MHz. Scores are from RTL simulation.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; text-anchor: middle; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .panel { fill: #f6f8fa; stroke: #d1d9e0; }
+    .grid { stroke: #d1d9e0; fill: none; }
+    .label { fill: #24292f; font-size: 24px; }
+    .unit { fill: #465467; font-size: 20px; }
+    .value { fill: #c71931; font-size: 40px; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #151b23; stroke: #3d4754; }
+      .grid { stroke: #3d4754; }
+      .label { fill: #f0f6fc; }
+      .unit { fill: #c8d1db; }
+      .value { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="958" height="278" rx="14"/>
+  <path class="grid" d="M124 15V153 M124 47H938 M22 166H938 M320 181V265 M640 181V265"/>
+  <g class="unit">
+    <text x="205" y="33">LUT</text>
+    <text x="365" y="33">FF</text>
+    <text x="525" y="33">ALU</text>
+    <text x="685" y="33">BSRAM</text>
+    <text x="853" y="33">DSP macros</text>
+    <text x="160" y="201">Fmax (MHz)</text>
+    <text x="480" y="201">CoreMark/MHz</text>
+    <text x="800" y="201">DMIPS/MHz</text>
+  </g>
+  <g class="label">
+    <text x="63" y="85">CPU</text>
+    <text x="63" y="139">SoC</text>
+  </g>
+  <g class="value">
+    <text x="205" y="90">487</text>
+    <text x="365" y="90">102</text>
+    <text x="525" y="90">11</text>
+    <text x="685" y="90">2</text>
+    <text x="853" y="90">2</text>
+    <text x="205" y="144">693</text>
+    <text x="365" y="144">231</text>
+    <text x="525" y="144">44</text>
+    <text x="685" y="144">8</text>
+    <text x="853" y="144">2</text>
+    <text x="160" y="251">27.007</text>
+    <text x="480" y="251">3.844483</text>
+    <text x="800" y="251">1.489342</text>
+  </g>
+</svg>
