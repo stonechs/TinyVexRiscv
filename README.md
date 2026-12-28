@@ -36,6 +36,6 @@ python -B script/release_fazy/benchmark.py build/v7011_socdsp0_soc
 python -B script/release_fazy/package_atto.py --version 7.0.11
 ```
 
-[CPU 和 SoC 源码](src/fazy/scala) · [板级 RTL](src/board/tangnano4k/rtl) · [V5 历史](docs/fazy_area_summary.md)
+[CPU 和 SoC 源码](src/fazy/scala) · [板级 RTL](src/board/tangnano4k/rtl) · [V5 历史](docs/fazy_reports/fazy_area_summary.md)
 
 默认版[工程压缩包](dist/V7.0.11/release/AttoV7.0.11.zip)和[位流](dist/V7.0.11/release/AttoV7.0.11.fs)由打包命令在本机生成。本地版本标签为 `atto-v7.0.11`。

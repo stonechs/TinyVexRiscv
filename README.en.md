@@ -36,6 +36,6 @@ python -B script/release_fazy/benchmark.py build/v7011_socdsp0_soc
 python -B script/release_fazy/package_atto.py --version 7.0.11
 ```
 
-[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_area_summary.md)
+[CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_reports/fazy_area_summary.md)
 
 Packaging creates the [project archive](dist/V7.0.11/release/AttoV7.0.11.zip) and [bitstream](dist/V7.0.11/release/AttoV7.0.11.fs) locally. The local version tag is `atto-v7.0.11`.

@@ -31,7 +31,7 @@ files = {
     "reports/murax_jtag_syn_rsc.xml": build / "impl/gwsynthesis/MuraxV4_syn_rsc.xml",
     "reports/tests.json": build / "tests.json",
     "reports/jtag.log": build / "sim/jtag.log",
-    "README.md": root / "docs/official_v487.md",
+    "README.md": root / "docs/v4_reports/official_v487.md",
 }
 for suffix in ["_tr_content.html",".rpt.txt",".timing_paths"]:
     files["reports/murax_jtag"+suffix]=pnr / ("MuraxV4"+suffix)

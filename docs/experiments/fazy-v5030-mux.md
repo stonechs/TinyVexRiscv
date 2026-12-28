@@ -4,7 +4,7 @@
 
 ## 结果
 
-CPU 读 Gowin 综合报告 `MuraxV4_syn_rsc.xml` 中的 `system_cpu` 子树。整机读布局布线报告 `MuraxV4.rpt.txt`，频率和余量读 `MuraxV4_tr_content.html`。工具为 Gowin Education 1.9.11.03，器件 GW1NSR-LV4CQN48PC6/I5，布局和布线选项均为 2。基线见 [V5.0.30](../fazy_v5.0.30.md)，实验详见[测量数据和位流校验值](fazy-v5030-mux.json)。
+CPU 读 Gowin 综合报告 `MuraxV4_syn_rsc.xml` 中的 `system_cpu` 子树。整机读布局布线报告 `MuraxV4.rpt.txt`，频率和余量读 `MuraxV4_tr_content.html`。工具为 Gowin Education 1.9.11.03，器件 GW1NSR-LV4CQN48PC6/I5，布局和布线选项均为 2。基线见 [V5.0.30](../fazy_reports/fazy_v5.0.30.md)，实验详见[测量数据和位流校验值](fazy-v5030-mux.json)。
 
 | 配置 | CPU LUT / ALU / FF | 整机 LUT / ALU / FF | CLS | Fmax MHz | Setup / Hold ns |
 |---|---:|---:|---:|---:|---:|
@@ -52,7 +52,7 @@ CPU 读 Gowin 综合报告 `MuraxV4_syn_rsc.xml` 中的 `system_cpu` 子树。�
 
 ## 复现
 
-在本实验提交的空构建目录按 [V5.0.30 构建与回归命令](../fazy_v5.0.30.md#复现) 执行。沿用版本参数仅用于选择构建目录和测试选项，实际源码由检出的提交决定。JTAG 补充验证使用相同工具链，在工作树根目录执行以下命令。
+在本实验提交的空构建目录按 [V5.0.30 构建与回归命令](../fazy_reports/fazy_v5.0.30.md#复现) 执行。沿用版本参数仅用于选择构建目录和测试选项，实际源码由检出的提交决定。JTAG 补充验证使用相同工具链，在工作树根目录执行以下命令。
 
 ```powershell
 $env:OSS_CAD_SUITE = "$env:LOCALAPPDATA/oss-cad-suite"
