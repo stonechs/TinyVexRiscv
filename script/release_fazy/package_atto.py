@@ -1,4 +1,4 @@
-"""Build standalone Atto V7.0.0 projects from the default and IRQ Gowin runs."""
+"""Package a versioned Atto default build. V7.0.0 also includes the original IRQ build."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -25,9 +25,10 @@ def manifest(folder):
     ).encode())
 
 
-def project(out, irq):
-    name = "AttoV7.0.0" + ("_IRQ" if irq else "")
-    src = ROOT / "build" / ("v700_socdsp0_irq_soc" if irq else "v700_socdsp0_soc")
+def project(out, irq, version):
+    name = f"AttoV{version}" + ("_IRQ" if irq else "")
+    prefix = "v" + version.replace(".", "") + "_socdsp0"
+    src = ROOT / "build" / (prefix + ("_irq" if irq else "") + "_soc")
     pnr = src / "impl/pnr"
     timing = (pnr / "MuraxV4_tr_content.html").read_text(encoding="utf-8", errors="replace")
     lines = " ".join(re.sub(r"<[^>]+>", " ", timing).split())
@@ -82,7 +83,7 @@ if ($LASTEXITCODE -ne 0) { throw 'RAM download failed' }
 """, encoding="utf-8")
     pin = ("启用电平中断，irq_pin 为 23 脚，LVCMOS18，下拉。接线前核对板卡电压和引脚，中断保持至被接受。"
            if irq else "默认版未引出外部中断。")
-    (out / "README.md").write_text(f"""# Atto V7.0.0 · Tang Nano 4K · {"IRQ" if irq else "默认版"}
+    (out / "README.md").write_text(f"""# Atto V{version} · Tang Nano 4K · {"IRQ" if irq else "默认版"}
 
 器件 GW1NSR-LV4CQN48PC6/I5，系统时钟 27 MHz，布线 Fmax {freq[1]} MHz。{pin}
 指令 RAM 8 KiB，数据 RAM 4 KiB。地址越界检查关闭，越界访问可能发生地址镜像。未上板验证。
@@ -117,7 +118,7 @@ Tcl 设置 SystemVerilog 2017、布局选项 2 和布线选项 2。新位流在 
     return name
 
 
-def package(output):
+def package(output, version):
     if output.exists():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -125,9 +126,9 @@ def package(output):
         stage = Path(tmp)
         assets = stage / "release"
         assets.mkdir()
-        for irq in (False, True):
+        for irq in ((False, True) if version == "7.0.0" else (False,)):
             folder = stage / ("irq" if irq else "default")
-            name = project(folder, irq)
+            name = project(folder, irq, version)
             shutil.copyfile(folder / f"{name}.fs", assets / f"{name}.fs")
             # Use one build timestamp so that repacking the same inputs is reproducible.
             stamp = ZipInfo.from_file(folder / f"{name}.fs").date_time
@@ -137,12 +138,15 @@ def package(output):
                         entry = ZipInfo(path.relative_to(folder).as_posix(), stamp)
                         archive.writestr(entry, path.read_bytes(), ZIP_DEFLATED)
         manifest(assets)
-        (stage / "irq").rename(stage / "default/irq")
+        if version == "7.0.0":
+            (stage / "irq").rename(stage / "default/irq")
         assets.rename(stage / "default/release")
         (stage / "default").rename(output)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/V7.0.0")
-    package(parser.parse_args().output.resolve())
+    parser.add_argument("--version", choices=("7.0.0", "7.0.1", "7.0.2"), default="7.0.2")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    package((args.output or ROOT / "dist" / f"V{args.version}").resolve(), args.version)

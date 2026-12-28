@@ -7,4 +7,4 @@ __pycache__/
 *.pyc
 
 # Locally generated Atto projects, bitstreams and ZIP archives
-/dist/V7.0.0/
+/dist/V7.*/
