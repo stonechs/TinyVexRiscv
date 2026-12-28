@@ -24,6 +24,9 @@ endmodule
 module MUX2_LUT5(input I0,I1,S0,output O);
   assign O=S0 ? I1 : I0;
 endmodule
+module MUX2_LUT6(input I0,I1,S0,output O);
+  assign O=S0 ? I1 : I0;
+endmodule
 module check(input [31:0] di, ei, rs1, trap_pc, input [10:0] dec, ex, ras,
              input valid, inc, redirect, trap, ret, input [1:0] ctrl, output bad);
   wire [12:0] old_pc, new_pc;

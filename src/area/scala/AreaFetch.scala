@@ -228,12 +228,6 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
         // Select the operands and carry from the same path. Appending the
         // carry and a constant one injects carry into the shared high adder:
         // ((2*base + carry) + (2*diff + 1)) >> 1 = base + diff + carry.
-        val base = {
-          val v = UInt((width-cut) bits)
-          for (i <- cut until width)
-            v(i-cut) := Cells.wide(predictedBase(i), targetBase(i), redirect)
-          v
-        }
         // Immediate bits 5:10 already share one source per stage. Use
         // local muxes only where the two paths have their own decode LUTs.
         val diff = UInt((width-cut) bits)
@@ -241,6 +235,18 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
           if ((i >= 5 && i <= 10) || i > 12)
             diff(i-cut) := Mux(redirect, offset(i), delta(i))
           else diff(i-cut) := Cells.wide(delta(i), offset(i), redirect)
+        }
+        // PC-relative corrections select the EX PC. Only a valid indirect
+        // correction needs RS1. Pair its mux with the selected offset LUT.
+        val base = UInt((width-cut) bits)
+        val useRs1 = redirect && indirect
+        for (i <- cut until width) {
+          if (width == 13 && Cells.sharedAdd.get && Cells.explicitMuxLut.getOrElse(true)) {
+            val direct = Cells.wide(predictedBase(i), execute.input(PC)(i), redirect)
+            val unused = if (i >= 5 && i <= 10) diff(i-cut) else False
+            val viaRs1 = Cells.wide(unused, execute.input(RS1)(i), redirect)
+            base(i-cut) := Cells.wide(direct, viaRs1, useRs1, level = 6)
+          } else base(i-cut) := Cells.wide(predictedBase(i), targetBase(i), redirect)
         }
         val hi = (base @@ lo(cut)) + (diff @@ True)
         hi(width-cut downto 1) @@ lo(cut-1 downto 0)

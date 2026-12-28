@@ -5,6 +5,6 @@ set_option -use_jtag_as_gpio 0
 set_option -bit_security 0
 set_option -gen_verilog_sim_netlist 1
 set_option -place_option 2
-set_option -route_option 2
+set_option -route_option 1
 run all
 exit
