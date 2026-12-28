@@ -67,6 +67,28 @@ def routed_bits(build):
             raise ValueError("Expected pick only on bits 31:8")
 
 
+def feedback_muxes(build):
+    """Check actual DSP C pins, independent of the generated mux numbering."""
+    text = (build / "impl/pnr/MuraxV4.vo").read_text()
+    units = re.findall(r"^MULTALU36X18\s+\S+\s+\((.*?)\);", text, re.M | re.S)
+    if len(units) != 1:
+        raise ValueError("Expected one registered DSP")
+    # Gowin lists the least significant inputs last. Upper slices may be grouped.
+    low = re.search(r"\.C\(\{([^}]+)\}\)", units[0])
+    if not low:
+        raise ValueError("Missing DSP addend bus")
+    inputs = [pin.strip() for pin in low[1].split(",")][::-1]
+    drivers = {}
+    for kind, body in re.findall(r"^(MUX2_LUT[56])\s+\S+\s+\((.*?)\);", text, re.M | re.S):
+        pins = dict(re.findall(r"\.(\w+)\(([^)]+)\)", body))
+        drivers[pins["O"].strip()] = kind
+    kinds = [drivers.get(pin) for pin in inputs[2:8]]
+    print("DSP C[2] through C[7]:", kinds)
+    print("Routed MUX2_LUT5/6:", *(list(drivers.values()).count("MUX2_LUT" + i) for i in "56"))
+    if kinds != ["MUX2_LUT5"] * 6:
+        raise ValueError("Expected six direct MUX2_LUT5 drivers on DSP C[7:2]")
+
+
 def verify(build, work):
     _, unit = expose_dsp(build, "")
     unit = unit.replace("module ExMulShift (", "module ExMulShift (output bad,", 1)
@@ -80,7 +102,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("--routed", action="store_true", help="also inspect Gowin V7.0.10 RF routes")
+    parser.add_argument("--feedback-mux", action="store_true", help="verify DSP C[7:2] drivers")
     args = parser.parse_args()
+    if args.feedback_mux:
+        feedback_muxes(args.build)
     if args.routed:
         routed_bits(args.build)
     with tempfile.TemporaryDirectory() as temp:

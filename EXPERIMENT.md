@@ -1,3 +1,79 @@
+# Atto 低字节反馈 C[7:2] 的六个选择器
+
+2026-12-28 · `exp/atto-v7010-mux` · 上轮分离版 `7afff969`（split）· 正式默认版 `atto-v7.0.10`（`f0214434`）。仅在本实验工作树从源码构建，没有复制 build 目录，未改正式版、版本号或交付件。
+
+**结果**　DSP C[7:2] 的六个 MUX2_LUT6 全部改为 MUX2_LUT5。保留 linkcross。与 split 相比，CPU 少 1 LUT，整机少 4 LUT，Fmax 增加 0.887 MHz，CLS 增加 2 个。对比正式版，CPU 少 5 LUT，整机少 2 LUT，CLS 多 18 个。结论限于本次布线，尚未实现整机 CLS 降低。
+
+## 连接方式
+
+1. **改算术输入，保留反馈**。[FazyDatapath.scala](src/fazy/scala/FazyDatapath.scala) 在默认 13 位 PC、DSP 输出寄存配置下，将 DSP 的算术输入第 3 至 7 位接到已有逻辑 LUT。算术、加载和有序分支使用逻辑编码 00，输出直接传递 RS1。U 型及带链接的跳转在端口一读零，U 型高位由另一路供给。相等分支使用 XOR，早跳目标由原地址链产生，DSP 低字节不作为该目标。移位、乘法和逻辑操作在 C 端选择反馈。PC 取指和重定向地址仍走原 SRC1 通路。
+2. **保留链接地址的加 4**。第 2 位用 RS1[2] 或 PC_INCREMENT。带链接的 JAL/JALR 需要在 DSP 求 PC+4。布线网表中此项和已有的 execute_FazySrc_ordinaryA[2] 共用 LUT 输出。位 3 至 7 各有一个逻辑 LUT 直接驱动选择器。六组均满足 MUX5 的 LUT 连接要求，避开上轮 flat 的 CK3001。没有新加法链、周期、FF、DSP 或寄存器堆占用。
+3. **重排高半字**。[ExMulShift.scala](src/fazy/scala/ExMulShift.scala) 保持低字节 center 与清零条件。对 i=0…7，第一路在 center 与 P[i] 间按 left 选择，第二路在 P[i+32] 与 pick 间按 fill 选择。仅 !left && (right || fill) 时选第二路。低字节仍与 Load 符号隔离，SLT 覆盖位 0 前取反馈。高半字的八个窗口 MUX6 保留。
+
+## 同口径实测
+
+Tang Nano 4K、Gowin Education 1.9.11.03、27 MHz，place 2、route 2。DSP 外围和 CPU 取综合 XML 的 execute_FazyMul_unit 与 system_cpu，CPU 已含 DSP 外围。整机 LUT 与 CLS 取布线报告，MUX5/6 取网表实例。各行 CPU 34 FF、13 ALU、2 BSRAM、1 DSP，整机 163 FF、48 ALU、8 BSRAM、1 DSP。全部建立和保持违例端点为 0。
+
+| 方案 | DSP 外围 LUT | CPU LUT | 整机 LUT | MUX5 / MUX6 | CLS | Fmax MHz | 最小建立 / 保持 ns |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 正式 V7.0.10 | 53 | 258 | 464 | 277 / 53 | 501 | 29.972 | 3.006 / 0.408 |
+| 上轮 split | 46 | 254 | 466 | 287 / 67 | 517 | 29.244 | 2.287 / 0.565 |
+| tap | 46 | 254 | 466 | 293 / 61 | 523 | 27.239 | 0.163 / 0.692 |
+| link | 46 | 254 | 466 | 293 / 61 | 516 | 27.664 | 0.445 / 0.565 |
+| mix | 46 | 255 | 463 | 293 / 61 | 521 | 29.622 | 1.639 / 0.558 |
+| tapcross | 47 | 253 | 462 | 293 / 61 | 518 | 29.233 | 1.415 / 0.565 |
+| **linkcross** | **47** | **253** | **462** | **293 / 61** | **519** | **30.131** | **2.283 / 0.411** |
+
+tap 从地址链第 2 位顺序取指选择前取值，link 直接取 RS1[2] 或链接增量，mix 改取逻辑单元位 2 或链接增量。带 cross 后缀的两行还重排了高半字。五个方案均通过 DSP 操作数、地址与窗口 SAT、符号路径及 C 端选择器检查。只有 linkcross 进行完整回归。各试验的源码差异与日志在本地 `build/<方案>.patch` 和 `build/<方案>.log`。
+
+- 从 split 到 link 单改反馈，MUX6 少 6 个，MUX5 同步多 6 个，LUT 不变。linkcross 的 CPU 直属 LUT 从 split 的 208 降至 206，DSP 外围从 46 增至 47，净省 1 个。MUX 总数不变，选择器级别变化不能直接按数量折算成 CLS。
+- link 的 CLS 最少，但 27 MHz 的建立余量只有 0.445 ns。两种 cross 方案的 CPU 和整机 LUT 相同。linkcross 比 tapcross 多 1 CLS，频率高 0.898 MHz，优先保留时序余量。相对正式版，新增的 8 个 MUX6 仍来自高半字共享窗口。
+- linkcross 的全周期限制路径是指令寄存器 FazyPipeline_saved_9 到 DSP A[16]，余量 3.849 ns。最紧的半周期路径为数据 RAM 高半字 DO[15] 到 RF DI[18]，余量 2.283 ns。两份寄存器堆均仅在位 8 至 31 能沿 LUT/MUX 连线反映 pick 的影响。
+
+按布线网表实例前缀计数，下面各层包含其子层，不能相加。DSP 外围去掉的六个 MUX6 是 wideMux_55 至 wideMux_60。剩下 18 个中，8 个用于高半字选择，10 个用于立即数保持与反馈符号选择。
+
+| MUX5 / MUX6 | 正式版 | split | linkcross |
+|---|---:|---:|---:|
+| execute_FazyMul_unit | 81 / 10 | 91 / 24 | 97 / 18 |
+| system_cpu | 233 / 37 | 243 / 51 | 249 / 45 |
+| 整机 | 277 / 53 | 287 / 67 | 293 / 61 |
+
+## 验证与复现
+
+[操作数检查](tests/fazy/atto_ex_redirect.py)直接核对生成 RTL 中的 DSP C[7:2]，覆盖加减、大小比较、有序分支、加载、U 型、带链接跳转，并保留原 PC、跳转重试和 DSP 保护位证明。在内存中分别移除链接加 4 项、将 C 端算术输入位 7 至 3 清零，SAT 均找到反例。[窗口检查](tests/fazy/atto_dsp_window.py) 的 --feedback-mux 从布线后唯一 MULTALU36X18 的 C 总线反查每个驱动，旧 split 检出六个 MUX6，各新方案均为六个 MUX5。
+
+[网表测试](tests/interconnect/atto_onehot_routed_tb.v)原先按 valid_6、valid_5 驱动，直接运行在第 2 次检查失败。linkcross 的 SP 输出复位译码仍为 LUT3 8'h90，地址及请求输入分别变成 valid_7 和 valid_4。宏只切换这两个激励点，保留实际译码、SP 复位和读回网络。正式版不带宏和实验版带宏都通过 768 次读回，无 SDF。
+
+使用[项目工具链](docs/environment.md)在实验树运行。保留的独立测试输出是 build/linkcross，标准入口复建输出是 build/v7010_socdsp0_soc。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.10 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe" -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar"
+$d = 'build/v7010_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B script/release_fazy/test_dsp.py --version 7.0.10 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B tests/fazy/atto_dsp_window.py $d --routed --feedback-mux
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/v7010-sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/v7010-sp.vvp
+iverilog -g2012 -DSYNTHESIS -DATTO_FEEDBACK_MUX5 -s routed_onehot -o build/v7010-gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/v7010-gate.vvp
+$tb = (Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top = 'jtag_user1_word_loader_sync_tb'
+Push-Location $d
+foreach ($r in 0,1) {
+    iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=$r" -o "jtag$r.vvp" MuraxJtag.v $p rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+    vvp "jtag$r.vvp"
+}
+Pop-Location
+```
+
+默认版定向回归 20/20 项通过，按 19 项及 dual18 分组，两路均逐项检查 FAZY_ONEHOT_READ。dual18 检查 113664 次寄存器堆写回，额外 EX 周期 36736。本轮 linkcross 通过了 SP 原语、两组 JTAG 和窗口与地址 SAT。标准入口复建的 RTL 和 RF 初始化逐字节相同，网表及位流仅创建时间不同。复建也通过窗口 SAT、C 引脚和符号路径追踪、768 次网表读回。未上板，未推送。
+
+Verilator results.json 与 V7.0.10 逐字节相同。CoreMark 523099 周期、250881 条退休、266701 个 EX 有效拍，1.911684/MHz，27 MHz 折算 51.62，30.131 MHz 折算 57.60。Dhrystone 100 次为 74228 周期、36213 条退休、36214 个 EX 有效拍，0.766762 DMIPS/MHz，27 MHz 折算 20.70 DMIPS，30.131 MHz 折算 23.10 DMIPS。
+
+---
+
 # Atto V7.0.10 低字节复用与 Load 符号扩展
 
 2026-12-28 · 实验分支 `exp/atto-v7010-byte` · 正式基线 `atto-v7.0.10` / `f0214434`。只测默认版，Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz。所有实验均从源码在本工作树内生成，不复制其他工作树的 build 目录。基线使用正式版原始报告。正式分支和交付件未变。

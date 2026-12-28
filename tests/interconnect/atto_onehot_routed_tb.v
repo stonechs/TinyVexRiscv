@@ -30,8 +30,14 @@ module routed_onehot;
     // The mapper can duplicate this decode into the SP reset LUT.
     force dut.loader_status[4]=1'b0;
     force dut.\murax/RegFilePlugin_regFile_spinal_port0 [31]=1'b0;
+`ifdef ATTO_FEEDBACK_MUX5
+    // Same 8'h90 address/request decode, different routed input names.
+    force dut.\murax/system_ramBus_cmd_valid_7 =1'b0;
+    force dut.\murax/system_ramBus_cmd_valid_4 =apb;
+`else
     force dut.\murax/system_ramBus_cmd_valid_6 =1'b0;
     force dut.\murax/system_ramBus_cmd_valid_5 =apb;
+`endif
     force dut.\murax/system_ramBus_cmd_valid =ce;
     force dut.\murax/system_ramBus_cmd_payload_write =we;
     force dut.\murax/system_ramBus_cmd_payload_mask =4'hf;
