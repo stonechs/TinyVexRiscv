@@ -29,7 +29,7 @@ $previousPath = $env:PATH
 Push-Location $design
 try {
   $env:PATH = "$suite/bin;$suite/lib;$previousPath"
-  foreach ($top in 'shift_feedback_tb','serial_mul_tb','branch_shared_tb','shared_pc_tb','pc_sweep_tb','fixed_phase_tb') {
+  foreach ($top in 'shift_feedback_tb','serial_mul_tb','branch_shared_tb','shared_pc_tb','pc_sweep_tb','fixed_phase_tb','immediate_seed_tb') {
     & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/$top.v"
     if ($LASTEXITCODE) { throw "$top compilation failed" }
     & "$suite/bin/vvp.exe" "$out/$top.vvp"

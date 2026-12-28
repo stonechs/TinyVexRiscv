@@ -98,7 +98,11 @@ def measure(stat, areas, expected, library):
     ff_area = sum(areas[k] * n for k, n in cells.items() if k.startswith("DFF"))
     if abs(seq - ff_area) > 1e-5:
         raise ValueError(f"Review sequential cells: FF sum {ff_area}, Yosys area {seq}")
+    # Use the smallest NAND2 in each library for all displayed GE values.
+    unit = areas[library.get("min_nand2", library["nand2"])]
     row = {"cells": sum(cells.values()), "area_um2": round(total, 3),
+           "combinational_ge": round((total - seq) / unit, 2),
+           "sequential_ge": round(seq / unit, 2), "total_ge": round(total / unit, 2),
            "sequential_um2": round(seq, 3), "combinational_um2": round(total - seq, 3),
            "nand2_ge": round(total / areas[library["nand2"]], 2)}
     if "min_nand2" in library:
@@ -171,15 +175,13 @@ def main():
         (work / "area.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         for name in ("logic.json", "with_rf.json", "area.json"):
             (work / name).replace(out / name)
-    print(result["yosys"], library["file"], library["nand2"])
+    print(result["yosys"], library["file"], "GE reference", library.get("min_nand2", library["nand2"]))
     if result.get("abc_timing_tables") is False:
         print("Area only. ABC used a view without CCS timing tables.")
     for mode in ("logic", "with_rf"):
         for scope, row in result[mode].items():
-            extra = f" / {row['min_nand2_ge']:.2f} GE (X0)" if "min_nand2_ge" in row else ""
-            print(f"{mode:8} {scope:3} {row['cells']:5} cells {row['area_um2']:10.3f} um^2 "
-                  f"({row['combinational_um2']:.3f} comb + {row['sequential_um2']:.3f} seq)"
-                  f" {row['nand2_ge']:.2f} NAND2 GE{extra}")
+            print(f"{mode:8} {scope:3} {row['total_ge']:10.2f} GE "
+                  f"({row['combinational_ge']:.2f} comb, {row['sequential_ge']:.2f} seq)")
     print("Excluded: 6 SP, GW_JTAG, PLLVR. Logic also excludes the 32x32 RF.")
     print(out / "area.json")
 

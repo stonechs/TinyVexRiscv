@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-28 ASIC V6.0.15 的两项 Gowin 映射限制
+
+在默认 GW1NSR-LV4CQN48PC6/I5、Gowin Education 1.9.11.03 上，用 `DP` 替换指令和数据 `SP`、让 CPU 和加载器各用一个端口，综合在首个数据存储器报 RP0011（器件无 DP 资源）。将两个直接来自寄存器堆的字节位接到 `MUX2_LUT5` 做存储复制则报 CK3001，至少一个数据输入需要由 LUT 驱动。日志分别在本机构建目录 `asic_v6015_dp` 和 `asic_v6015_lanes`。正式版保留单口 RAM 和原写入通路，五个专用选择器用于立即数和计数反馈。
+
 ## 2026-12-28 SAED32 RVT SS 的 compact CCS 表
 
 Windows OSS CAD Suite 20261118 的 `yosys-abc.exe -c "read_lib saed32rvt_ss0p75v125c.lib"` 在读取原库时栈溢出，返回 `0xC00000FD`。只移除 `base_curves` 后，ABC 仍会报告 `Table cannot be found`。本次使用的库含 compact CCS 数据。

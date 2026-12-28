@@ -98,9 +98,10 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // I-immediate input and adds rs1 before dropping bits 1:0.
       val offset = {
         val j = ctrl === BranchCtrlEnum.JAL
+        // Offset bit 11 is the same saved field's bit 0 for both B and J.
         val low = execute.input(pipeline.service(classOf[FazySrc]).LOW_IMM)
         val x = Mux(j, ei.j_sext, ei.b_sext)
-        x(31 downto 12) ## Mux(j, low(0), ex(7)) ## ex(30 downto 25) ##
+        x(31 downto 12) ## low(0) ## ex(30 downto 25) ##
           low(4 downto 1) ## False
       }
       if (interruptEnable) {

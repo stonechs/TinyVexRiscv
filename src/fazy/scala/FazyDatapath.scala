@@ -150,8 +150,8 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val rs = !pcSlot && regOperand && !zeroTerm
       val pc = Mux(pcSlot, !jalr, inst(2) && !zero)
       val im = Mux(pcSlot, jalr, !inst(2) && !regOperand && !shifting)
-      // B and S use bits 11:7. J and JALR share bits 24:20 with I.
-      val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
+      // Issue has already selected the B/S or I/J field in IMM_OR_COUNT.
+      val lowImm = inst(24 downto 20)
       insert(LOW_IMM) := lowImm
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
       for (i <- 0 until 5) {
@@ -292,11 +292,10 @@ class FazyShift extends LightShifterPlugin {
       val count = Reg(UInt(5 bits))
       val topBit = Reg(Bool())
       insert(TOP_BIT) := topBit
-      // Capture immediate bits 24:20 on issue. Only a continuing shift
-      // or multiply replaces them; rs2 has already been read by then.
-      when(decode.arbitration.isFiring) {
-        count := decode.output(INSTRUCTION)(24 downto 20).asUInt
-      }
+      // Select the B/S field at issue, before count is reused by serial EX.
+      // U, I and J instructions still capture the original bits 24:20.
+      val di = decode.output(INSTRUCTION)
+      val seed = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
       insert(IMM_OR_COUNT) := count.asBits
       // A first register shift takes rs2, while the first multiply
       // starts at bit 31. Immediate shifts and later steps use count.
@@ -314,20 +313,24 @@ class FazyShift extends LightShifterPlugin {
       insert(RUNNING) := running
       insert(DOUBLE) := running && Mux(mul, !high, ctrl === ShiftCtrlEnum.SLL)
       insert(MUL_SUB) := position === 0 && op.xorR
-      when(arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)) {
+      val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
+      val nextCount = amount - 1
+      // MUL consumes bit 31 first, then resumes at bit 6, 14 or 30.
+      when(mul && !high && !running) {
+        val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
+        nextCount(4) := groups(2)
+        nextCount(3) := groups(2) || groups(1)
+      }
+      val issue = decode.arbitration.isFiring
+      when(issue || (step && !arbitration.isStuckByOthers && more)) {
+        for (i <- 0 until 5)
+          count(i) := Cells.wide(nextCount(i), seed(i), issue)
+      }
+      when(step) {
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {
           running := more
           when(more) {
-            count := amount - 1
-            // MUL always consumes bit 31 first. Skip only a zero prefix:
-            // resume at bit 6, 14 or 30. All three indices end in 110.
-            // Keep the first bit selection and the MULH* scan unchanged.
-            when(mul && !high && !running) {
-              val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
-              count(4) := groups(2)
-              count(3) := groups(2) || groups(1)
-            }
             // High product carry or arithmetic shift fill for the next step.
             topBit := Mux(mul, input(MUL_TOP),
               ctrl === ShiftCtrlEnum.SRA && input(SRC_ADD_SUB).msb)

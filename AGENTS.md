@@ -27,5 +27,6 @@
 
 - V6.0.0 为无乘法、无 DSP、逐位移位基线。
 - 后续报告同时列出 CPU 和整机的 LUT、FF、ALU、DSP、BSRAM。整机另列 CLS、Fmax 和跑分。
-- CPU 和整机均须列出 Yosys + Nangate45 的标准单元面积（µm²），与上一版同配置对比。分别报告寄存器堆单列和寄存器堆映射为标准单元两种结果，注明未计入的硬宏。方法见 docs/asic_nangate45.md。
+- 先优化 FPGA 逻辑并验证布线、仿真和跑分，再对选定的同一份 RTL 做 ASIC 评估。CoreMark 只报 Zmmul `-O3`。
+- CPU 和整机的标准单元面积只报等效门数（GE），与上一版同配置对比。Nangate45 以 NAND2_X1 为基准，SAED32 RVT SS 以 NAND2X0_RVT 为基准。分别报告寄存器堆单列和映射为标准单元两种结果，注明未计入的硬宏。方法见 docs/asic_nangate45.md 和 docs/asic_saed32.md。
 - 基线构建和 FF 归属见 README.md 与 docs/asic_baseline.md。
