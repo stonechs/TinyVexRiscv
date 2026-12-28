@@ -1,4 +1,4 @@
-"""Prove default Atto EX branch selection, address, link and retry logic."""
+"""Prove default Atto PC reconstruction, fetch, EX selection, link and retry logic."""
 import argparse
 from pathlib import Path
 import re
@@ -35,12 +35,19 @@ REFERENCE = """
   wire [31:0] link = srcPc+4;
   wire issue = early && taken;
   wire retry = taken && !(issue && iBus_cmd_ready);
-  assign bad = srcEx && !srcRedirect && (srcPc[1:0]==0) && !srcPc[31:13] &&
+  assign bad = bad_pc || srcEx && !srcRedirect && (srcPc[1:0]==0) && !srcPc[31:13] &&
     (eqbr || relbr || jal || jr) &&
     ((execute_EX_TARGET != early) || (execute_BRANCH_COND_RESULT != taken) ||
      (iBus_cmd_valid != issue) || (execute_BRANCH_DO != retry) ||
      (issue && (iBus_cmd_payload_pc != (target & 32'h1ffc))) ||
      (!early && !relbr && (execute_SRC_ADD_SUB != link)));
+"""
+
+SHARED_PC = """
+  wire [8:0] word_pc = srcDecPc[10:2] - ((srcEx || execute_REDIRECT) ? 9'd1 : 9'd0);
+  wire [10:0] fetch_pc = srcDecPc[12:2] + srcInc;
+  wire bad_pc = (FazyPipeline_current[10:2] != word_pc) ||
+                (!srcEx && !execute_REDIRECT && execute_SRC_ADD_SUB[12:2] != fetch_pc);
 """
 
 SCRIPT = """
@@ -72,11 +79,17 @@ def verify(build, work):
         "FazyFetch_fetchPc_output_valid": "1'b1",
         "FazyFetch_iBusRsp_output_ready": "1'b0",
     }
+    pc_check = "  wire bad_pc = 1'b0;\n"
+    if "FazyPipeline_previous" in rtl:
+        # EX targets use the independent PC input. In the fetch slot keep
+        # the real B operand, including the low word address reconstruction.
+        cuts["execute_PC"] = "srcEx ? srcPc : {srcPc[31:11], FazyPipeline_current[10:0]}"
+        pc_check = SHARED_PC
     for name, expr in cuts.items():
         rtl, n = re.subn(rf"  assign {name} = .*?;", f"  assign {name} = {expr};", rtl)
         if n != 1:
             raise ValueError(f"Unexpected driver for {name}")
-    (work / "check.v").write_text(rtl.replace("endmodule", REFERENCE + "endmodule"))
+    (work / "check.v").write_text(rtl.replace("endmodule", pc_check + REFERENCE + "endmodule"))
     (work / "cells.v").write_text(CELLS + ADDSUB)
     (work / "check.ys").write_text(SCRIPT)
     subprocess.run(["yosys", "-s", "check.ys"], cwd=work, check=True)

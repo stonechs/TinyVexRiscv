@@ -31,8 +31,20 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val op3 = Mux(saved(3), !code, !saved(1) && saved(0))
       val op5 = saved(3) || (code && (saved(1) || !saved(0)))
       val expanded = saved(28 downto 3) ## op5 ## saved(1) ## op3 ## saved(0)
-      execute.dontSampleStageable(PC, execute.arbitration.isValid)
-      drive(memory, PC, execute.input(PC).asBits)
+      // Preserve only the upper PC bits across a 2 KiB boundary. The
+      // fetch register already holds the sequential word at EX entry.
+      // Keep the normal EX-to-MEM PC sample for the unconnected trace port.
+      val base = decode.input(PC)
+      val split = scala.math.min(11, src.pcWidth)
+      val previous = execute.arbitration.isValid || execute.input(src.REDIRECT)
+      val current = Bits(32 bits)
+      current(31 downto split) := RegNextWhen(base(31 downto split), capture).asBits
+      current(1 downto 0) := 0
+      for (i <- 2 until split) {
+        val borrow = if (i == 2) previous else previous && !base(i-1 downto 2).orR
+        current(i) := base(i) ^ borrow
+      }
+      drive(execute, PC, current)
       drive(memory, INSTRUCTION, execute.input(INSTRUCTION))
       drive(execute, INSTRUCTION, expanded ## B"11")
       val i = execute.input(INSTRUCTION)

@@ -1,3 +1,39 @@
+# Atto V7.0.3 默认版 PC 反推
+
+2026-12-28，基于 V7.0.2 `05ccc65c`。从 `exp/atto-v702-asic-pc` 的 `35d0028f` 选取 PC 反推和相关测试。正式生成的 MuraxJtag.v 与实验目录 `build/split` 下的 PC 单项版本逐字节相同。乘移 DSP 与寄存器堆保持原设计，RF 初始化文件和 V7.0.2 相同。
+
+## 设计取舍
+
+- 顺序取指寄存器保留 11 位字地址。执行 PC 只另存 PC[12:11]，由顺序地址的 PC[10:2] 按模 512 减一恢复低 9 位。跨 2 KiB 边界时仍使用发射前保存的高两位。布线网表中执行 PC 的 11 个 FF 减为 2 个，保存指令仍用 29 个 FF。
+- 顺序取指与执行共用 B 端低 9 位选择器，+4 进入 A 端。原 32 位 ALU 继续承担取指与算术运算。EX 提前跳转被拒时保留顺序基址，保证 MEM 重试使用原指令的 PC。
+- 同时暂存立即数的实验可再省 5 个 FF，但整机需 437 CLS，最小建立余量仅 0.078 ns。本次选择 PC 单项方案，保留 436 CLS。
+
+## 资源与短测
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局及布线选项均为 2。CPU 取综合报告 `MuraxV4_syn_rsc.xml` 的 system_cpu 子树，整机取 `MuraxV4.rpt.txt`，时序取 `MuraxV4_tr_content.html`。两版 CPU 均为 2 BSRAM，整机 8 BSRAM，乘移共用 1 个 DSP。
+
+| 默认版 | CPU LUT / FF / ALU | 整机 LUT / FF / ALU | CLS | Fmax MHz | 27 MHz 最小 Setup / Hold ns |
+|---|---:|---:|---:|---:|---:|
+| V7.0.2 | 264 / 58 / 32 | 452 / 188 / 67 | 436 | 29.210 | 1.496 / 0.704 |
+| V7.0.3 | 278 / 49 / 32 | 471 / 179 / 67 | 436 | 28.896 | 1.675 / 0.558 |
+
+| Verilator 短测 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz 折算 | Fmax 折算 |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 55.24 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 22.16 |
+
+两项周期与 V7.0.2 相同。未上板，未做 SDF 回标。
+
+## 验证与交付
+
+使用 [README 的默认命令](README.md#构建与测试)，构建目录为 `build/v703_socdsp0_soc`。
+
+- Icarus 与 Gowin 原语模型的 18 项定向测试全部通过。17 项与 dual18 长测分开运行，后者完成 112640 次写回检查和 36736 个额外 EX 拍。
+- PC 扫描遍历全部 2048 个字地址，两轮检查 4096 次 AUIPC，第二轮逐次拒绝后继取指。另验证 EX 跳转被拒、MEM 重试、回绕与 JALR 别名。
+- Yosys SAT 验证低 9 位反推、顺序取指、EX 跳转选择、链接和重试的组合逻辑。跨拍行为用仿真验证。
+- 按 [JTAG 复现命令](docs/experiments/fazy-v5030-mux.md#复现) 在上述目录运行 RAM_RESULTS=0 和 1，USER2 状态、USER1 地址边界和 HOLD 后结果回读均通过。
+- `dist/V7.0.3/` 默认工程 22 项与 `release/` 下 2 项 SHA256 校验通过。解压 `AttoV7.0.3.zip` 后在解压目录执行 `gw_sh.exe build_gowin.tcl`。重建结果 `impl/pnr/AttoV7.fs` 与随包 `AttoV7.0.3.fs` 仅生成时间注释不同，27 MHz 建立及保持违例均为零。
+
 # Atto 默认版 EX 提前跳转
 
 2026-12-27（本地）。在 `D:/CodexWork/Vex/experiments/atto-ex-redirect` 创建长期分支 `exp/atto-ex-redirect`，基于 `D:/2026work/Vex/atto_worktree` 的 `atto` 提交 `98a6b733b13b2db9243c58b97f9d1807095bc197`。下方保留上轮面积实验的原始记录。

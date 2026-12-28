@@ -143,7 +143,7 @@ class FazyHazard extends HazardSimplePlugin() {
   }
 }
 
-class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
+class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
   object EX_TARGET extends Stageable(Bool)
   object LOGIC_B extends Stageable(Bits(32 bits))
   object REDIRECT extends Stageable(Bool)
@@ -190,13 +190,17 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         // Only JALR may contribute bit zero to the address carry.
         val useDisp = if (i == 0) redirect && indirect else redirect
         val alt = Cells.lut(0xf888, ordinary, ordinaryA(i), useDisp, disp)
-        a(i) := (if (i < 2) alt else Cells.wide(alt, decode.input(PC)(i), seqPc))
+        // Share B's PC mux for sequential fetch and EX. Only PC[12:11]
+        // still uses the original A-side fetch path.
+        a(i) := (if (i == 2) Cells.wide(alt, input(PC_INC), seqPc)
+                 else if (i < 11) alt
+                 else Cells.wide(alt, decode.input(PC)(i), seqPc))
       }
       // U-immediate bits above the PC are already supplied by B.
       if (pcWidth < upperStart) a(upperStart-1 downto pcWidth) := ordinaryA(upperStart-1 downto pcWidth)
       if (upperStart < 32) a(31 downto upperStart) := input(RS1)(31 downto upperStart)
 
-      // In MEM take PC for B/J, port 2 for JALR, or 0/4 for fetch.
+      // In MEM take PC for B/J, port 2 for JALR, or the low word address for fetch.
       val b = insert(SRC2)
       val useReg = inst(5) && (inst(6) || inst(4))
       val normal = exActive && !inst(2)
@@ -205,18 +209,18 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val pc = Mux(ordinary, inst(2) && (inst(6) || !inst(5)), redirect && !indirect)
       val im = normal && !useReg
       val shamt = insert(SHAMT)
+      val lowPc = input(PC)
+      val usePc = pc || seqPc
       for (i <- 0 until 5) {
-        val immBit = if (i == 2) Mux(seqPc, input(PC_INC), lowImm(i)) else lowImm(i)
-        val useImm = if (i == 2) im || seqPc else im
-        val alt = Cells.lut(0xf888, rs, input(RS2)(i), useImm, immBit)
+        val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, lowImm(i))
         shamt(i) := alt
         logicB(i) := alt
-        b(i) := (if (i < 2) alt && !pc else Cells.wide(alt, input(PC)(i), pc))
+        b(i) := (if (i < 2) alt && !pc else Cells.wide(alt, lowPc(i), usePc))
       }
       for (i <- 5 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
         logicB(i) := alt
-        b(i) := Cells.wide(alt, input(PC)(i), pc)
+        b(i) := Cells.wide(alt, lowPc(i), usePc)
       }
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))

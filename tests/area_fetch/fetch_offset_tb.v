@@ -4,6 +4,10 @@ module fetch_offset_tb;
   localparam [31:0] MASK = (32'hffff_ffff >> (32-PC_WIDTH)) & 32'hffff_fffc;
   reg [31:0] insn, dec_pc, ex_pc, rs1, disp, expect_pc;
   reg redirect;
+`ifdef FAZY_SHARED_PC
+  // The low nine word bits of the PC operand are shared with fetch.
+  wire [31:0] pc_operand = redirect ? ex_pc : dec_pc;
+`endif
   integer k, n, seed;
 `ifdef FAZY_RF_PORTS
   GSR GSR(1'b1);
@@ -39,7 +43,11 @@ module fetch_offset_tb;
     force dut.decode_INSTRUCTION = insn;
     force dut.execute_INSTRUCTION = insn;
     force dut.decode_PC = dec_pc;
+`ifdef FAZY_SHARED_PC
+    force dut.execute_PC = pc_operand;
+`else
     force dut.execute_PC = ex_pc;
+`endif
 `ifdef FAZY_RF_PORTS
     force dut.execute_RS2 = rs1; // JALR reads its base on the second port.
 `else

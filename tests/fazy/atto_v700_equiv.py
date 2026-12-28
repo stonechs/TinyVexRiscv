@@ -46,8 +46,8 @@ def extract_cpu(build, name):
             raise ValueError(f"Unexpected declaration for {signal}")
         rtl += f"\n  assign {signal} = {expr};\n"
     return rtl + """  assign instr = execute_INSTRUCTION;
-  assign a = execute_SRC1;
-  assign b = execute_SRC2;
+  assign a = execute_FazySrc_a;
+  assign b = execute_FazySrc_b;
   assign logicBits = execute_LOGIC_DATA;
   assign factor = execute_FazyMul_factor;
   assign amount = execute_SHAMT;

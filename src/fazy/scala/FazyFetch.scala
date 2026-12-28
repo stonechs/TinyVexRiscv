@@ -83,6 +83,10 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val earlyFetch = execute.arbitration.isFiring && execute.input(src.EX_TARGET) &&
         execute.input(branch.BRANCH_COND_RESULT)
       response.ready := iBusRsp.output.ready || earlyFetch
+      // A Decode slot propagates PC+4 even when IRAM refuses the request.
+      // A rejected EX target must leave that sequential base intact for
+      // the MEM retry. Keep inc and the IRAM response valid bit in sync.
+      when(earlyFetch && !iBus.cmd.ready) { fetchPc.pcReg := fetchPc.pcReg }
       execute.insert(branch.EX_ACCEPTED) := earlyFetch && iBus.cmd.fire
       iBusRsp.output.valid := response.valid
       iBusRsp.output.pc := response.payload
