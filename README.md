@@ -105,4 +105,16 @@ The build writes to `build/asic_v6023_soc` and stops if the place-and-route dire
 
 Benchmark results go to `bench/o3_results.json` inside the build directory. The default build passed synthesis, place and route, bitstream generation, RTL benchmarks, targeted simulations, and post-route functional checks.
 
-[Scala sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [Earlier Fazy V5.0.29 release](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
+## Source code
+
+[AsicNano V6.0.23 source tree](https://github.com/stonechs/TinyVexRiscv/tree/fa263552ae028c04a56aba81cb80d0363b4fcc52) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
+
+AsicNano started from [Fazy commit `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3), shortly after [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29). The [V6.0.0 baseline](docs/asic_baseline.md) compares the two designs.
+
+## Upstream and acknowledgments
+
+The build uses a [local snapshot](src/upstream/vexriscv) of [SpinalHDL/VexRiscv at `baf7dc82`](https://github.com/SpinalHDL/VexRiscv/tree/baf7dc82f855eddaf5b0a20a6802c526f127e38a). The AsicNano SoC adapts the [Murax reference design](https://github.com/SpinalHDL/VexRiscv/blob/baf7dc82f855eddaf5b0a20a6802c526f127e38a/src/main/scala/vexriscv/demo/Murax.scala) from that revision.
+
+We thank the SpinalHDL and VexRiscv contributors for the hardware description language, CPU framework and Murax example.
+
+[VexRiscv MIT license](src/upstream/vexriscv/LICENSE)
