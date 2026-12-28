@@ -191,6 +191,19 @@ def verify(build, work):
                    i[14] && (i[13] || !i[12]) &&
                    (!execute_USE_LOGIC || execute_IS_SLT || mult!=1 || rhs[31:0]!=logic_result);
 """).replace("bad_tag ||", "bad_tag || bad_capture || bad_retry || bad_fields || bad_extend || bad_logic ||")
+            if "execute_LOAD_LANE" in rtl:
+                # Check the registered lane tap and the new column decoder
+                # against independent references for every shift amount.
+                checks = checks.replace("  wire bad_math =", """
+  wire shift_op = (i[6:0]==7'h33 || i[6:0]==7'h13) && i[13:12]==2'b01 &&
+                  (i[31:25]==0 || (i[14] && i[31:25]==7'h20));
+  wire [4:0] shamt_ref = i[5] ? srcRs2[4:0] : i[24:20];
+  wire [4:0] index_ref = i[14] ? -shamt_ref : shamt_ref;
+  wire [15:0] factor_ref = 16'd1 << index_ref[3:0];
+  wire bad_shift = srcEx && !srcRedirect && !srcBeat && shift_op &&
+                   (mult!={2'b00,factor_ref} || rhs[31:0]!=srcRs1 || !execute_USE_LOGIC);
+  wire bad_lane = memory_MEMORY_ADDRESS_LOW != prev[1:0];
+  wire bad_math = bad_lane || bad_shift ||""")
         # Any old multiplier/window state may be present in the feedback
         # path. Cut its FF outputs without constraining the values.
         script = (SCRIPT.replace("delete t:ExMulShift", "")

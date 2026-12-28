@@ -1,3 +1,74 @@
+# Atto V7.0.10 默认版 · 操作数、移位译码和加载地址选择
+
+2026-12-28，正式 `atto` 基于 V7.0.9（`425cb036`）合入 `exp/atto-v709-factor` 的 `c197a7cc`，本地标签 `atto-v7.0.10`。仅交付默认版，未上板，未推送。
+
+**CPU 减少 3 LUT，整机减少 5 LUT 和 5 CLS，Fmax 提高 1.371 MHz。** 27 MHz 的建立余量增加 1.388 ns，保持余量减少 0.267 ns。
+
+## 同条件测量
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局 2、布线 2。CPU 取综合报告 `system_cpu` 子树，整机取布线报告。均保留 13 位 PC、32 位计时器、完整 JTAG 和 1 个 MULTALU36X18。CPU 用 2 块 BSRAM，整机 8 块，无新增存储或寄存器堆地址复用。下表中生成 RTL 对照仅用于判断面积和时序，正式版对应实验中的 beta，功能回归使用正式构建。
+
+| 方案 | CPU LUT / ALU / FF | 整机 LUT / ALU / FF | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|
+| V7.0.9 | 261 / 13 / 34 | 469 / 48 / 163 | 506 | 28.601 |
+| pc0，简化 PC 选择，生成 RTL | 261 / 13 / 34 | 469 / 48 / 163 | 498 | 27.402 |
+| latesc，推迟 SB 数据复制并调整扫描输出，生成 RTL | 261 / 13 / 34 | 469 / 48 / 163 | 505 | 29.221 |
+| pclatesc，合并以上两项，生成 RTL | 261 / 13 / 34 | 469 / 48 / 163 | 502 | 28.395 |
+| pctap，简化 PC 选择并直接取 DSP 地址低位，生成 RTL | 260 / 13 / 34 | 471 / 48 / 163 | 501 | 30.560 |
+| alpha，另改低两位操作数门控 | 259 / 13 / 34 | 465 / 48 / 163 | 505 | 28.027 |
+| **V7.0.10，PC 选择、符号扩展、移位列译码和地址低位直取** | **258 / 13 / 34** | **464 / 48 / 163** | **501** | **29.972** |
+| gamma，在候选方案上共享地址位 28 的进借位 | 260 / 13 / 34 | 469 / 48 / 163 | 504 | 29.013 |
+
+- [操作数选择](src/fazy/scala/FazyDatapath.scala) 直接用 PC 反推 LUT 的输出选择位 3 至 10，删除原先两次以同一个 usePc 条件选择立即数的路径。位 11、12 的比较操作数复用高位的寄存器和符号扩展选择。CPU 中 MUX2_LUT5 从 231 增至 233，MUX2_LUT6 从 45 降至 37。整机分别从 275、61 变为 277、53。
+- [移位列译码](src/fazy/scala/FazyDatapath.scala) 用移位量低两位、方向、减法标志直接产生 4 列。右移在模 4 下对调列 1、3，减法全选。16 路移位因子与 Store 写数据继续共享。试过把 SB 复制放到因子选择之后，直接改动因 Gowin CK3001 输入连接要求失败。让 JTAG 写数据位 8 至 15 也取扫描输入 LUT 后可布线，但没有降低 CPU LUT，未纳入正式版。
+- [DSP 输出](src/fazy/scala/ExMulShift.scala)在寄存结果上直接引出地址低两位，经 [FazyPipeline](src/fazy/scala/FazyPipeline.scala) 送往 MEM。Load 时 DSP 内已保存完整地址和，停顿仍由同一个寄存器使能控制。该路径跳过了移位窗口和 SLT 写回选择。
+- 综合层级 CPU 直属逻辑 208 → 205 LUT，DSP 外围仍为 53。Loader 103 → 101，SoC 直属 83 → 84，指令 RAM 控制 4 → 3。外围源码没有改动，后面三项属于综合映射差异。整机综合共 463 LUT，布线后为 464 LUT。
+
+## 时序和跑分
+
+27 MHz 最小建立和保持余量分别为 3.006 ns、0.408 ns，违例端点均为 0。限制 Fmax 的整周期路径仍从指令寄存器经译码、移位行选择和写数据选择到 DSP，终点从 A[14] 变为 A[17]，余量从 2.074 ns 增至 3.674 ns。最紧的半周期路径由 dual18Second 至寄存器堆 DI[25] 变为数据 RAM DO[15] 至寄存器堆 DI[29]。这些是相同选项下单次布线的结果。
+
+Verilator 的 results.json 和 V7.0.9 逐字节相同。总分按对应频率折算。
+
+| 测试 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz | 原版 Fmax | V7.0.10 Fmax |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 54.68 | 57.30 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 21.93 | 22.98 |
+
+## 复现与验证
+
+在正式 `atto` 工作树按[本机工具链](docs/environment.md)配置环境。标准入口 `build/v7010_socdsp0_soc` 和实验树的 `build/beta` 生成的 RTL 逐字节相同，布线网表与位流仅创建时间不同。15 个板级 RTL、工程、约束、固件和初始化输入均与 V7.0.9 一致。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.10 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe" -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar"
+$d = 'build/v7010_socdsp0_soc'
+$p = "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v"
+python -B script/release_fazy/test_dsp.py --version 7.0.10 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+iverilog -g2012 -s sp_hold_tb -o build/v7010-sp.vvp tests/interconnect/sp_hold_tb.v $p
+vvp build/v7010-sp.vvp
+iverilog -g2012 -DSYNTHESIS -s routed_onehot -o build/v7010-gate.vvp "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" $p tests/interconnect/atto_onehot_routed_tb.v
+vvp build/v7010-gate.vvp
+$tb = (Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top = 'jtag_user1_word_loader_sync_tb'
+Push-Location $d
+foreach ($r in 0,1) {
+    iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=$r" -o "jtag$r.vvp" MuraxJtag.v $p rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+    vvp "jtag$r.vvp"
+}
+Pop-Location
+python -B script/release_fazy/package_atto.py --version 7.0.10
+```
+
+正式回归使用同目录 RF 初始化文件，按 dual18 和其余 19 项分组运行，逐项确认 FAZY_ONEHOT_READ 已启用。20 项全部通过，dual18 完成 113664 次写回检查，额外 EX 周期为 36736。
+
+[扩展 SAT 检查](tests/fazy/atto_ex_redirect.py)覆盖 PC、跳转重试、地址和运算，并校验移位首拍因子以及加载地址低位。实验阶段分别在独立副本中把地址低位固定为 0、将列 1 的 LUT 初始化从 0xff82 改为 0xff80，两个负对照都找到反例。SP 保持、清零和字节写测试、布线网表 768 次读回（无 SDF）、JTAG 两组 RAM_RESULTS 配置均通过。
+
+交付目录 `dist/V7.0.10/` 的 22 个工程文件及 2 个发布文件均通过 SHA256 校验。解压 ZIP 后运行 `gw_sh.exe build_gowin.tcl`，Fmax 为 29.972 MHz，建立和保持违例端点均为 0。重建位流与随包位流仅创建时间不同，重建网表通过 768 次读回检查。V7.0.9 交付件校验通过。
+
+---
+
 # Atto V7.0.9 默认版 CPU 操作数复用
 
 2026-12-28，正式 `atto` 基于 V7.0.8（`616bb753`）合入 `exp/atto-v708-area10` 的 `46cf81ae`，本地标签 `atto-v7.0.9`。仅交付默认版，未上板，未推送。

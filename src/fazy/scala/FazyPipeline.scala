@@ -92,7 +92,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       if (mul.dspOutputReg) {
         // DSP already captured the result (address sum for a load).
         drive(memory, REGFILE_WRITE_DATA, data)
-        drive(memory, bus.MEMORY_ADDRESS_LOW, data(1 downto 0))
+        drive(memory, bus.MEMORY_ADDRESS_LOW, execute.input(mul.LOAD_LANE))
       } else {
         val lane = Mux(access, execute.output(bus.MEMORY_ADDRESS_LOW).asBits, data(1 downto 0))
         lane.setName("FazyPipeline_lane")
