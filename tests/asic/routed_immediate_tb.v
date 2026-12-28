@@ -41,7 +41,7 @@ module routed_immediate_tb;
     #200;
     repeat (3) begin #20 clk = 1; #20 clk = 0; end
     #10 reset = 0;
-    repeat (4200) begin #20 clk = 1; #20 clk = 0; end
+    repeat (5300) begin #20 clk = 1; #20 clk = 0; end
     $fatal(1,"incomplete writes=%0d pc=%h",writes,pc);
   end
 endmodule

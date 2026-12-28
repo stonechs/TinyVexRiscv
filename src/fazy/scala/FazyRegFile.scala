@@ -20,10 +20,10 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       // outputs through multicycle EX and through the JALR target add.
       val read = decode.arbitration.isFiring
       val di = decode.input(INSTRUCTION)
-      val usesFirst = !di(2) && !(di(6) && di(4))
-      val first = Mux(usesFirst, di(19 downto 15), B(0, 5 bits))
-      // JALR uses port 2 for the old rs1, including rd == rs1.
-      val second = Mux(di(2), di(19 downto 15), di(24 downto 20))
+      // Both addresses connect directly to the synchronous read ports.
+      // Hold rs1 through the target cycle even when JALR writes rs1.
+      val first = di(19 downto 15)
+      val second = di(24 downto 20)
       execute.insert(RS1) := rf.readSync(first.asUInt, enable = read)
       execute.insert(RS2) := rf.readSync(second.asUInt, enable = read)
 

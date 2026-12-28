@@ -7,7 +7,7 @@ module shared_pc_tb;
   reg [31:0] inst = 0;
   wire [31:0] pc;
   wire valid;
-  integer delay_left = 0, retired = 0, retries = 0, mem_fetch = 0;
+  integer delay_left = 0, retired = 0, retries = 0, mem_fetch = 0, held = 0;
   reg [31:0] expected [0:16];
   wire ready = delay_left == 0;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
@@ -22,6 +22,10 @@ module shared_pc_tb;
     response <= valid && ready;
     if (dut.execute_arbitration_isValid && (valid || dut.memory_arbitration_isValid ||
         dut.decode_arbitration_isFiring)) $fatal(1,"overlap during EX");
+    if (dut.decode_arbitration_isFiring && inst[6]) begin
+      if (valid !== 0) $fatal(1,"prefetched past control instruction");
+      held <= held + 1;
+    end
     if (dut.FazyBranch_jumpInterface_valid) delay_left <= 2;
     if (!ready) begin
       if (valid !== 1 || pc !== expected[retired]) $fatal(1,"lost redirect pc=%h",pc);
@@ -52,9 +56,9 @@ module shared_pc_tb;
       retired <= retired + 1;
     end
     if (dut.dBus_cmd_valid) begin
-      // Six redirects were held off through MEM. The other ten MEM
-      // cycles before the final store each issue one sequential request.
-      if (retired != 16 || retries != 12 || mem_fetch != 10 ||
+      // Of eight control instructions, six redirect and two fall
+      // through. The three ADDI-to-BNE and one ORI-to-JALR transitions hold PC.
+      if (retired != 16 || retries != 12 || mem_fetch != 6 || held != 8 ||
           dut.dBus_cmd_payload_wr !== 1 || dut.dBus_cmd_payload_data !== 37 ||
           dut.RegFilePlugin_regFile[1] !== 4 || dut.RegFilePlugin_regFile[2] !== 8192 ||
           dut.RegFilePlugin_regFile[5] !== 16)
