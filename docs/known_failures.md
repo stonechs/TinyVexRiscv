@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-28 V4.8.60 未满足 27 MHz
+
+使用 ./build.ps1 -V4860 复建，Gowin 布线报告给出 25.081 MHz，最差建立余量 −2.833 ns，44 个建立违规端点，0 个保持违规端点。最长路径从数据 RAM 到指令 RAM。版本按面积优先选定，未修改 PLL 或添加时序例外。27 MHz 下尚不能保证板级运行稳定。
+
 ## 2026-12-17 V2.3 单板 RAM 回读不一致
 
 在 GW1NSR-4C 上写入 `dist/V2.3/MuraxV2.3.fs` 后，Gowin SRAM Verify success。通过 USER1 下载 50,000 次 Dhrystone 时，首字读回 0x00013117，预期 0x00003117。加载器未恢复 CPU，USER2 STATUS=0x10。

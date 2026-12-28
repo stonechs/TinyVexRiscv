@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 V4.8.60 DSP 共享整数加法器
+
+area 采用 7f5ad2d7 的 703 LUT 方案。CPU 497 LUT、102 FF、10 ALU，整机 703 LUT、231 FF、43 ALU、543 CLS。布线 Fmax 25.081 MHz，27 MHz 下 44 个建立违规端点，尚未上板验证。运行 ./build.ps1 -V4860 复建。[版本报告](v4_reports/official_v4860.md) · [交付件](../dist/V4.8.60/README.md)
+
 ## 2026-12-28 V4.8.59 双 18×36 乘法
 
 两个并行 MULTALU36X18 的内部寄存器复用为 EX→MEM 存储。CPU 489 LUT、102 FF、42 ALU，整机 695 LUT、231 FF、77 ALU、551 CLS。27 MHz 布线通过，Fmax 27.649 MHz。回归 23 个阶段通过，CoreMark 260113 拍，Dhrystone 100 次 38215 拍。未上板。见[报告](v4_reports/official_v4859.md)和[回归记录](v4_reports/regression_v4859.json)。

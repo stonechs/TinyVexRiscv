@@ -1,0 +1,250 @@
+{
+  "rtl_sha256": "a13da53603745f9747eae7a0b0310f8b9ec6810a9e4f65dc977358f78f7d3a9c",
+  "phases": [
+    {
+      "name": "takeover",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.609,
+      "log": "takeover.log"
+    },
+    {
+      "name": "bounds",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.344,
+      "log": "bounds.log"
+    },
+    {
+      "name": "shared",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 25.984,
+      "log": "shared.log"
+    },
+    {
+      "name": "writeback",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 14.594,
+      "log": "writeback.log"
+    },
+    {
+      "name": "fetch",
+      "category": "unit",
+      "cases": 9,
+      "status": "PASS",
+      "seconds": 206.875,
+      "log": "fetch.log"
+    },
+    {
+      "name": "datapath",
+      "category": "unit",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 25.094,
+      "log": "datapath.log"
+    },
+    {
+      "name": "csr",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 9.422,
+      "log": "csr.log"
+    },
+    {
+      "name": "memory",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 16.218,
+      "log": "memory.log"
+    },
+    {
+      "name": "pc_proof",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.25,
+      "log": "pc_proof.log"
+    },
+    {
+      "name": "fetch_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 4.641,
+      "log": "fetch_equivalence.log"
+    },
+    {
+      "name": "load_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 4.469,
+      "log": "load_equivalence.log"
+    },
+    {
+      "name": "store_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.859,
+      "log": "store_equivalence.log"
+    },
+    {
+      "name": "decode_equivalence",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 2.313,
+      "log": "decode_equivalence.log"
+    },
+    {
+      "name": "mem_control",
+      "category": "formal",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.375,
+      "log": "mem_control.log"
+    },
+    {
+      "name": "board_ack",
+      "category": "formal",
+      "cases": 4,
+      "status": "PASS",
+      "seconds": 5.25,
+      "log": "board_ack.log"
+    },
+    {
+      "name": "board_ack_sim",
+      "category": "integration",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 6.718,
+      "log": "board_ack_sim.log"
+    },
+    {
+      "name": "timer",
+      "category": "formal",
+      "cases": 2,
+      "status": "PASS",
+      "seconds": 3.813,
+      "log": "timer.log"
+    },
+    {
+      "name": "lut_proof",
+      "category": "unit",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 1.062,
+      "log": "lut_proof.log"
+    },
+    {
+      "name": "lint",
+      "category": "static",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 5.469,
+      "log": "lint.log"
+    },
+    {
+      "name": "system",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 178.234,
+      "log": "system.log"
+    },
+    {
+      "name": "apb",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 3.532,
+      "log": "apb.log"
+    },
+    {
+      "name": "jtag_ack",
+      "category": "integration",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 9.234,
+      "log": "jtag_ack.log"
+    },
+    {
+      "name": "build",
+      "category": "build",
+      "cases": 1,
+      "status": "PASS",
+      "seconds": 0.359,
+      "log": "build.log"
+    }
+  ],
+  "categories": {
+    "build": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 0.359
+    },
+    "formal": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 30.97
+    },
+    "integration": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 225.967
+    },
+    "static": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 5.469
+    },
+    "unit": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "unclassified": 0,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "seconds": 274.953
+    }
+  },
+  "seconds": 537.718,
+  "system_subtests": {
+    "coremark": 260113,
+    "dhrystone_100": 38215,
+    "store_cmp": "PASS",
+    "mulshift": "PASS",
+    "exhaustive": "PASS",
+    "bypass_pipeline": "PASS",
+    "trap_return": "PASS",
+    "jtag": "PASS",
+    "jtag_status8": "PASS"
+  },
+  "coverage": null,
+  "coverage_note": "No RTL coverage instrumentation enabled"
+}

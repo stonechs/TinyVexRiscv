@@ -39,7 +39,7 @@ def check(build):
         raise ValueError('Missing timing summary')
     print('sys_clk MHz', fmax[1], 'Setup/Hold violations', *violations)
     if any(map(int,violations)) or float(fmax[1]) < 27:
-        print('WARNING: not timing-clean at 27 MHz. Experimental build only.')
+        print('WARNING: not timing-clean at 27 MHz. Hardware operation at 27 MHz is not guaranteed.')
 
 if __name__ == '__main__':
     check(Path(sys.argv[1]))

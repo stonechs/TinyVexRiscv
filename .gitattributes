@@ -63,3 +63,7 @@ dist/V4.8.58/*.fs binary
 script/release_v4859/*.sdc -text whitespace=cr-at-eol
 dist/V4.8.59/** -text whitespace=cr-at-eol
 dist/V4.8.59/*.fs binary
+
+script/release_v4860/*.sdc -text whitespace=cr-at-eol
+dist/V4.8.60/** -text whitespace=cr-at-eol
+dist/V4.8.60/*.fs binary
