@@ -1,5 +1,13 @@
 # 项目状态
 
+## 2026-12-28 Atto V7.0.13
+
+本地标签 `atto-v7.0.13`。从 `7feb0be1` 合入 `4933c733`，新增生成参数 `-WideMuxMode 0/1/2`。默认模式 2 与 V7.0.12 的 RTL 相同，CPU 246 LUT、34 FF、13 ALU，整机 454 LUT、163 FF、48 ALU、532 CLS，Fmax 28.242 MHz。模式 1 为 CPU 337 LUT、整机 542 LUT、462 CLS，Fmax 27.324 MHz。两者 FF、ALU 不变，均使用整机 8 BSRAM 和 1 DSP。
+
+两版各通过 20/20 项定向回归、地址与窗口及多路选择 SAT、JTAG 仿真、768 次布线网表读回和 27 MHz 时序检查。Verilator 的 CoreMark 为 523099 拍，Dhrystone 100 次为 74228 拍。默认版交付目录 `dist/V7.0.13/`，SHA256 和 ZIP 解压重建通过。未上板，未推送。
+
+[资源与验证报告](../EXPERIMENT.md) · [构建与测试](../README.md#构建与测试)
+
 ## 2026-12-28 Atto V7.0.12
 
 本地标签 `atto-v7.0.12`。从 `311516d0` 合入 `043e89b1`。DSP 写回和反馈共享 P[31:24]，立即数位 3、4 合并门控，按低两位借位直接译码移位行。CPU 为 246 LUT、34 FF、13 ALU、2 BSRAM、1 DSP，整机为 454 LUT、163 FF、48 ALU、532 CLS、8 BSRAM、1 DSP。相比 V7.0.11，CPU 少 7 LUT，整机少 8 LUT、多 13 CLS。

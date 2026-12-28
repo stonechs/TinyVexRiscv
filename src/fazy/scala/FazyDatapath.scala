@@ -4,7 +4,6 @@ import spinal.core._
 import vexriscv._
 import vexriscv.plugin._
 
-// Explicit Gowin cells for combinational datapath logic.
 private class GowinLut(table: Int) extends BlackBox {
   setDefinitionName("LUT4")
   addGeneric("INIT", B(table, 16 bits))
@@ -23,7 +22,9 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
-  def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
+  val wideMuxMode = ScopeProperty(2) // 0: infer, 1: selected paths, 2: all wide() sites
+  def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5, minMode: Int = 1): Bool = {
+    if (wideMuxMode.get < minMode) return Mux(sel, b, a)
     val cell = new WideMux(level)
     cell.I0 := a
     cell.I1 := b
@@ -38,7 +39,6 @@ private object Cells {
     cell.I3 := d
     cell.F
   }
-  // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
 }
@@ -88,7 +88,7 @@ class FazyDBus extends DBusSimplePlugin() {
         val signLo = Cells.lut(0xca00, raw(7), raw(15), odd, !mem(14) && !high)
         val signHi = Cells.lut(0xca00, raw(23), raw(31), odd, !mem(14) && high)
         insert(SIGN) := signLo || signHi
-        // Pair the DSP result with byte 0, then fold byte 1 and the
+        // Mode 1 pairs the DSP result with byte 0 and folds byte 1 and the
         // selected high byte into the same dedicated LUT6 writeback mux.
         val otherByte = load && lane.orR
         for (i <- 0 until 8) {
@@ -105,7 +105,7 @@ class FazyDBus extends DBusSimplePlugin() {
           writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper, level = byteMuxLevel)
         }
         for (i <- 16 until 32)
-          writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
+          writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord, minMode = 2)
       } else {
         // Byte loads fill the next eight bits with the sign or zero.
         // Other loads select the upper byte of the addressed halfword.
@@ -426,10 +426,10 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         }
         for (i <- 0 until 16) {
           val data = if (i < 8) input(RS2)(i)
-                     else Cells.wide(input(RS2)(i), factor(i-8), sb)
+                     else Cells.wide(input(RS2)(i), factor(i-8), sb, minMode = 2)
           val lane = Cells.lut(0xf888, lanes(i/4), columns(i%4), data, passLo)
           factor(i) := lane
-          factor(i+16) := Cells.wide(lane, input(RS2)(i+16), passHi)
+          factor(i+16) := Cells.wide(lane, input(RS2)(i+16), passHi, minMode = 2)
         }
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")

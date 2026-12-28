@@ -18,7 +18,10 @@ object GenerateFazy {
       case "0" => false
       case value => throw new IllegalArgumentException(s"InterruptEnable must be 0 or 1, got $value")
     }
+    val wideMuxMode = args.lift(7).getOrElse("2").toInt
+    require(wideMuxMode >= 0 && wideMuxMode <= 2, "WideMuxMode must be 0, 1 or 2")
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
+      Cells.wideMuxMode.set(wideMuxMode)
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
       val plugins = cfg.cpuPlugins

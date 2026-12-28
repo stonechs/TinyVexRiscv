@@ -39,7 +39,8 @@ sat -verify -prove bad 0 -show-inputs -show writeData -show expected -show pin_c
 def routed_bits(build):
     """Trace the mapped sign/window selector to the two RF data inputs."""
     text = (build / "impl/pnr/MuraxV4.vo").read_text()
-    pick = r"\murax/system_cpu/execute_FazyMul_unit/pick"
+    # Without explicit muxes the output net can move to the parent scope.
+    pick = None
     fanout = {}
     words = []
     for kind, name, body in re.findall(
@@ -47,9 +48,23 @@ def routed_bits(build):
         pins = dict(re.findall(r"\.(\w+)\(([^)]+)\)", body))
         if kind == "SDPB":
             if "RegFilePlugin_regFile" in name:
-                words.append([n.strip() for n in pins["DI"].strip("{}").split(",")][::-1])
+                data = pins["DI"].strip("{}")
+                # Gowin can concatenate scalar mux outputs and a bus slice.
+                # DI is MSB first, while the reachability check numbers from bit 0.
+                word = []
+                for net in reversed(data.split(",")):
+                    bus = re.fullmatch(r"(\S+) \[(\d+):(\d+)\]", net.strip())
+                    if bus:
+                        high, low = int(bus[2]), int(bus[3])
+                        step = 1 if high >= low else -1
+                        word.extend(f"{bus[1]} [{i}]" for i in range(low, high + step, step))
+                    else:
+                        word.append(net.strip())
+                words.append(word)
             continue
         output = pins.pop("F" if kind.startswith("LUT") else "O").strip()
+        if name == r"\murax/system_cpu/execute_FazyMul_unit/pick_s0":
+            pick = output
         for net in pins.values():
             fanout.setdefault(net.strip(), set()).add(output)
     if len(words) != 2 or any(len(word) != 32 for word in words) or pick not in fanout:
