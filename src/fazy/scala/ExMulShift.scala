@@ -2,21 +2,23 @@ package vexriscv.demo
 
 import spinal.core._
 
-// FazyMul supplies the row/column shift-factor decoder on the EX B input.
-private class RegisteredMultiplier extends BlackBox {
-  setDefinitionName("MULT36X36")
-  addGeneric("AREG", spinal.core.B(0, 1 bits))
-  addGeneric("BREG", spinal.core.B(0, 1 bits))
-  addGeneric("PIPE_REG", spinal.core.B(0, 1 bits))
-  addGeneric("OUT0_REG", spinal.core.B(1, 1 bits))
-  addGeneric("OUT1_REG", spinal.core.B(0, 1 bits))
+// Both 36x18 products are captured on the same edge. The upper macro
+// adds C after its pipeline register, the lower one uses its output register.
+private class HalfProduct(upper: Boolean) extends BlackBox {
+  setDefinitionName("MULTALU36X18")
+  addGeneric("MULTALU36X18_MODE", 0)
+  addGeneric("PIPE_REG", spinal.core.B(if (upper) 1 else 0, 1 bits))
+  addGeneric("OUT_REG", spinal.core.B(if (upper) 0 else 1, 1 bits))
   addGeneric("MULT_RESET_MODE", "SYNC")
-  val A, B = in Bits(36 bits)
-  val ASIGN, BSIGN, CLK, CE, RESET = in Bool()
-  val DOUT = out Bits(72 bits)
+  val A = in Bits(18 bits)
+  val B = in Bits(36 bits)
+  val C = in Bits(54 bits)
+  val CASI = in Bits(55 bits)
+  val ASIGN, BSIGN, ACCLOAD, CLK, CE, RESET = in Bool()
+  val DOUT = out Bits(54 bits)
+  val CASO = out Bits(55 bits)
 }
 
-// The multiplier output registers hold the result when MEM stalls.
 class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
@@ -36,18 +38,29 @@ class ExMulShift extends Component {
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
   val signedB = io.mul && !io.op(1)
-  private val unit = new RegisteredMultiplier
-  // SLT/SLTU use factor 1. Place the comparison at A[32] and select
-  // the high word, so A[31:0] need no clearing or special bit-zero mux.
+  // For SLT/SLTU put the comparison at bit 32 and use factor one.
   val extend = signedA && a.msb
-  unit.A := B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
-  unit.B := B(4 bits, default -> (signedB && b.msb)) ## b
-  unit.ASIGN := True
-  unit.BSIGN := True
-  unit.CLK := ClockDomain.current.readClockWire
-  unit.CE := io.advance
-  unit.RESET := False
-  val product = unit.DOUT
+  val x = B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
+  val bl = b(15 downto 0).resize(18)
+  val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
+  private val lower = new HalfProduct(false)
+  private val upper = new HalfProduct(true)
+  for (m <- Seq(lower, upper)) {
+    m.B := x
+    m.ASIGN := True
+    m.BSIGN := True
+    m.CASI := 0
+    m.ACCLOAD := False
+    m.CLK := ClockDomain.current.readClockWire
+    m.CE := io.advance
+    m.RESET := False
+  }
+  lower.A := bl
+  lower.C := 0
+  upper.A := bh
+  upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
+  // T = x * bl, U = x * bh + floor(T / 65536).
+  val product = upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
   // Right shift by zero uses factor 1 and must return the low word.
   val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   val lowReg = RegNextWhen(low, io.advance)

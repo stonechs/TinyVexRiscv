@@ -83,7 +83,7 @@ class FazyDBus extends DBusSimplePlugin() {
       if (!registered) writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
       val fill = load && !mem(13)
       if (registered) {
-        // The DSP result muxes fill the extension bytes. The bottom
+        // The result LUTs fill the extension bytes. The bottom
         // byte of the DSP result still carries the original address.
         insert(FILL) := fill
         // The low result byte is independent of sign fill. Loads can
@@ -342,7 +342,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
         storeSource := factor(31 downto 16)
-        // Keep the DSP and its high/low mux together across synthesis.
+        // Both half products advance together on the EX/MEM edge.
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
         unit.io.factor := factor

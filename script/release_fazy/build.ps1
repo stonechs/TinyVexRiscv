@@ -1,6 +1,6 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
@@ -34,6 +34,15 @@ if (!$InterruptEnable) {
     $constraint = [IO.File]::ReadAllText($cst) -replace '(?m)^# External interrupt input.*\r?\n', '' -replace '(?m)^IO_LOC "irq_pin".*\r?\n', '' -replace '(?m)^IO_PORT "irq_pin".*\r?\n', ''
     [IO.File]::WriteAllText($cst, $constraint)
 }
+if ($Version -eq '5.0.32' -and $DspOutputReg) {
+    # Keep both 36x18 macros in one DSP block on Tang Nano 4K.
+    $cst = Join-Path $out 'rtl/murax_tangnano4k_jtag.cst'
+    Add-Content -LiteralPath $cst -Encoding ascii -Value @(
+        ''
+        'INS_LOC "murax/system_cpu/execute_FazyMul_unit/lower" DSP_R19[3][A];'
+        'INS_LOC "murax/system_cpu/execute_FazyMul_unit/upper" DSP_R19[3][B];'
+    )
+}
 if ($BoundsCheck) {
     $top = Join-Path $out 'rtl/top.v'
     $sourceText = [IO.File]::ReadAllText($top)
@@ -41,7 +50,7 @@ if ($BoundsCheck) {
     if ($updated -eq $sourceText) { throw 'Missing board bounds configuration' }
     [IO.File]::WriteAllText($top, $updated)
 }
-if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31') {
+if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32') {
     # Route 2 improves slack at the same placed CLS count.
     $tcl = Join-Path $out 'build_gowin.tcl'
     (Get-Content -LiteralPath $tcl) -replace 'set_option -route_option 1', 'set_option -route_option 2' |

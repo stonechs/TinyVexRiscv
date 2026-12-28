@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31'), default='5.0.31')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32'), default='5.0.32')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -18,7 +18,8 @@ parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
 args = parser.parse_args()
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
-pipelined_load = args.version == '5.0.31'
+dual_mac = args.version == '5.0.32'
+pipelined_load = args.version == '5.0.31' or dual_mac
 if pipelined_load:
     args.version = '5.0.29'
 if args.timer_bits != 32 and args.version not in ('5.0.27', '5.0.28', '5.0.29', '5.0.30'):
@@ -96,6 +97,8 @@ if serial:
                   ('mem_redirect_tb', 'fazy/mem_redirect_tb.v')])
 if mode:
     cases.append(('dsp_tb', 'fazy/dual18_tb.v' if serial else 'area_datapath/dsp_registered_tb.v'))
+if dual_mac and mode:
+    cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:
     image = out / (top + '.vvp')
     subprocess.run([
