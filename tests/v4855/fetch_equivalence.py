@@ -18,6 +18,14 @@ def prove(reference, candidate):
     env = os.environ.copy()
     env['PATH'] = os.pathsep.join([str(suite / 'bin'), str(suite / 'lib'), env['PATH']])
     model = """
+module ALU #(parameter ALU_MODE=0)(input I0,I1,I3,CIN,output SUM,COUT);
+  // Only the ADD mode used by the PC chain is modeled here.
+  generate if (ALU_MODE == 0) begin
+    assign {COUT,SUM} = {1'b0,I0} + {1'b0,I1} + CIN;
+  end else begin
+    unsupported_alu_mode invalid_mode();
+  end endgenerate
+endmodule
 module LUT4 #(parameter [15:0] INIT=0)(input I0,I1,I2,I3,output F);
   assign F=INIT[{I3,I2,I1,I0}];
 endmodule

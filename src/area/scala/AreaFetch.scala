@@ -248,8 +248,25 @@ class AreaFetch(width: Int, branch: AreaBranch, csr: CsrPlugin)
             base(i-cut) := Cells.wide(direct, viaRs1, useRs1, level = 6)
           } else base(i-cut) := Cells.wide(predictedBase(i), targetBase(i), redirect)
         }
-        val hi = (base @@ lo(cut)) + (diff @@ True)
-        hi(width-cut downto 1) @@ lo(cut-1 downto 0)
+        if (width == 13 && Cells.sharedAdd.get && Cells.explicitMuxLut.getOrElse(true)) {
+          // Start the single carry chain with CIN=0. The first cell adds
+          // lo(cut) and one, so its COUT equals the selected low carry.
+          // Drive the remaining cells via dedicated carry links only.
+          val hi = UInt((width-cut) bits)
+          (0 to width - cut).foldLeft(False: Bool) { (cin, i) =>
+            val cell = new AddSubBit(0)
+            cell.I0 := (if (i == 0) lo(cut) else base(i-1))
+            cell.I1 := (if (i == 0) True else diff(i-1))
+            cell.I3 := False
+            cell.CIN := cin
+            if (i != 0) hi(i-1) := cell.SUM
+            cell.COUT
+          }
+          hi @@ lo(cut-1 downto 0)
+        } else {
+          val hi = (base @@ lo(cut)) + (diff @@ True)
+          hi(width-cut downto 1) @@ lo(cut-1 downto 0)
+        }
       }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
