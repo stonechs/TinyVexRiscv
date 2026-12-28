@@ -21,6 +21,9 @@ endmodule
 module MUX2_LUT5(input I0,I1,S0,output O);
   assign O=S0 ? I1 : I0;
 endmodule
+module MUX2_LUT6(input I0,I1,S0,output O);
+  assign O=S0 ? I1 : I0;
+endmodule
 module check(input [W-1:0] pb, input [31:0] pd,rs1,pc,cd, input indirect,sel, output bad);
   wire [W-1:0] got;
   VexRiscv u(.AreaFetch_predictedBase(pb),.AreaFetch_delta(pd),

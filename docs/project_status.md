@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 V4.8.61 取指 PC 专用选择器
+
+area 采用 54733bd6 的 r1pc1 方案。CPU 487 LUT、102 FF、10 ALU，整机 693 LUT、231 FF、43 ALU、540 CLS。布线 Fmax 25.608 MHz，27 MHz 时序未通过，未上板。运行 ./build.ps1 -V4861 复建。[版本报告](v4_reports/official_v4861.md) · [交付件](../dist/V4.8.61/README.md)
+
 ## 2026-12-28 V4.8.60 DSP 共享整数加法器
 
 area 采用 7f5ad2d7 的 703 LUT 方案。CPU 497 LUT、102 FF、10 ALU，整机 703 LUT、231 FF、43 ALU、543 CLS。布线 Fmax 25.081 MHz，27 MHz 下 44 个建立违规端点，尚未上板验证。运行 ./build.ps1 -V4860 复建。[版本报告](v4_reports/official_v4860.md) · [交付件](../dist/V4.8.60/README.md)

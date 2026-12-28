@@ -91,6 +91,7 @@ def read_run(version, folder):
             'V4.8.56': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
             'V4.8.57': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
             'V4.8.58': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
+            'V4.8.61': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
             'V4.8.49': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
             'V4.8.43': ('single', '0f1be84459c3a51739b5cb4f05d274b4c6a14e39c23453402beb3e2c479d1132'),
         }
@@ -135,7 +136,7 @@ def write_ledger(path, runs, experiments=False):
              '|版本|CPU LUT / FF / ALU|整机 LUT / FF / ALU|CLS|Fmax MHz|总分 CoreMark / DMIPS @ Fmax|',
              '|---|---:|---:|---:|---:|---:|']
     def version_label(v):
-        url = f'official_{v.lower().replace(".", "")}.md'
+        url = f'../v4_reports/official_{v.lower().replace(".", "")}.md'
         return f'[{v}]({url})' if not experiments and (path.parent / url).exists() else v
 
     for v, r in reversed(rows.items()):
