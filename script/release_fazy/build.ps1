@@ -1,6 +1,6 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
@@ -36,7 +36,7 @@ if (!$InterruptEnable) {
     $constraint = [IO.File]::ReadAllText($cst) -replace '(?m)^# External interrupt input.*\r?\n', '' -replace '(?m)^IO_LOC "irq_pin".*\r?\n', '' -replace '(?m)^IO_PORT "irq_pin".*\r?\n', ''
     [IO.File]::WriteAllText($cst, $constraint)
 }
-if ($Version -in '5.0.32','5.0.33','5.0.34' -and $DspOutputReg) {
+if ($Version -in '5.0.32','5.0.33','5.0.34','5.0.35' -and $DspOutputReg) {
     # Keep both 36x18 macros in one DSP block on Tang Nano 4K.
     $cst = Join-Path $out 'rtl/murax_tangnano4k_jtag.cst'
     Add-Content -LiteralPath $cst -Encoding ascii -Value @(
@@ -52,12 +52,12 @@ if ($BoundsCheck) {
     if ($updated -eq $sourceText) { throw 'Missing board bounds configuration' }
     [IO.File]::WriteAllText($top, $updated)
 }
-if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34') {
-    # V5.0.34 selects the load sign in parallel on the shared DSP path.
+if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35') {
+    # V5.0.34 and later select the load sign in parallel on the shared DSP path.
     # Keep placement 0 for the older inferred-mux datapath.
     $tcl = Join-Path $out 'build_gowin.tcl'
     $options = (Get-Content -LiteralPath $tcl) -replace 'set_option -route_option 1', 'set_option -route_option 2'
-    if (!$ExplicitMux2 -and ($Version -ne '5.0.34' -or $InterruptEnable -or !$DspOutputReg)) {
+    if (!$ExplicitMux2 -and ($Version -notin '5.0.34','5.0.35' -or $InterruptEnable -or !$DspOutputReg)) {
         $options = $options -replace 'set_option -place_option 2', 'set_option -place_option 0'
     }
     $options | Set-Content -LiteralPath $tcl -Encoding ascii

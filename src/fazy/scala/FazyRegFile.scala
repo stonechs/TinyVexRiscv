@@ -25,19 +25,32 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       // Use the same major-opcode mask as FazyPipeline.regSources.
       // SYSTEM instructions never consume port 1 on this core.
       def usesFirst(i: Bits): Bool = !i(2) && !(i(6) && i(4))
-      val fromDecode = !stalled && usesFirst(di)
-      val fromEx = stalled && usesFirst(ex)
       val first = UInt(5 bits)
-      for (i <- 0 until 5)
-        first(i) := Cells.lut(0xf888, di(15+i), fromDecode, ex(15+i), fromEx)
-      // Select the JALR base independently on both sides of the
-      // stall mux. A stalled instruction must re-read its own address.
-      def secondTag(i: Bits) = Mux(i(2), i(19 downto 15), i(24 downto 20))
-      val nextTag = secondTag(di)
-      val heldTag = secondTag(ex)
       val second = Bits(5 bits)
-      for (i <- 0 until 5)
-        second(i) := Cells.wide(nextTag(i), heldTag(i), stalled)
+      if (Cells.sharedAdd.get && Cells.explicitMux2.get) {
+        // Select the held instruction before steering either read port.
+        // Share its rs1 tag between normal reads and the JALR base.
+        val useFirst = Mux(stalled, usesFirst(ex), usesFirst(di))
+        val useBase = Mux(stalled, ex(2), di(2))
+        for (i <- 0 until 5) {
+          val r1 = Cells.lut(0xcaca, di(15+i), ex(15+i), stalled, False)
+          val r2 = Cells.lut(0xcaca, di(20+i), ex(20+i), stalled, False)
+          first(i) := Cells.wide(r1, False, !useFirst)
+          second(i) := Cells.wide(r2, r1, useBase)
+        }
+      } else {
+        val fromDecode = !stalled && usesFirst(di)
+        val fromEx = stalled && usesFirst(ex)
+        for (i <- 0 until 5)
+          first(i) := Cells.lut(0xf888, di(15+i), fromDecode, ex(15+i), fromEx)
+        // Select the JALR base independently on both sides of the
+        // stall mux. A stalled instruction must re-read its own address.
+        def secondTag(i: Bits) = Mux(i(2), i(19 downto 15), i(24 downto 20))
+        val nextTag = secondTag(di)
+        val heldTag = secondTag(ex)
+        for (i <- 0 until 5)
+          second(i) := Cells.wide(nextTag(i), heldTag(i), stalled)
+      }
       execute.insert(RS1) := rf.readSync(first)
       execute.insert(RS2) := rf.readSync(second.asUInt)
 

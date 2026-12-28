@@ -88,10 +88,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val indirect = ctrl === BranchCtrlEnum.JALR
       // FazyRegFile routes the JALR base (architectural rs1) to port 2.
       // Other redirects use the EX PC.
+      val packedFetch = Cells.sharedAdd.get && Cells.explicitMux2.get
       val targetBase = {
         val t = UInt(32 bits)
         for (i <- 0 until 32) {
-          if (i >= 3 && i < width)
+          if (!packedFetch && i >= 3 && i < width)
             t(i) := Cells.lut(0xcaca, execute.input(PC)(i), execute.input(RS2)(i), indirect, False)
           else t(i) := Mux(indirect, execute.input(RS2)(i), execute.input(PC)(i))
         }
@@ -139,13 +140,20 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       sum(1 downto 0) := 0
       (2 until width).foldLeft(redirect && indirect && jalrCarry) { (carry, i) =>
         val cell = new AddSubBit(0)
-        cell.I0 := (if (i == 2) Mux(redirect, targetBase(i), predictedBase(i))
-                    else Cells.wide(predictedBase(i), targetBase(i), redirect))
-        // B and J/JALR consume different low immediates. Both gates
-        // are clear on a sequential fetch, so no separate enable mux.
-        if (Cells.sharedAdd.get && (i == 3 || i == 4))
-          cell.I1 := Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
-        else cell.I1 := Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
+        val addOffset = if (Cells.sharedAdd.get && (i == 3 || i == 4))
+          Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
+        else Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
+        cell.I1 := addOffset
+        if (packedFetch && i >= 3) {
+          // Pair the two existing LUTs (EX PC and gated offset) with
+          // dedicated muxes. The offset leg is masked by the LUT6.
+          val direct = Cells.wide(predictedBase(i), execute.input(PC)(i), redirect)
+          val base = Cells.wide(addOffset, rs(i), redirect)
+          cell.I0 := Cells.wide(direct, base, redirect && indirect, level = 6)
+        } else {
+          cell.I0 := (if (i == 2) Mux(redirect, targetBase(i), predictedBase(i))
+                      else Cells.wide(predictedBase(i), targetBase(i), redirect))
+        }
         cell.I3 := False
         cell.CIN := carry
         sum(i) := cell.SUM
