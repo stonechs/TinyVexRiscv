@@ -65,6 +65,15 @@ module benchmark_ram_tb;
 
 
   integer ticks=0, retired=0, raw=0, dspRaw=0;
+`ifdef ASIC_FIXED_PHASE
+  integer ex_cycles=0, mem_cycles=0, refill_cycles=0;
+  always @(posedge clk) if (!rst && !hold && !done) begin
+    if (dut.system_cpu.execute_arbitration_isValid &&
+        (dut.system_cpu.memory_arbitration_isValid || dut.system_cpu.decode_arbitration_isFiring ||
+         dut.system_cpu.iBus_cmd_valid))
+      $fatal(1,"EX overlapped MEM, issue or fetch");
+  end
+`endif
 `ifdef ASIC_PROFILE
   integer multiplies=0;
 `endif
@@ -78,14 +87,23 @@ module benchmark_ram_tb;
         multiplies=multiplies+1;
 `endif
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
+`ifdef ASIC_FIXED_PHASE
+      if (dut.system_cpu.execute_arbitration_isValid) ex_cycles=ex_cycles+1;
+      else if (dut.system_cpu.memory_arbitration_isValid) mem_cycles=mem_cycles+1;
+      else refill_cycles=refill_cycles+1;
+`else
       if (dut.system_cpu.rawStall) begin
         raw=raw+1;
         if ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 && dut.system_cpu.memory_INSTRUCTION[31:25]==1) ||
            ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 || dut.system_cpu.memory_INSTRUCTION[6:0]==7'h13)
              && dut.system_cpu.memory_INSTRUCTION[13:12]==1)) dspRaw=dspRaw+1;
       end
+`endif
     end
     if ((dut.system_apbBridge_io_apb_PSEL[0] && dut.system_apbBridge_io_apb_PENABLE && !dut.system_apbBridge_io_apb_PWRITE && dut.system_timer_io_apb_PSEL[0]) && dut.system_timer_io_apb_PADDR == 5'h18) begin
+`ifdef ASIC_FIXED_PHASE
+      if (active) $display("PHASES ex=%0d mem=%0d refill=%0d",ex_cycles,mem_cycles,refill_cycles);
+`endif
 `ifdef ASIC_PROFILE
       if (active) $display("MULTIPLIES %0d",multiplies);
 `endif

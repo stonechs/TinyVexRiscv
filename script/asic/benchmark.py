@@ -33,6 +33,10 @@ firmware = design / ('firmware_' + variant if variant else 'firmware')
 prefix = variant + '_' if variant else ''
 work.mkdir(exist_ok=True)
 top = 'benchmark_ram_tb'
+# Older ASIC builds expose the RAW interlock. Fixed-phase cores have no
+# such signal, and the testbench checks the stronger EX/MEM invariant.
+fixed_phase = 'rawStall' not in (design / 'MuraxJtag.v').read_text(errors='replace')
+phase_flags = ['-DASIC_FIXED_PHASE'] if fixed_phase else []
 
 
 def run(log, command, cwd=work):
@@ -42,7 +46,7 @@ def run(log, command, cwd=work):
     return (work / log).read_text(errors='replace')
 
 
-run('verilate.log', [suite / 'bin/verilator_bin.exe', '-DSYNTHESIS', '-DASIC_PROFILE', '--cc', '--timing',
+run('verilate.log', [suite / 'bin/verilator_bin.exe', '-DSYNTHESIS', '-DASIC_PROFILE', *phase_flags, '--cc', '--timing',
                      '--main', '--exe', '--Mdir', 'obj', '--top-module', top, '-Wno-fatal',
                      (design / 'MuraxJtag.v').as_posix(),
                      (ide / 'simlib/gw1n/prim_sim.v').as_posix(),
@@ -68,6 +72,11 @@ for name in ('coremark', 'dhrystone_100'):
         raise RuntimeError('Unexpected multiply in RV32I control run')
     results[name] = dict(cycles=cycles, multiplies=mul_count, retired=retired, raw_stalls=raw, mul_or_shift_dependency_raw_stalls=dsp_raw,
                          per_mhz=(1e6 if name == 'coremark' else 100e6 / 1757) / cycles)
+    if fixed_phase:
+        phases = re.search(r'PHASES ex=(\d+) mem=(\d+) refill=(\d+)', output)
+        if not phases or sum(map(int, phases.groups())) != cycles:
+            raise RuntimeError(f'Check {name} phase counts')
+        results[name].update(ex_cycles=int(phases[1]), mem_cycles=int(phases[2]), refill_cycles=int(phases[3]))
 report = json.dumps(results, indent=2)
 (work / (prefix + 'results.json')).write_text(report + '\n')
 print(report)

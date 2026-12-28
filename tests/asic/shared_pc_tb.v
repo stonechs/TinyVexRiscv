@@ -7,7 +7,7 @@ module shared_pc_tb;
   reg [31:0] inst = 0;
   wire [31:0] pc;
   wire valid;
-  integer delay_left = 0, retired = 0, retries = 0, raw_fetch = 0;
+  integer delay_left = 0, retired = 0, retries = 0, mem_fetch = 0;
   reg [31:0] expected [0:16];
   wire ready = delay_left == 0;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
@@ -20,6 +20,8 @@ module shared_pc_tb;
   always #5 clk = ~clk;
   always @(posedge clk) if (!reset) begin
     response <= valid && ready;
+    if (dut.execute_arbitration_isValid && (valid || dut.memory_arbitration_isValid ||
+        dut.decode_arbitration_isFiring)) $fatal(1,"overlap during EX");
     if (dut.FazyBranch_jumpInterface_valid) delay_left <= 2;
     if (!ready) begin
       if (valid !== 1 || pc !== expected[retired]) $fatal(1,"lost redirect pc=%h",pc);
@@ -27,7 +29,7 @@ module shared_pc_tb;
       retries <= retries + 1;
     end
     if (valid && ready) begin
-      if (dut.rawStall) raw_fetch <= raw_fetch + 1;
+      if (dut.memory_arbitration_isValid) mem_fetch <= mem_fetch + 1;
       case (pc)
         0:    inst <= 32'hffdff0ef; // jal x1,-4
         8188: inst <= 32'h00c0016f; // jal x2,12 (wrap, link = 8192)
@@ -50,12 +52,14 @@ module shared_pc_tb;
       retired <= retired + 1;
     end
     if (dut.dBus_cmd_valid) begin
-      if (retired != 16 || retries != 12 || raw_fetch == 0 ||
+      // Six redirects were held off through MEM. The other ten MEM
+      // cycles before the final store each issue one sequential request.
+      if (retired != 16 || retries != 12 || mem_fetch != 10 ||
           dut.dBus_cmd_payload_wr !== 1 || dut.dBus_cmd_payload_data !== 37 ||
           dut.RegFilePlugin_regFile[1] !== 4 || dut.RegFilePlugin_regFile[2] !== 8192 ||
           dut.RegFilePlugin_regFile[5] !== 16)
-        $fatal(1,"bad completion index=%0d retries=%0d raw=%0d",retired,retries,raw_fetch);
-      $display("PASS shared PC instructions=17 retries=%0d RAW fetches=%0d",retries,raw_fetch);
+        $fatal(1,"bad completion index=%0d retries=%0d fetches=%0d",retired,retries,mem_fetch);
+      $display("PASS shared PC instructions=17 retries=%0d MEM fetches=%0d",retries,mem_fetch);
       $finish;
     end
   end

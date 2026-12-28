@@ -19,13 +19,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
     import pipeline.config._
     require(!config.withRvc && memory != null && writeBack == null)
     pipeline plug new Area {
+      // EX owns the adder for the entire instruction. Even on its last
+      // cycle keep the next instruction in Decode. The normal MEM stall
+      // propagation further delays issue until a pending load can commit.
+      decode.arbitration.haltItself setWhen(execute.arbitration.isValid)
+
       // Encode the supported major opcodes in four bits before the EX register.
       val di = decode.output(INSTRUCTION)
       val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
-      // Keep the EX instruction and PC through a redirect until the ALU has
-      // issued the target. The EX valid bit still clears on the flush.
-      val hold = execute.input(pipeline.service(classOf[FazyFetch]).KEEP_TARGET)
-      val capture = !execute.arbitration.isStuck && !hold
+      // Capture PC, instruction and RF operands on exactly the same edge.
+      // A redirect flushes Decode, keeping the old EX inputs for its target.
+      val capture = decode.arbitration.isFiring
       drive(execute, PC, RegNextWhen(decode.output(PC), capture).asBits)
       val saved = RegNextWhen(di(31 downto 7) ## op, capture)
       val op4 = saved(3 downto 0)
@@ -55,25 +59,12 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         (!oddFunct7 && (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010))))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))
-      // Only load, store, OP, OP-IMM, branch and JALR read rs1.
-      // JALR uses the second physical port but compares the rs1 tag.
-      val regSources = !i(2) && !(i(6) && i(4))
-      ex(RS1_USE, regSources || (i(2) && i(6) && !i(3)))
-      ex(RS2_USE, regSources && i(5))
       // The reconstructed opcodes split at bit 6. In the high group
       // only jumps write a link. In the low group bit 4 covers integer
       // and U-type results. Reuse the bus decode for the remaining loads.
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
       ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
         Mux(i(6), i(2) || i(3), i(4) || isLoad) && (!oddFunct7 || mul))
-
-      val majorOpcode = i(6 downto 0)
-      // FazyShift holds EX until the final shift or multiply step.
-      val integer = {
-        val op = majorOpcode === 0x13 || (majorOpcode === 0x33 && !i(25))
-        (op && i(13 downto 12) =/= B"01") || majorOpcode === 0x37 || majorOpcode === 0x17
-      }
-      ex(BYPASSABLE_MEMORY_STAGE, integer || mul || majorOpcode === 3)
 
       // Both paths capture exactly once when MEM advances. A load uses
       // the low two bits of the captured word to select the addressed lane.

@@ -54,7 +54,6 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
   object PC_DELTA extends Stageable(Bits(width bits))
-  object KEEP_TARGET extends Stageable(Bool)
   var irqInput: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
   // permanently unavailable, without elaborating its five-state controller.
@@ -73,8 +72,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
-      // A stalled EX can fill an empty Decode slot, but cannot overwrite
-      // a buffered instruction. No sequential address is lost on a miss.
+      // Hold the prefetched instruction throughout EX. A blocked MEM
+      // may fill an empty response slot, but cannot overwrite it.
       response.ready := !response.valid || iBusRsp.output.ready
       iBusRsp.output.valid := response.valid
       val base = Reg(UInt(width bits)) init(U((BigInt(1) << width) - 4, width bits))
@@ -130,14 +129,13 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
 
       val redirect = branch.jumpInterface.valid
       val pending = RegInit(False)
-      val raw = execute.input(pipeline.service(classOf[FazyHazard]).RAW)
-      val bitOp = execute.input(pipeline.service(classOf[FazyAlu]).BIT_OP)
-      val slot = !execute.arbitration.isValid || raw || bitOp
+      // MEM and initial/refill cycles own the PC adder. EX and MEM
+      // never overlap, even for independent or bitwise instructions.
+      val slot = !execute.arbitration.isValid
       execute.insert(TARGET_PENDING) := pending
       execute.insert(PC_SLOT) := slot
       execute.insert(PC_BASE) := base
       execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
-      execute.insert(KEEP_TARGET) := redirect || pending
       execute.insert(branch.BRANCH_CALC) := targetBase
       val sum = execute.input(SRC_ADD).asUInt
       val address = (sum(width-1 downto 2) @@ U"00").resize(32)

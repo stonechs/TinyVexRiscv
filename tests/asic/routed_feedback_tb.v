@@ -5,12 +5,13 @@
 module routed_feedback_tb;
   murax_tangnano4k_jtag dut(.clk27M(1'b0), .reset_n(1'b1),
     .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0));
-  // ORI x0,x0,0 leaves the adder available to refill Decode.
+  // Filler during reset and while Decode is held.
   localparam [31:0] NOP = 32'h00006013;
   reg clk = 0, reset = 1;
   reg [31:0] inst = NOP, a = 0, b = 0;
   wire [31:0] wb = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DI;
   wire write = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .CEA;
+  wire issue = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .CEB;
   wire [4:0] rd = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .ADA[9:5];
   integer seed = 606, k, checks = 0;
   reg signed [63:0] sx, sy;
@@ -23,19 +24,18 @@ module routed_feedback_tb;
   task check(input [31:0] op, input [31:0] expected, input integer cycles);
     integer j;
     begin
+      if (issue !== 1) $fatal(1,"missing RF read enable before op=%h",op);
       inst = op;
       pulse();
       inst = NOP;
       for (j = 1; j <= cycles; j = j+1) begin
-        if (write !== 0) $fatal(1,"early write op=%h step=%0d",op,j);
+        if (write !== 0 || issue !== 0) $fatal(1,"RF active in EX op=%h step=%0d",op,j);
         pulse();
       end
       if (write !== 1 || rd !== 3 || wb !== expected)
         $fatal(1,"op=%h a=%h b=%h we=%b rd=%d result=%h expected=%h",op,a,b,write,rd,wb,expected);
       checks = checks+1;
-      // The last EX cycle may have prevented a simultaneous fetch.
-      pulse();
-      if (write !== 0) $fatal(1,"duplicate write op=%h",op);
+      // Issue the next operation directly from this MEM cycle.
     end
   endtask
 
@@ -49,7 +49,7 @@ module routed_feedback_tb;
     #200;
     repeat (3) pulse();
     reset = 0;
-    repeat (5) pulse();
+    repeat (4) pulse();
     b = 32'h89abcdef;
     a = 0;     check(32'h022081b3,a*b,8);
     a = 127;   check(32'h022081b3,a*b,8);
@@ -78,6 +78,8 @@ module routed_feedback_tb;
       check(32'h0220a1b3,(sx*uy)>>32,33);
       check(32'h0220b1b3,(ux*uy)>>32,33);
     end
+    pulse();
+    if (write !== 0) $fatal(1,"duplicate write");
     $display("PASS post-route feedback and RF write checks=%0d",checks);
     $finish;
   end

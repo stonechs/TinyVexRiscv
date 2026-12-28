@@ -30,7 +30,7 @@ object GenerateFazy {
         // stays zero across warm resets because writes to rd=0 are blocked
         // by FazyPipeline before the MEM write enable is captured.
         case _: RegFilePlugin => new FazyRegFile
-        case _: HazardSimplePlugin => new FazyHazard
+        case _: HazardSimplePlugin => new NoHazardPlugin
         case _: IntAluPlugin => new FazyAlu
         case _: SrcPlugin => src
         case _: LightShifterPlugin => shift

@@ -41,11 +41,6 @@ private object Cells {
   // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
-
-  def sameTag(a: Bits, b: Bits): Bool = {
-    def pair(i: Int) = lut(0x8421, a(i), a(i+1), b(i), b(i+1))
-    pair(1) && pair(3) && (a(0) === b(0))
-  }
 }
 
 // Retain the stock transaction and stall protocol, and specialize both
@@ -95,28 +90,6 @@ class FazyDBus extends DBusSimplePlugin() {
       for (i <- 16 until 32)
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
-    }
-  }
-}
-
-// Interlock the consumer only. MEM commits on the falling edge and
-// FazyRegFile re-reads the held EX instruction on the next rising edge.
-class FazyHazard extends HazardSimplePlugin() {
-  object RAW extends Stageable(Bool)
-  override def build(pipeline: VexRiscv): Unit = {
-    import pipeline._
-    import pipeline.config._
-    pipeline plug new Area {
-      val rd = memory.input(INSTRUCTION)(11 downto 7)
-      val ex = execute.input(INSTRUCTION)
-      // REGFILE_WRITE_VALID excludes x0. Keep the hazard active on the
-      // load response cycle too: RF has not yet sampled that result.
-      val writer = memory.arbitration.isValid && memory.input(REGFILE_WRITE_VALID)
-      val block1 = execute.input(RS1_USE) && Cells.sameTag(rd, ex(19 downto 15))
-      val block2 = execute.input(RS2_USE) && Cells.sameTag(rd, ex(24 downto 20))
-      val rawStall = (execute.arbitration.isValid && writer && (block1 || block2)).setName("rawStall")
-      execute.insert(RAW) := rawStall
-      execute.arbitration.haltByOther setWhen(rawStall)
     }
   }
 }
@@ -207,8 +180,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         val up = if (i == 0) False else feedback(i - 1)
         val down = if (i == 31) memory.input(INSTRUCTION)(14) else feedback(i + 1)
         val base = Cells.lut(0xf888, useA, a(i), left, up)
-        // Share the right-shift input mux with the PC. The logic unit
-        // still sees both unmodified operands during a parallel fetch.
+        // Share the right-shift input mux with the PC increment/offset.
         if (i < pcWidth) {
           val addrOrDown = Mux(pcSlot, input(fetch.PC_DELTA)(i), down)
           lhs(i) := Cells.wide(base, addrOrDown, pcSlot || (running && !left))
@@ -239,7 +211,6 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
 
 // Ordinary integer operations and branch comparison share the logic word.
 class FazyAlu extends IntAluPlugin {
-  object BIT_OP extends Stageable(Bool)
   object LOGIC extends Stageable(Bits(32 bits))
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
@@ -258,7 +229,6 @@ class FazyAlu extends IntAluPlugin {
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
       insert(LOGIC) := logic
-      insert(BIT_OP) := bitOp
       val useLogic = bitOp || slt
       val result = Bits(32 bits)
       val sum = input(SRC_ADD_SUB)

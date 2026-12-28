@@ -15,33 +15,17 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val rf = Mem(Bits(32 bits), 32).setName("RegFilePlugin_regFile")
       rf.addAttribute(Verilator.public)
       rf.init(List.fill(32)(B(0,32 bits)))
-      // Select x0 at the narrow address port when SRC1 contributes a
-      // constant. JALR still needs its original rs1 for the target, so
-      // route it through the otherwise unused second port. Read the held
-      // EX instruction on a stall, including a pending JALR dependency.
-      val stalled = execute.arbitration.isStuck
-      val ex = execute.input(INSTRUCTION)
+      // Read only on Decode -> EX. The previous MEM write occurs on
+      // the falling edge before this rising edge. Both ports hold their
+      // outputs through multicycle EX and through the JALR target add.
+      val read = decode.arbitration.isFiring
       val di = decode.input(INSTRUCTION)
-      // Use the same major-opcode mask as FazyPipeline.regSources.
-      // SYSTEM instructions never consume port 1 on this core.
-      def usesFirst(i: Bits): Bool = !i(2) && !(i(6) && i(4))
-      val fromDecode = !stalled && usesFirst(di)
-      val fromEx = stalled && usesFirst(ex)
-      val first = UInt(5 bits)
-      for (i <- 0 until 5)
-        first(i) := Cells.lut(0xf888, di(15+i), fromDecode, ex(15+i), fromEx)
-      // Select the JALR base independently on both sides of the
-      // stall mux. A stalled instruction must re-read its own address.
-      def secondTag(i: Bits) = Mux(i(2), i(19 downto 15), i(24 downto 20))
-      val nextTag = secondTag(di)
-      val heldTag = secondTag(ex)
-      val second = Bits(5 bits)
-      for (i <- 0 until 5)
-        second(i) := Cells.wide(nextTag(i), heldTag(i), stalled)
-      execute.insert(RS1) := rf.readSync(first)
-      // Preserve the pre-link rs1 value on JALR, including rd == rs1.
-      val hold = execute.input(cpu.service(classOf[FazyFetch]).KEEP_TARGET)
-      execute.insert(RS2) := rf.readSync(second.asUInt, enable = !hold)
+      val usesFirst = !di(2) && !(di(6) && di(4))
+      val first = Mux(usesFirst, di(19 downto 15), B(0, 5 bits))
+      // JALR uses port 2 for the old rs1, including rd == rs1.
+      val second = Mux(di(2), di(19 downto 15), di(24 downto 20))
+      execute.insert(RS1) := rf.readSync(first.asUInt, enable = read)
+      execute.insert(RS2) := rf.readSync(second.asUInt, enable = read)
 
       // Commit once, including a load only when its response has arrived.
       // x0 is initialized in the bitstream and is never written.
