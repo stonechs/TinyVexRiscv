@@ -54,6 +54,7 @@ build = f'v{build_number}{suffix}_soc'
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
+held_iram = atto_serial and mode and not irq
 if shared_loader:
     source = rtl.read_text()
     if version in ('5034', '5035', '5036'):
@@ -61,8 +62,12 @@ if shared_loader:
         shared = bool(mode and (not irq or version == '5036'))
         if atto_serial and ('serialStall' not in source or 'rawStall' in source or 'encodedMemTag' in source):
             parser.error(f'{rtl} does not match the Atto serial pipeline')
-        signals = ('gatedUpper', 'exPcParity', 'encodedAddend')
-        for signal in signals + (('savedImm',) if atto_serial else ('encodedMemTag',)):
+        if held_iram and ('exPcParity' in source or 'SAVED_WORD' not in source):
+            parser.error(f'{rtl} does not use the held instruction port')
+        signals = ('gatedUpper', 'encodedAddend')
+        signals += ('heldPc', 'memLoad') if held_iram else (
+            'exPcParity', 'savedImm' if atto_serial else 'encodedMemTag')
+        for signal in signals:
             if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
@@ -79,6 +84,8 @@ if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.2
     defines.append('-DFAZY_PRE_5017')
 if atto_serial:
     defines.append('-DATTO_SERIAL')
+    if held_iram:
+        defines.append('-DATTO_HELD_IRAM')
     if mode:
         defines.append('-DATTO_PRELOAD')
 serial = args.version == '5.0.30'
@@ -132,7 +139,7 @@ if shared_loader:
         defines.append('-DFAZY_DSP_ADD')
     if 'gatedUpper' in source:
         defines.append('-DFAZY_GATED_UPPER')
-    if 'exPcParity' in source:
+    if 'exPcParity' in source or held_iram:
         cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
     if 'encodedMemTag' in source:
         defines.append('-DFAZY_RD_ZERO')

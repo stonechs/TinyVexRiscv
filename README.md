@@ -2,9 +2,13 @@
 
 **中文** | [English](README.en.md) | [版本记录](docs/project_status.md) | [实测报告](EXPERIMENT.md)
 
+## 下降沿取指实验 · 2026-12-28
+
+当前分支 `exp/atto-v710-iram` 让指令 RAM 保持当前指令至 MEM 下降沿写回，DSP 在 EX 提供编码指令。默认 CPU 用 15 FF，整机 382 CLS、31.139 MHz。详见[测量、限制与复现](EXPERIMENT.md)。下文为前序实验及正式基线记录。
+
 ## 串行 EX/MEM 实验 · 2026-12-28
 
-当前分支 `exp/atto-v710-serial` 基于 V7.1.0。普通指令占用 EX、MEM 各一拍，两级互斥，下一条在前一条退出 MEM 时进入 EX。默认 CPU 用 29 FF，整机 407 CLS、28.922 MHz。见[实验记录与复现命令](EXPERIMENT.md)。下文保留正式基线的配置、数据和发布说明。
+前序分支 `exp/atto-v710-serial` 基于 V7.1.0。普通指令占用 EX、MEM 各一拍，两级互斥，下一条在前一条退出 MEM 时进入 EX。默认 CPU 用 29 FF，整机 407 CLS、28.922 MHz。见[实验记录与复现命令](EXPERIMENT.md)。下文保留正式基线的配置、数据和发布说明。
 
 ## V7.1.0 正式基线
 

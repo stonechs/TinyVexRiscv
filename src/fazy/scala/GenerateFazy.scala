@@ -56,11 +56,13 @@ object GenerateFazy {
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
       // IRQ removes the interrupted Decode word before it can enter EX.
-      // Both modes use the same EX PC reconstruction and DSP datapath.
+      // Keep the original buffered fetch for interrupt injection.
       val shared = dspOutputReg && width == 13 && !debugAlignment
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {
-          FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+          Cells.heldIram(shared && !interruptEnable) {
+            FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+          }
         }
       }
       soc.setDefinitionName("MuraxJtag")

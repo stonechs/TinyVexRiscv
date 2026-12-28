@@ -11,7 +11,7 @@ module quad18_edges_tb;
 
   ExMulShift dut(
 `ifdef ATTO_PRELOAD
-    .execute(1'b1), .preload(17'b0),
+    .execute(1'b1), .preload('0),
 `endif
 `ifdef FAZY_DSP_ADD
     .addend(33'b0),

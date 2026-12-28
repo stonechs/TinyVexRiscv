@@ -66,8 +66,10 @@ module write_valid_tb;
              ((ex & 32'h50)==32'h10) || ex[3:2]==2'b01 || ((ex & 32'h28)==0));
           if (dut.execute_REGFILE_WRITE_VALID !== expected)
             $fatal(1,"bad EX write insn=%h ex=%h expected=%b",insn,ex,expected);
-          // Give the next EX instruction the opposite rd enable.
+`ifndef ATTO_HELD_IRAM
+          // A buffered front end can present a different Decode during EX.
           insn=expected ? 32'h00000013 : 32'h00000093;
+`endif
 `ifdef FAZY_MEM_ALU
           occupied=1;
 `endif
@@ -90,14 +92,23 @@ module write_valid_tb;
 `ifdef FAZY_MEM_ALU
       occupied=1;
 `endif
-      insn=32'h00100013 | (rd<<7); firing=1; tick();
+`ifndef ATTO_HELD_IRAM
+      insn=32'h00100013 | (rd<<7);
+`endif
+      firing=1; tick();
       if(dut.lastStageRegFileWrite_valid !== 0 || dut.RegFilePlugin_regFile[0] !== 0)
         $fatal(1,"x0 write leaked before x%0d",rd);
 `ifdef FAZY_MEM_ALU
+`ifdef ATTO_HELD_IRAM
+      insn=32'h00100013 | (rd<<7);
+`endif
       occupied=0; firing=0; tick();
       occupied=1;
 `endif
-      hold=1; firing=0; insn=32'h00100013; tick();
+`ifndef ATTO_HELD_IRAM
+      insn=32'h00100013;
+`endif
+      hold=1; firing=0; tick();
       hold=0; firing=1; tick();                   // commit held rd
       if(dut.lastStageRegFileWrite_valid !== 1 ||
          dut.RegFilePlugin_regFile[rd] !== 32'ha5c3e791 ||

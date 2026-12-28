@@ -20,13 +20,17 @@ module encoded_rf_tb;
 `ifdef ATTO_SERIAL
       force dut.execute_arbitration_isValid=1;
 `endif
-      stalled=1; decode=32'h01ff0eb3; tick();
+      stalled=1;
+`ifndef ATTO_HELD_IRAM
+      decode=32'h01ff0eb3;
+`endif
+      tick();
       if (dut.execute_INSTRUCTION !== op || dut.execute_RS1 !== a)
         $fatal(1,"held source op=%h insn=%h rs1=%h",op,dut.execute_INSTRUCTION,dut.execute_RS1);
       if (op[5] && dut.execute_RS2 !== b)
         $fatal(1,"held second source op=%h rs2=%h",op,dut.execute_RS2);
 `ifdef ATTO_SERIAL
-      // Release EX for one edge to replace the preload with the result.
+      // Release EX for one edge to capture the result.
       stalled=0; tick();
 `endif
       if(dut.execute_EX_RESULT !== want || dut.RegFilePlugin_regFile[0] !== 0)
@@ -39,6 +43,10 @@ module encoded_rf_tb;
     force dut.memory_arbitration_isStuck=1'b0;
     force dut.lastStageRegFileWrite_valid=1'b0;
     force dut.decode_INSTRUCTION=decode;
+`ifdef ATTO_HELD_IRAM
+    // This datapath test bypasses fetch and does not reset its PC.
+    force dut.decode_PC=0;
+`endif
     #1;
     for (k=3;k<32;k=k+1) dut.RegFilePlugin_regFile[k]=32'hffff_ffff;
 `ifdef ATTO_PRELOAD

@@ -26,6 +26,9 @@ private object Cells {
   // Elaboration-local choice shared by the SoC and its CPU subcomponents.
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
+  val heldIram = ScopeProperty(false)
+  def preloadWidth = if (heldIram.get) 29 else 17
+  def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
 
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
     if (explicitMux2.get) {
@@ -330,6 +333,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
   object SAVED_IMM extends Stageable(Bits(17 bits))
+  object SAVED_WORD extends Stageable(Bits(29 bits))
   object EX_RESULT extends Stageable(Bits(32 bits))
   object READY extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
@@ -435,10 +439,14 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         if (Cells.sharedAdd.get) {
-          val di = decode.output(INSTRUCTION)
           unit.io.execute := arbitration.isValid
-          unit.io.preload := di(31 downto 15)
-          insert(SAVED_IMM) := unit.io.savedImm
+          if (Cells.heldIram.get) {
+            unit.io.preload := Cells.encodeWord(decode.output(INSTRUCTION))
+            insert(SAVED_WORD) := unit.io.savedImm
+          } else {
+            unit.io.preload := decode.output(INSTRUCTION)(31 downto 15)
+            insert(SAVED_IMM) := unit.io.savedImm
+          }
           val a = input(SRC1)
           val b = input(SRC2)
           val sub = input(SRC_USE_SUB_LESS) && !input(USE_LOGIC)

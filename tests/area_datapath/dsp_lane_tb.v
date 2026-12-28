@@ -45,6 +45,9 @@ module dsp_lane_tb;
     force dut.execute_DO_EBREAK = 1'b0;
 `endif
     force dut.execute_INSTRUCTION = insn;
+`ifdef ATTO_HELD_IRAM
+    force dut.decode_INSTRUCTION = insn;
+`endif
     force dut.execute_RS1 = base;
     force dut.execute_RS2 = 32'hdeadbeef;
 `ifdef FAZY_MEM_ALU
@@ -79,8 +82,10 @@ module dsp_lane_tb;
           force dut.decode_INSTRUCTION = 32'h022091b3;
 `else
 `ifdef ATTO_SERIAL
-          // Only Decode may present a successor while MEM waits.
+`ifndef ATTO_HELD_IRAM
+          // The earlier buffered design can present a successor while MEM waits.
           force dut.decode_INSTRUCTION = 32'h022091b3;
+`endif
 `else
           // A following MULH requests the high word during a held load.
           insn = 32'h022091b3;

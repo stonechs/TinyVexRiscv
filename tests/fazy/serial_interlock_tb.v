@@ -78,7 +78,13 @@ module serial_interlock_tb;
   end
   task send(input [31:0] instruction);
     begin
+`ifdef ATTO_HELD_IRAM
+      // Mirror SP read enable. Writeback still sees the old DO at this edge.
+      do @(negedge clk); while (!dut.iBus_cmd_valid);
+      insn<=instruction; valid<=1;
+`else
       @(negedge clk); insn=instruction; valid=1;
+`endif
       do @(posedge clk); while (dut.decode_arbitration_isStuck);
     end
   endtask

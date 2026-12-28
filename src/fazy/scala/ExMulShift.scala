@@ -23,8 +23,8 @@ class ExMulShift extends Component {
     val logicData, sum, factor = in Bits(32 bits)
     val useLogic, slt, less = in Bool()
     val execute = if (Cells.sharedAdd.get) in Bool() else null
-    val preload = if (Cells.sharedAdd.get) in(Bits(17 bits)) else null
-    val savedImm = if (Cells.sharedAdd.get) out(Bits(17 bits)) else null
+    val preload = if (Cells.sharedAdd.get) in(Bits(Cells.preloadWidth bits)) else null
+    val savedImm = if (Cells.sharedAdd.get) out(Bits(Cells.preloadWidth bits)) else null
     val addend = if (Cells.sharedAdd.get) in(Bits(33 bits)) else null
     val live = if (Cells.sharedAdd.get) out(Bits(33 bits)) else null
     val fill, sign = in Bool()
@@ -101,9 +101,10 @@ class ExMulShift extends Component {
       }
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
-    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 17) ##
-      Mux(io.execute, c(16 downto 0), io.preload)
-    io.savedImm := upper.DOUT(16 downto 0)
+    val n = Cells.preloadWidth
+    io.savedImm := upper.DOUT(n-1 downto 0)
+    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ##
+      Mux(io.execute, c(n-1 downto 0), io.preload)
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
     lower.A := bl

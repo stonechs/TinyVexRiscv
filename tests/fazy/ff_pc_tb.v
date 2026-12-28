@@ -22,6 +22,22 @@ module ff_pc_tb;
   always @(posedge clk) begin
     if (!dut.execute_arbitration_isStuck) saved_pc <= dut.decode_PC;
     seed <= {seed[30:0], seed[31]^seed[21]^seed[1]^seed[0]};
+`ifdef ATTO_HELD_IRAM
+  end
+  // Randomize acceptance on the actual fetch edge. Check both the
+  // sequential PC and redirects against the known instruction stream.
+  reg [31:0] expected_pc=0, current_word;
+  always @(negedge clk) begin
+    if (!reset && (dut.execute_arbitration_isValid || dut.memory_arbitration_isStuck) && ivalid)
+      $fatal(1,"fetch while the current instruction is held");
+    if (!reset && dut.memory_arbitration_isValid && instruction !== current_word)
+      $fatal(1,"instruction changed before MEM writeback");
+    if (!reset && ivalid && iready) begin
+      if (pc !== expected_pc) $fatal(1,"fetch pc=%h expected=%h",pc,expected_pc);
+      if (pc == 32'h1ffc) wraps=wraps+1;
+      expected_pc = (pc + ((pc[7:2]==2 || pc[7:2]==4) ? 8 : 4)) & 32'h1ffc;
+    end
+`endif
     irsp <= !reset && ivalid && iready;
     if (ivalid && iready) begin
       case (pc[7:2])
@@ -33,6 +49,11 @@ module ff_pc_tb;
         default: instruction <= 32'h00000013;
       endcase
     end
+`ifdef ATTO_HELD_IRAM
+  end
+  always @(posedge clk) begin
+    if (irsp) current_word <= instruction;
+`endif
     drsp <= pending == 1;
     if (pending > 0) pending <= pending - 1;
     if (!reset && dvalid && dready) begin
@@ -51,7 +72,11 @@ module ff_pc_tb;
         checks = checks + 1;
         if (dut.execute_arbitration_isStuck) holds = holds + 1;
         if (dut.FazyBranch_jumpInterface_valid) jumps = jumps + 1;
+`ifdef ATTO_HELD_IRAM
+        if (dut.execute_INSTRUCTION !== current_word) $fatal(1,"EX instruction mismatch");
+`else
         if (saved_pc == 32'h1ffc && dut.decode_PC == 0) wraps = wraps + 1;
+`endif
       end
       #2; clk = 0;
     end

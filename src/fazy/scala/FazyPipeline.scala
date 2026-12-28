@@ -19,28 +19,30 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
     import pipeline.config._
     require(!config.withRvc && memory != null && writeBack == null)
     pipeline plug new Area {
-      // Encode the supported major opcodes in four bits before the EX register.
-      // Capture once on admission. EX and MEM share this instruction,
-      // including a blocked command and every cycle of a delayed load.
       val capture = !decode.arbitration.isStuck
       val di = decode.output(INSTRUCTION)
-      val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
-      val saved = RegNextWhen(di(31 downto 7) ## op, capture)
-      val op4 = saved(3 downto 0)
-      val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))
-      val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
-      val opcode = op4(3) ## op5 ## op4(2) ## op3 ## op4(1) ## B"11"
-      val original = saved(28 downto 4) ## opcode
-      if (Cells.sharedAdd.get) {
-        // In EX the upper DSP still holds the Decode payload. At the
-        // EX/MEM edge the product replaces it. MEM only needs bits 14:0.
-        val imm = execute.input(mul.SAVED_IMM)
-        drive(execute, INSTRUCTION, imm ## original(14 downto 0))
-      } else drive(execute, INSTRUCTION, original)
-      // Keep the upper half only for the retirement trace. The default
-      // board has no trace consumer and synthesis removes those registers.
-      drive(memory, INSTRUCTION, original(31 downto 15) ## execute.input(INSTRUCTION)(14 downto 0))
-      if (Cells.sharedAdd.get) {
+      def expand(saved: Bits) = {
+        val op4 = saved(3 downto 0)
+        val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))
+        val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
+        val opcode = op4(3) ## op5 ## op4(2) ## op3 ## op4(1) ## B"11"
+        saved(28 downto 4) ## opcode
+      }
+      if (Cells.heldIram.get) {
+        // Isolate EX from the half-cycle RAM path with the existing DSP
+        // pipeline. The RAM itself retains the MEM fields until RF write.
+        drive(execute, INSTRUCTION, expand(execute.input(mul.SAVED_WORD)))
+        drive(memory, INSTRUCTION, expand(Cells.encodeWord(di)))
+      } else {
+        val original = expand(RegNextWhen(Cells.encodeWord(di), capture))
+        if (Cells.sharedAdd.get) {
+          drive(execute, INSTRUCTION, execute.input(mul.SAVED_IMM) ## original(14 downto 0))
+        } else drive(execute, INSTRUCTION, original)
+        drive(memory, INSTRUCTION, original(31 downto 15) ## execute.input(INSTRUCTION)(14 downto 0))
+      }
+      if (Cells.heldIram.get) {
+        drive(execute, PC, decode.input(PC).asBits)
+      } else if (Cells.sharedAdd.get) {
         // In this single-entry fetch buffer, with no prediction or injection,
         // the active EX word is either the current fetch PC or one word back.
         // Keep its parity across stalls, including an empty fetch response.
@@ -78,7 +80,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
       def decodeWriter = Mux(i(6), i(2) || i(3), i(4) || isLoad)
       ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && decodeWriter)
-      drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
+      if (Cells.heldIram.get) {
+        val m = memory.input(INSTRUCTION)
+        val writer = Mux(m(6), m(2) || m(3), m(4) || (!m(5) && !m(3)))
+        drive(memory, REGFILE_WRITE_VALID, (m(11 downto 7).orR && writer).asBits)
+      } else drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
 
       val majorOpcode = i(6 downto 0)
       // For OP the old mask already required bit 25 clear, which
@@ -107,7 +113,12 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
 
       // Stores complete their command in EX. Only loads need a MEM
       // response and lane formatting, so one bit replaces two flags.
-      drive(memory, bus.MEMORY_ENABLE, isLoad.asBits)
+      // After the falling edge DO already belongs to the successor. The
+      // current load must still govern MEM retirement at the rising edge.
+      val pending = if (Cells.heldIram.get)
+        RegNextWhen(isLoad, !memory.arbitration.isStuck).setName("memLoad")
+      else isLoad
+      drive(memory, bus.MEMORY_ENABLE, pending.asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
     }
   }

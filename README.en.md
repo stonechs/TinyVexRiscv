@@ -2,6 +2,10 @@
 
 [中文](README.md) | **English** | [Version history](docs/project_status.md) | [Measurements](EXPERIMENT.md)
 
+## Falling-edge fetch experiment · 2026-12-28
+
+On `exp/atto-v710-iram`, instruction RAM retains the current word through the falling writeback edge in MEM. The DSP supplies the encoded instruction in EX. The default CPU uses 15 FFs. The SoC uses 382 CLS and reaches 31.139 MHz. See [measurements and reproduction](EXPERIMENT.md). Earlier results follow.
+
 ## Serial EX and MEM experiment · 2026-12-28
 
 On `exp/atto-v710-serial`, ordinary instructions spend one cycle each in EX and MEM. The next instruction enters EX when the previous instruction leaves MEM. The default CPU uses 29 FFs. The SoC uses 407 CLS and reaches 28.922 MHz. See the [experiment log](EXPERIMENT.md) for reproduction steps. The sections below describe the released baseline.
