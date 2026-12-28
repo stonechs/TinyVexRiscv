@@ -67,4 +67,10 @@ foreach ($mode in 1,0) {
 }
 ```
 
-实验分支 `exp/fazy-v5029-fast`。因 D 盘空间不足，独立构建目录位于 `C:/CodexWork/Vex/experiments/fazy-fast-storage/fazy-v5029-fast/build/`，通过 D 盘实验目录的同名联接访问。正式工作树测试脚本用 `--rtl` 指向该目录中各配置的 MuraxJtag.v，基准脚本也读取对应目录。基线及六个筛选方案保留在带筛选项后缀的子目录中，组合验证文件保留在 verify_load/。
+### 2026-12-27 本机工作树与迁移验证
+
+正式分支 `fazy` 的 V5.0.31 代码提交为 `4d569bea`。三套工程及对应的仿真目录均已从 C 盘迁回 `D:/2026work/Vex/fazy_worktree/build/v5031_*`，不再使用目录联接。
+
+实验分支 `exp/fazy-v5029-fast` 位于 `D:/CodexWork/Vex/experiments/fazy-fast-storage/fazy-v5029-fast/`，已用 `git worktree repair` 更新登记。原始筛选时，正式工作树的测试脚本通过 `--rtl` 指定实验目录中的 `MuraxJtag.v`，基准脚本读取同一配置。基线和各筛选方案保留在实验工作树的 `build/` 下，组合验证文件在 `verify_load/` 中。
+
+迁移前后核对了 4,943 个文件的 SHA-256 和目录结构。随后分别更新正式和实验目录中 38 个综合、布线及编译依赖文件的绝对路径，并复核其余文件未变。三份位流的 SHA-256 与 [V5.0.31 记录](fazy_reports/v5031.json) 一致。在 D 盘重跑已有仿真镜像，默认、IRQ、外部写回配置分别通过 16、17、14 项。三套配置的 CoreMark 和 Dhrystone 100 次循环分别为 345,058 和 47,816 周期，均与原记录一致。本次迁移未重新综合、布线或上板。
