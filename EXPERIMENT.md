@@ -1,3 +1,83 @@
+# Atto V7.0.12 默认版 WideMuxMode 对照
+
+2026-12-28 15:41，基于 `atto` 的 `7feb0be1c7d94c745e74f042ef9e8c7b1fab4905`，独立工作树和实验分支 `exp/atto-v7012-mux`。检查显式实例化 MUX2_LUT5/6 对 LUT、CLS 和时序的影响。实验保留 V7.0.12 的默认硬件与交付路径，未合入、上板或推送。
+
+## 参数与对照条件
+
+- `-WideMuxMode 2` 为默认值。CPU 和 SoC 的 `Cells.wide` 继续使用原有 MUX2_LUT5/6。输出为 `build/v7012_socdsp0_soc/`。
+- `-WideMuxMode 0` 在同一处生成 `Mux(sel, b, a)`，由综合器决定映射。输出为 `build/v7012_socdsp0_mux0_soc/`。参数只影响生成过程，不增加运行时控制电路。构建、生成和回归入口均拒绝 1。
+- 两组均从源码独立生成，未复制 build 目录。GW1NSR-4C、Gowin Education 1.9.11.03、27 MHz、place 2、route 2。板级 RTL、约束、工程、固件及 RF 初始化共 15 个输入与正式版逐字节相同。JTAG Loader 保持原有独立的 SCAN_ADDRESS_MUX。省略参数生成的 RTL 与正式版完全一致，布线网表和位流仅创建时间不同。
+
+## 资源与时序
+
+CPU 取综合层级 system_cpu，DSP 外围已计入 CPU。整机取布线报告，MUX 按布线网表层级统计。差值为模式 2 减模式 0。
+
+| 项目 | 0 普通 RTL | 2 显式 MUX5/6 | 差值 |
+|---|---:|---:|---:|
+| CPU 直属 LUT | 519 | 206 | −313 |
+| DSP 外围 LUT | 104 | 40 | −64 |
+| CPU 合计 LUT | 623 | 246 | −377 |
+| CPU FF / ALU | 34 / 13 | 34 / 13 | 0 / 0 |
+| CPU MUX5 / MUX6 | 0 / 0 | 257 / 61 | +257 / +61 |
+| 整机综合 LUT | 842 | 453 | −389 |
+| 整机布线 LUT | 843 | 454 | −389 |
+| 整机 FF / ALU | 163 / 48 | 163 / 48 | 0 / 0 |
+| 整机 MUX5 / MUX6 | 12 / 0 | 301 / 77 | +289 / +77 |
+| CLS | 526 | 532 | +6 |
+| Fmax MHz | 30.971 | 28.242 | −2.729 |
+| 最小建立余量 ns | 2.374 | 0.814 | −1.560 |
+| 最小保持余量 ns | 0.441 | 0.408 | −0.033 |
+
+两版 CPU 均为 2 BSRAM、1 DSP，整机为 8 BSRAM、1 DSP。普通模式的生成 RTL 中没有 MUX2_LUT 实例，布线后剩余 12 个 MUX5 全部来自 JTAG Loader。显式模式另有 32 个 MUX5 和 16 个 MUX6 在 SoC 直属层。按 CPU LUT 优先保留模式 2，节省 60.51% CPU LUT 和 46.14% 整机 LUT。普通模式占用的 CLS 少 6 个，且时序余量更大。LUT 数不能直接换算为占用的 CLS 数。
+
+两版的建立与保持违例端点均为 0。最小建立余量对应数据 RAM 上升沿输出到寄存器堆下降沿写入，要求半个周期。按 MuraxV4_tr_content.html 中各版最紧路径分解延迟如下。
+
+| 模式 | 起点 → 终点 | 时钟到输出 ns | 单元 ns | 走线 ns | 数据总延迟 ns |
+|---|---|---:|---:|---:|---:|
+| 0 | gowinSp16_1 DO[7] → RF DI[25] | 3.460 | 3.951 | 8.708 | 16.119 |
+| 2 | gowinSp16_1 DO[15] → RF DI[30] | 3.460 | 3.438 | 10.781 | 17.679 |
+
+两条路径都经过加载符号选择、DSP 输出窗口和写回。显式模式单元延迟减少 0.513 ns，走线延迟增加 2.073 ns。这是同选项下各一次布线的结果，端点不同，不能推断单个 MUX 的固定延迟。
+
+## 验证
+
+普通模式和显式模式各通过 20/20 项定向回归。两组乘移测试均完成 113664 次 RF 写回检查，额外 EX 周期均为 36736。日志分别为 `build/v7012_socdsp0_mux0_soc_regression.log` 和 `build/v7012_socdsp0_soc_regression.log`。
+
+地址、移位和 DSP 窗口 SAT 检查、两组 JTAG 仿真及每版 768 次布线网表读回均通过。普通模式把多数 readWord 位并入写回逻辑，旧测试观察到悬空位。ATTO_RTL_MUX 在网表测试中选择对齐 LW 并观察完整写回数据，保留 RAM、清零译码和数据选择网络。两组网表均检查了符号路径仅能到达 RF 的位 8 至 31。模式 2 另查 C[15:2] 均由 MUX5 直接驱动。网表仿真未加载 SDF。
+
+两版 Verilator 的 results.json 与正式版逐字节一致。按仿真周期折算的分数如下。
+
+| 基准 | 周期 | 退休指令 | 每 MHz | 27 MHz | 模式 0 Fmax | 模式 2 Fmax |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 1.911684 | 51.62 | 59.21 | 53.99 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 0.766762 | 20.70 | 23.75 | 21.65 |
+
+## 复现
+
+按[工具链记录](docs/environment.md)设置环境。各组补充的两组 JTAG 命令与下方 V7.0.12 正式版一致，分别令 $d 指向对应目录。日志和报告保留在本实验工作树的 build/ 下。
+
+```powershell
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+$env:JAVA_TOOL_OPTIONS='-XX:TieredStopAtLevel=1'
+$gw = (Get-Command gw_sh.exe).Source
+./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 0 -Gowin $gw
+./script/release_fazy/build.ps1 -Version 7.0.12 -Gowin $gw
+foreach ($mode in 0,2) {
+    $d = if ($mode -eq 0) {'build/v7012_socdsp0_mux0_soc'} else {'build/v7012_socdsp0_soc'}
+    $defs = @()
+    $flags = @('--routed')
+    if ($mode -eq 0) { $defs += '-DATTO_RTL_MUX' } else { $flags += '--feedback-mux' }
+    python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode $mode
+    python -B tests/fazy/atto_ex_redirect.py $d
+    python -B tests/fazy/atto_dsp_window.py $d @flags
+    python -B script/release_fazy/benchmark.py $d
+    iverilog -g2012 -DSYNTHESIS @defs -s routed_onehot -o "$d/gate.vvp" "$d/impl/pnr/MuraxV4.vo" "$d/gw_jtag.v" "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v" tests/interconnect/atto_onehot_routed_tb.v
+    vvp "$d/gate.vvp"
+}
+```
+
+---
+
 # Atto V7.0.12 默认版合入记录
 
 2026-12-28，基于 `atto` 的 `311516d0` 合入 `exp/atto-v7011-lut` 的 `043e89b1`，本地标签 `atto-v7.0.12`。选择下方实验的三项组合，优先减少 CPU LUT。保留 13 位 PC、32 位计时器、JTAG 和同一个 MULTALU36X18。未上板、未推送。

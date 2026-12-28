@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
 parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '7.0.0', '7.0.1', '7.0.2', '7.0.3', '7.0.4', '7.0.5', '7.0.6', '7.0.7', '7.0.8', '7.0.9', '7.0.10', '7.0.11', '7.0.12'), default='7.0.12')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
+parser.add_argument('--wide-mux-mode', type=int, choices=(0, 2), default=2)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
 parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
@@ -39,6 +40,8 @@ if args.timer_bits != 32:
     suffix += f'_t{args.timer_bits}'
 if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     suffix += '_bounds'
+if args.wide_mux_mode == 0:
+    suffix += '_mux0'
 build = f'v{version}{suffix}_soc'
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)

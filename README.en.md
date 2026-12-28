@@ -36,6 +36,19 @@ python -B script/release_fazy/benchmark.py build/v7012_socdsp0_soc
 python -B script/release_fazy/package_atto.py --version 7.0.12
 ```
 
+### Mux implementation
+
+`-WideMuxMode` accepts only `0` and `2`. The default, `2`, instantiates Gowin MUX2_LUT5/6 in CPU and SoC calls to `Cells.wide` and preserves the original build and packaging paths. Mode `0` lets synthesis map ordinary RTL muxes. The board's JTAG loader controls its address muxes separately. Build the modes sequentially because they share an sbt workspace.
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.12 -WideMuxMode 0
+python -B script/release_fazy/test_dsp.py --version 7.0.12 --wide-mux-mode 0
+python -B tests/fazy/atto_ex_redirect.py build/v7012_socdsp0_mux0_soc
+python -B tests/fazy/atto_dsp_window.py build/v7012_socdsp0_mux0_soc --routed
+```
+
+Use `--feedback-mux` only in mode 2 to verify the direct MUX5 drivers on the DSP feedback pins. [Resource and timing comparison](EXPERIMENT.md)
+
 [CPU and SoC sources](src/fazy/scala) · [Board RTL](src/board/tangnano4k/rtl) · [V5 history](docs/fazy_reports/fazy_area_summary.md)
 
 Packaging creates the [project archive](dist/V7.0.12/release/AttoV7.0.12.zip) and [bitstream](dist/V7.0.12/release/AttoV7.0.12.fs) locally. The local version tag is `atto-v7.0.12`.

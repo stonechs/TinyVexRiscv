@@ -4,7 +4,6 @@ import spinal.core._
 import vexriscv._
 import vexriscv.plugin._
 
-// Explicit Gowin cells for combinational datapath logic.
 private class GowinLut(table: Int) extends BlackBox {
   setDefinitionName("LUT4")
   addGeneric("INIT", B(table, 16 bits))
@@ -23,7 +22,9 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  val explicitWideMux = ScopeProperty(true)
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
+    if (!explicitWideMux.get) return Mux(sel, b, a)
     val cell = new WideMux(level)
     cell.I0 := a
     cell.I1 := b
@@ -38,7 +39,6 @@ private object Cells {
     cell.I3 := d
     cell.F
   }
-  // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
 }

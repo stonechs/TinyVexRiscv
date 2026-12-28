@@ -8,7 +8,8 @@ param(
     [ValidateSet(0,1)][int]$InterruptEnable = 0,
     [ValidateSet(20,24,32)][int]$TimerBits = 32,
     [string]$Java,
-    [string]$Launcher
+    [string]$Launcher,
+    [ValidateSet(0,2)][int]$WideMuxMode = 2
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -18,6 +19,7 @@ if ($SocDsp -ne 3) { $suffix += "_socdsp$SocDsp" }
 if ($InterruptEnable) { $suffix += "_irq" }
 if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
+if ($WideMuxMode -eq 0) { $suffix += "_mux0" }
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -57,7 +59,7 @@ if (!$Launcher) {
         Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 }
 if (!$Java -or !$Launcher) { throw 'Set JAVA_HOME and SBT_HOME or specify -Java and -Launcher.' }
-& "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits
+& "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits -WideMuxMode $WideMuxMode
 if (!$Gowin) {
     $Gowin = @("$env:LOCALAPPDATA/Programs/GowinEdu/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe",
         'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',

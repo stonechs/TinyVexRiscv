@@ -5,7 +5,12 @@
 module routed_onehot;
   reg clk=0,ce=0,we=0,apb=0,tick=0,gpio=0;
   reg [31:0] word_in=0,count=0;
+`ifdef ATTO_RTL_MUX
+  // The mapper folds most readWord bits into the CPU load selectors.
+  wire [31:0] result=dut.\murax/system_cpu/memory_FazyDBus_writeData ;
+`else
   wire [31:0] result={dut.\murax/system_readWord ,dut.\murax/gowinLut_F };
+`endif
   wire [31:0] ram=dut.system_spRam_io_bus_rsp_payload_data;
   wire [31:0] lo={16'b0,word_in[15:0]};
   wire [31:0] hi={16'b0,word_in[31:16]};
@@ -30,7 +35,15 @@ module routed_onehot;
     // The mapper can duplicate this decode into the SP reset LUT.
     force dut.loader_status[4]=1'b0;
     force dut.\murax/RegFilePlugin_regFile_spinal_port0 [31]=1'b0;
-`ifdef ATTO_FEEDBACK_MUX5
+`ifdef ATTO_RTL_MUX
+    // Select an aligned LW. Keep the entire mapped read path intact.
+    force dut.\murax/FazyPipeline_saved =4'b0;
+    force dut.\murax/system_cpu_dBus_cmd_payload_size =2'b10;
+    force dut.\murax/system_cpu/execute_FazyMul_unit_addressLane =2'b0;
+    // The mapped address net name depends on a Scala line number.
+    force dut.\murax/system_spRam_io_clearOutput_s1 .I1=1'b0;
+    force dut.\murax/system_spRam_io_clearOutput_s1 .I2=apb;
+`elsif ATTO_FEEDBACK_MUX5
     // Same 8'h90 address/request decode, different routed input names.
     force dut.\murax/system_ramBus_cmd_valid_7 =1'b0;
     force dut.\murax/system_ramBus_cmd_valid_4 =apb;

@@ -39,7 +39,8 @@ sat -verify -prove bad 0 -show-inputs -show writeData -show expected -show pin_c
 def routed_bits(build):
     """Trace the mapped sign/window selector to the two RF data inputs."""
     text = (build / "impl/pnr/MuraxV4.vo").read_text()
-    pick = r"\murax/system_cpu/execute_FazyMul_unit/pick"
+    # Without explicit muxes the output net can move to the parent scope.
+    pick = None
     fanout = {}
     words = []
     for kind, name, body in re.findall(
@@ -47,9 +48,16 @@ def routed_bits(build):
         pins = dict(re.findall(r"\.(\w+)\(([^)]+)\)", body))
         if kind == "SDPB":
             if "RegFilePlugin_regFile" in name:
-                words.append([n.strip() for n in pins["DI"].strip("{}").split(",")][::-1])
+                data = pins["DI"].strip("{}")
+                bus = re.fullmatch(r"(\S+) \[31:0\]", data)
+                if bus:
+                    words.append([f"{bus[1]} [{i}]" for i in range(32)])
+                else:
+                    words.append([n.strip() for n in data.split(",")][::-1])
             continue
         output = pins.pop("F" if kind.startswith("LUT") else "O").strip()
+        if name == r"\murax/system_cpu/execute_FazyMul_unit/pick_s0":
+            pick = output
         for net in pins.values():
             fanout.setdefault(net.strip(), set()).add(output)
     if len(words) != 2 or any(len(word) != 32 for word in words) or pick not in fanout:
