@@ -55,8 +55,13 @@ object GenerateFazy {
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
+      // The one-bit EX PC assumes the 13-bit, non-interrupt fetch stream.
+      // External writeback and IRQ retain the full PC and fabric adder.
+      val shared = dspOutputReg && width == 13 && !interruptEnable && !debugAlignment
       val soc = Cells.explicitMux2(explicitMux2) {
-        FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+        Cells.sharedAdd(shared) {
+          FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+        }
       }
       soc.setDefinitionName("MuraxJtag")
       soc

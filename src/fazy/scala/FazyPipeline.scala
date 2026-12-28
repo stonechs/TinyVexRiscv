@@ -28,6 +28,19 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
       val opcode = op4(3) ## op5 ## op4(2) ## op3 ## op4(1) ## B"11"
       drive(execute, INSTRUCTION, saved(28 downto 4) ## opcode)
+      if (Cells.sharedAdd.get) {
+        // In this single-entry fetch buffer, with no prediction or injection,
+        // the active EX word is either the current fetch PC or one word back.
+        // Keep its parity across stalls, including an empty fetch response.
+        require(src.upperStart == 13)
+        val current = decode.input(PC)
+        val parity = RegNextWhen(current(2), !execute.arbitration.isStuck).setName("exPcParity")
+        val restored = Bits(13 bits)
+        restored(2 downto 0) := parity ## B"00"
+        for (bit <- 3 until 13)
+          restored(bit) := current(bit) ^ (parity && !current(bit-1 downto 2).orR)
+        drive(execute, PC, restored.resize(32))
+      }
       val i = execute.input(INSTRUCTION)
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
@@ -56,8 +69,9 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // only jumps write a link. In the low group bit 4 covers integer
       // and U-type results. Reuse the bus decode for the remaining loads.
       def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR &&
-        Mux(i(6), i(2) || i(3), i(4) || isLoad))
+      def decodeWriter = Mux(i(6), i(2) || i(3), i(4) || isLoad)
+      val writesRd = if (Cells.sharedAdd.get) Some(decodeWriter.setName("FazyPipeline_writesRd")) else None
+      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && writesRd.getOrElse(decodeWriter))
 
       val majorOpcode = i(6 downto 0)
       // For OP the old mask already required bit 25 clear, which
@@ -71,6 +85,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Both paths capture exactly once when MEM advances. A load uses
       // the low two bits of the captured word to select the addressed lane.
       val advance = !memory.arbitration.isStuck
+      if (Cells.sharedAdd.get) {
+        // Hold both the load format and the encoded tag across a MEM stall.
+        // A writer to x0 already has the disabled tag. Only the opcode
+        // is needed to decide whether to clear the tag.
+        val keepTag = writesRd.getOrElse(execute.input(REGFILE_WRITE_VALID))
+        val writeTag = Mux(keepTag, i(11 downto 7), B(0,5 bits))
+        val memTag = RegNextWhen(writeTag, advance).setName("encodedMemTag")
+        val format = RegNextWhen(i(14 downto 12), advance)
+        drive(memory, INSTRUCTION, B(0,17 bits) ## format ## memTag ## B(0,7 bits))
+        drive(memory, REGFILE_WRITE_VALID, memTag.orR.asBits)
+      }
       val data = execute.input(mul.EX_RESULT)
       val access = execute.input(bus.MEMORY_ENABLE)
       if (mul.dspOutputReg) {

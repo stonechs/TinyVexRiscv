@@ -25,6 +25,11 @@ module factor_lane_tb;
           $fatal(1,"op=%h factor=%h actual=%h",op,factor,dut.storeSource);
       end else
 `endif
+`ifdef FAZY_ENCODED_MAC
+      // Store data now bypasses the lower DSP factor. Check the actual
+      // bus below as well as the MUL input used for the address.
+      if (op[6:0] == 7'h23) factor[15:0] = 16'd1;
+`endif
       if (dut.execute_FazyMul_factor !== factor)
         $fatal(1,"op=%h rs2=%h factor=%h want=%h",op,operand,dut.execute_FazyMul_factor,factor);
       if (op[6:0] == 7'h23 &&

@@ -69,6 +69,12 @@ module benchmark_ram_tb;
   integer exValid=0;
 `else
   integer raw=0, dspRaw=0;
+  // The encoded MEM tag keeps only rd and the load format. Mirror the
+  // instruction on the same enable for profiling, outside the DUT.
+  reg [31:0] profile_insn;
+  always @(posedge clk)
+    if (!dut.system_cpu.memory_arbitration_isStuck)
+      profile_insn <= dut.system_cpu.execute_INSTRUCTION;
 `endif
   reg active=0;
   always @(posedge clk) if (!rst && !hold && !done) begin
@@ -80,9 +86,9 @@ module benchmark_ram_tb;
 `else
       if (dut.system_cpu.rawStall) begin
         raw=raw+1;
-        if ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 && dut.system_cpu.memory_INSTRUCTION[31:25]==1) ||
-           ((dut.system_cpu.memory_INSTRUCTION[6:0]==7'h33 || dut.system_cpu.memory_INSTRUCTION[6:0]==7'h13)
-             && dut.system_cpu.memory_INSTRUCTION[13:12]==1)) dspRaw=dspRaw+1;
+        if ((profile_insn[6:0]==7'h33 && profile_insn[31:25]==1) ||
+           ((profile_insn[6:0]==7'h33 || profile_insn[6:0]==7'h13)
+             && profile_insn[13:12]==1)) dspRaw=dspRaw+1;
       end
 `endif
     end

@@ -2,13 +2,12 @@ package vexriscv.demo
 
 import spinal.core._
 
-// Both 36x18 products are captured on the same edge. The upper macro
-// adds C after its pipeline register, the lower one uses its output register.
 private class HalfProduct(upper: Boolean) extends BlackBox {
   setDefinitionName("MULTALU36X18")
   addGeneric("MULTALU36X18_MODE", 0)
   addGeneric("PIPE_REG", spinal.core.B(if (upper) 1 else 0, 1 bits))
-  addGeneric("OUT_REG", spinal.core.B(if (upper) 0 else 1, 1 bits))
+  addGeneric("OUT_REG", spinal.core.B(if (upper || Cells.sharedAdd.get) 0 else 1, 1 bits))
+  if (Cells.sharedAdd.get && upper) addGeneric("CREG", spinal.core.B(1, 1 bits))
   addGeneric("MULT_RESET_MODE", "SYNC")
   val A = in Bits(18 bits)
   val B = in Bits(36 bits)
@@ -23,6 +22,8 @@ class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
     val useLogic, slt, less = in Bool()
+    val addend = if (Cells.sharedAdd.get) in(Bits(33 bits)) else null
+    val live = if (Cells.sharedAdd.get) out(Bits(33 bits)) else null
     val fill, sign = in Bool()
     val op = in Bits(2 bits)
     val zeroShift = in Bool()
@@ -31,22 +32,39 @@ class ExMulShift extends Component {
     val readyInMem = out Bool()
   }
   noIoPrefix()
-  // Pair each carry sum with its logic LUT using the local wide mux.
-  val a = Bits(32 bits)
-  for (i <- 0 until 32)
-    a(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+  // Encoded arithmetic uses SRC1 directly. The logic result enters via C.
+  val a = if (Cells.sharedAdd.get) io.sum else {
+    val word = Bits(32 bits)
+    for (i <- 0 until 32)
+      word(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+    word
+  }
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
-  val signedB = io.mul && !io.op(1)
+  // A low MUL is modulo 2^32. Treat its upper half as unsigned so that
+  // the contribution cannot borrow from the payload above bit 48.
+  val signedB = io.mul && !io.op(1) && (if (Cells.sharedAdd.get) io.op(0) else True)
   // For SLT/SLTU put the comparison at bit 32 and use factor one.
   val extend = signedA && a.msb
-  val x = B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
+  // Scaling by two leaves a carry-in bit for subtraction. For other
+  // operations both trailing bits are zero, including signed products.
+  val x = if (Cells.sharedAdd.get) B(3 bits, default -> extend) ## a ## io.addend(0)
+          else B(3 bits, default -> extend) ## (extend || (io.slt && io.less)) ## a
   val bl = b(15 downto 0).resize(18)
   val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
   private val lower = new HalfProduct(false)
   private val upper = new HalfProduct(true)
+  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
+  lower.B := x
+  // Only U[16:0] contributes to a low result. Bound the unsigned upper
+  // product to 38 bits so adding the carry cannot reach U[39].
+  if (Cells.sharedAdd.get) {
+    // The ALU already masks bits 31:21 on MUL and SLL. On SRA by
+    // zero, bh is zero so the extension of the unused operand is harmless.
+    val gatedUpper = io.logicData(31 downto 21).setName("gatedUpper")
+    upper.B := x(35 downto 33) ## gatedUpper ## x(21 downto 0)
+  } else upper.B := x
   for (m <- Seq(lower, upper)) {
-    m.B := x
     m.ASIGN := True
     m.BSIGN := True
     m.CASI := 0
@@ -55,14 +73,28 @@ class ExMulShift extends Component {
     m.CE := io.advance
     m.RESET := False
   }
-  lower.A := bl
-  lower.C := 0
   upper.A := bh
-  upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
-  // T = x * bl, U = x * bh + floor(T / 65536).
-  val product = upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
+  val product = if (Cells.sharedAdd.get) {
+    // Store data also travels on factor. Its address still requires A=1.
+    lower.A := bl
+    lower.C := io.addend.resize(54)
+    io.live := lower.DOUT(33 downto 1)
+    // For SLT, T is an unsigned 33-bit sum after rescaling. The upper
+    // product is zero. Replace its carry with the architectural comparison.
+    val cross = (lower.DOUT.asSInt >> 16).resize(54).asBits
+    val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
+    // U[53:49] never contributes to a high product. For high-word
+    // operations U[48:39] needs the original sign extension instead.
+    val middle = Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
+    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
+    upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
+  } else {
+    lower.A := bl
+    lower.C := 0
+    upper.C := (lower.DOUT.asSInt >> 16).resize(54).asBits
+    upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
+  }
   // Right shift by zero uses factor 1 and must return the low word.
-  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   val lowReg = RegNextWhen(low, io.advance)
   // The extension depends only on the load response and the low byte.
   // Keep the address bits independent of these MEM-stage controls.
