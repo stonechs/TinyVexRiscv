@@ -29,6 +29,15 @@ if ($env:FAZY_MAC_ENCODE) {
     if ($env:FAZY_DSP_ADD -ne '1' -or $env:FAZY_MAC_ENCODE -notin 'plain','x0','packed','packedx0') { throw 'Set FAZY_DSP_ADD=1 and choose plain, x0, packed, or packedx0.' }
     $suffix += "_$env:FAZY_MAC_ENCODE"
 }
+if ($env:FAZY_FF) {
+    if ($env:FAZY_MAC_ENCODE -ne 'packed' -or $env:FAZY_FF -notin 'rd','c5','pc','c5pc','c5rd','c15','c5pcrd','c15pcrd') {
+        throw 'FF experiments require packed DSP arithmetic and a supported FAZY_FF profile.'
+    }
+    if ($InterruptEnable -or !$DspOutputReg -or $Version -ne '5.0.33') {
+        throw 'FF experiments require V5.0.33, IRQ disabled and DSP output registers enabled.'
+    }
+    $suffix += "_$env:FAZY_FF"
+}
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null

@@ -4,6 +4,15 @@ import spinal.core._
 
 // Setting FAZY_DSP_ADD=1 uses the lower combinational MAC for EX and
 // captures its upper bits in the other macro's C register on EX advance.
+private object FfTrial {
+  val mode = sys.env.getOrElse("FAZY_FF", "")
+  val rd = mode.endsWith("rd")
+  val c15 = mode.startsWith("c15")
+  val c5 = mode.startsWith("c5") || c15
+  val pc = mode.contains("pc")
+  val directTag = mode.endsWith("pcrd")
+}
+
 private object SharedAdd {
   def encoded: Boolean = enabled && sys.env.get("FAZY_MAC_ENCODE").exists(Set("plain", "x0", "packed", "packedx0"))
   def zeroPort: Boolean = encoded && sys.env("FAZY_MAC_ENCODE").endsWith("x0")
@@ -49,7 +58,9 @@ class ExMulShift extends Component {
   }
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
-  val signedB = io.mul && !io.op(1)
+  // A low MUL is modulo 2^32. Treat its upper half as unsigned so that
+  // the contribution cannot borrow from the payload above bit 48.
+  val signedB = io.mul && !io.op(1) && (if (FfTrial.c5) io.op(0) else True)
   // For SLT/SLTU put the comparison at bit 32 and use factor one.
   val extend = signedA && a.msb
   // Scaling by two leaves a carry-in bit for subtraction. For other
@@ -60,8 +71,12 @@ class ExMulShift extends Component {
   val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
   private val lower = new HalfProduct(false)
   private val upper = new HalfProduct(true)
+  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
+  lower.B := x
+  // Only U[16:0] contributes to a low result. Bound the unsigned upper
+  // product to 38 bits so adding the carry cannot reach U[39].
+  upper.B := (if (FfTrial.c15) (Mux(low, B(0,14 bits), x(35 downto 22)) ## x(21 downto 0)) else x)
   for (m <- Seq(lower, upper)) {
-    m.B := x
     m.ASIGN := True
     m.BSIGN := True
     m.CASI := 0
@@ -79,9 +94,26 @@ class ExMulShift extends Component {
     // For SLT, T is an unsigned 33-bit sum after rescaling. The upper
     // product is zero. Replace its carry with the architectural comparison.
     val cross = (lower.DOUT.asSInt >> 16).resize(54).asBits
-    upper.C := cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
-    val lowBits = RegNextWhen(lower.DOUT(15 downto 1), io.advance)
-    upper.DOUT(48 downto 0) ## lowBits
+    val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
+    if (FfTrial.c15) {
+      // U[53:49] never contributes to a high product. For high-word
+      // operations U[48:39] needs the original sign extension instead.
+      val middle = Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
+      upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
+      upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
+    } else if (FfTrial.c5) {
+      // The rescaled product only consumes U[48:0]. When the low word
+      // is requested the upper multiply is unsigned or zero, and the
+      // full unsigned product fits below bit 49 after the 16-bit shift.
+      // Signed high products may disturb the payload, but never use it.
+      upper.C := lower.DOUT(5 downto 1) ## c(48 downto 0)
+      val rest = RegNextWhen(lower.DOUT(15 downto 6), io.advance)
+      upper.DOUT(48 downto 0) ## rest ## upper.DOUT(53 downto 49)
+    } else {
+      upper.C := c
+      val lowBits = RegNextWhen(lower.DOUT(15 downto 1), io.advance)
+      upper.DOUT(48 downto 0) ## lowBits
+    }
   } else {
     lower.A := bl
     lower.C := 0
@@ -89,7 +121,6 @@ class ExMulShift extends Component {
     upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
   }
   // Right shift by zero uses factor 1 and must return the low word.
-  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   val lowReg = RegNextWhen(low, io.advance)
   // The extension depends only on the load response and the low byte.
   // Keep the address bits independent of these MEM-stage controls.

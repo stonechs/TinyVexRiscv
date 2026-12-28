@@ -21,7 +21,11 @@ module write_valid_tb;
   task check_mem;
     begin
       if (dut.memory_REGFILE_WRITE_VALID !== expected ||
+`ifdef FAZY_RD_ZERO
+          dut.lastStageRegFileWrite_payload_address !== (expected ? ex[11:7] : 5'd0) ||
+`else
           dut.lastStageRegFileWrite_payload_address !== ex[11:7] ||
+`endif
           dut.lastStageRegFileWrite_valid !== (expected && firing))
         $fatal(1,"bad MEM write op=%h hold=%b firing=%b",ex,hold,firing);
     end

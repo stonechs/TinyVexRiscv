@@ -115,6 +115,10 @@ if shared_loader:
     cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
     if 'addend' in source:
         defines.append('-DFAZY_DSP_ADD')
+    if 'exPcParity' in source:
+        cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
+    if 'encodedMemTag' in source:
+        defines.append('-DFAZY_RD_ZERO')
     if 'encodedAddend' in source:
         defines.append('-DFAZY_ENCODED_MAC')
         if 'FazyRegFile_nextTag[0] = ' in source:
