@@ -160,6 +160,23 @@ def verify(build, work):
         # The held opcode selects the registered comparison in MEM.
         cuts["execute_SRC_LESS"] = "arithmetic[32]"
         checks = DSP_CHECK
+        if "execute_SAVED_IMM" in rtl:
+            # Model the instruction field captured in the preceding Decode.
+            # Leave the rest of the previous result unconstrained. Check the
+            # new Decode input independently of the held EX instruction.
+            cuts["FazyPipeline_di"] = "decode_INSTRUCTION"
+            rtl = re.sub(r"  assign FazyPipeline_saved = .*?;", lambda m: m[0].replace("FazyPipeline_di", "srcInst"), rtl)
+            rtl = rtl.replace(".prev(prev)", ".prev({prev[53:48],srcInst[19:15],srcInst[29:28],srcInst[24:20],prev[35:0]})")
+            checks = checks.replace("guarded_sum[53] != execute_IS_SLT;", """
+                 guarded_sum[53] != (!srcEx || execute_IS_SLT);
+  wire [53:0] ext = {{18{rhs[35]}},rhs};
+  wire [53:0] result = lhs + (mult[17] ? -ext : mult[0] ? ext : 54'd0);
+  wire [11:0] payload = {decode_INSTRUCTION[19:15],decode_INSTRUCTION[29:28],decode_INSTRUCTION[24:20]};
+  wire bad_capture = !srcEx && (mult>1 || result[48:36] != {1'b0,payload});
+  wire bad_retry = srcEx && (eqbr || relbr || jal || jr) &&
+                   ((mult!=1 && mult!=18'h3ffff) || result[42:36] != {i[29:28],i[24:20]});
+  wire bad_fields = execute_INSTRUCTION[31:7] != i[31:7];
+""").replace("bad_tag ||", "bad_tag || bad_capture || bad_retry || bad_fields ||")
         # Any old multiplier/window state may be present in the feedback
         # path. Cut its FF outputs without constraining the values.
         script = (SCRIPT.replace("delete t:ExMulShift t:MUX2_LUT6", "delete t:MUX2_LUT6")

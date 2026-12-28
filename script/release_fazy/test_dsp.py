@@ -56,6 +56,8 @@ if serial:
     source = rtl.read_text()
     if 'execute_FazyMul_unit_less' in source:
         defines.append('-DFAZY_DSP_ADD')
+    if 'execute_SAVED_IMM' in source:
+        defines.append('-DFAZY_DSP_IMM')
     if 'FazyPipeline_previous' in source:
         defines.append('-DFAZY_SHARED_PC')
     if 'execute_EX_TARGET' in source:
@@ -93,6 +95,8 @@ if args.version in ('5.0.28', '5.0.29', '5.0.30'):
     cases.append(('rf_address_tb', 'fazy/v5028_rf_address_tb.v'))
 if args.version in ('5.0.29', '5.0.30') and mode:
     cases.append(('factor_lane_tb', 'fazy/v5029_factor_lane_tb.v'))
+if serial and '-DFAZY_DSP_IMM' in defines:
+    cases.append(('dsp_imm_tb', 'fazy/atto_imm_tb.v'))
 if serial and '-DFAZY_DSP_ADD' in defines:
     cases.append(('dsp_branch_tb', 'fazy/atto_dsp_branch_tb.v'))
 if serial and '-DFAZY_SHARED_PC' in defines:

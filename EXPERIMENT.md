@@ -1,3 +1,51 @@
+# Atto V7.0.4 默认版单 DSP 暂存立即数
+
+2026-12-28，实验分支 `exp/atto-v704-dsp-imm12`，基线 `atto-v7.0.4`（`d75f56bf79eede2cacd4dd098583cce2258087c3`）。目标是在 Decode 发射沿一次保存 12 位，避免新增控制 FF、DSP 或借用 RF 地址，并保证 EX 运算和 MEM 重试都能拿到需要的数据。
+
+## 实测结果
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，place 2、route 2，时钟约束和默认配置不变。CPU 数字取综合报告 `MuraxV4_syn_rsc.xml` 的 system_cpu 子树，指令 FF 逐一核对布线网表的 FazyPipeline_saved，整机和时序取 PNR 报告。四行均为 CPU 2 BSRAM、整机 8 BSRAM、1 个 MULTALU36X18，27 MHz 均无建立和保持违例。
+
+| 方案 | 指令 FF | CPU LUT / FF / ALU | 整机 LUT / FF / ALU | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|---:|
+| V7.0.4 | 29 | 298 / 49 / 13 | 506 / 179 / 48 | 443 | 29.823 |
+| 12 位，连续存放，保留的实现 | 17 | 318 / 37 / 13 | 524 / 167 / 48 | 447 | 27.232 |
+| 12 位，分散存放，布线对照 | 17 | 322 / 37 / 13 | 531 / 167 / 48 | 451 | 28.749 |
+| 15 位，分散存放 | 14 | 324 / 34 / 13 | 533 / 164 / 48 | 452 | 27.136 |
+
+连续存放节省 12 个 CPU FF（24.49%），整机 FF 减少 6.70%。其余 20 个 CPU FF 由 11 位取指 PC、2 位跨界 PC 和 7 位控制构成。代价为 CPU 多 20 LUT，整机多 18 LUT 和 4 CLS。27 MHz 最小建立和保持余量为 0.158 和 0.587 ns，建立最紧路径从 dual18Second 到寄存器堆下降沿写端口。按 FF 目标保留连续 12 位实现，若以整机 CLS 和频率选版则 V7.0.4 更好。单次布线结果不能保证换种子后仍有相同余量。
+
+## 数据生命周期
+
+- Decode 发射沿，上一条已在下降沿完成 RF 写回。将指令 [19:15]、[29:28]、[24:20] 一起送到 C[47:36]。此时关闭乘移、存储数据及减法因子，A 只能为 0 或 1。C[35:33] 取 100，使低 33 位加数和有符号 B 的和或差都不会向位 36 借位或进位。位 48 保持为零。
+- 首拍 EX 读取 DOUT[47:36]。借用既有 SLT 标记 DOUT[53] 使逻辑及乘移反馈归零，标记本身受 C[52:49] 的 1000 保护。首拍结束后，乘移恢复正常反馈窗口。超过 16 位的右移第二拍使用已有 dual18Second 判断上窗口，避免重读被部分积覆盖的移位量。
+- 默认 13 位 PC 在 MEM 无须 [19:15]。分支和跳转仅让 [29:28]、[24:20] 从 DOUT[42:36] 回送 C，比较位 32 和低 32 位链接值独立保留。EX 访存被阻塞或 MEM 等待时，原 CE 保持数据。若 EX 提前取指失败，MEM 使用保留的偏移重算目标。再次被拒时取指 PC 接管目标。
+- MEM 的完整指令追踪保留原有高位。默认顶层不引出该追踪，综合后没有对应的额外 FF。若引出完整追踪、扩宽 PC 或允许 EX 与 MEM 重叠，需要重新评估。
+- 对照方案把 3 位搬到 [52:50]，令 C[49] 与 C[48] 互补，保护高位不受有符号 49 位乘积影响。15 位版进一步把 [31]、[27:26] 纳入暂存，建立和保持余量为 0.093 和 0.704 ns。两组对照保存在本工作树 build/direct12 和 build/imm15，源文件快照在 build/direct12src 和 build/src15，仅作研究参考。
+
+## 验证
+
+按 [工具链记录](docs/environment.md) 配置环境，在干净实验工作树运行。版本号只用于复用默认入口。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.4 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe"
+$d = 'build/v704_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.0.4 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+- 实验首次构建为 build/v704_socdsp0_soc，最终重建为 build/final12。两者生成的 RTL 只有 memory_INSTRUCTION 的追踪高位一行不同。逐行对比布线网表和位流，差异均只有 Created Time 注释。
+- Yosys SAT 从真实 DSP 输入引脚检查暂存位序、保护位和重试偏移，保留原有算术、比较、访存地址和 PC 检查。分别禁用偏移反馈、错接位序、去掉位 35 偏置和去掉预装清零标记，四组均产生反例。SAT 对组合逻辑做检查，时序交接由仿真覆盖。
+- 连续 12 位方案共通过 20 项定向仿真。Icarus 配合 Gowin 原语模型运行 18 项子集和 dual18 长测，覆盖 113664 次 RF 写回和 36736 个额外 EX 拍。另在 final12 上运行新增 JALR 测试。日志为 build/imm12_tests.log、build/imm12_dual18.log 和 build/final12/immtest.log。15 位对照也通过以上 20 项，日志为 build/imm15_tests.log、build/imm15_dual18.log 和 build/imm15/immtest.log。
+- [JTAG 测试方法](docs/experiments/fazy-v5030-mux.md#复现)覆盖 RAM_RESULTS 为 0 和 1。直接注入 EX 的旧测试须显式驱动空闲 Decode，避免未连接信号污染原语仿真。新增 atto_imm_tb 遍历全部 4096 个 JALR 偏移，交替执行被拒的无链接跳转和同寄存器读写的链接跳转，同时切换 Decode 数据，再拒绝一次 MEM 取指，检查最终 PC 和 RF 写回。
+- Verilator 短测中连续 12 位及 15 位方案的 results.json 与基线一致。未做 SDF 回标、上板或正式合入。
+
+| 短测 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz 折算 | 12 位版 Fmax 折算 |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 52.06 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 20.88 |
+
 # Atto V7.0.4 默认版单 DSP 加减法
 
 2026-12-28，正式分支 `atto` 从 V7.0.3（`49b22040`）合入 `exp/atto-v703-dsp-add` 的 `15c189c0`。本地标签 `atto-v7.0.4`。保留单 DSP 和原有寄存器数量，将 CPU 进位链缩至 13 位。下表中 first、half、logic 和 tag 为实验过程记录，正式版采用 halftag 的实现。

@@ -331,6 +331,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object IS_SLT extends Stageable(Bool)
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
+  object SAVED_IMM extends Stageable(Bits(12 bits))
   object EX_RESULT extends Stageable(Bits(32 bits))
   override def setup(pipeline: VexRiscv): Unit = {
     import pipeline.config._
@@ -377,10 +378,10 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         // a large left shift in MEM, then clears before the next EX.
         val lift = active && !inst(14) && amount(4)
         when(advance) { second := first || (arbitration.isValid && lift) }
-        val upper = Mux(mul, op.orR, active && inst(14) && amount.orR)
+        val upper = Mux(mul, op.orR, active && inst(14) && (second || amount.orR))
         val highWord = RegNextWhen(upper, advance).setName("dual18High")
-        val passLo = store || mul
-        val passHi = store || (mul && (op.orR === second))
+        val passLo = arbitration.isValid && (store || mul)
+        val passHi = arbitration.isValid && (store || (mul && (op.orR === second)))
         // Decode the one-hot shift as a 4x4 grid. LUT 0xf888 selects
         // (row & column) | (data & passLo). SB takes the completed
         // low byte as data for the next byte. The high halfword mux
@@ -391,7 +392,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val columns = col | B(4 bits, default -> subtract)
         val lanes = Bits(4 bits)
         for (i <- 0 until 4)
-          lanes(i) := subtract || (active && !second && index(3 downto 2) === i)
+          lanes(i) := arbitration.isValid && (subtract || (active && !second && index(3 downto 2) === i))
         for (i <- 0 until 16) {
           val data = if (i < 8) input(RS2)(i)
                      else Cells.wide(input(RS2)(i), factor(i-8), sb)
@@ -410,7 +411,11 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.left := second && !highWord
         unit.io.right := highWord
         unit.io.ordinary := !(mul || active)
-        unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck
+        val di = decode.output(INSTRUCTION)
+        unit.io.execute := arbitration.isValid
+        unit.io.preload := di(19 downto 15) ## di(29 downto 28) ## di(24 downto 20)
+        insert(SAVED_IMM) := unit.io.immediate
+        unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck && !decode.arbitration.isFiring
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         unit.io.lhs := input(SRC1)

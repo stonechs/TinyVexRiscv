@@ -61,6 +61,17 @@ module upper_src_tb;
     force dut.execute_PC=pc;
     #1;
     for (k=3;k<32;k=k+1) dut.RegFilePlugin_regFile[k]=32'hdeadbeef;
+`ifdef FAZY_DSP_IMM
+    // Start with an idle cycle and a defined sequential fetch address.
+    force dut.decode_PC=0;
+    force dut.execute_PC_INC=0;
+    force dut.execute_REDIRECT=0;
+    force dut.decode_arbitration_isFiring=0;
+    insn=32'h13;
+    force dut.serialStall=0;
+    pc=0; #2; clk=1; #2; clk=0; #2;
+    force dut.decode_arbitration_isFiring=1;
+`endif
     n=0; seed=4841;
     for (k=0;k<1024;k=k+1) begin
       rf=$random(seed); rhs=$random(seed);

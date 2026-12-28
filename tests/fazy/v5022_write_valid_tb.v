@@ -34,6 +34,18 @@ module write_valid_tb;
     force dut.execute_arbitration_isStuck=hold;
     force dut.memory_arbitration_isStuck=hold;
     force dut.memory_arbitration_isFiring=firing;
+`ifdef FAZY_DSP_IMM
+    // Start with an idle cycle and a defined sequential fetch address.
+    force dut.decode_PC=0;
+    force dut.execute_PC_INC=0;
+    force dut.execute_REDIRECT=0;
+    force dut.decode_arbitration_isFiring=0;
+    insn=32'h13;
+    force dut.execute_RS1=0;
+    force dut.execute_RS2=0;
+    tick();
+    force dut.decode_arbitration_isFiring=1;
+`endif
     for(op=0;op<32;op=op+1)
       for(rd=0;rd<32;rd=rd+1)
         for(f=0;f<8;f=f+1) begin
