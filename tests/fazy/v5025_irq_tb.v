@@ -25,6 +25,10 @@ module irq_tb;
  `endif
 
  reg [31:0] nextpc=0;
+ reg [31:0] reference_ex_pc;
+ always @(posedge clk) if(!dut.execute_arbitration_isStuck) reference_ex_pc <= dut.decode_PC;
+ always @(negedge clk) if(!rst && dut.execute_arbitration_isValid && dut.execute_PC !== reference_ex_pc)
+   $fatal(1,"EX PC mismatch got=%h expected=%h decode=%h",dut.execute_PC,reference_ex_pc,dut.decode_PC);
  reg [12:0] expected_epc;
  reg check_epc=0;
  wire ready=(cycle%7!=3)&&(cycle%7!=4);

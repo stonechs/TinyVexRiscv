@@ -48,7 +48,7 @@ object GenerateFazy {
         case other => other
       }
       plugins += mul
-      plugins += new FazyPipeline(bus, src, shift, mul, compactPc = !interruptEnable)
+      plugins += new FazyPipeline(bus, src, shift, mul, compactPc = true)
       val boundsCheck = args.lift(4).getOrElse("0") match {
         case "0" => false
         case "1" => true
@@ -56,7 +56,7 @@ object GenerateFazy {
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
       // The one-bit EX PC assumes the 13-bit, non-interrupt fetch stream.
-      // IRQ retains the full EX PC while sharing the DSP adder. External writeback retains the fabric adder.
+      // IRQ also attempts compact PC reconstruction; external writeback retains the fabric adder.
       val shared = dspOutputReg && width == 13 && !debugAlignment
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {

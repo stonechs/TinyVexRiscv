@@ -55,7 +55,7 @@ if shared_loader:
         # Reject a stale build before selecting the test cases from its ports.
         shared = bool(mode)
         for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
-            if (signal in source) != (shared and (not irq or signal != 'exPcParity')):
+            if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
         # The external writeback path uses only level 5.

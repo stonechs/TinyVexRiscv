@@ -11,6 +11,9 @@ module ff_pc_tb;
   integer cycles, checks = 0, jumps = 0, holds = 0, wraps = 0, loads = 0, pending = 0;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
+`ifdef FAZY_IRQ
+    .areaInterrupt(1'b0),
+`endif
     .iBus_cmd_ready(iready), .iBus_cmd_valid(ivalid), .iBus_cmd_payload_pc(pc),
     .iBus_rsp_valid(irsp), .iBus_rsp_payload_inst(instruction), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(dready), .dBus_cmd_valid(dvalid),
