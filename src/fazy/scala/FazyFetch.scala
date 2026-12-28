@@ -54,6 +54,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
   object SHARED_PC extends Stageable(UInt(32 bits))
+  object PC_OFFSET extends Stageable(Bits(width bits))
   object PC_DELTA extends Stageable(Bits(width bits))
   var irqInput: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
@@ -144,6 +145,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val di = decode.output(INSTRUCTION)
       val needPc = di(6) || (di(2) && !di(5))
       val holdPc = decode.arbitration.isValid && needPc
+      execute.insert(PC_OFFSET) := offset.resize(width)
       execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
       execute.insert(branch.BRANCH_CALC) := targetBase
       val sum = execute.input(SRC_ADD).asUInt

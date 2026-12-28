@@ -108,7 +108,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // EX slot seed the U-immediate field for the following instruction.
       // A blocked load holds the entire word, including the lane bits.
       val result = execute.output(REGFILE_WRITE_DATA)
-      val middle = Mux(execute.arbitration.isValid, result(19 downto 15), di(19 downto 15))
+      // The result already comes from a level-5 mux. Pair the raw
+      // instruction with the same bit's B LUT for the other input.
+      def seeded(hi: Int, lo: Int): Bits = {
+        val value = Bits(hi-lo+1 bits)
+        for (j <- lo to hi) {
+          val seed = Cells.leaf(di(j), execute.input(SRC2)(j))
+          value(j-lo) := Cells.wide(seed, result(j), execute.arbitration.isValid, 6)
+        }
+        value
+      }
+      val middle = seeded(19, 15)
       val nextWord = result(24 downto 20) ## middle ## result(14 downto 0)
       val upper = if (src.shareOffset) {
         // Keep the offset through the redirect and any fetch retries.
@@ -117,8 +127,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         // data. Serial EX steps update it on every active cycle.
         val active = execute.arbitration.isValid
         val update = active && (aluWrite || mul)
-        val seed = di(31 downto 25)
-        val field = RegNextWhen(Mux(active, result(31 downto 25), seed), capture || update)
+        val field = RegNextWhen(seeded(31, 25), capture || update)
         execute.insert(src.HIGH_IMM) := field
         field
       } else {

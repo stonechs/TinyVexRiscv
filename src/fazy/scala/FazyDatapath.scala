@@ -30,6 +30,11 @@ private object Cells {
     cell.S0 := sel
     cell.O
   }
+  // A MUX2_LUT6/7/8 tree must start with MUX2_LUT5 cells. Each
+  // needs a local LUT on one pin. Pack a spare pin of an existing LUT
+  // alongside a raw signal. Only the raw input is selected.
+  def leaf(raw: Bool, local: Bool): Bool = wide(local, raw, True)
+
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)
     cell.I0 := a
@@ -165,7 +170,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       // For LUI/AUIPC the high pair is (0, imm.u) instead of (imm.u, 0).
       // PC+4 and zimm still get zero in the upper bits of both operands
       // where required. Register and sign-extended sources are unchanged.
-      val upperFill = !(rs || s1 === Src1CtrlEnum.IMU)
+      val upperFill = pcAdd || !(rs || s1 === Src1CtrlEnum.IMU)
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(pcBase(i), input(RS2)(i), pick, fill)
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
@@ -177,6 +182,9 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val useA = Mux(pcSlot, jalr, !running && !mul && !inst(2))
       val left = input(shift.DOUBLE)
       val lhs = Bits(32 bits)
+      // These B bits are zero for PC+4. The others either contain
+      // PC bits or are already paired with the writeback seed muxes.
+      val zeros = Seq(0, 1, 13, 14, 20, 21, 22, 23, 24)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
         val down = if (i == 31) input(shift.TOP_BIT) else feedback(i + 1)
@@ -188,7 +196,11 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         // For a direct target useA, rs and im are clear. This sets
         // both low pairs to zero without a second mux. JALR still
         // adds the full unaligned operands before final alignment.
-        if (i >= 2 && i < pcWidth) {
+        if (pcWidth == 13 && i >= 3 && i <= 11) {
+          val data = Cells.wide(base, down, running && !left)
+          val delta = Cells.wide(b(zeros(i - 3)), input(fetch.PC_OFFSET)(i), target)
+          lhs(i) := Cells.wide(data, delta, pcAdd, 6)
+        } else if (i >= 2 && i < pcWidth) {
           val addrOrDown = Mux(pcAdd, input(fetch.PC_DELTA)(i), down)
           lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !left))
         } else lhs(i) := Cells.wide(base, down, running && !left)
@@ -287,7 +299,7 @@ class FazyShift extends LightShifterPlugin {
       // Select the B/S field at issue, before count is reused by serial EX.
       // U, I and J instructions still capture the original bits 24:20.
       val di = decode.output(INSTRUCTION)
-      val seed = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
+      val split = di(5) && !di(2)
       insert(IMM_OR_COUNT) := count.asBits
       // A first register shift takes rs2, while the first multiply
       // starts at bit 31. Immediate shifts and later steps use count.
@@ -301,7 +313,17 @@ class FazyShift extends LightShifterPlugin {
       val index = Mux(high, ~position, position)
       val amount = Mux(initialReg, firstAmount, count)
       val more = Mux(mul && high, !drain, amount.orR)
-      insert(MUL_BIT) := !drain && input(RS1)(index)
+      // The upper load-result LUTs are free to anchor one bank of
+      // the multiplier scan tree. Keep the other bank on the normal
+      // inferred mux to limit placement pressure.
+      val wb = memory.output(REGFILE_WRITE_DATA)
+      val leaves = (0 until 16).map(i => Cells.leaf(input(RS1)(i), wb(16+i)))
+      val pairs = (6 to 8).foldLeft(leaves) { (row, level) =>
+        row.grouped(2).map(p => Cells.wide(p(0), p(1), index(level-6), level)).toVector
+      }
+      val lo = Mux(index(3), pairs(1), pairs(0))
+      val hi = input(RS1)(31 downto 16)(index(3 downto 0))
+      insert(MUL_BIT) := !drain && Mux(index(4), hi, lo)
       insert(RUNNING) := running
       // Once running, funct3[2] alone distinguishes left from right
       // shift. The upper instruction bits already hold feedback data.
@@ -310,17 +332,20 @@ class FazyShift extends LightShifterPlugin {
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
       val continue = step && more
       insert(CONTINUE) := continue
-      val nextCount = amount - 1
-      // MUL consumes bit 31 first, then resumes at bit 6, 14 or 30.
-      when(mul && !high && !running) {
-        val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
-        nextCount(4) := groups(2)
-        nextCount(3) := groups(2) || groups(1)
-      }
+      // After consuming bit 31, MUL resumes at bit 6, 14 or 30.
+      // High products always take all 32 steps followed by a drain.
+      val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
+      val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"110"
+      val start = Mux(mul, mulStart, (input(RS2)(4 downto 0).asUInt - 1).asBits)
+      val nextCount = count - 1
       val issue = decode.arbitration.isFiring
+      val second = Mux(issue, split, initialReg)
       when(issue || (continue && !arbitration.isStuckByOthers)) {
-        for (i <- 0 until 5)
-          count(i) := Cells.wide(nextCount(i), seed(i), issue)
+        for (i <- 0 until 5) {
+          val regular = Cells.wide(nextCount(i), di(20+i), issue)
+          val initial = Cells.wide(start(i), di(7+i), issue)
+          count(i) := Cells.wide(regular, initial, second, 6)
+        }
       }
       arbitration.haltItself setWhen(continue)
       when(!arbitration.isStuckByOthers) {
