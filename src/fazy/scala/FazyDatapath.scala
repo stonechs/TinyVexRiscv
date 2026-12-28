@@ -286,18 +286,18 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
       // On multiply and shift, SRC1 is rs1. Pass it through the fourth
       // logic function to avoid another word-wide mux at the DSP input.
       val dsp = input(mul.IS_MUL) || input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE
-      // Only integer OP/OP-IMM need bitwise or SLT writeback. Loads
-      // must send the address sum to the DSP regardless of funct3.
-      val ordinary = if (mul.dspOutputReg) !dsp && input(INSTRUCTION)(4) else !dsp
-      // Decode funct3 directly. 100/110/111 are XOR/OR/AND, 01x
-      // selects SLT/SLTU. Exclude U-type and link instructions.
+      // Both predicates exclude shift funct3 values 001 and 101.
+      // Only the multiply flag is needed to disambiguate the OP group.
       val inst = input(INSTRUCTION)
-      val bitOp = ordinary && !inst(2) && inst(14) && (inst(13) || !inst(12))
-      val slt = ordinary && !inst(2) && inst(14 downto 13) === B"01"
-      // For BEQ/BNE, codeHi is zero and setting codeLo selects XOR.
-      // Other branches use SRC_LESS and never write a register.
-      // Normalized branch opcodes always have bit 5 set.
-      val codeLo = (inst(6 downto 2) === B"11000") || (bitOp && (!inst(13) || inst(12)))
+      def integer = if (mul.dspOutputReg) inst(4) && !inst(2) else !inst(2)
+      def excludeMul = if (mul.dspOutputReg) !input(mul.IS_MUL) else !dsp
+      val bitOp = integer && inst(14) && (inst(13) || !inst(12)) && excludeMul
+      val slt = integer && !inst(14) && inst(13) && excludeMul
+      // Only the unlinked conditional early target needs an XOR here.
+      // Ordered branches need code 00 to pass rs1 to the DSP adder.
+      def compareEq = if (mul.dspOutputReg) input(pipeline.service(classOf[FazySrc]).EX_TARGET) && !inst(2)
+                      else inst(6 downto 2) === B"11000"
+      val codeLo = compareEq || (bitOp && (!inst(13) || inst(12)))
       val codeHi = bitOp && inst(13)
       val logic = Bits(32 bits)
       // Code 00 passes rs1 into the DSP or clears the ordinary OR input.
@@ -309,7 +309,7 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
         insert(mul.USE_LOGIC) := dsp || bitOp
         insert(mul.IS_SLT) := slt
       } else {
-        insert(mul.USE_SUM) := ordinary && !bitOp && !slt
+        insert(mul.USE_SUM) := !dsp && !bitOp && !slt
         insert(mul.LOGIC_OR_SLT) := logic | (slt && input(SRC_LESS)).asBits.resize(32)
       }
       insert(REGFILE_WRITE_DATA) := B(0,32 bits)
@@ -379,7 +379,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val lift = active && !inst(14) && amount(4)
         when(advance) { second := first || (arbitration.isValid && lift) }
         val upper = Mux(mul, op.orR, active && inst(14) && (second || amount.orR))
-        val highWord = RegNextWhen(upper, advance).setName("dual18High")
+        val highWord = RegNextWhen(arbitration.isValid && upper, advance).setName("dual18High")
         val passLo = arbitration.isValid && (store || mul)
         val passHi = arbitration.isValid && (store || (mul && (op.orR === second)))
         // Decode the one-hot shift as a 4x4 grid. LUT 0xf888 selects

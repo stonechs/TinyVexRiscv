@@ -176,8 +176,18 @@ def verify(build, work):
   wire bad_capture = !srcEx && (mult>1 || result[48] || {result[52:50],result[47:36]} != payload);
   wire bad_retry = srcEx && (eqbr || relbr || jal || jr) &&
                    ((mult!=1 && mult!=18'h3ffff) || result[45:36] != {i[31],i[29:26],i[24:20]});
+  // In feedback mode every upper lane must replicate the previous
+  // product sign, independently of the new Decode word.
+  wire bad_extend = srcEx && execute_USE_LOGIC && lhs[48:32] != {17{prev[48]}};
   wire bad_fields = execute_INSTRUCTION[31:7] != i[31:7];
-""").replace("bad_tag ||", "bad_tag || bad_capture || bad_retry || bad_fields ||")
+  wire logic_reg = i[6:0]==7'h33 && i[31:25]==0;
+  wire [31:0] logic_b = logic_reg ? srcRs2 : offI;
+  wire [31:0] logic_result = (i[14:12]==4) ? (srcRs1 ^ logic_b) :
+                             (i[14:12]==6) ? (srcRs1 | logic_b) : (srcRs1 & logic_b);
+  wire bad_logic = srcEx && !srcRedirect && !srcBeat && (logic_reg || i[6:0]==7'h13) &&
+                   i[14] && (i[13] || !i[12]) &&
+                   (!execute_USE_LOGIC || execute_IS_SLT || mult!=1 || rhs[31:0]!=logic_result);
+""").replace("bad_tag ||", "bad_tag || bad_capture || bad_retry || bad_fields || bad_extend || bad_logic ||")
         # Any old multiplier/window state may be present in the feedback
         # path. Cut its FF outputs without constraining the values.
         script = (SCRIPT.replace("delete t:ExMulShift t:MUX2_LUT6", "delete t:MUX2_LUT6")
