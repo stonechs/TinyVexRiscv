@@ -17,7 +17,8 @@ object GenerateFazy {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
       val plugins = cfg.cpuPlugins
-      val bus = new FazyDBus
+      val timerBits = args.lift(6).getOrElse("32").toInt
+      val bus = new FazyDBus(fullReadMux = timerBits == 32)
       plugins --= plugins.collect { case p: CsrPlugin => p }.toList
       val branch = new FazyBranch(debugAlignment, width)
       val shift = new FazyShift
@@ -42,7 +43,6 @@ object GenerateFazy {
         case "1" => true
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
-      val timerBits = args.lift(6).getOrElse("32").toInt
       val soc = FazySoC(cfg, width, boundsCheck, timerBits)
       soc.setDefinitionName("MuraxJtag")
       soc

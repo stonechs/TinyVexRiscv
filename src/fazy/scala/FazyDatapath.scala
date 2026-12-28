@@ -35,6 +35,9 @@ private object Cells {
   // alongside a raw signal. Only the raw input is selected.
   def leaf(raw: Bool, local: Bool): Bool = wide(local, raw, True)
 
+  def any5(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool): Bool =
+    wide(a || b || c || d, True, e)
+
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)
     cell.I0 := a
@@ -50,7 +53,7 @@ private object Cells {
 
 // Retain the stock transaction and stall protocol, and specialize both
 // data paths for the little-endian board. No second writeback mux after MEM.
-class FazyDBus extends DBusSimplePlugin() {
+class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
   object FILL extends Stageable(Bool)
   object SIGN extends Stageable(Bool)
   override def build(cpu: VexRiscv): Unit = {
@@ -70,21 +73,27 @@ class FazyDBus extends DBusSimplePlugin() {
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
-      // The sign is shared by both extension slices.
-      val loadLo = Mux(lane(0), raw(15 downto 8), raw(7 downto 0))
-      val byteSign = Cells.wide(loadLo.msb, Mux(lane(0), raw(31), raw(23)), lane(1))
+      // Each raw byte comes from the board read-data LUTs. Pair each
+      // lane with the ordinary result first, then select the byte. On a
+      // non-load every lane carries the same result regardless of address.
+      val bottom = Bits(8 bits)
+      if (!fullReadMux) {
+        // With a narrow timer some RAM outputs bypass the board LUTs.
+        // Leave those byte selectors to the mapper.
+        val shifted = raw.subdivideIn(8 bits)
+        bottom := Mux(load, shifted(lane), ordinary(7 downto 0))
+      } else for (i <- 0 until 8) {
+        val bytes = (0 until 4).map(j => Cells.wide(ordinary(i), raw(8*j+i), load))
+        val lo = Cells.wide(bytes(0), bytes(1), lane(0), 6)
+        val hi = Cells.wide(bytes(2), bytes(3), lane(0), 6)
+        bottom(i) := Cells.wide(lo, hi, lane(1), 7)
+      }
       val upperSign = Mux(lane === 2, raw(31), raw(15))
       val lb = mem(13 downto 12) === B"00"
-      val sign = !mem(14) && Mux(lb, byteSign, upperSign)
+      val sign = !mem(14) && Mux(lb, bottom.msb, upperSign)
       val writeData = Bits(32 bits)
+      writeData(7 downto 0) := bottom
       val fill = load && !mem(13)
-      // Pair the normal result and low half with the two upper bytes.
-      // Both inputs of the level-6 mux must be level-5 muxes.
-      for (i <- 0 until 8) {
-        val lo = Cells.wide(ordinary(i), loadLo(i), load)
-        val hi = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
-        writeData(i) := Cells.wide(lo, hi, load && lane(1), 6)
-      }
       val ext = load && lb
       val selectUpper = load && (!lb || sign)
       // Only the aligned upper halfword needs raw[31:24]. Keep the
@@ -95,13 +104,16 @@ class FazyDBus extends DBusSimplePlugin() {
         writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
       }
       val pick = load && (mem(13) || sign)
-      // Redirects retain seven offset bits in the high writeback slice.
-      // Only jumps write with opcode bit 6 set. PC+4 fits below bit 25
-      // and pick is false for jumps, so the existing fill LUT emits zero.
-      val shared = cpu.service(classOf[FazySrc]).shareOffset
-      val upperFill = fill || mem(6)
+      // Decode holds the EX controls until MEM commits. A jump writes
+      // PC+4 and leaves its offset in the upper feedback slice. For
+      // PCs up to 15 bits all link bits above bit 15 are zero, so the
+      // whole upper half can use the same load-fill / link-clear enable.
+      val src = cpu.service(classOf[FazySrc])
+      val branch = execute.input(BRANCH_CTRL)
+      val link = branch === BranchCtrlEnum.JAL || branch === BranchCtrlEnum.JALR
+      val upperFill = fill || link
       for (i <- 16 until 32) {
-        val clear = if (shared && i >= 25) upperFill else fill
+        val clear = if (src.shareOffset && (src.upperStart <= 15 || i >= 25)) upperFill else fill
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, clear)
       }
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
@@ -251,7 +263,15 @@ class FazyAlu extends IntAluPlugin {
       val logic = Bits(32 bits)
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
-      insert(NONZERO) := logic(31 downto 15).orR ## logic(14 downto 7).orR ## logic(6 downto 0).orR
+      // Five-input OR uses one LUT4 and the dedicated level-5 mux.
+      // Keep the middle and high groups parallel for the branch path.
+      import Cells.any5
+      def group(i: Int): Bool =
+        any5(logic(i), logic(i+1), logic(i+2), logic(i+3), logic(i+4))
+      val high = any5(logic(30), logic(31), group(15), group(20), group(25))
+      val middle = Cells.wide(logic(12) || logic(13) || logic(14), True, group(7))
+      val low = logic(5) || logic(6) || group(0)
+      insert(NONZERO) := high ## middle ## low
       // MULHSU and MULHU have the SLT/SLTU funct3 codes.
       val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01" && !mul
       val useLogic = bitOp || slt

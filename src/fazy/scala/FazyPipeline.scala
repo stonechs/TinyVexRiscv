@@ -35,7 +35,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // OP encodings. Retain that decision when the first EX step
       // replaces the instruction's entire funct7 with result data.
       val oddOp = op === B"0101" && di(25)
-      val unsupported = di(31 downto 26).orR || di(14)
+      val unsupported = Cells.any5(di(26), di(27), di(28), di(29), di(30)) || di(31) || di(14)
       // Keep SYSTEM and other non-integer majors out of the two tags.
       val normal = Mux(op(3) && op(2), B"1101", op)
       val encoded = Mux(oddOp, B"11" ## unsupported ## False, normal)
@@ -93,7 +93,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(bus.MEMORY_STORE, i(5))
       val isLoad = memOp && !code(0)
       val aluWrite = !code(3) && code(2)
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && (jump || aluWrite || isLoad || mul))
+      val nonzeroRd = Cells.any5(i(7), i(8), i(9), i(10), i(11))
+      ex(REGFILE_WRITE_VALID, nonzeroRd && (jump || aluWrite || isLoad || mul))
 
       // Decode cannot replace the saved EX instruction before MEM commits.
       // Keep using its rd, load format and decoded enables through any wait.
