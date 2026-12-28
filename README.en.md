@@ -4,31 +4,31 @@
 
 **An ultra-compact RISC-V CPU for FPGAs.**
 
-Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.29 default configuration uses just 290 CPU LUT4 equivalents on Gowin Tang Nano 4K.
+Fazy brings hardware multiplication and shifts to a small, single-clock RISC-V core. The V5.0.31 default configuration uses 280 CPU LUT4 equivalents on Gowin Tang Nano 4K.
 
 [![Release](https://img.shields.io/github/v/release/stonechs/VexRiscv?include_prereleases&label=Fazy)](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29)
-[Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [Version report](docs/fazy_v5.0.29.md) · [Regression report](docs/fazy_reports/v5029_regression.md)
+[Download Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29) · [Version report](docs/fazy_v5.0.31.md) · [Build data](docs/fazy_reports/v5031.json)
 
 ## FPGA resource highlights
 
 $$
-\color{red}{\Huge\mathbf{290}}\;\text{CPU LUT4 equiv.}
+\color{red}{\Huge\mathbf{280}}\;\text{CPU LUT4 equiv.}
 \qquad
-\color{red}{\Huge\mathbf{501}}\;\text{SoC LUT4 equiv.}
+\color{red}{\Huge\mathbf{483}}\;\text{SoC LUT4 equiv.}
 $$
 
 $$
-\color{red}{\Huge\mathbf{30.878}}\;\text{MHz Fmax}
+\color{red}{\Huge\mathbf{29.048}}\;\text{MHz Fmax}
 $$
 
 Measured after Gowin synthesis and place and route on GW1NSR-LV4CQN48PC6/I5. The default board clock is 27 MHz. Fmax comes from a single static timing run. Gowin LUT totals include LUT1 through LUT4 cells, each counted as one LUT. Dedicated MUX2_LUT5 and MUX2_LUT6 primitives are reported separately in the netlist.
 
 | Resource | CPU | Full SoC |
 |---|---:|---:|
-| LUT4 equivalents | 290 | 501 |
+| LUT4 equivalents | 280 | 483 |
 | FF | 66 | 196 |
 | ALU | 43 | 79 |
-| CLS | — | 399 |
+| CLS | — | 414 |
 | DSP | — | 2 |
 | BSRAM | — | 8 |
 
@@ -46,18 +46,18 @@ $$
 
 ## Performance
 
-| Metric | V5.0.29 |
+| Metric | V5.0.31 |
 |---|---:|
 | CoreMark/MHz | 2.898064 |
 | CoreMark at 27 MHz | 78.25 |
 | Dhrystone DMIPS/MHz | 1.190296 |
 | Dhrystone at 27 MHz | 32.14 DMIPS |
 
-Tang Nano 4K board tests confirmed 345,058 CoreMark cycles and 47,816 Dhrystone cycles for 100 iterations. FPGA SRAM verification and JTAG firmware write/readback passed. Fazy has a pipelined core with data dependency stalls, so single-clock operation does not imply one cycle per instruction.
+V5.0.31 restores the V5.0.29 pipeline with overlapping EX and MEM stages and RAW interlocks. The optimized load writeback path preserves the simulated cycle counts of 345,058 for CoreMark and 47,816 for 100 Dhrystone iterations.
 
 ## Board validation
 
-The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
+V5.0.31 has not been tested on hardware. The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/readback on Tang Nano 4K. At 27 MHz, 345,058 CoreMark cycles correspond to 78.25 CoreMark and 47,816 cycles for 100 Dhrystone iterations correspond to 32.14 DMIPS. The IRQ build has not been tested on the board.
 
 ## Features
 
@@ -68,24 +68,24 @@ The V5.0.29 default build passed FPGA SRAM verification and JTAG firmware write/
 - Optional level-sensitive interrupt and MRET support
 - Default and IRQ Gowin projects included in the release
 
-The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted. The V5.0.29 default configuration has passed simulation, timing checks and board validation. The IRQ configuration was not tested on the board.
+The default configuration disables bounds checking. Out-of-range addresses can alias memory. IRQ inputs must remain asserted until accepted.
 
 ## Get the release
 
-Download the default or IRQ ZIP from [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29). Each archive includes the Gowin project, bitstream, RTL, firmware and host tools. Verify the archives using the release SHA256SUMS.txt.
+V5.0.31 is a local version. Download the previous default or IRQ ZIP from [Fazy V5.0.29](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.29). Each archive includes the Gowin project, bitstream, RTL, firmware and host tools. Verify the archives using the release SHA256SUMS.txt.
 
 ## Build from source
 
 Use Java 17, the pinned SBT and SpinalHDL toolchain, and Gowin EDA 1.9.11.03 Education. The build script uses the pinned VexRiscv upstream revision and writes outputs under build/.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.29
-./script/release_fazy/build.ps1 -Version 5.0.29 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.29
-python -B script/release_fazy/benchmark.py build/v5029_socdsp0_soc
+./script/release_fazy/build.ps1 -Version 5.0.31
+./script/release_fazy/build.ps1 -Version 5.0.31 -InterruptEnable 1
+python -B script/release_fazy/test_dsp.py --version 5.0.31
+python -B script/release_fazy/benchmark.py build/v5031_socdsp0_soc
 ```
 
-The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.29.md) for configuration options and comparisons.
+The default build uses SocDsp=0, DspOutputReg=1, TimerBits=32 and BoundsCheck=0. See [the version report](docs/fazy_v5.0.31.md) for configuration options and comparisons.
 
 ## Source and history
 

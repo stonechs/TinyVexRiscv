@@ -77,34 +77,38 @@ class FazyDBus extends DBusSimplePlugin() {
       val byte = Mux(lane(1), loadHi, loadLo)
       val upper = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
       val lb = mem(13 downto 12) === B"00"
-      val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
       val writeData = Bits(32 bits)
       val registered = cpu.service(classOf[FazyMul]).dspOutputReg
       // External FF outputs cannot directly drive a dedicated LUT mux.
       if (!registered) writeData(7 downto 0) := Mux(load, byte, ordinary(7 downto 0))
       val fill = load && !mem(13)
       if (registered) {
-        // During narrow loads the DSP word mux supplies the extension
-        // byte(s). Its bottom byte still carries the original address.
+        // The DSP result muxes fill the extension bytes. The bottom
+        // byte of the DSP result still carries the original address.
         insert(FILL) := fill
-        insert(SIGN) := sign
-        // Pair the low two bus bytes on a LUT5. The second LUT5
-        // chooses between the DSP result and the upper halfword.
-        // Keep bit 7 on the existing byte path shared with sign extension.
-        val takeLo = load && !lane(1)
-        for (i <- 0 until 7) {
-          val other = Cells.wide(ordinary(i), loadHi(i), load)
-          val pair = Cells.wide(raw(i), raw(i + 8), lane(0))
-          writeData(i) := Cells.wide(pair, other, !takeLo, level = 6)
+        // The low result byte is independent of sign fill. Loads can
+        // therefore reuse bit 7 directly, even during a pending read.
+        val halfSign = Mux(lane === 2, raw(31), raw(15))
+        insert(SIGN) := !mem(14) && Mux(lb, writeData(7), halfSign)
+        // Pair the DSP result with byte 0, then fold byte 1 and the
+        // selected high byte into the same dedicated LUT6 writeback mux.
+        val otherByte = load && lane.orR
+        for (i <- 0 until 8) {
+          val base = Cells.wide(ordinary(i), raw(i), load)
+          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
+          val other = Cells.wide(highByte, raw(i + 8), !lane(1))
+          writeData(i) := Cells.wide(base, other, otherByte, level = 6)
         }
-        writeData(7) := Cells.wide(ordinary(7), byte(7), load)
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
-        for (i <- 8 until 16)
-          writeData(i) := Cells.wide(ordinary(i), upper(i - 8), takeUpper)
+        for (i <- 8 until 16) {
+          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
+          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper)
+        }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
       } else {
+        val sign = !mem(14) && Mux(lb, byte.msb, upper.msb)
         // Byte loads fill the next eight bits with the sign or zero.
         // Other loads select the upper byte of the addressed halfword.
         val ext = load && lb

@@ -10,12 +10,17 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'), default='5.0.29')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31'), default='5.0.31')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
 parser.add_argument('--timer-bits', type=int, choices=(20, 24, 32), default=32)
 args = parser.parse_args()
+version = args.version.replace('.', '')
+# V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
+pipelined_load = args.version == '5.0.31'
+if pipelined_load:
+    args.version = '5.0.29'
 if args.timer_bits != 32 and args.version not in ('5.0.27', '5.0.28', '5.0.29', '5.0.30'):
     parser.error('TimerBits is configurable from V5.0.27')
 irq = args.interrupt_enable if args.interrupt_enable is not None else int(args.version == '5.0.24')
@@ -25,7 +30,6 @@ bounds = args.bounds_check if args.bounds_check is not None else int(args.versio
 if args.version not in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and not bounds:
     parser.error('BoundsCheck is available from V5.0.20')
 mode = args.dsp_output_reg
-version = args.version.replace('.', '')
 parser_default = 0 if args.version in ('5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') else 3
 suffix = '' if mode else '_ext'
 if parser_default != 3:
@@ -83,6 +87,10 @@ if args.version in ('5.0.28', '5.0.29', '5.0.30'):
     cases.append(('rf_address_tb', 'fazy/v5028_rf_address_tb.v'))
 if args.version in ('5.0.29', '5.0.30') and mode:
     cases.append(('factor_lane_tb', 'fazy/v5029_factor_lane_tb.v'))
+if pipelined_load:
+    if irq:
+        defines.append('-DFAZY_IRQ')
+    cases.append(('load_sign_tb', 'fazy/load_sign_tb.v'))
 if serial:
     cases.extend([('load_sign_tb', 'fazy/load_sign_tb.v'),
                   ('mem_redirect_tb', 'fazy/mem_redirect_tb.v')])
