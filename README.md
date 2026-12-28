@@ -6,7 +6,7 @@
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32.](docs/asic_reports/asic_v6.0.23_resources.svg)
+![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32. Short RTL simulations yield 1.028133 CoreMark/MHz and 0.697242 DMIPS/MHz.](docs/asic_reports/asic_v6.0.23_resources.svg)
 
 The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
 
@@ -23,16 +23,25 @@ All four designs use three stages for decode (ID), execution (EX), and memory ac
 | [atto](#atto) | Reduce FPGA register and DSP use | 1 instruction every 2 cycles | Alternates EX and MEM and shares one DSP macro across arithmetic and shifts |
 | [area](https://github.com/stonechs/VexRiscv/tree/area) | Balance FPGA throughput and area | 1 instruction per cycle | Forwards the MEM result directly to either source operand of the next instruction |
 
-### FPGA resources, Fmax and benchmarks at 27 MHz
+### FPGA resources and Fmax
 
-All rows use the default Tang Nano 4K configuration. Resource counts cover the CPU only. Fmax is the post-route frequency of the full design. All scores use a common 27 MHz clock. The DSP column lists primitive counts and types to distinguish multiplier widths.
+All rows use the default Tang Nano 4K configuration. Resource counts cover the CPU only. Fmax is the post-route frequency of the full design. The DSP column lists primitive counts and types to distinguish multiplier widths.
 
-| Branch and version | LUT | FF | ALU | DSP primitives | Fmax (MHz) | CoreMark | DMIPS |
-|---|---:|---:|---:|---|---:|---:|---:|
-| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.300 | 27.76 | 18.83 |
-| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | **30.407** | 78.25 | 32.14 |
-| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 29.972 | 51.62 | 20.70 |
-| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | 27.414 | **103.80** | **40.21** |
+| Branch and version | LUT | FF | ALU | DSP primitives | Fmax (MHz) |
+|---|---:|---:|---:|---|---:|
+| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.300 |
+| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | **30.407** |
+| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 29.972 |
+| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | 27.414 |
+
+### Scores per MHz and at 27 MHz
+
+| Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
+|---|---:|---:|---:|---:|
+| AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
+| fazy V5.0.33 | 2.898064 | 1.190296 | 78.25 | 32.14 |
+| atto V7.0.10 | 1.911684 | 0.766762 | 51.62 | 20.70 |
+| area V4.8.58 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 
 All four builds ran the same CoreMark Zmmul `-O3` and 100-iteration Dhrystone binaries in short RTL simulations. The [published fazy build](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33) packs its two DSP macros into one physical block. The local V5.0.35 build uses 310 LUTs, 55 FFs, and 11 ALUs with the same DSP configuration and scores.
 
