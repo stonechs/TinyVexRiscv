@@ -22,7 +22,12 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Encode the supported major opcodes in four bits before the EX register.
       val di = decode.output(INSTRUCTION)
       val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
-      val saved = RegNextWhen(di(31 downto 7) ## op, !execute.arbitration.isStuck)
+      // Keep the EX instruction and PC through a redirect until the ALU has
+      // issued the target. The EX valid bit still clears on the flush.
+      val hold = execute.input(pipeline.service(classOf[FazyFetch]).KEEP_TARGET)
+      val capture = !execute.arbitration.isStuck && !hold
+      drive(execute, PC, RegNextWhen(decode.output(PC), capture).asBits)
+      val saved = RegNextWhen(di(31 downto 7) ## op, capture)
       val op4 = saved(3 downto 0)
       val op3 = (op4(3) && !op4(0)) || (!op4(3) && !op4(2) && op4(1))
       val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))

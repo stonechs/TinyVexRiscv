@@ -39,7 +39,9 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       for (i <- 0 until 5)
         second(i) := Cells.wide(nextTag(i), heldTag(i), stalled)
       execute.insert(RS1) := rf.readSync(first)
-      execute.insert(RS2) := rf.readSync(second.asUInt)
+      // Preserve the pre-link rs1 value on JALR, including rd == rs1.
+      val hold = execute.input(cpu.service(classOf[FazyFetch]).KEEP_TARGET)
+      execute.insert(RS2) := rf.readSync(second.asUInt, enable = !hold)
 
       // Commit once, including a load only when its response has arrived.
       // x0 is initialized in the bitstream and is never written.

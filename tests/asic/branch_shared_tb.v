@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-// Drive only the EX instruction and RF outputs. Keep operand selection,
+// Drive a valid EX instruction and RF outputs. Keep operand selection,
 // comparison, branch decode and the final redirect condition intact.
 module branch_shared_tb;
   GSR GSR(1'b1);
@@ -21,6 +21,7 @@ module branch_shared_tb;
 
   initial begin
     #1 clk = 1; #1 clk = 0; #1 reset = 0;
+    force dut.execute_arbitration_isValid = 1'b1;
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;

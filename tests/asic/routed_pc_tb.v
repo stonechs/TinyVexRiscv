@@ -1,0 +1,47 @@
+`timescale 1ns/1ps
+// Emulate only the synchronous instruction RAM output. Observe its actual
+// address/enable and the falling-edge writes of the unforced SDPB pair.
+module routed_pc_tb;
+  murax_tangnano4k_jtag dut(.clk27M(1'b0), .reset_n(1'b1),
+    .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0));
+  reg clk = 0, reset = 1;
+  reg [31:0] inst = 0;
+  wire fetch = dut.\murax/system_instructionRam/ram_ram_0 .CE;
+  wire [12:0] pc = {dut.\murax/system_instructionRam/ram_ram_0 .AD[13:3],2'b0};
+  wire [31:0] wb = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DI;
+  wire write = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .CEA;
+  wire [4:0] rd = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .ADA[9:5];
+  integer writes = 0;
+  always @(posedge clk) if (!reset && fetch) begin
+    case (pc)
+      0:  inst <= 32'h02f06293; // ori x5,x0,47
+      4:  inst <= 32'h001282e7; // jalr x5,1(x5), link = 8, target = 48
+      48: inst <= 32'h00128313; // addi x6,x5,1
+      52: inst <= 32'h0000006f; // jal x0,0
+      default: inst <= 32'hfff00513; // wrong path
+    endcase
+  end
+  always @(negedge clk) if (!reset && write) begin
+    case (writes)
+      0: if (rd !== 5 || wb !== 47) $fatal(1,"bad base x%0d=%h",rd,wb);
+      1: if (rd !== 5 || wb !== 8) $fatal(1,"bad link x%0d=%h",rd,wb);
+      2: if (rd !== 6 || wb !== 9) $fatal(1,"bad target x%0d=%h",rd,wb);
+      default: $fatal(1,"unexpected write x%0d=%h",rd,wb);
+    endcase
+    writes = writes + 1;
+  end
+  initial begin
+    force dut.sys_clk = clk;
+    force dut.loader_status = 0;
+    force dut.\murax/resetCtrl_systemReset = reset;
+    force dut.system_instructionRam_io_loaderRead = inst;
+    #200;
+    repeat (3) begin #20 clk = 1; #20 clk = 0; end
+    #10 reset = 0;
+    repeat (32) begin #20 clk = 1; #20 clk = 0; end
+    #10;
+    if (writes != 3) $fatal(1,"incomplete writes=%0d pc=%h",writes,pc);
+    $display("PASS post-route JALR alias and link writes=%0d",writes);
+    $finish;
+  end
+endmodule

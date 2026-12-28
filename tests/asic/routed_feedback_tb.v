@@ -1,11 +1,12 @@
-// Functional test of the default V6.0.7 Gowin post-route netlist, no SDF.
+// Functional test of the default Gowin post-route netlist, no SDF.
 // Inject instructions and RF reads. Keep the actual stall logic, EX/MEM
 // feedback and both the write data and enable of the physical RF.
 `timescale 1ns/1ps
 module routed_feedback_tb;
   murax_tangnano4k_jtag dut(.clk27M(1'b0), .reset_n(1'b1),
     .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0));
-  localparam [31:0] NOP = 32'h00000013;
+  // ORI x0,x0,0 leaves the adder available to refill Decode.
+  localparam [31:0] NOP = 32'h00006013;
   reg clk = 0, reset = 1;
   reg [31:0] inst = NOP, a = 0, b = 0;
   wire [31:0] wb = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DI;
@@ -32,6 +33,9 @@ module routed_feedback_tb;
       if (write !== 1 || rd !== 3 || wb !== expected)
         $fatal(1,"op=%h a=%h b=%h we=%b rd=%d result=%h expected=%h",op,a,b,write,rd,wb,expected);
       checks = checks+1;
+      // The last EX cycle may have prevented a simultaneous fetch.
+      pulse();
+      if (write !== 0) $fatal(1,"duplicate write op=%h",op);
     end
   endtask
 

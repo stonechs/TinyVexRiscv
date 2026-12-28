@@ -102,6 +102,7 @@ class FazyDBus extends DBusSimplePlugin() {
 // Interlock the consumer only. MEM commits on the falling edge and
 // FazyRegFile re-reads the held EX instruction on the next rising edge.
 class FazyHazard extends HazardSimplePlugin() {
+  object RAW extends Stageable(Bool)
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
     import pipeline.config._
@@ -114,6 +115,7 @@ class FazyHazard extends HazardSimplePlugin() {
       val block1 = execute.input(RS1_USE) && Cells.sameTag(rd, ex(19 downto 15))
       val block2 = execute.input(RS2_USE) && Cells.sameTag(rd, ex(24 downto 20))
       val rawStall = (execute.arbitration.isValid && writer && (block1 || block2)).setName("rawStall")
+      execute.insert(RAW) := rawStall
       execute.arbitration.haltByOther setWhen(rawStall)
     }
   }
@@ -156,8 +158,13 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val shifting = input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE
       val zeroTerm = shifting || (mul && !input(shift.MUL_BIT))
       val regOperand = !inst(2) && inst(5) && (inst(6) || inst(4))
-      val rs = regOperand && !zeroTerm
-      val pc = inst(2) && !zero
+      // On the flushed cycle, reuse the B operand mux for the target
+      // base. A JALR reads the held port 2, while JAL and B use EX PC.
+      val fetch = pipeline.service(classOf[FazyFetch])
+      val target = input(fetch.TARGET_PENDING)
+      val indirect = input(BRANCH_CTRL) === BranchCtrlEnum.JALR
+      val rs = Mux(target, indirect, regOperand && !zeroTerm)
+      val pc = Mux(target, !indirect, inst(2) && !zero)
       // SRAI sets instruction bit 30. Do not add it as immediate bit 10.
       val im = !inst(2) && !regOperand && !shifting
       // B and S use bits 11:7. J and JALR share bits 24:20 with I.
@@ -167,7 +174,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       for (i <- 0 until 5) {
         // For the aligned PC and for LUI, bits 1:0 are both zero.
         // Fold the mask into the register/immediate LUT on those bits.
-        val clear = (if (i < 2) inst(2) else zero) || zeroTerm
+        val clear = (if (i < 2) Mux(target, !indirect, inst(2)) else zero) || zeroTerm
         val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), rs, clear)
         b(i) := (if (i < 2) alt else Cells.wide(alt, input(PC)(i), pc))
       }
@@ -194,19 +201,25 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val useA = !running && !mul
       val left = input(shift.DOUBLE)
       val feedback = memory.input(REGFILE_WRITE_DATA)
+      val pcSlot = input(fetch.PC_SLOT)
       val lhs = Bits(32 bits)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
         val down = if (i == 31) memory.input(INSTRUCTION)(14) else feedback(i + 1)
         val base = Cells.lut(0xf888, useA, a(i), left, up)
-        lhs(i) := Cells.wide(base, down, running && !left)
+        // Share the right-shift input mux with the PC. The logic unit
+        // still sees both unmodified operands during a parallel fetch.
+        if (i < pcWidth) {
+          val addrOrDown = Mux(pcSlot, input(fetch.PC_DELTA)(i), down)
+          lhs(i) := Cells.wide(base, addrOrDown, pcSlot || (running && !left))
+        } else lhs(i) := Cells.wide(base, down, running && !left)
       }
-      val sub = Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
+      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
         cell.I0 := lhs(i)
-        cell.I1 := b(i)
+        cell.I1 := (if (i < pcWidth) Mux(pcSlot && !target, input(fetch.PC_BASE)(i), b(i)) else b(i))
         cell.I3 := !sub
         cell.CIN := cin
         sum(i) := cell.SUM
@@ -226,6 +239,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
 
 // Ordinary integer operations and branch comparison share the logic word.
 class FazyAlu extends IntAluPlugin {
+  object BIT_OP extends Stageable(Bool)
   object LOGIC extends Stageable(Bits(32 bits))
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
@@ -244,6 +258,7 @@ class FazyAlu extends IntAluPlugin {
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
       insert(LOGIC) := logic
+      insert(BIT_OP) := bitOp
       val useLogic = bitOp || slt
       val result = Bits(32 bits)
       val sum = input(SRC_ADD_SUB)

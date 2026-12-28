@@ -50,6 +50,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
+  object TARGET_PENDING extends Stageable(Bool)
+  object PC_SLOT extends Stageable(Bool)
+  object PC_BASE extends Stageable(UInt(width bits))
+  object PC_DELTA extends Stageable(Bits(width bits))
+  object KEEP_TARGET extends Stageable(Bool)
   var irqInput: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
   // permanently unavailable, without elaborating its five-state controller.
@@ -68,18 +73,18 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
-      issue.halt setWhen(issue.input.valid && (!issue.output.ready || !iBus.cmd.ready))
-      iBus.cmd.valid := issue.input.valid && issue.output.ready
-      iBus.cmd.pc := issue.input.payload
-      response.ready := iBusRsp.output.ready
+      // A stalled EX can fill an empty Decode slot, but cannot overwrite
+      // a buffered instruction. No sequential address is lost on a miss.
+      response.ready := !response.valid || iBusRsp.output.ready
       iBusRsp.output.valid := response.valid
-      iBusRsp.output.pc := response.payload
+      val base = Reg(UInt(width bits)) init(U((BigInt(1) << width) - 4, width bits))
+      iBusRsp.output.pc := (base(width-1 downto 2) @@ U"00").resize(32)
       iBusRsp.output.rsp.inst := iBus.rsp.inst
       iBusRsp.output.rsp.error := False
       iBusRsp.output.isRvc := False
 
-      // The word-aligned PC has one carry chain for hold, sequential
-      // fetch and redirects. JALR alone can carry from the low two bits.
+      // A redirect flushes Decode now. Compute its target in the empty
+      // EX slot next cycle, retaining the old rs1 for JALR rd == rs1.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
       val ex = execute.input(INSTRUCTION)
@@ -88,15 +93,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val indirect = ctrl === BranchCtrlEnum.JALR
       // FazyRegFile routes the JALR base (architectural rs1) to port 2.
       // Other redirects use the EX PC.
-      val targetBase = {
-        val t = UInt(32 bits)
-        for (i <- 0 until 32) {
-          if (i >= 3 && i < width)
-            t(i) := Cells.lut(0xcaca, execute.input(PC)(i), execute.input(RS2)(i), indirect, False)
-          else t(i) := Mux(indirect, execute.input(RS2)(i), execute.input(PC)(i))
-        }
-        t
-      }
+      val targetBase = Mux(indirect, execute.input(RS2).asUInt, execute.input(PC))
       // B, J and I share immediate bits 10:5, and J/I also share bits 4:1.
       // Do not clear bit 0 of the JALR immediate before addition.
       val offset = {
@@ -132,37 +129,33 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       }
 
       val redirect = branch.jumpInterface.valid
-      val predictedBase = decode.input(PC)(width-1 downto 0)
-      val rs = execute.input(RS2)
-      val jalrCarry = (rs(1) && ex(21)) || ((rs(1) || ex(21)) && rs(0) && ex(20))
-      val sum = UInt(width bits)
-      sum(1 downto 0) := 0
-      (2 until width).foldLeft(redirect && indirect && jalrCarry) { (carry, i) =>
-        val cell = new AddSubBit(0)
-        cell.I0 := (if (i == 2) Mux(redirect, targetBase(i), predictedBase(i))
-                    else Cells.wide(predictedBase(i), targetBase(i), redirect))
-        cell.I1 := Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
-        cell.I3 := False
-        cell.CIN := carry
-        sum(i) := cell.SUM
-        cell.COUT
+      val pending = RegInit(False)
+      val raw = execute.input(pipeline.service(classOf[FazyHazard]).RAW)
+      val bitOp = execute.input(pipeline.service(classOf[FazyAlu]).BIT_OP)
+      val slot = !execute.arbitration.isValid || raw || bitOp
+      execute.insert(TARGET_PENDING) := pending
+      execute.insert(PC_SLOT) := slot
+      execute.insert(PC_BASE) := base
+      execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
+      execute.insert(KEEP_TARGET) := redirect || pending
+      execute.insert(branch.BRANCH_CALC) := targetBase
+      val sum = execute.input(SRC_ADD).asUInt
+      val address = (sum(width-1 downto 2) @@ U"00").resize(32)
+      predictionJumpInterface.payload.removeAssignments() := address
+      val irq = if (interruptEnable) irqJump.valid else False
+      val request = if (interruptEnable) Mux(irq, irqJump.payload, address) else address
+      fetchPc.pc.removeAssignments() := request
+      val canIssue = (slot || irq) && !redirect
+      issue.halt setWhen(issue.input.valid && (!canIssue || !issue.output.ready || !iBus.cmd.ready))
+      iBus.cmd.valid := issue.input.valid && issue.output.ready && canIssue
+      iBus.cmd.pc := request
+      when(iBus.cmd.fire) {
+        base := request.resize(width)
+        pending := False
       }
-      execute.insert(branch.BRANCH_CALC) := sum.resize(32)
-      predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
-      // The fetcher's jump interface also updates its correction and PC
-      // registers when the fetch stream is stalled.
-      if (interruptEnable) {
-        val irqPc = UInt(32 bits)
-        for (i <- 0 until 32) {
-          if (i >= 2 && i < width)
-            // A carry output and a register cannot directly drive MUX2_LUT5.
-            irqPc(i) := Cells.lut(0xcaca, sum(i), irqJump.payload(i), irqJump.valid, False)
-          else if (i < width)
-            irqPc(i) := Mux(irqJump.valid, irqJump.payload(i), sum(i))
-          else irqPc(i) := False
-        }
-        fetchPc.pc.removeAssignments() := irqPc
-      } else fetchPc.pc.removeAssignments() := sum.resize(32)
+      when(redirect) {
+        pending := True
+      }
     }
   }
 }

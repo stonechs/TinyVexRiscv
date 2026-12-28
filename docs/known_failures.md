@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-27 ASIC V6.0.8 的专用选择器接线
+
+在移位反馈的 `MUX2_LUT5` 后接 `MUX2_LUT6`，将 PC 寄存器直接连到其 I1，Gowin Education 1.9.11.03 综合报 CK2068。该输入要求由 `MUX2_LUT5` 驱动。最终实现把取指增量选择移到现有右移反馈输入，保留原来的 `MUX2_LUT5`，综合和布线通过。
+
 ## 2026-12-27 ASIC V6.0.7 仿真模型编译空间不足
 
 本机 D 盘剩余空间不足以生成 Verilator 模型的两份预编译头。若 `bench/compile.log` 出现 `cannot write PCH file: No space left on device`，可以仅在当前 PowerShell 进程中让 Make 合并模型源文件编译。本次按以下方式通过，RISC-V 固件和 RTL 不变。
