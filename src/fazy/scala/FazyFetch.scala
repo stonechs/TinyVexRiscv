@@ -45,7 +45,7 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
 
 // Dedicated synchronous IRAM: the RAM itself holds the response whenever
 // Decode cannot accept it. This interface is not a variable-latency bus.
-class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = false)
+class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = false, val compactFetch: Boolean = false)
     extends IBusSimplePlugin(resetVector = 0, cmdForkOnSecondStage = false,
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
@@ -88,7 +88,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val indirect = ctrl === BranchCtrlEnum.JALR
       // FazyRegFile routes the JALR base (architectural rs1) to port 2.
       // Other redirects use the EX PC.
-      val packedFetch = Cells.sharedAdd.get && Cells.explicitMux2.get
+      val packedFetch = (Cells.sharedAdd.get || compactFetch) && Cells.explicitMux2.get
       val targetBase = {
         val t = UInt(32 bits)
         for (i <- 0 until 32) {

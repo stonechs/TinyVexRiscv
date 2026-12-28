@@ -28,7 +28,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val op5 = op4(3) || (op4(2) && op4(0)) || (!op4(1) && op4(0))
       val opcode = op4(3) ## op5 ## op4(2) ## op3 ## op4(1) ## B"11"
       drive(execute, INSTRUCTION, saved(28 downto 4) ## opcode)
-      if (Cells.sharedAdd.get && compactPc) {
+      if (compactPc) {
         // In this single-entry fetch buffer, with no prediction or injection,
         // the active EX word is either the current fetch PC or one word back.
         // Keep its parity across stalls, including an empty fetch response.

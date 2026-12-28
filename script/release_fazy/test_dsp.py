@@ -53,9 +53,9 @@ if shared_loader:
     source = rtl.read_text()
     if version in ('5034', '5035'):
         # Reject a stale build before selecting the test cases from its ports.
-        shared = bool(mode)
+        shared = bool(mode and not irq)
         for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
-            if (signal in source) != shared:
+            if (signal in source) != (bool(mode) if signal == 'exPcParity' else shared):
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
         # The external writeback path uses only level 5.
@@ -120,8 +120,6 @@ if shared_loader:
         defines.append('-DFAZY_DSP_ADD')
     if 'gatedUpper' in source:
         defines.append('-DFAZY_GATED_UPPER')
-    if 'exPcParity' in source:
-        cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
     if 'encodedMemTag' in source:
         defines.append('-DFAZY_RD_ZERO')
     if 'encodedAddend' in source:
@@ -130,6 +128,8 @@ if shared_loader:
                       ('shared_add_tb', 'fazy/shared_add_tb.v')])
 if irq and version == '5035':
     cases.extend([('irq_tb', 'fazy/v5025_irq_tb.v'), ('irq_reset_tb', 'fazy/v5027_irq_reset_tb.v')])
+if shared_loader and 'exPcParity' in source:
+    cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:
