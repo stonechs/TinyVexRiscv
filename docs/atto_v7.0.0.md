@@ -50,3 +50,17 @@ foreach ($mode in 1,0) {
 ```
 
 JTAG 测试沿用[实验报告中的命令](experiments/fazy-v5030-mux.md#复现)，将构建路径中的 `v5030_` 换为 `v700_`。
+
+## 本地交付件
+
+2026-12-27，基于 `atto` 工作树的 V7.0.0 构建，源码和验证记录见 `f1ed01d1`。完成上述默认和 IRQ 构建后执行以下命令。打包脚本拒绝覆盖已有目录，重复打包时用 `--output` 指定新目录。
+
+```powershell
+python -B script/release_fazy/package_atto.py
+```
+
+默认工程在 `dist/V7.0.0/`，IRQ 工程在其 `irq/` 子目录。`release/` 下有两套独立 ZIP、两份同名 FS 和 `SHA256SUMS.txt`。外部写回版仅用于验证。工程和压缩包保存在本地。解压单个 ZIP 后，在其目录执行 `gw_sh.exe build_gowin.tcl` 即可复建。两个工程的文件名不同，Gowin 均将复建位流命名为 `impl/pnr/AttoV7.fs`，请分目录使用。
+
+本次从 Scala 重新生成的两套 Verilog 和 RF 初始化文件均与正式构建逐字节一致。两份交付位流的 SHA-256 与[版本记录](atto_reports/v700.json)一致。两套 ZIP 解压后各校验 22 项、检查 7 个工程引用，再用 Gowin Education 1.9.11.03 独立复建。默认和 IRQ 的 Fmax 分别为 28.084、27.668 MHz，建立和保持均无违规。复建位流仅 `//Created Time:` 注释不同。同一批输入在本机重复打包，全部 51 个文件逐字节一致。
+
+随包工具用 USER1 在 CPU 保持复位时读取数据 RAM `0x2000` 处的基准结果，具体命令见包内 README。未进行实板操作。

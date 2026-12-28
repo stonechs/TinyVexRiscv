@@ -5,3 +5,6 @@ build/**
 *.gprj.user
 __pycache__/
 *.pyc
+
+# Locally generated Atto projects, bitstreams and ZIP archives
+/dist/V7.0.0/
