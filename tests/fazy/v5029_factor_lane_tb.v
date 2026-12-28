@@ -5,6 +5,7 @@ module factor_lane_tb;
   GSR GSR(1'b1);
   reg [31:0] insn, operand;
   integer i, count = 0;
+  wire [31:0] physical_second = insn[5] ? operand : 0;
   VexRiscv dut(.io_mainClk(1'b0), .resetCtrl_systemReset(1'b0),
     .resetCtrl_mainClkReset(1'b0), .debug_bus_cmd_valid(1'b0));
 
@@ -25,6 +26,11 @@ module factor_lane_tb;
           $fatal(1,"op=%h factor=%h actual=%h",op,factor,dut.storeSource);
       end else
 `endif
+`ifdef FAZY_ENCODED_MAC
+      // Store data now bypasses the lower DSP factor. Check the actual
+      // bus below as well as the MUL input used for the address.
+      if (op[6:0] == 7'h23) factor[15:0] = 16'd1;
+`endif
       if (dut.execute_FazyMul_factor !== factor)
         $fatal(1,"op=%h rs2=%h factor=%h want=%h",op,operand,dut.execute_FazyMul_factor,factor);
       if (op[6:0] == 7'h23 &&
@@ -43,7 +49,11 @@ module factor_lane_tb;
     force dut.dual18Second=0;
 `endif
     force dut.execute_INSTRUCTION = insn;
+`ifdef FAZY_ZERO_PORT
+    force dut.execute_RS2 = physical_second;
+`else
     force dut.execute_RS2 = operand;
+`endif
     force dut.execute_RS1 = 32'h808000ff;
     for (i = 0; i < 256; i = i+1) begin
       operand = {i[7:0] ^ 8'h96, i[7:0] ^ 8'h5a, ~i[7:0], i[7:0]};

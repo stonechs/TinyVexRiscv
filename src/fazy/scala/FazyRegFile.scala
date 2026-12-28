@@ -32,7 +32,16 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
         first(i) := Cells.lut(0xf888, di(15+i), fromDecode, ex(15+i), fromEx)
       // Select the JALR base independently on both sides of the
       // stall mux. A stalled instruction must re-read its own address.
-      def secondTag(i: Bits) = Mux(i(2), i(19 downto 15), i(24 downto 20))
+      // The I-type immediate must not accidentally address a nonzero
+      // register. In both the decode and hold paths JALR still reads rs1.
+      def secondTag(i: Bits) = if (SharedAdd.zeroPort) {
+        val base = i(6 downto 0) === B(0x67,7 bits)
+        val data = !i(2) && i(5) && !(i(6) && i(4))
+        val addr = Bits(5 bits)
+        for (k <- 0 until 5)
+          addr(k) := Cells.lut(0xf888, i(15+k), base, i(20+k), data)
+        addr
+      } else Mux(i(2), i(19 downto 15), i(24 downto 20))
       val nextTag = secondTag(di)
       val heldTag = secondTag(ex)
       val second = Bits(5 bits)

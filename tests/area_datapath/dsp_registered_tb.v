@@ -10,7 +10,11 @@ module dsp_tb;
 `ifdef FAZY_DSP_ADD
     .addend(33'b0),
 `endif
+`ifdef FAZY_ENCODED_MAC
+    .logicData(a),.factor(b),.sum(useLogic ? a : sum),.useLogic(useLogic),.slt(slt),.less(less),
+`else
     .logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
+`endif
 `ifndef FAZY_PRE_5017
    .fill(1'b0),.sign(1'b0),
 `endif

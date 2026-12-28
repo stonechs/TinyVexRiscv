@@ -13,7 +13,11 @@ module quad18_edges_tb;
 `ifdef FAZY_DSP_ADD
     .addend(33'b0),
 `endif
+`ifdef FAZY_ENCODED_MAC
+    .logicData(a), .sum(a), .factor(b), .useLogic(active),
+`else
     .logicData(a), .sum(32'b0), .factor(b), .useLogic(active),
+`endif
     .slt(1'b0), .less(1'b0), .fill(1'b0), .sign(1'b0), .op(op),
     .zeroShift(1'b0), .mul(1'b1), .shift(1'b0), .left(1'b0),
     .arithmetic(1'b0), .ordinaryReady(1'b0), .advance(advance),

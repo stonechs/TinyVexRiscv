@@ -5,6 +5,9 @@ import spinal.core._
 // Setting FAZY_DSP_ADD=1 uses the lower combinational MAC for EX and
 // captures its upper bits in the other macro's C register on EX advance.
 private object SharedAdd {
+  def encoded: Boolean = enabled && sys.env.get("FAZY_MAC_ENCODE").exists(Set("plain", "x0", "packed", "packedx0"))
+  def zeroPort: Boolean = encoded && sys.env("FAZY_MAC_ENCODE").endsWith("x0")
+  def packed: Boolean = encoded && sys.env("FAZY_MAC_ENCODE").startsWith("packed")
   def enabled: Boolean = sys.env.get("FAZY_DSP_ADD").contains("1")
 }
 private class HalfProduct(upper: Boolean) extends BlackBox {
@@ -37,10 +40,13 @@ class ExMulShift extends Component {
     val readyInMem = out Bool()
   }
   noIoPrefix()
-  // Pair each carry sum with its logic LUT using the local wide mux.
-  val a = Bits(32 bits)
-  for (i <- 0 until 32)
-    a(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+  // Encoded arithmetic uses SRC1 directly. The logic result enters via C.
+  val a = if (SharedAdd.encoded) io.sum else {
+    val word = Bits(32 bits)
+    for (i <- 0 until 32)
+      word(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+    word
+  }
   val b = io.factor
   val signedA = (io.shift && io.arithmetic) || (io.mul && io.op.xorR)
   val signedB = io.mul && !io.op(1)
@@ -67,7 +73,7 @@ class ExMulShift extends Component {
   upper.A := bh
   val product = if (SharedAdd.enabled) {
     // Store data also travels on factor. Its address still requires A=1.
-    lower.A := Mux(io.useLogic, bl, B(1,18 bits))
+    lower.A := (if (SharedAdd.encoded) bl else Mux(io.useLogic, bl, B(1,18 bits)))
     lower.C := io.addend.resize(54)
     io.live := lower.DOUT(33 downto 1)
     // For SLT, T is an unsigned 33-bit sum after rescaling. The upper

@@ -25,6 +25,10 @@ if ($env:FAZY_TIMER_LOW) {
     $suffix += "_low$env:FAZY_TIMER_LOW"
 }
 if ($env:FAZY_DSP_ADD -eq '1') { $suffix += '_dspadd' }
+if ($env:FAZY_MAC_ENCODE) {
+    if ($env:FAZY_DSP_ADD -ne '1' -or $env:FAZY_MAC_ENCODE -notin 'plain','x0','packed','packedx0') { throw 'Set FAZY_DSP_ADD=1 and choose plain, x0, packed, or packedx0.' }
+    $suffix += "_$env:FAZY_MAC_ENCODE"
+}
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null

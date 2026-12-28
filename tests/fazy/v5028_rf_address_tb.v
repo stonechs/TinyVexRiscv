@@ -38,7 +38,15 @@ module rf_address_tb;
       selected=stalled?ex:dec;
       want1=first_address(selected);
 `endif
+`ifdef FAZY_ZERO_PORT
+      case(selected[6:0])
+        7'h67: want2=selected[19:15];
+        7'h23,7'h33,7'h63: want2=selected[24:20];
+        default: want2=0;
+      endcase
+`else
       want2=selected[2]?selected[19:15]:selected[24:20];
+`endif
       #1;
       if(dut.FazyRegFile_first !== want1 || dut.FazyRegFile_second !== want2)
        $fatal(1,"dec=%h ex=%h stalled=%b first=%h/%h second=%h/%h",dec,ex,stalled,dut.FazyRegFile_first,want1,dut.FazyRegFile_second,want2);

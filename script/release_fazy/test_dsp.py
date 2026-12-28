@@ -46,9 +46,12 @@ if bounds and args.version in ('5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24',
 if not args.explicit_mux2:
     suffix += '_nomux2'
 build = f'v{version}{suffix}_soc'
+rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
+# Explicitly selected MAC variants must not overwrite each other's images.
+if args.rtl and rtl.parent.name.startswith(build[:-4] + '_dspadd_'):
+    build = rtl.parent.name
 out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
-rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
 if shared_loader:
     source = rtl.read_text()
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
@@ -112,6 +115,12 @@ if shared_loader:
     cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
     if 'addend' in source:
         defines.append('-DFAZY_DSP_ADD')
+    if 'encodedAddend' in source:
+        defines.append('-DFAZY_ENCODED_MAC')
+        if 'FazyRegFile_nextTag[0] = ' in source:
+            defines.append('-DFAZY_ZERO_PORT')
+        cases.extend([('encoded_rf_tb', 'fazy/encoded_rf_tb.v'),
+                      ('shared_add_tb', 'fazy/shared_add_tb.v')])
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
 for top, source in cases:
