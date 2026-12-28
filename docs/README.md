@@ -1,5 +1,11 @@
 # 文档索引
 
+## AsicNano V6.0.23 处理器与 SoC 设计说明
+
+[中文版 PDF](AsicNano_cpu_design_v6023.pdf) · [English PDF](AsicNano_cpu_design_v6023.en.pdf)
+
+两份文档页码对应，涵盖三级流水线、PC 与写回寄存器复用、多拍乘移、存储器与 JTAG 接口。第 7 页汇总跑分、CPU 和整机的 FPGA 资源及 ASIC 等效门数。
+
 ## 版本报告
 
 - [AsicNano](asic_reports/) · ASIC 版本、面积数据及相关实验
