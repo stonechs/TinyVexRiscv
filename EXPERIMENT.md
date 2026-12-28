@@ -1,3 +1,51 @@
+# Atto V7.0.6 默认版分支判等与比较译码实验
+
+2026-12-28，基线 `atto-v7.0.6`（`fad7e4e8fbcbdc7a8426c2e8df57f530b0b130ce`），本地分支 `exp/atto-v706-lut2`。目标是继续减少 CPU LUT，保留指令时序、15 位 DSP 暂存、34 个 CPU FF 和 13 个 CPU ALU，并核对整机占用。
+
+## 结果
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，place 2、route 2，默认版。CPU 取综合报告 `MuraxV4_syn_rsc.xml` 的 system_cpu 子树，整机取布线报告 `MuraxV4.rpt.txt`，时序取 `MuraxV4_tr_content.html`。所有表内构建均为 CPU 2 BSRAM、整机 8 BSRAM、1 个 MULTALU36X18，27 MHz 建立和保持违例均为零。
+
+| 构建 | CPU LUT / FF / ALU | 整机 LUT / FF / ALU | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|
+| V7.0.6 | 299 / 34 / 13 | 505 / 164 / 48 | 450 | 28.039 |
+| pair，逐对判等，生成 RTL 探索 | 295 / 34 / 13 | 507 / 164 / 48 | 465 | 27.308 |
+| halfpair，低半字逐对判等，生成 RTL 探索 | 295 / 34 / 13 | 503 / 164 / 48 | 461 | 27.253 |
+| sign，按位 14 区分比较，Scala | 301 / 34 / 13 | 510 / 164 / 48 | 454 | 30.985 |
+| eq8，按字节判等，Scala | 296 / 34 / 13 | 504 / 164 / 48 | 458 | 29.508 |
+| **eqcmp，按字节判等并按操作码区分比较，Scala** | **296 / 34 / 13** | **504 / 164 / 48** | **453** | **28.467** |
+
+最终 eqcmp 的 CPU 减少 3 个 LUT（1.00%），整机减少 1 个 LUT（0.20%），代价是整机增加 3 个 CLS。CPU 的 MUX2_LUT5 从 172 增至 176，MUX2_LUT6 保持 8 个。DSP 外围模块均为 64 LUT，其余 CPU 逻辑从 235 降至 232 LUT。最小建立和保持余量分别为 1.835 和 0.408 ns。实际布局利用率取决于专用选择器及其相邻 LUT 的分组，不能直接从 LUT 数推断 CLS 数。若以整机 CLS 优先，正式 V7.0.6 仍更小。
+
+## 实现
+
+- [FazyFetch.scala](src/fazy/scala/FazyFetch.scala) 复用 BEQ/BNE 的 32 位 XOR 输出。每字节分别对高低两个半字节做或归约，高半字节非零时选择高半字节的归约结果，否则选择低半字节的归约结果。用一个专用选择器得到该字节的差异标志，最后判断四个标志是否全零。没有缩短比较宽度或改变 EX 提前取指条件。
+- [FazyDatapath.scala](src/fazy/scala/FazyDatapath.scala) 在非乘移、非位运算的 DSP 算术通路上，只有比较会使用结果位 32。操作码位 4 在 SLT、SLTI 类指令为 1，在大小分支为 0。这两类的无符号标志分别取 funct3 的位 0 和位 1。乘法、移位和位运算沿用原有符号控制。
+- 逐对判等方案多占 11 至 15 CLS，故未选用。只改比较译码或移位列译码没有降低 CPU LUT。表中探索项只用来比较资源，最终选择 eqcmp 进行完整验证。
+
+## 验证与复现
+
+从本实验提交建立干净工作树，按[工具链记录](docs/environment.md)配置环境。版本参数只用于选择当前默认入口。实际候选使用独立目录 `build/eqcmp`，复制同一默认工程输入并使用 `script/release_v4844/generate.ps1 -SocDsp 0 -DspOutputReg 1` 生成 RTL，运行 `gw_sh.exe build_gowin.tcl`。实验工作树原有的 `build/v706_socdsp0_soc` 是未采用的 sign 试验。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.6 -Gowin "$env:GOWIN_IDE/bin/gw_sh.exe"
+$d = 'build/v706_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.0.6 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+- 工程、约束、板级 RTL、固件和 RF 初始化等 15 个文件与 V7.0.6 相同。Yosys SAT 对实际生成的 RTL 验证通过。分别屏蔽四个字节的差异标志及交换两类比较的无符号标志，五组独立副本均得到预期反例。日志为 `build/eqcmp.sat` 和 `build/eqcmp-checks.log`。
+- Icarus 与 Gowin 原语模型的 20 项定向回归全部通过。19 项子集包括 14336 个分支与 ALU 用例、1024 次大小分支比较、4096 个 JALR 偏移和 4096 次 AUIPC。独立 dual18 长测完成 113664 次 RF 写回检查及 36736 个额外 EX 拍。见 `build/v706_eqcmp_tests.log` 和 `build/v706_eqcmp_dual18.log`。
+- [JTAG 仿真](docs/experiments/fazy-v5030-mux.md#复现) 两种 RAM_RESULTS 配置通过。未上板，未做 SDF 回标，未改动正式分支和交付目录。
+
+Verilator 短测的 results.json 与 V7.0.6 逐字节相同。下表的总分按 27 MHz 和本次布线 Fmax 折算。
+
+| 短测 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz 折算 | 28.467 MHz 折算 |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 54.42 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 21.83 |
+
 # Atto V7.0.6 默认版 CPU LUT 优化
 
 2026-12-28，正式分支 `atto` 从 V7.0.5（`01263a67`）合入 `exp/atto-v705-cpu-lut` 的 `80576326`，采用下表的 inline 实现。本地标签 `atto-v7.0.6`。正式构建的 RTL 和 RF 初始化文件与实验版一致，布线网表及位流仅创建时间不同。默认版功能、板级 RTL 和约束不变。

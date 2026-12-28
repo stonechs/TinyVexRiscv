@@ -406,7 +406,10 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
         unit.io.factor := factor(31 downto 16)
-        unit.io.signedA := Mux(input(USE_LOGIC), inst(30) || (mul && op.xorR), !input(SRC_LESS_UNSIGNED))
+        // Only comparisons consume arithmetic bit 32. The unsigned flag
+        // is funct3 bit 0 for SLT/SLTI and bit 1 for ordered branches.
+        val signedCompare = !Mux(inst(4), inst(12), inst(13))
+        unit.io.signedA := Mux(input(USE_LOGIC), inst(30) || (mul && op.xorR), signedCompare)
         unit.io.signedB := subtract || (second && op === B"01")
         unit.io.left := second && !highWord
         unit.io.right := highWord
