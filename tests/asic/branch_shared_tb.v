@@ -5,14 +5,15 @@ module branch_shared_tb;
   GSR GSR(1'b1);
   reg clk = 0, reset = 1;
   reg [31:0] insn = 32'h13, a, b;
-  integer i, seed = 605, checks = 0;
+  integer i, seed = 605, checks = 0, results = 0;
+  reg [31:0] imm;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
     .iBus_cmd_ready(1'b1), .iBus_rsp_valid(1'b0),
     .iBus_rsp_payload_inst(32'h13), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b0), .dBus_rsp_error(1'b0));
   always #5 clk = ~clk;
-  initial #1000000 $fatal(1,"timeout after %0d checks",checks);
+  initial #2000000 $fatal(1,"timeout after %0d checks",checks);
 
   task check(input [31:0] op, input take);
     begin
@@ -25,6 +26,15 @@ module branch_shared_tb;
       if (dut.execute_BRANCH_DO !== take)
         $fatal(1,"op=%h a=%h b=%h expected taken=%b",op,a,b,take);
       checks = checks + 1;
+    end
+  endtask
+
+  task check_result(input [31:0] op, input [31:0] expected);
+    begin
+      check(op, 0);
+      if (dut.execute_REGFILE_WRITE_DATA !== expected)
+        $fatal(1,"op=%h a=%h b=%h expected=%h got=%h",op,a,b,expected,dut.execute_REGFILE_WRITE_DATA);
+      results = results + 1;
     end
   endtask
 
@@ -55,6 +65,30 @@ module branch_shared_tb;
       check(32'h0220a1b3, 0);                       // MULHSU
     end
     $display("PASS shared adder branch checks=%0d",checks);
+    // Cover every immediate, including sign extension. Adjacent operands
+    // test equality, signed overflow and unsigned wrap at both endpoints.
+    for (i=0; i<4096; i=i+1) begin
+      imm = {{20{i[11]}}, i[11:0]};
+      case (i % 8)
+        0: a = 32'h80000000;
+        1: a = 32'h7fffffff;
+        2: a = 0;
+        3: a = 32'hffffffff;
+        4: a = imm;
+        5: a = imm - 1;
+        6: a = imm + 1;
+        7: a = $random(seed);
+      endcase
+      b = (i % 2) ? $random(seed) : imm;
+      check_result(32'h0020a1b3, $signed(a) < $signed(b));       // SLT
+      check_result(32'h0020b1b3, a < b);                        // SLTU
+      check_result({i[11:0],20'h0a193}, $signed(a) < $signed(imm)); // SLTI
+      check_result({i[11:0],20'h0b193}, a < imm);               // SLTIU
+      check_result(32'h0020c1b3, a ^ b);                        // XOR
+      check_result(32'h0020e1b3, a | b);                        // OR
+      check_result(32'h0020f1b3, a & b);                        // AND
+    end
+    $display("PASS comparison and logic results=%0d",results);
     $finish;
   end
 endmodule

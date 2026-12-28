@@ -26,8 +26,10 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
       // also check branch_alu_tb, which leaves those controls unforced.
       // No branch writes the computed logic word to the register file.
       val equal = !input(pipeline.service(classOf[FazyAlu]).NONZERO).orR
-      val compare = Mux(!f(2) && !f(1), equal, input(SRC_LESS)) ^
-        (f(0) && (f(2) || !f(1)))
+      // Fold inversion into each branch class. Keep reserved 010/011
+      // on the original non-inverted comparison path.
+      val compare = Mux(f(2), input(SRC_LESS) ^ f(0),
+        Mux(f(1), input(SRC_LESS), equal ^ f(0)))
       val taken = ctrl === BranchCtrlEnum.JAL || ctrl === BranchCtrlEnum.JALR ||
         (ctrl === BranchCtrlEnum.B && compare)
       val misaligned = if (debugAlignment) taken && ctrl.mux(

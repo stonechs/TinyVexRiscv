@@ -70,7 +70,9 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // absence of C, DIV, atomics and user/supervisor modes on this board.
       ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
       ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
-      ex(SRC_LESS_UNSIGNED, matches(0x2010,0x2000) || matches(0x5000,0x1000))
+      // SLT/SLTI use funct3[0] for unsigned, BLT/BGE use funct3[1].
+      // Only these comparisons consume SRC_LESS.
+      ex(SRC_LESS_UNSIGNED, Mux(i(4), i(12), i(13)))
       val sub = matches(0x44,0x40) || matches(0x2014,0x2010) || (fn30 && matches(0x4034,0x30))
       ex(SRC_USE_SUB_LESS, sub)
       // Only LUI needs a zero PC slice. Shifts mask the adder's B input in FazySrc.

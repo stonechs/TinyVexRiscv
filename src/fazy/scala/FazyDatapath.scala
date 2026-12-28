@@ -277,7 +277,9 @@ class FazyAlu extends IntAluPlugin {
       val useLogic = bitOp || slt
       val result = Bits(32 bits)
       val sum = input(SRC_ADD_SUB)
-      result(0) := Mux(useLogic, logic(0) || (slt && input(SRC_LESS)), sum(0))
+      // Inside useLogic, funct3[2] separates bit operations from SLT(U).
+      // For SLT(U) the logic word is zero, so only bit 0 needs the carry test.
+      result(0) := Mux(useLogic, logic(0) || (!inst(14) && input(SRC_LESS)), sum(0))
       for (i <- 1 until 32)
         result(i) := Cells.wide(sum(i), logic(i), useLogic)
       insert(REGFILE_WRITE_DATA) := result
