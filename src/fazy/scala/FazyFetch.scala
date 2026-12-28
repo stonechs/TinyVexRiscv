@@ -88,7 +88,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val indirect = ctrl === BranchCtrlEnum.JALR
       // FazyRegFile routes the JALR base (architectural rs1) to port 2.
       // Other redirects use the EX PC.
-      val packedFetch = Cells.sharedAdd.get && Cells.explicitMux2.get
+      val packedFetch = Cells.sharedAdd.get && Cells.explicitMux2.get && !interruptEnable
       val targetBase = {
         val t = UInt(32 bits)
         for (i <- 0 until 32) {
