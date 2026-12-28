@@ -100,9 +100,10 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         val j = ctrl === BranchCtrlEnum.JAL
         val low = execute.input(pipeline.service(classOf[FazySrc]).LOW_IMM)
         val x = Mux(indirect, ei.i_sext, Mux(j, ei.j_sext, ei.b_sext))
-        x(31 downto 11) ## ex(30 downto 25) ##
+        // J bit 11 and JALR bit 0 both come from the shared field.
+        x(31 downto 12) ## Mux(j, low(0), x(11)) ## ex(30 downto 25) ##
           low(4 downto 1) ##
-          (indirect && ex(20))
+          (indirect && low(0))
       }
       if (interruptEnable) {
         // Accept at the Decode boundary. Older EX redirects take priority.

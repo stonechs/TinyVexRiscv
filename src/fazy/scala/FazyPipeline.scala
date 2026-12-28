@@ -75,7 +75,13 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
 
       // Loads already select the unmodified adder result, including lane bits.
       val advance = !memory.arbitration.isStuck
-      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(execute.output(REGFILE_WRITE_DATA), advance))
+      // MEM writes on the falling edge before Decode issues. In a free
+      // EX slot seed the U-immediate field for the following instruction.
+      // A blocked load holds the entire word, including the lane bits.
+      val result = execute.output(REGFILE_WRITE_DATA)
+      val middle = Mux(execute.arbitration.isValid, result(19 downto 15), di(19 downto 15))
+      val nextWord = result(31 downto 20) ## middle ## result(14 downto 0)
+      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(nextWord, advance))
       drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
     }
   }

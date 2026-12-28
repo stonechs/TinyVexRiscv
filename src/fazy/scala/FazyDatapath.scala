@@ -107,7 +107,12 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
     import pipeline.config._
     execute plug new Area {
       import execute._
-      val inst = input(INSTRUCTION)
+      val rawInst = input(INSTRUCTION)
+      val feedback = memory.input(REGFILE_WRITE_DATA)
+      // rs1 has already been read. Only the U immediate needs these
+      // five bits on the ALU path. Keep INSTRUCTION intact for tracing.
+      val inst = rawInst(31 downto 25) ## input(shift.IMM_OR_COUNT) ##
+        feedback(19 downto 15) ## rawInst(14 downto 0)
       val imm = Riscv.IMM(inst)
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
@@ -178,7 +183,6 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val running = input(shift.RUNNING)
       val useA = !running && !mul
       val left = input(shift.DOUBLE)
-      val feedback = memory.input(REGFILE_WRITE_DATA)
       val lhs = Bits(32 bits)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
@@ -249,6 +253,7 @@ class FazyAlu extends IntAluPlugin {
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
 class FazyShift extends LightShifterPlugin {
   object IS_MUL extends Stageable(Bool)
+  object IMM_OR_COUNT extends Stageable(Bits(5 bits))
   object MUL_BIT extends Stageable(Bool)
   object RUNNING extends Stageable(Bool)
   object DOUBLE extends Stageable(Bool)
@@ -277,15 +282,23 @@ class FazyShift extends LightShifterPlugin {
       val count = Reg(UInt(5 bits))
       val topBit = Reg(Bool())
       insert(TOP_BIT) := topBit
-      // SRC2 is masked during shifts. Read the original shamt independently.
-      val shamt = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0), input(INSTRUCTION)(24 downto 20))
+      // Capture immediate bits 24:20 on issue. Only a continuing shift
+      // or multiply replaces them; rs2 has already been read by then.
+      when(decode.arbitration.isFiring) {
+        count := decode.output(INSTRUCTION)(24 downto 20).asUInt
+      }
+      insert(IMM_OR_COUNT) := count.asBits
+      // A first register shift takes rs2, while the first multiply
+      // starts at bit 31. Immediate shifts and later steps use count.
+      val initialReg = !running && input(INSTRUCTION)(5)
+      val firstAmount = Mux(mul, U(31, 5 bits), input(RS2)(4 downto 0).asUInt)
       // Shifts capture rs1 first. MUL finishes on the last add, while
       // high products drain the final 33-bit sum through the right input.
       val high = op.orR
       val drain = mul && high && running && count === 31
       val position = Mux(running, count, U(31, 5 bits))
       val index = Mux(high, ~position, position)
-      val amount = Mux(mul || running, position, shamt.asUInt)
+      val amount = Mux(initialReg, firstAmount, count)
       val more = !drain && (amount =/= 0 || (mul && high))
       insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
