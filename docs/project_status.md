@@ -1,5 +1,13 @@
 # 项目状态
 
+## 2026-12-28 Atto V7.0.8
+
+本地标签 `atto-v7.0.8`。从 V7.0.7（`599d6540`）合入 `eb2a3437`。外设访问时同步清零数据 RAM 的输出，独热合并 RAM、计时器和 GPIO 读回数据，保留原有写选择器。默认 CPU 为 295 LUT、34 FF、13 ALU，整机为 495 LUT、163 FF、48 ALU、448 CLS、8 BSRAM、1 DSP。相比上版，CPU 减少 1 LUT，整机减少 9 LUT、1 FF 和 5 CLS。
+
+布线 Fmax 为 29.013 MHz，27 MHz 最小建立及保持余量为 2.017 ns 和 0.690 ns。20 项定向回归、SP 原语、布线网表局部读回、Yosys SAT 和两组 JTAG 仿真通过。CoreMark 为 523099 拍，Dhrystone 100 次为 74228 拍，均与上版一致。
+
+[测量和验证](../EXPERIMENT.md) · [默认版构建命令](../README.md#构建与测试)。交付目录 `dist/V7.0.8/`，SHA256 校验及 ZIP 解压重建通过。未上板，未推送。
+
 ## 2026-12-28 Atto V7.0.7
 
 本地标签 `atto-v7.0.7`。从 V7.0.6（`fad7e4e8`）合入 `795cffea`。BEQ/BNE 按字节并行判等，大小比较按操作码选择无符号标志。默认 CPU 为 296 LUT、34 FF、13 ALU，整机为 504 LUT、164 FF、48 ALU、453 CLS、8 BSRAM、1 DSP。相比上版，CPU 减少 3 LUT，整机减少 1 LUT，增加 3 CLS。
