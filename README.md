@@ -6,7 +6,7 @@
 
 Area 版保留 CSR、返回地址栈和双路数据旁路。V4.8.58 用专用选择器处理 Load 写回位 15 至 8。相对 V4.8.57，CPU 和整机各少 4 个 LUT，整机多用 7 个 CLS。
 
-[交付件](dist/V4.8.58/README.md) · [版本报告](docs/official_v4858.md) · [回归记录](docs/regression_v4858.json) · [上一版 V4.8.57 发布页](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
+[交付件](dist/V4.8.58/README.md) · [版本报告](docs/v4_reports/official_v4858.md) · [回归记录](docs/v4_reports/regression_v4858.json) · [上一版 V4.8.57 发布页](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
 
 ## FPGA 资源
 
@@ -71,11 +71,11 @@ python -B script/release_v4858/test.py
 ./build.ps1 -V4858 -DisableExplicitMuxLut
 ```
 
-可追加 `-GenerateOnly` 只生成 RTL。直接调用 `GenerateArea` 时，第 8 个参数 `useExplicitMuxLut` 默认为 `true`。关闭显式实例化后，综合器仍可自行推断专用选择器。该配置实测未满足 27 MHz，仅用于对照。[实测结果](docs/official_v4858.md#专用选择器开关对照)
+可追加 `-GenerateOnly` 只生成 RTL。直接调用 `GenerateArea` 时，第 8 个参数 `useExplicitMuxLut` 默认为 `true`。关闭显式实例化后，综合器仍可自行推断专用选择器。该配置实测未满足 27 MHz，仅用于对照。[实测结果](docs/v4_reports/official_v4858.md#专用选择器开关对照)
 
 ## 源码与历史
 
-- Area 处理器与 SoC 设计说明 · [中文](docs/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf) · [English](docs/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf)
+- Area 处理器与 SoC 设计说明 · [中文](docs/v4_reports/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf) · [English](docs/v4_reports/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf)
 - [CPU 和 SoC Scala 源码](src/area/scala)
 - [板级 RTL](src/board/tangnano4k)
-- [历版资源与性能对比](docs/area_performance.md)
+- [历版资源与性能对比](docs/benchmark_reports/area_performance.md)

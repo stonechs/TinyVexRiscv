@@ -53,4 +53,4 @@ python ./script/jtag_port/host/murax_jtag_debug.py --count 10
 
 上述首次校验失败和点灯测试是历史记录。JTAG 构建现已设置 `-bit_security 0`，生成配置中的 `security_bit_enable = false`。重新下载到 SRAM 并校验，Gowin 返回 `Verify success`。未写 Flash。
 
-当前板卡已通过 50,000 次 Dhrystone 自检。邮箱偏移 8 提供系统周期计数。测量结果和复现步骤见 [dhrystone.md](dhrystone.md)。
+当前板卡已通过 50,000 次 Dhrystone 自检。邮箱偏移 8 提供系统周期计数。测量结果和复现步骤见 [dhrystone.md](benchmark_reports/dhrystone.md)。

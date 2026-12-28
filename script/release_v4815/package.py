@@ -29,10 +29,10 @@ files = {
     "MuraxV4.8.15.fs": pnr / "MuraxV4.fs",
     "netlist/murax_jtag_post_pnr.v": pnr / "MuraxV4.vo",
     "reports/murax_jtag_syn_rsc.xml": build / "impl/gwsynthesis/MuraxV4_syn_rsc.xml",
-    "reports/area_performance.csv": root / "docs/area_performance.csv",
+    "reports/area_performance.csv": root / "docs/benchmark_reports/area_performance.csv",
     "reports/tests.json": build / "tests.json",
     "reports/jtag.log": build / "sim/jtag.log",
-    "README.md": root / "docs/official_v4815.md",
+    "README.md": root / "docs/v4_reports/official_v4815.md",
 }
 for suffix in ["_tr_content.html",".rpt.txt",".timing_paths"]:
     files["reports/murax_jtag"+suffix]=pnr / ("MuraxV4"+suffix)

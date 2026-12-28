@@ -44,7 +44,7 @@ if __name__ == '__main__':
     new = netlist.extract('4856')
     for version in ('4855', '4856'):
         report_muxes(version)
-    with (ROOT / 'docs/lut_v4856.csv').open('w', newline='', encoding='utf8') as f:
+    with (ROOT / 'docs/v4_reports/lut_v4856.csv').open('w', newline='', encoding='utf8') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['module', 'group', 'V4.8.55', 'V4.8.56', 'delta'])
         for key in sorted(old.keys() | new.keys()):

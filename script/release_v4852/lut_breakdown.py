@@ -86,7 +86,7 @@ def extract(version):
 
 if __name__ == '__main__':
     old, new = map(extract,HASHES)
-    with (ROOT/'docs/lut_v4852.csv').open('w', newline='', encoding='utf8') as f:
+    with (ROOT/'docs/v4_reports/lut_v4852.csv').open('w', newline='', encoding='utf8') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['module','group','V4.8.51','V4.8.52','delta'])
         for k in sorted(old.keys() | new.keys()):

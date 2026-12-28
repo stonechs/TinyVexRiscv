@@ -18,7 +18,7 @@ if __name__ == '__main__':
     # the Decode PC and the RAS with mutually exclusive enables.
     netlist.TABLES[:1] = [(10, 'CACA', 'Fetch base'), (20, 'F888', 'Fetch base')]
     new = netlist.extract('4855')
-    with (ROOT / 'docs/lut_v4855.csv').open('w', newline='', encoding='utf8') as f:
+    with (ROOT / 'docs/v4_reports/lut_v4855.csv').open('w', newline='', encoding='utf8') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['module', 'group', 'V4.8.54', 'V4.8.55', 'delta'])
         for key in sorted(old.keys() | new.keys()):

@@ -160,5 +160,5 @@ if __name__ == '__main__':
     parser.add_argument('--experiments', type=Path, metavar='CSV')
     args = parser.parse_args()
     entries = [item.split('=', 1) for item in args.runs]
-    write_ledger(args.experiments or root / 'docs/area_performance.csv',
+    write_ledger(args.experiments or root / 'docs/benchmark_reports/area_performance.csv',
                  [(key, Path(folder)) for key, folder in entries], bool(args.experiments))

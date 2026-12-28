@@ -36,7 +36,7 @@ if __name__ == '__main__':
             muxes = [line for line in vo.splitlines() if line.startswith(f'MUX2_LUT{level} ')]
             print(version, f'MUX2_LUT{level} CPU / SoC',
                   sum('murax/system_cpu/' in line for line in muxes), len(muxes))
-    with (ROOT / 'docs/lut_v4858.csv').open('w', newline='', encoding='utf8') as f:
+    with (ROOT / 'docs/v4_reports/lut_v4858.csv').open('w', newline='', encoding='utf8') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['module', 'group', 'V4.8.57', 'V4.8.58', 'delta'])
         for key in sorted(old.keys() | new.keys()):

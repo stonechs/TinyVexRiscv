@@ -6,7 +6,7 @@
 
 The Area configuration retains CSR support, a return address stack and two forwarding paths. V4.8.58 uses dedicated multiplexers for load result bits 15–8. CPU and SoC LUT counts each fall by four, while occupied CLS increase by seven.
 
-[Deliverables](dist/V4.8.58/README.md) · [Version report](docs/official_v4858.md) · [Regression record](docs/regression_v4858.json) · [Previous release V4.8.57](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
+[Deliverables](dist/V4.8.58/README.md) · [Version report](docs/v4_reports/official_v4858.md) · [Regression record](docs/v4_reports/regression_v4858.json) · [Previous release V4.8.57](https://github.com/stonechs/VexRiscv/releases/tag/V4.8.57)
 
 ## FPGA resources
 
@@ -71,11 +71,11 @@ The default build instantiates both Gowin primitives in the CPU and SoC and writ
 ./build.ps1 -V4858 -DisableExplicitMuxLut
 ```
 
-Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `useExplicitMuxLut`, defaults to `true`. Synthesis may still infer dedicated multiplexers. The inferred build missed 27 MHz in testing. [Comparison](docs/official_v4858.md#专用选择器开关对照)
+Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `useExplicitMuxLut`, defaults to `true`. Synthesis may still infer dedicated multiplexers. The inferred build missed 27 MHz in testing. [Comparison](docs/v4_reports/official_v4858.md#专用选择器开关对照)
 
 ## Source and history
 
-- Area Processor and SoC Design Guide · [English](docs/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf) · [中文](docs/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf)
+- Area Processor and SoC Design Guide · [English](docs/v4_reports/cpu_design_v4858.en.md) · [English PDF](output/pdf/cpu_design_v4858.en.pdf) · [中文](docs/v4_reports/cpu_design_v4858.md) · [中文 PDF](output/pdf/cpu_design_v4858.pdf)
 - [CPU and SoC Scala sources](src/area/scala)
 - [Board RTL](src/board/tangnano4k)
-- [Historical resource and performance comparisons](docs/area_performance.md)
+- [Historical resource and performance comparisons](docs/benchmark_reports/area_performance.md)

@@ -58,7 +58,7 @@ def read(version):
 
 if __name__ == '__main__':
     old, new = read('4853'), read('4854')
-    with (ROOT / 'docs/ff_v4854.csv').open('w', newline='', encoding='utf8') as out:
+    with (ROOT / 'docs/v4_reports/ff_v4854.csv').open('w', newline='', encoding='utf8') as out:
         w = csv.writer(out, lineterminator='\n')
         w.writerow(['module', 'group', 'V4.8.53', 'V4.8.54', 'delta'])
         for key in sorted(old.keys() | new.keys()):
