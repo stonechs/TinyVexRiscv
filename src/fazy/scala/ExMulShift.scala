@@ -19,9 +19,10 @@ private class RegisteredMultiplier extends BlackBox {
 
 class ExMulShift extends Component {
   val io = new Bundle {
-    val logicData, sum = in Bits(32 bits)
+    val logicData, lhs, rhs = in Bits(32 bits)
     val factor = in Bits(16 bits)
-    val useLogic, slt, less = in Bool()
+    val useLogic, slt = in Bool()
+    val less = out Bool()
     val fill, sign, left, right = in Bool()
     val signedA, signedB, ordinary, clear, advance = in Bool()
     val writeData = out Bits(32 bits)
@@ -29,7 +30,7 @@ class ExMulShift extends Component {
   noIoPrefix()
   val a = Bits(32 bits)
   for (i <- 0 until 32)
-    a(i) := Cells.wide(io.sum(i), io.logicData(i), io.useLogic)
+    a(i) := Cells.wide(io.rhs(i), io.logicData(i), io.useLogic)
 
   private val unit = new RegisteredMultiplier
   val product = unit.DOUT
@@ -39,20 +40,39 @@ class ExMulShift extends Component {
   val hi = Bits(16 bits)
   val right = io.right
   val left = io.left
-  val pick = Mux(io.fill, io.sign, right)
-  val lowFill = io.fill || left
+  // SLT/SLTU use bit 32 of the extended difference. Zero the rest
+  // of the word in the same LUTs that implement load sign extension.
+  val slt = product(53)
+  val fill = io.fill || slt
+  val pick = Mux(fill, io.sign && !slt, right)
+  val lowFill = fill || left
+  val clearByte = left || slt
   for (i <- 0 until 16) {
-    lo(i) := (if (i < 8) Cells.lut(0x00ca, product(i), product(i+16), right, left)
+    lo(i) := (if (i < 8) Cells.lut(0x00ca, product(i), product(i+16), right, clearByte)
               else Cells.select(product(i), product(i+16), pick, lowFill))
-    val top = Cells.select(product(i+16), product(i+32), pick, io.fill)
+    val top = Cells.select(product(i+16), product(i+32), pick, fill)
     hi(i) := Cells.wide(top, product(i), left)
   }
-  io.writeData := hi ## lo
-  val feedback = B(22 bits, default -> product(48)) ## hi ## lo
-  unit.C := feedback | (io.slt && io.less).asBits.resize(54)
+  io.less := product(32)
+  io.writeData := hi ## lo(15 downto 1) ## Mux(slt, product(32), lo(0))
+  val feedback = hi ## lo
+  // C holds the first operand for arithmetic and the partial product
+  // for multiply/shift. Only bit 32 needs arithmetic sign extension.
+  val sign = io.signedA && io.lhs.msb
+  // Only the low feedback word comes directly from a LUT4. The high
+  // half already ends in a dedicated mux, so let synthesis map it.
+  val addend = Bits(32 bits)
+  for (i <- 0 until 32)
+    addend(i) := (if (i < 16) Cells.wide(io.lhs(i), feedback(i), io.useLogic)
+                  else Mux(io.useLogic, feedback(i), io.lhs(i)))
+  // Keep the SLT tag in the same registered result. Bias the unused
+  // upper bits by 2^52: |A*B| < 2^48 and C[48:0] < 2^49, so neither
+  // sign nor carry can disturb bit 53. Bits 48:0 retain normal semantics.
+  unit.C := io.slt ## B"1000" ## B(16 bits, default -> product(48)) ##
+    Mux(io.useLogic, product(48), sign) ## addend
   val neg = io.signedB && io.factor.msb
   unit.A := neg ## neg ## (io.factor | io.ordinary.asBits.resize(16))
-  unit.B := B(4 bits, default -> (io.signedA && io.logicData.msb)) ## a
+  unit.B := B(4 bits, default -> (io.signedA && a.msb)) ## a
   unit.ASIGN := True
   unit.BSIGN := True
   unit.CASI := 0

@@ -1,3 +1,57 @@
+# Atto V7.0.4 默认版单 DSP 加减法
+
+2026-12-28，正式分支 `atto` 从 V7.0.3（`49b22040`）合入 `exp/atto-v703-dsp-add` 的 `15c189c0`。本地标签 `atto-v7.0.4`。保留单 DSP 和原有寄存器数量，将 CPU 进位链缩至 13 位。下表中 first、half、logic 和 tag 为实验过程记录，正式版采用 halftag 的实现。
+
+## 数据路径
+
+- `ExMulShift.scala` 的 MULTALU36X18 仍采用模式 0 和 OUT_REG=1。算术时 C 接原左操作数，B 接右操作数，A 取 +1 或 −1。ADD、ADDI、AUIPC、链接地址等计算 C+B，SUB 计算 C−B。逻辑与乘移仍用原来的 B 输入通道和 C 反馈窗口，两个乘法拍之间不借用寄存器堆。
+- `FazyDatapath.scala` 将现有移位因子的行列译码同时置位以构造 −1。SLT、SLTU 及大小分支对左右操作数按比较类型扩展，再取差值的位 32。把比较写回标记放入 C[53]，C[52:49] 固定为 1000。乘积绝对值小于 2^48，低 49 位加数小于 2^49，加入 2^52 后不会借用或进位到位 53。DOUT[53] 与比较结果共用 CE 和复位，MEM 使用原来的窄加载填充逻辑输出 0 或 1。
+- 组合进位链只算低 13 位。PC 直接取和的 [12:2]。对 I/S 型地址，正偏移且产生进位时高位加一，负偏移且没有进位时高位减一，其他情况高位保持。高位通过前缀与或和逐位异或产生，保留全部 32 位总线地址及原有 EX 请求时机。加载的字节位置随 DSP 结果保存。
+- `FazyFetch.scala` 保持 BEQ/BNE 和无链接 JAL/JALR 的 EX 提前取指。BLT/BGE/BLTU/BGEU 在 EX 发起减法，MEM 用差值判定是否执行原重定向。没有增加流水级或额外的访存等待拍。
+
+## 默认版测量
+
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，place 2、route 2。CPU 取 `MuraxV4_syn_rsc.xml` 的 system_cpu 子树，整机取 PNR `MuraxV4.rpt.txt`。所有行均为 CPU 2 BSRAM、整机 8 BSRAM，整个设计使用 1 个 MULTALU36X18。
+
+| 方案 | CPU LUT / FF / ALU | 整机 LUT / FF / ALU | CLS | Fmax MHz | 27 MHz |
+|---|---:|---:|---:|---:|---|
+| V7.0.3 | 278 / 49 / 32 | 471 / 179 / 67 | 436 | 28.896 | 通过 |
+| first，组合选择比较结果 | 312 / 49 / 13 | 524 / 179 / 48 | 445 | 22.953 | 失败 |
+| half，低半字用专用选择器，单独寄存比较标记 | 298 / 50 / 13 | 506 / 180 / 48 | 444 | 27.466 | 通过 |
+| logic，上半字复用逻辑输出 | 286 / 50 / 13 | 498 / 180 / 48 | 457 | 26.436 | 失败 |
+| tag，上半字复用逻辑输出并用 DSP 保存比较标记 | 286 / 49 / 13 | 498 / 179 / 48 | 461 | 26.346 | 失败 |
+| V7.0.4，低半字用专用选择器并用 DSP 保存比较标记 | 298 / 49 / 13 | 506 / 179 / 48 | 443 | 29.823 | 通过 |
+
+首版在 ex_writeback_tb 切入 SLT 时出现上升沿前写回变化。单独登记比较标记解决此问题，最终改为随 DSP 输出同步保存。把专用 MUX2_LUT5 或 MUX2_LUT6 同样用于直接接收高半字的两个试验分别触发 CK3001、CK2068，原因是高半字的输入驱动类型不满足原语限制。最终版由综合器映射这部分选择逻辑。
+
+最终版减少 19 个 ALU，CPU 多用 20 个 LUT，整机多用 35 个 LUT 和 7 个 CLS。按 CPU 综合层次拆分，execute_FazyMul_unit 使用的 LUT 从 42 增至 61，其余 CPU 逻辑从 236 增至 237。新增的输入选择与地址高位修正抵消了进位链的面积收益。本次合入优先减少 ALU 占用，保留这一面积取舍。实测 27 MHz 最小建立和保持余量为 1.753 ns 和 0.439 ns，违例均为零。单次布线结果不能说明所有布局的频率趋势。
+
+| Verilator 短测 | 周期 | 退休指令 | EX 有效拍 | 每 MHz | 27 MHz 折算 | Fmax 折算 |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 523099 | 250881 | 266701 | 1.911684 | 51.62 | 57.01 |
+| Dhrystone 100 次，DMIPS | 74228 | 36213 | 36214 | 0.766762 | 20.70 | 22.87 |
+
+两项短测的周期、退休指令和 EX 有效拍与 V7.0.3 相同。未上板，未做 SDF 回标。
+
+## 验证与复现
+
+按 [工具链记录](docs/environment.md) 配置环境，在干净的 V7.0.4 工作树运行。版本号只选择目录。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.0.4
+$d = 'build/v704_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.0.4 --rtl "$d/MuraxJtag.v"
+python -B tests/fazy/atto_ex_redirect.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.0.4
+```
+
+- Yosys SAT 从生成的 DSP A/B/C 引脚检查加减因子及低 33 位结果，验证 SLT 标记、大小分支选择、链接地址、PC 反推、EX 跳转重试和所有合法 I/S 型访存的完整地址。将任意有符号 49 位乘积加入 C，检查比较标记。单独在实验 RTL 副本中反转地址位 31、清除保护偏置、禁止减法，各自得到预期反例。SAT 检查的是组合逻辑，跨拍行为由仿真覆盖。
+- [JTAG 仿真命令](docs/experiments/fazy-v5030-mux.md#复现)在上述默认目录运行 RAM_RESULTS=0 和 1。USER2 状态、USER1 地址边界和 HOLD 后结果读回均通过。
+- Icarus 与 Gowin 原语模型的 19 项定向回归全部通过。18 项子集覆盖 1024 组大小分支、4096 次 AUIPC 和 2048 次后继取指被拒。独立 dual18 长测通过 113664 次寄存器写回检查，记录到 36736 个额外 EX 拍。日志为 `build/v704-tests.log` 和 `build/v704-dual18.log`。
+- 正式工作树从 Scala 重建，生成的 MuraxJtag.v 与实验分支最终重建结果逐字节一致。布线网表与位流仅有生成时间注释不同。寄存器堆初始化文件与 V7.0.3 一致。
+- 交付目录 `dist/V7.0.4/` 中的默认工程 22 项、`release/` 下的位流和压缩包均通过 SHA256 校验。解压 `AttoV7.0.4.zip` 后重新校验 22 项，在解压目录运行 `gw_sh.exe build_gowin.tcl`，生成的 `impl/pnr/AttoV7.fs` 与随包位流仅生成时间注释不同，布线 Fmax 同为 29.823 MHz。
+
 # Atto V7.0.3 默认版 PC 反推
 
 2026-12-28，基于 V7.0.2 `05ccc65c`。从 `exp/atto-v702-asic-pc` 的 `35d0028f` 选取 PC 反推和相关测试。正式生成的 MuraxJtag.v 与实验目录 `build/split` 下的 PC 单项版本逐字节相同。乘移 DSP 与寄存器堆保持原设计，RF 初始化文件和 V7.0.2 相同。

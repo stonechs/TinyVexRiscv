@@ -51,7 +51,15 @@ module dsp_tb;
           dut.lastStageRegFileWrite_valid !== 1 ||
           dut.dual18High !== high ||
           dut.dual18Second !== lift ||
-          (lift ? {dut.execute_FazyMul_unit.unit.DOUT[15:0],16'b0} :
+`ifdef FAZY_DSP_ADD
+          // SLT consumes the sign of the full difference, while the RF
+          // must see a zero-extended boolean. Check both destinations.
+          ((op == 32'h0020a1b3 || op == 32'h0020b1b3) ?
+           {31'b0,dut.execute_FazyMul_unit.unit.DOUT[32]} :
+`else
+          (
+`endif
+           lift ? {dut.execute_FazyMul_unit.unit.DOUT[15:0],16'b0} :
            high ? dut.execute_FazyMul_unit.unit.DOUT[47:16] :
                   dut.execute_FazyMul_unit.unit.DOUT[31:0]) !== expected ||
           dut.RegFilePlugin_regFile[3] !== expected)
@@ -83,6 +91,9 @@ module dsp_tb;
       x=i<64 ? edge_value(i/8) : $random(seed);
       y=i<64 ? edge_value(i%8) : $random(seed);
       check(32'h002081b3,x+y,0);
+`ifdef FAZY_DSP_ADD
+      check(32'h402081b3,x-y,0);
+`endif
       check(32'h0020c1b3,x^y,0);
       check(32'h0020a1b3,$signed(x)<$signed(y),0);
       check(32'h0020b1b3,x<y,0);

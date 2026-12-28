@@ -146,7 +146,7 @@ def package(output, version):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("7.0.0", "7.0.1", "7.0.2", "7.0.3"), default="7.0.3")
+    parser.add_argument("--version", choices=("7.0.0", "7.0.1", "7.0.2", "7.0.3", "7.0.4"), default="7.0.4")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     package((args.output or ROOT / "dist" / f"V{args.version}").resolve(), args.version)

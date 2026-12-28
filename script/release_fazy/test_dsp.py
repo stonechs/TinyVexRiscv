@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '7.0.0', '7.0.1', '7.0.2', '7.0.3'), default='7.0.3')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '7.0.0', '7.0.1', '7.0.2', '7.0.3', '7.0.4'), default='7.0.4')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -54,6 +54,8 @@ serial = args.version == '5.0.30'
 if serial:
     defines.append('-DFAZY_MEM_ALU')
     source = rtl.read_text()
+    if 'execute_FazyMul_unit_less' in source:
+        defines.append('-DFAZY_DSP_ADD')
     if 'FazyPipeline_previous' in source:
         defines.append('-DFAZY_SHARED_PC')
     if 'execute_EX_TARGET' in source:
@@ -91,6 +93,8 @@ if args.version in ('5.0.28', '5.0.29', '5.0.30'):
     cases.append(('rf_address_tb', 'fazy/v5028_rf_address_tb.v'))
 if args.version in ('5.0.29', '5.0.30') and mode:
     cases.append(('factor_lane_tb', 'fazy/v5029_factor_lane_tb.v'))
+if serial and '-DFAZY_DSP_ADD' in defines:
+    cases.append(('dsp_branch_tb', 'fazy/atto_dsp_branch_tb.v'))
 if serial and '-DFAZY_SHARED_PC' in defines:
     cases.append(('pc_sweep_tb', 'fazy/atto_pc_sweep_tb.v'))
 if serial:

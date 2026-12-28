@@ -239,9 +239,11 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         }
       }
 
-      val sub = ordinary && input(SRC_USE_SUB_LESS)
+      val dspAdd = pipeline.service(classOf[FazyMul]).dspOutputReg
+      val chainWidth = if (dspAdd) scala.math.max(pcWidth, 13) else 32
+      val sub = if (dspAdd) False else ordinary && input(SRC_USE_SUB_LESS)
       val sum = Bits(32 bits)
-      val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
+      val carry = (0 until chainWidth).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
         cell.I0 := a(i)
         cell.I1 := b(i)
@@ -250,9 +252,23 @@ class FazySrc(val pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         sum(i) := cell.SUM
         cell.COUT
       }
+      // For I/S offsets the bits above the PC are all copies of the
+      // sign. Only a carry or borrow can change the upper address.
+      if (chainWidth < 32) {
+        val negative = b(chainWidth-1)
+        val up = carry && !negative
+        val down = !carry && negative
+        for (i <- chainWidth until 32) {
+          val toggle = if (i == chainWidth) carry ^ negative else {
+            val prefix = a(i-1 downto chainWidth)
+            (up && prefix.andR) || (down && !prefix.orR)
+          }
+          sum(i) := a(i) ^ toggle
+        }
+      }
       insert(SRC_ADD) := sum
       insert(SRC_ADD_SUB) := sum
-      insert(SRC_LESS) := !carry ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
+      if (!dspAdd) insert(SRC_LESS) := !carry ^ (!input(SRC_LESS_UNSIGNED) && (a.msb ^ b.msb))
     }
     decode.insert(SRC2_FORCE_ZERO) := decode.input(SRC_ADD_ZERO) && !decode.input(SRC_USE_SUB_LESS)
   }
@@ -369,13 +385,17 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         // (row & column) | (data & passLo). SB takes the completed
         // low byte as data for the next byte. The high halfword mux
         // shares each lane LUT with the RAM write path.
+        // In arithmetic mode the signed multiplier is +1 or -1.
+        // Share the existing row/column factor decoder for all ones.
+        val subtract = input(SRC_USE_SUB_LESS) && !input(USE_LOGIC)
+        val columns = col | B(4 bits, default -> subtract)
         val lanes = Bits(4 bits)
         for (i <- 0 until 4)
-          lanes(i) := active && !second && index(3 downto 2) === i
+          lanes(i) := subtract || (active && !second && index(3 downto 2) === i)
         for (i <- 0 until 16) {
           val data = if (i < 8) input(RS2)(i)
                      else Cells.wide(input(RS2)(i), factor(i-8), sb)
-          val lane = Cells.lut(0xf888, lanes(i/4), col(i%4), data, passLo)
+          val lane = Cells.lut(0xf888, lanes(i/4), columns(i%4), data, passLo)
           factor(i) := lane
           factor(i+16) := Cells.wide(lane, input(RS2)(i+16), passHi)
         }
@@ -385,17 +405,18 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
         unit.io.factor := factor(31 downto 16)
-        unit.io.signedA := inst(30) || (mul && op.xorR)
-        unit.io.signedB := second && op === B"01"
+        unit.io.signedA := Mux(input(USE_LOGIC), inst(30) || (mul && op.xorR), !input(SRC_LESS_UNSIGNED))
+        unit.io.signedB := subtract || (second && op === B"01")
         unit.io.left := second && !highWord
         unit.io.right := highWord
-        unit.io.ordinary := !(mul || active || input(IS_SLT))
+        unit.io.ordinary := !(mul || active)
         unit.io.clear := !arbitration.isValid && !memory.arbitration.isStuck
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
-        unit.io.sum := input(SRC_ADD_SUB)
+        unit.io.lhs := input(SRC1)
+        unit.io.rhs := input(SRC2)
         unit.io.slt := input(IS_SLT)
-        unit.io.less := input(SRC_LESS)
+        insert(SRC_LESS) := unit.io.less
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)
         unit.io.advance := advance

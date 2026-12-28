@@ -1,4 +1,4 @@
-"""Prove default Atto PC reconstruction, fetch, EX selection, link and retry logic."""
+"""Prove default Atto PC, redirect, arithmetic and bus address logic."""
 import argparse
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ import tempfile
 from atto_v700_equiv import CELLS, extract_cpu
 
 
-# Mode 2 is the 32-bit CPU carry chain. Resolve parameters before flattening
+# Mode 2 implements the PC and address carry chain. Resolve parameters before flattening
 # so all explicit LUT4 instances use their individual truth tables.
 ADDSUB = """
 module ALU #(parameter ALU_MODE=2)(input I0,I1,I3,CIN,output SUM,COUT);
@@ -35,13 +35,76 @@ REFERENCE = """
   wire [31:0] link = srcPc+4;
   wire issue = early && taken;
   wire retry = taken && !(issue && iBus_cmd_ready);
-  assign bad = bad_pc || srcEx && !srcRedirect && (srcPc[1:0]==0) && !srcPc[31:13] &&
+  // PREDICATE_CHECKS
+  assign bad = bad_pc || bad_math || srcEx && !srcRedirect && (srcPc[1:0]==0) && !srcPc[31:13] &&
     (eqbr || relbr || jal || jr) &&
-    ((execute_EX_TARGET != early) || (execute_BRANCH_COND_RESULT != taken) ||
-     (iBus_cmd_valid != issue) || (execute_BRANCH_DO != retry) ||
+    ((execute_EX_TARGET != early) || (execute_BRANCH_COND_RESULT != pending) ||
+     (iBus_cmd_valid != issue) || (execute_BRANCH_DO != retry_ex) ||
      (issue && (iBus_cmd_payload_pc != (target & 32'h1ffc))) ||
-     (!early && !relbr && (execute_SRC_ADD_SUB != link)));
+     (!early && !relbr && (link_result != link)));
 """
+
+# Check the real pins going into the registered macro. For these operations
+# the factor must be exactly +1 or -1, so no general multiplier is needed.
+DSP_PINS = """
+  wire [17:0] mult;
+  wire [35:0] rhs;
+  wire [53:0] lhs;
+  wire [32:0] arithmetic = mult[17] ? lhs[32:0]-rhs[32:0] : lhs[32:0]+rhs[32:0];
+"""
+
+DSP_CHECK = """
+  wire pending = relbr || taken;
+  wire retry_ex = relbr || retry;
+  wire [31:0] link_result = arithmetic[31:0];
+  // Every reachable factor is in [-32768,65535] and the top nibble of
+  // B is sign or zero extension. Test every signed 49-bit product as
+  // an independent input to the biased adder, including both extremes.
+  wire [53:0] guarded_sum = lhs + {{5{prod[48]}}, prod};
+  wire bad_tag = mult[17] != mult[16] || (mult[17] && !mult[15]) ||
+                 (|rhs[35:32] && !(&rhs[35:32])) ||
+                 lhs[52:49] != 4'b1000 || guarded_sum[53] != execute_IS_SLT;
+  wire [31:0] offS = {{20{i[31]}},i[31:25],i[11:7]};
+  wire load = i[6:0]==7'h03 && (i[14:12]<=2 || i[14:12]==4 || i[14:12]==5);
+  wire store = i[6:0]==7'h23 && i[14:12]<=2;
+  wire regop = i[6:0]==7'h33 && (i[31:25]==0 || (i[31:25]==32 && !i[14:12]));
+  wire add = (regop || i[6:0]==7'h13) && !i[14:12];
+  wire slt = (regop || i[6:0]==7'h13) && i[14:13]==1;
+  wire [31:0] second = regop ? srcRs2 : offI;
+  wire [31:0] addr = srcRs1 + (store ? offS : offI);
+  wire minus = slt || relbr || (add && regop && i[30]);
+  wire utype = i[6:0]==7'h17 || i[6:0]==7'h37;
+  wire [31:0] upper = {i[31:12],12'b0} + (i[5] ? 0 : srcPc);
+  wire bad_math = bad_tag || srcEx && !srcRedirect && !srcBeat && !srcPc[1:0] && !srcPc[31:13] &&
+    (((add || slt || relbr || load || utype || ((jal || jr) && !early)) &&
+       mult != (minus ? 18'h3ffff : 18'd1)) ||
+     (add && arithmetic[31:0] != (minus ? srcRs1-second : srcRs1+second)) ||
+     ((slt || add || load || utype || relbr || jal || jr) && execute_IS_SLT != slt) ||
+     (slt && arithmetic[32] != (i[12] ? srcRs1<second : $signed(srcRs1)<$signed(second))) ||
+     (utype && arithmetic[31:0] != upper) ||
+     ((load || store) && execute_SRC_ADD != addr) ||
+     (load && arithmetic[31:0] != addr) ||
+     (relbr && memory_FazyBranch_allow != taken));
+"""
+
+
+def expose_dsp(build, rtl):
+    text = (build / "MuraxJtag.v").read_text()
+    unit = text[text.index("module ExMulShift ("):].split("endmodule", 1)[0]
+    unit = unit.replace("module ExMulShift (", """module ExMulShift (
+      output [17:0] pin_a, output [35:0] pin_b, output [53:0] pin_c, input [53:0] prev,""")
+    unit, n = re.subn(r"  MULTALU36X18 #.*?\n  \);", """
+      assign pin_a = unit_A;
+      assign pin_b = unit_B;
+      assign pin_c = unit_C;
+      assign unit_DOUT = prev;""", unit, flags=re.S)
+    if n != 1:
+        raise ValueError("Unexpected registered DSP instance")
+    rtl = rtl.replace("module cpu (", "module cpu (input [53:0] prev, input [48:0] prod,")
+    inst = "  ExMulShift execute_FazyMul_unit ("
+    rtl = rtl.replace(inst, DSP_PINS + inst + ".prev(prev), .pin_a(mult), .pin_b(rhs), .pin_c(lhs),")
+    return rtl, unit + "endmodule"
+
 
 SHARED_PC = """
   wire [8:0] word_pc = srcDecPc[10:2] - ((srcEx || execute_REDIRECT) ? 9'd1 : 9'd0);
@@ -85,13 +148,30 @@ def verify(build, work):
         # the real B operand, including the low word address reconstruction.
         cuts["execute_PC"] = "srcEx ? srcPc : {srcPc[31:11], FazyPipeline_current[10:0]}"
         pc_check = SHARED_PC
+    checks = """
+  wire pending = taken;
+  wire retry_ex = retry;
+  wire [31:0] link_result = execute_SRC_ADD_SUB;
+  wire bad_math = 1'b0;
+"""
+    script, unit = SCRIPT, ""
+    if "execute_FazyMul_unit_less" in rtl:
+        rtl, unit = expose_dsp(build, rtl)
+        # The held opcode selects the registered comparison in MEM.
+        cuts["execute_SRC_LESS"] = "arithmetic[32]"
+        checks = DSP_CHECK
+        # Any old multiplier/window state may be present in the feedback
+        # path. Cut its FF outputs without constraining the values.
+        script = (SCRIPT.replace("delete t:ExMulShift t:MUX2_LUT6", "delete t:MUX2_LUT6")
+                  .replace("check -assert", "cutpoint t:$*dff*\nopt_clean\ncheck -assert"))
     for name, expr in cuts.items():
         rtl, n = re.subn(rf"  assign {name} = .*?;", f"  assign {name} = {expr};", rtl)
         if n != 1:
             raise ValueError(f"Unexpected driver for {name}")
-    (work / "check.v").write_text(rtl.replace("endmodule", pc_check + REFERENCE + "endmodule"))
+    reference = REFERENCE.replace("// PREDICATE_CHECKS", checks)
+    (work / "check.v").write_text(rtl.replace("endmodule", pc_check + reference + "endmodule") + "\n" + unit)
     (work / "cells.v").write_text(CELLS + ADDSUB)
-    (work / "check.ys").write_text(SCRIPT)
+    (work / "check.ys").write_text(script)
     subprocess.run(["yosys", "-s", "check.ys"], cwd=work, check=True)
 
 
