@@ -342,7 +342,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         insert(STORE_HALF) := factor(15 downto 0)
         storeSource = out(Bits(16 bits)).setName("storeSource")
         storeSource := factor(31 downto 16)
-        // Combine the partial products before the EX/MEM register.
+        // Both half products advance together on the EX/MEM edge.
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
         unit.io.factor := factor

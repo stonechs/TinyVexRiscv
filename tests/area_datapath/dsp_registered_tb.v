@@ -10,7 +10,7 @@ module dsp_tb;
 `ifndef FAZY_PRE_5017
    .fill(1'b0),.sign(1'b0),
 `endif
-   .op(op),.zeroShift(zeroShift),.mul(mul),.shift(shift),.left(left),.arithmetic(arithmetic),.ordinaryReady(1'b1),.advance(advance),.writeData(result),.readyInMem(ready),.io_mainClk(clk));
+   .op(op),.zeroShift(zeroShift),.mul(mul),.shift(shift),.left(left),.arithmetic(arithmetic),.ordinaryReady(1'b1),.advance(advance),.writeData(result),.readyInMem(ready),.io_mainClk(clk),.resetCtrl_systemReset(1'b0));
  integer i,j,k,n=0,seed=506;
  reg [31:0] expected,x,y;
  reg signed [63:0] sa,sb,product;

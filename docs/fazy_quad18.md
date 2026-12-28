@@ -108,3 +108,75 @@ vvp.exe build/quad-mac/edges.vvp
 ## 第二版仿真结果
 
 16 项定向回归全部通过，含 107520 次 DSP 时钟及使能检查和 208 次延迟加载检查。独立乘法边界与停顿测试 2048 次通过。
+
+## 第三版　两个 MULTALU36X18 放进一个 DSP Block
+
+2026-12-27，在 `exp/fazy-quad18` 上接续第二版 `5477bac2`，资源基线仍为 `fazy` 的 V5.0.31 默认配置（代码 `4d569bea`）。目标是用两个完整 Macro 做一次有符号或无符号乘法，并实测能否放入同一 Block。仅验证默认配置，未上板。
+
+### 计算与寄存器
+
+把 B 分成 BL（无符号低 16 位）和 BH（按指令扩展的高 16 位）。A 保持 36 位，保留 SLT 的第 32 位。两个 Macro 同时计算乘积。
+
+```text
+T = A × BL
+U = A × BH + (T >>> 16)
+低字 = {U[15:0], T[15:0]}
+高字 = U[47:16]
+```
+
+低 Macro 的 C 固定为零，OUT_REG=1。高 Macro 的 PIPE_REG=1，CREG=0，OUT_REG=0。两个乘积在同一上升沿捕获，均由 advance 控制。MEM 前半拍由高 Macro 的 ALU 从 C 口加上已寄存的 T 算术右移 16 位的结果，下降沿写 RF。两次乘法并行，移位是固定布线。布线网表已核对寄存器配置。DSP 输出寄存器和流水寄存器均未计入普通 FF。
+
+与第二版相比不再动态对齐部分积，恢复 1 位 lowReg 和写回高低字选择。此处复用原版窄加载扩展和写回 LUT。第二版的固定输出窗口没有保留。MULTADDALU18X18 把两路乘积按相同位权相加，无法直接替换这里内部已按位权组合的 36×18 乘法。没有单独综合双 MULTADDALU18X18。
+
+### 资源与放置验证
+
+本机 Gowin UG287-1.3.3E 第 3 章图 3-1 及第 4.2 节说明一个 Block 包含两个 Macro，原版 MULT36X36 本身也占一个 Block。Gowin Education 1.9.11.03 在 GW1NSR-LV4CQN48PC6/I5 上将两个 MULTALU36X18 合计为 DSP 2/8。依据 SUG935-1.4.4E 的 INS_LOC 格式另做四次构建，分别锁定同一个 Block 的 A 和 B。自动布局的 2/8 本身无法证明同址。
+
+| 版本 | 乘移单元 LUT / ALU / FF | CPU LUT / ALU / FF | 整机 LUT / ALU / FF | DSP | CLS | Fmax MHz |
+|---|---:|---:|---:|---:|---:|---:|
+| V5.0.31 | 44 / 0 / 1 | 280 / 43 / 66 | 483 / 79 / 196 | 2 | 414 | 29.048 |
+| 第二版 | 90 / 0 / 0 | 330 / 43 / 65 | 534 / 79 / 195 | 2.5 | 452 | 32.540 |
+| 第三版自动布局 | 44 / 0 / 1 | 280 / 43 / 66 | 483 / 79 / 196 | 2 | 413 | 31.156 |
+
+| 第三版放置 | CLS | Fmax MHz | Setup / Hold ns | Fmax 折算 CoreMark | 位流 SHA-256 前 12 位 |
+|---|---:|---:|---:|---:|---|
+| 自动 | 413 | 31.156 | 4.941 / 0.709 | 90.29 | fa6673175c9d |
+| DSP_R19[0] A+B | 415 | 29.185 | 2.774 / 0.558 | 84.58 | d5a90ec66ae9 |
+| DSP_R19[1] A+B | 414 | 28.372 | 1.792 / 0.706 | 82.22 | 6fa9064e7806 |
+| DSP_R19[2] A+B | 418 | 29.993 | 3.697 / 0.709 | 86.92 | d6c108aded38 |
+| DSP_R19[3] A+B | 416 | 30.904 | 4.679 / 0.411 | 89.56 | 48aadd7487e5 |
+
+CPU 取综合 system_cpu 子树，整机取布线报告。五个工程使用相同的生成 RTL、27 MHz 约束和布局布线选项 2，均为 483 LUT、79 ALU、196 FF、8 BSRAM、152 MUX2_LUT5 和 24 MUX2_LUT6。四组约束均通过解析和布线。自动布局最紧建立路径仍从 FazyPipeline_saved 到指令 RAM。各位置单次布线，频率变化受布局影响，不能推断稳定提频。与 V5.0.31 相比没有节省 LUT、ALU、FF 或 DSP。
+
+### 第三版复现
+
+独立工作树运行本报告首版的标准命令即可生成第三版，两个子模块测试恢复了复位端口连接。以下为本机独立输出目录的复现步骤，沿用首版工具环境和已存在的默认板级工程。与正式版默认构建逐文件核对了板级 RTL、约束、固件、RF 初始化和工程脚本。
+
+```powershell
+$ErrorActionPreference='Stop'
+$root=(Get-Location).Path
+$out=Join-Path $root 'build/dual36'
+if(Test-Path $out) {throw 'exists'}
+New-Item -ItemType Directory -Path $out | Out-Null
+$base='build/v5031_socdsp0_soc'
+foreach($item in @('rtl','firmware','gw_jtag.v','MuraxV4.8.44.gprj','build_gowin.tcl')){Copy-Item -LiteralPath (Join-Path $base $item) -Destination $out -Recurse}
+./script/release_v4844/generate.ps1 -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar" -OutputDirectory $out -DspOutputReg 1 -SocDsp 0 -BoundsCheck 0 -InterruptEnable 0 -TimerBits 32 *> "$out/gen.log"
+Push-Location $out
+try { & "$env:GOWIN_IDE/bin/gw_sh.exe" build_gowin.tcl *> gowin.log
+Get-Content gowin.log -Tail 6 } finally {Pop-Location}
+python -B script/release_fazy/test_dsp.py --version 5.0.31 --rtl build/dual36/MuraxJtag.v
+python -B script/release_fazy/benchmark.py build/dual36
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+iverilog.exe -g2012 -DSYNTHESIS -s quad18_edges_tb -o build/dual36/edges.vvp build/dual36/MuraxJtag.v "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v" tests/fazy/quad18_edges_tb.v
+if ($LASTEXITCODE) { throw 'compile' }
+vvp.exe build/dual36/edges.vvp
+```
+
+同址验证从 `build/dual36` 复制上面列出的板级输入、生成的 MuraxJtag.v 和 RF 初始化镜像到独立目录 `build/dual36-packed{0,2,3}`，索引 1 的目录为 `build/dual36-packed`。分别在各自的 rtl/murax_tangnano4k_jtag.cst 末尾加入以下两行，方括号中的第一个索引同步取 0、1、2、3。进入对应目录执行 `& "$env:GOWIN_IDE/bin/gw_sh.exe" build_gowin.tcl`。
+
+```text
+INS_LOC "murax/system_cpu/execute_FazyMul_unit/lower" DSP_R19[3][A];
+INS_LOC "murax/system_cpu/execute_FazyMul_unit/upper" DSP_R19[3][B];
+```
+
+16 项 RTL 回归通过，含 107520 次 DSP 检查。额外 2048 次边界及停顿检查通过。Verilator 的周期、退休指令和两类 RAW 计数均与 V5.0.31 一致。CoreMark 用 345058 周期，2.8981/MHz，27 MHz 下折算 78.25。Dhrystone 100 次用 47816 周期，1.1903 DMIPS/MHz。以上均为短测，未做 SDF 回标。
