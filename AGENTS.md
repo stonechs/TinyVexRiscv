@@ -27,4 +27,5 @@
 
 - V6.0.0 为无乘法、无 DSP、逐位移位基线。
 - 后续报告同时列出 CPU 和整机的 LUT、FF、ALU、DSP、BSRAM。整机另列 CLS、Fmax 和跑分。
+- CPU 和整机均须列出 Yosys + Nangate45 的标准单元面积（µm²），与上一版同配置对比。分别报告寄存器堆单列和寄存器堆映射为标准单元两种结果，注明未计入的硬宏。方法见 docs/asic_nangate45.md。
 - 基线构建和 FF 归属见 README.md 与 docs/asic_baseline.md。

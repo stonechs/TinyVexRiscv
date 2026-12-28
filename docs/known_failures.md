@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-28 ASIC 整机顶层的 Yosys 复位识别
+
+对原始 `rtl/top.v` 执行 Yosys 0.71+50 的 `proc`，`reset_sync` 的 `if (!reset_n || !pll_lock)` 会触发 `Multiple edge sensitive events found for this signal!`。面积脚本只在临时副本中将条件拆为先判 `!reset_n`、再判 `!pll_lock`，两条分支均清零。敏感列表不变，只有 `reset_n` 下降沿异步触发，PLL 失锁仍在时钟沿采样。两版均通过 `check -assert`。
+
 ## 2026-12-27 ASIC V6.0.14 首次取指低位未定
 
 早期版本省略直接目标的最低两位选择器后，复位后的第一条取指在 Icarus 四态仿真中出现 `0000000X`。本机 `build/asic_v6014_low_x` 中的 `shared_pc_tb`、`pc_sweep_tb` 和 `fixed_phase_tb` 可复现。修正后由 PC 计算时隙控制 A 端使能，顺序取指和直接目标的两个操作数低两位都明确为零。JALR 仍对未对齐的 rs1 与立即数做完整加法后再对齐。

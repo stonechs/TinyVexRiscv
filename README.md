@@ -12,7 +12,11 @@ CPU 使用 308 LUT、72 FF、32 ALU、2 BSRAM。整机使用 566 LUT、202 FF、
 
 [LUT 分配、方案取舍、时序及跑分](docs/asic_v6.0.14.md) · [两版逐实例清单](docs/asic_v6.0.14_cpu_lut.csv)
 
+[Yosys + Nangate45 面积对比](docs/asic_nangate45.md)中，寄存器堆单列时 CPU 和整机分别为 1,644.412 和 2,918.552 µm²。寄存器堆也用标准单元实现时分别为 12,534.452 和 13,808.592 µm²。两组均不含程序与数据存储器、PLL 和 JTAG 硬宏。
+
 ## 构建与测试
+
+首次构建前按[环境说明](docs/environment.md)配置 Nangate45。构建脚本默认在 Gowin 成功后运行面积评估，`-SkipArea` 可单独构建 FPGA。对已有构建运行 `python -B script/asic/nangate45.py build/asic_v6014_soc` 即可补测面积。
 
 ```powershell
 ./script/asic/build.ps1

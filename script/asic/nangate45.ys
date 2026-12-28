@@ -1,0 +1,37 @@
+# Run from the staging directory prepared by nangate45.py.
+# Use the behavioral Gowin LUT, MUX and ALU models, not black boxes.
+read_verilog +/gowin/cells_sim.v
+read_verilog -lib gw_jtag.v
+read_verilog -sv -DSYNTHESIS MuraxJtag.v jtag_user1_word_loader_ram.v jtag_user1_word_loader_sync_ip.v top.v
+hierarchy -check -top murax_tangnano4k_jtag
+proc
+setattr -unset keep_hierarchy
+setattr -mod -set keep_hierarchy 1 VexRiscv
+flatten
+opt -full
+opt_hier
+opt -full
+memory -nomap
+opt -full
+check -assert
+design -save common
+
+# Leave the synchronous register file intact, including its read ports.
+techmap
+opt -fast
+dfflibmap -liberty cells.lib
+abc -liberty cells.lib
+clean
+tee -o logic.json stat -json -liberty cells.lib
+write_json logic_netlist.json
+
+# Map the same register file, its two read ports and write decoder to gates.
+design -load common
+memory_map
+opt -full
+techmap
+opt -fast
+dfflibmap -liberty cells.lib
+abc -liberty cells.lib
+clean
+tee -o with_rf.json stat -json -liberty cells.lib

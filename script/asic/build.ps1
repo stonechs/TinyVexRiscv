@@ -2,7 +2,8 @@ param(
   [switch]$InterruptEnable,
   [string]$Java = (Get-Command java.exe).Source,
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
-  [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'
+  [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
+  [switch]$SkipArea
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -31,3 +32,7 @@ try {
   & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
   if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
 } finally { Pop-Location }
+if (!$SkipArea) {
+  & python -B "$root/script/asic/nangate45.py" $out
+  if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py build/$name" }
+}
