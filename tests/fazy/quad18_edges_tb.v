@@ -13,7 +13,7 @@ module quad18_edges_tb;
     .slt(1'b0), .less(1'b0), .fill(1'b0), .sign(1'b0), .op(op),
     .zeroShift(1'b0), .mul(1'b1), .shift(1'b0), .left(1'b0),
     .arithmetic(1'b0), .ordinaryReady(1'b0), .advance(advance),
-    .writeData(word), .io_mainClk(clk), .resetCtrl_systemReset(1'b0));
+    .writeData(word), .io_mainClk(clk));
 
   task tick;
     begin

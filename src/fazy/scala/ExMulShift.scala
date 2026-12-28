@@ -2,7 +2,7 @@ package vexriscv.demo
 
 import spinal.core._
 
-// Two corner products and a pair of cross products, all 18x18.
+// LL and the cross products feed the final registered HH multiply-add.
 private class CornerProduct extends BlackBox {
   setDefinitionName("MULT18X18")
   val A, B, SIA, SIB = in Bits(18 bits)
@@ -22,6 +22,19 @@ private class CrossSum extends BlackBox {
   val DOUT = out Bits(54 bits)
   val CASO = out Bits(55 bits)
   val SOA, SOB = out Bits(18 bits)
+}
+
+private class FinalProduct extends BlackBox {
+  setDefinitionName("MULTALU18X18")
+  addGeneric("MULTALU18X18_MODE", 0)
+  addGeneric("OUT_REG", spinal.core.B(1, 1 bits))
+  addGeneric("MULT_RESET_MODE", "SYNC")
+  val A, B = in Bits(18 bits)
+  val C, D = in Bits(54 bits)
+  val CASI = in Bits(55 bits)
+  val ASIGN, BSIGN, DSIGN, ACCLOAD, CLK, CE, RESET = in Bool()
+  val DOUT = out Bits(54 bits)
+  val CASO = out Bits(55 bits)
 }
 
 class ExMulShift extends Component {
@@ -65,7 +78,6 @@ class ExMulShift extends Component {
     m.DOUT
   }
   val ll = corner(al, bl)
-  val hh = corner(ah, bh)
   private val cross = new CrossSum
   cross.A0 := ah
   cross.B0 := bl
@@ -85,11 +97,23 @@ class ExMulShift extends Component {
   cross.RESET := False
 
   // P = ll[15:0] + (cross << 16) + (hh << 32).
-  // Align both terms before the final add. Keep just one word across EX/MEM.
+  // Low needs only concatenation. High adds the signed carry to HH.
   val high = io.slt || (io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift)
-  val base = Mux(high, hh(31 downto 0), ll(15 downto 0).resize(32))
-  val delta = Mux(high, cross.DOUT(47 downto 16), cross.DOUT(15 downto 0) ## B(0,16 bits))
-  val word = RegNextWhen((base.asUInt + delta.asUInt).asBits, io.advance)
+  val lowWord = cross.DOUT(15 downto 0) ## ll(15 downto 0)
+  private val last = new FinalProduct
+  last.A := ah
+  last.B := Mux(high, bh, B(0, 18 bits))
+  last.C := Mux(high, cross.DOUT(47 downto 16), lowWord).resize(54)
+  last.D := 0
+  last.ASIGN := True
+  last.BSIGN := True
+  last.DSIGN := False
+  last.CASI := 0
+  last.ACCLOAD := False
+  last.CLK := ClockDomain.current.readClockWire
+  last.CE := io.advance
+  last.RESET := False
+  val word = last.DOUT(31 downto 0)
   // Leave the low address bits intact and feed the dedicated load muxes.
   for (i <- 0 until 8)
     io.writeData(i) := Cells.lut(0xaaaa, word(i), False, False, False)
