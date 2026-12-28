@@ -323,55 +323,46 @@ class FazyShift extends LightShifterPlugin {
       val di = decode.output(INSTRUCTION)
       val split = di(5) && !di(2)
       insert(IMM_OR_COUNT) := count.asBits
-      // Store the number of remaining steps. Register shifts load rs2
-      // unchanged, immediate shifts retain the amount captured at issue.
-      // Only a high product has a final drain after the last add.
+      // A first register shift takes rs2, while the first multiply
+      // starts at bit 31. Immediate shifts and later steps use count.
       val initialReg = !running && input(INSTRUCTION)(5)
+      val firstAmount = Mux(mul, U(31, 5 bits), input(RS2)(4 downto 0).asUInt)
+      // Shifts capture rs1 first. MUL finishes on the last add, while
+      // high products drain the final 33-bit sum through the right input.
       val high = op.orR
-      val nextCount = count - 1
-      val drain = mul && high && running && !count.orR
-      val position = Mux(running, nextCount, U(31, 5 bits))
+      val drain = mul && high && running && count === 31
+      val position = Mux(running, count, U(31, 5 bits))
       val index = Mux(high, ~position, position)
-      val more = Mux(initialReg, mul || input(RS2)(4 downto 0).orR,
-        Mux(running && !(mul && high), count =/= 1, count.orR))
-      // The upper load-result LUTs anchor the low half of the scan.
+      val amount = Mux(initialReg, firstAmount, count)
+      val more = Mux(mul && high, !drain, amount.orR)
+      // The upper load-result LUTs are free to anchor one bank of
+      // the multiplier scan tree. Keep the other bank on the normal
+      // inferred mux to limit placement pressure.
       val wb = memory.output(REGFILE_WRITE_DATA)
       val leaves = (0 until 16).map(i => Cells.leaf(input(RS1)(i), wb(16+i)))
       val pairs = (6 to 8).foldLeft(leaves) { (row, level) =>
         row.grouped(2).map(p => Cells.wide(p(0), p(1), index(level-6), level)).toVector
       }
       val lo = Mux(index(3), pairs(1), pairs(0))
-      // Each group fixes index[2:1]. Select +0/+8/+1/+9 by index[0,3].
-      // Select three bits with one LUT3 and its adjacent level-5 mux.
-      // The fourth uses an index LUT as the unused pin of a second mux.
-      // Share the fourth-bit selector across all four groups.
-      val fourth = index(3) && index(0)
-      val upper = (0 until 4).map { group =>
-        val k = 16 + 2 * group
-        val first = Mux(index(3), input(RS1)(k+8), input(RS1)(k))
-        val triple = Cells.wide(first, input(RS1)(k+1), index(0))
-        val last = Cells.leaf(input(RS1)(k+9), index(group))
-        Cells.wide(triple, last, fourth, 6)
-      }
-      val hi = Cells.wide(Cells.wide(upper(0), upper(1), index(1), 7),
-        Cells.wide(upper(2), upper(3), index(1), 7), index(2), 8)
+      val hi = input(RS1)(31 downto 16)(index(3 downto 0))
       insert(MUL_BIT) := !drain && Mux(index(4), hi, lo)
       insert(RUNNING) := running
       // Once running, funct3[2] alone distinguishes left from right
       // shift. The upper instruction bits already hold feedback data.
       insert(DOUBLE) := running && !Mux(mul, high, input(INSTRUCTION)(14))
-      insert(MUL_SUB) := running && count === 1 && op.xorR
+      insert(MUL_SUB) := running && !count.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
       val continue = step && more
       insert(CONTINUE) := continue
       // After consuming bit 31, MUL resumes at bit 6, 14 or 30.
       // High products always take all 32 steps followed by a drain.
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
-      val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"111"
-      val start = Mux(mul, mulStart, input(RS2)(4 downto 0))
+      val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"110"
+      val start = Mux(mul, mulStart, (input(RS2)(4 downto 0).asUInt - 1).asBits)
+      val nextCount = count - 1
       val issue = decode.arbitration.isFiring
       val second = Mux(issue, split, initialReg)
-      when(issue || (continue && !arbitration.isStuckByOthers && (running || input(INSTRUCTION)(5)))) {
+      when(issue || (continue && !arbitration.isStuckByOthers)) {
         for (i <- 0 until 5) {
           val regular = Cells.wide(nextCount(i), di(20+i), issue)
           val initial = Cells.wide(start(i), di(7+i), issue)
