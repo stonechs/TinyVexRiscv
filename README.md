@@ -1,17 +1,21 @@
-# Fazy ASIC V6.0.23
+# AsicNano V6.0.23
 
 **中文** · [English](README.en.md) · [验证报告](docs/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
-Fazy 是面向小面积实现的 RV32I + Zmmul 处理器。Tang Nano 4K 默认配置下，**CPU 占 252 LUT，整机占 480 LUT，均不使用 DSP**。在 27 MHz 下，仿真短测折算为 **27.76 CoreMark、18.83 DMIPS**。
+AsicNano 是面向小面积实现的 RV32I + Zmmul 处理器。Tang Nano 4K 默认配置使用 **0 DSP**，27 MHz 下仿真短测折算为 **27.76 CoreMark、18.83 DMIPS**。
+
+![AsicNano V6.0.23 资源。CPU 为 252 LUT、66 FF、32 ALU、Nangate45 1,885 GE、SAED32 1,785 GE。整机为 480 LUT、193 FF、67 ALU、Nangate45 3,485 GE、SAED32 3,262 GE。](docs/asic_v6.0.23_resources.svg)
+
+整机（SoC）包含 CPU。上图的等效门数（GE）按寄存器堆单列统计，[完整对比](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
 
 ## FPGA 资源
 
 | 层级 | 版本 | LUT | FF | ALU | BSRAM | DSP | CLS | Fmax（MHz） |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | CPU | V6.0.22 | 248 | 66 | 32 | 2 | 0 | — | — |
-| CPU | **V6.0.23** | **252** | 66 | 32 | 2 | 0 | — | — |
+| CPU | **V6.0.23** | **252** | **66** | **32** | 2 | 0 | — | — |
 | 整机 | V6.0.22 | 475 | 193 | 67 | 8 | 0 | 411 | 27.676 |
-| 整机 | **V6.0.23** | **480** | 193 | 67 | 8 | 0 | 406 | **27.300** |
+| 整机 | **V6.0.23** | **480** | **193** | **67** | 8 | 0 | 406 | **27.300** |
 
 CPU 数据取综合层级 `system_cpu`。整机包含 CPU，数据取 Gowin 布局布线报告。目标器件为 GW1NSR-LV4CQN48PC6/I5，布局选项 2、布线选项 1。相比 [V6.0.22](docs/asic_v6.0.22.md)，CPU 增加 4 LUT，整机增加 5 LUT、减少 5 CLS。27 MHz 下最小建立余量为 0.407 ns，最小保持余量为 0.708 ns。
 

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="230" viewBox="0 0 960 230" role="img" aria-labelledby="title desc">
+  <title id="title">AsicNano V6.0.23 — FPGA resources and ASIC gate equivalents</title>
+  <desc id="desc">Tang Nano 4K default build. The SoC includes the CPU. Gate counts exclude the register file and hard macros.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; text-anchor: middle; font-weight: 700; }
+    .panel { fill: #f6f8fa; stroke: #d1d9e0; }
+    .grid { stroke: #d1d9e0; fill: none; }
+    .label { fill: #24292f; font-size: 25px; }
+    .unit { fill: #465467; font-size: 19px; }
+    .value { fill: #c71931; font-size: 46px; font-variant-numeric: tabular-nums; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #151b23; stroke: #3d4754; }
+      .grid { stroke: #3d4754; }
+      .label { fill: #f0f6fc; }
+      .unit { fill: #c8d1db; }
+      .value { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="958" height="228" rx="14"/>
+  <path class="grid" d="M24 60H936 M24 144H936 M551 18V212"/>
+  <g class="unit">
+    <text x="193" y="39">LUT</text>
+    <text x="335" y="39">FF</text>
+    <text x="477" y="39">ALU</text>
+    <text x="653" y="39">Nangate45 GE</text>
+    <text x="850" y="39">SAED32 GE</text>
+  </g>
+  <g class="label">
+    <text x="65" y="111">CPU</text>
+    <text x="65" y="194">SoC</text>
+  </g>
+  <g class="value">
+    <text x="193" y="118">252</text>
+    <text x="335" y="118">66</text>
+    <text x="477" y="118">32</text>
+    <text x="653" y="118">1,885</text>
+    <text x="850" y="118">1,785</text>
+    <text x="193" y="201">480</text>
+    <text x="335" y="201">193</text>
+    <text x="477" y="201">67</text>
+    <text x="653" y="201">3,485</text>
+    <text x="850" y="201">3,262</text>
+  </g>
+</svg>

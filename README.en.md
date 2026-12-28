@@ -1,17 +1,21 @@
-# Fazy ASIC V6.0.23
+# AsicNano V6.0.23
 
 [中文](README.md) · **English** · [Verification report](docs/asic_v6.0.23.md) · [V6.0.19 through V6.0.22](docs/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
-Fazy is a compact RV32I + Zmmul processor. The default Tang Nano 4K build uses **252 LUTs for the CPU and 480 LUTs for the full SoC, with no DSP blocks**. Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.
+AsicNano is a compact RV32I + Zmmul processor. The default Tang Nano 4K build uses **no DSP blocks**. Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.
+
+![AsicNano V6.0.23 resources. CPU uses 252 LUTs, 66 FFs, 32 ALUs, 1,885 Nangate45 GE and 1,785 SAED32 GE. The SoC uses 480 LUTs, 193 FFs, 67 ALUs, 3,485 Nangate45 GE and 3,262 SAED32 GE.](docs/asic_v6.0.23_resources.svg)
+
+SoC totals include the CPU. The gate equivalents (GE) above exclude the register file. The [full comparison](#asic-gate-equivalents) also shows totals with the register file mapped to standard cells.
 
 ## FPGA resources
 
 | Scope | Version | LUT | FF | ALU | BSRAM | DSP | CLS | Fmax (MHz) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | CPU | V6.0.22 | 248 | 66 | 32 | 2 | 0 | — | — |
-| CPU | **V6.0.23** | **252** | 66 | 32 | 2 | 0 | — | — |
+| CPU | **V6.0.23** | **252** | **66** | **32** | 2 | 0 | — | — |
 | SoC | V6.0.22 | 475 | 193 | 67 | 8 | 0 | 411 | 27.676 |
-| SoC | **V6.0.23** | **480** | 193 | 67 | 8 | 0 | 406 | **27.300** |
+| SoC | **V6.0.23** | **480** | **193** | **67** | 8 | 0 | 406 | **27.300** |
 
 CPU figures come from the synthesized `system_cpu` hierarchy. SoC figures include the CPU and come from Gowin place and route for the GW1NSR-LV4CQN48PC6/I5, with placement option 2 and routing option 1. Compared with [V6.0.22](docs/asic_v6.0.22.md), the CPU uses 4 more LUTs and the SoC uses 5 more LUTs but saves 5 CLS. At 27 MHz, minimum setup and hold slack are 0.407 ns and 0.708 ns.
 
