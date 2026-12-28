@@ -1,0 +1,504 @@
+﻿版本,功能,细分,原语,system_cpu 实例名,MuraxV4.vo 行号,INIT,输出,I0 或 I,I1,I2,I3
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut,3497,16'hF0CA,gowinLut_F_0,FazyPipeline_nextWord_regNextWhen[8],\murax/gowinLut_7_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_1,3505,16'hF0CA,gowinLut_1_F_1,FazyPipeline_nextWord_regNextWhen[9],\murax/gowinLut_8_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_2,3513,16'hF0CA,gowinLut_2_F_2,FazyPipeline_nextWord_regNextWhen[10],\murax/gowinLut_9_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_3,3521,16'hF0CA,gowinLut_3_F_3,FazyPipeline_nextWord_regNextWhen[11],\murax/gowinLut_10_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_4,3529,16'hF0CA,gowinLut_4_F_4,FazyPipeline_nextWord_regNextWhen[12],\murax/gowinLut_11_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_5,3537,16'hF0CA,gowinLut_5_F_5,FazyPipeline_nextWord_regNextWhen[13],\murax/gowinLut_12_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_6,3545,16'hF0CA,gowinLut_6_F_6,FazyPipeline_nextWord_regNextWhen[14],\murax/gowinLut_13_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_7,3553,16'hF0CA,gowinLut_7_F_7,FazyPipeline_nextWord_regNextWhen[15],\murax/gowinLut_14_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_8,3561,16'hF0CA,gowinLut_8_F_8,FazyPipeline_nextWord_regNextWhen[16],\murax/gowinLut_15_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_9,3569,16'hF0CA,gowinLut_9_F_9,FazyPipeline_nextWord_regNextWhen[17],\murax/gowinLut_16_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_10,3577,16'hF0CA,gowinLut_10_F_10,FazyPipeline_nextWord_regNextWhen[18],\murax/gowinLut_17_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_11,3585,16'hF0CA,gowinLut_11_F_11,FazyPipeline_nextWord_regNextWhen[19],\murax/gowinLut_18_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_12,3593,16'hF0CA,gowinLut_12_F_12,FazyPipeline_nextWord_regNextWhen[20],\murax/gowinLut_19_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_13,3601,16'hF0CA,gowinLut_13_F_13,FazyPipeline_nextWord_regNextWhen[21],\murax/gowinLut_20_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_14,3609,16'hF0CA,gowinLut_14_F_14,FazyPipeline_nextWord_regNextWhen[22],\murax/gowinLut_21_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_15,3617,16'hF0CA,gowinLut_15_F_15,FazyPipeline_nextWord_regNextWhen[23],\murax/gowinLut_22_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_16,3625,16'hF0CA,gowinLut_16_F_16,FazyPipeline_nextWord_regNextWhen[24],\murax/gowinLut_23_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_17,3633,16'hF0CA,gowinLut_17_F_17,FazyPipeline_upper[0],\murax/gowinLut_24_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_18,3641,16'hF0CA,gowinLut_18_F_18,FazyPipeline_upper[1],\murax/gowinLut_25_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_19,3649,16'hF0CA,gowinLut_19_F_19,FazyPipeline_upper[2],\murax/gowinLut_26_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_20,3657,16'hF0CA,gowinLut_20_F_20,FazyPipeline_upper[3],\murax/gowinLut_27_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_21,3665,16'hF0CA,gowinLut_21_F_21,FazyPipeline_upper[4],\murax/gowinLut_28_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_22,3673,16'hF0CA,gowinLut_22_F_22,FazyPipeline_upper[5],\murax/gowinLut_29_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,加载与写回,写回位 8 至 31,LUT4,gowinLut_23,3681,16'hF0CA,gowinLut_23_F_23,FazyPipeline_upper[6],\murax/gowinLut_30_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_24,3689,16'h8E60,gowinLut_24_F_24,RegFilePlugin_regFile_spinal_port0[0],gowinLut_56_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_25,3697,16'h8E60,gowinLut_25_F_25,RegFilePlugin_regFile_spinal_port0[1],gowinLut_57_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_26,3705,16'h8E60,gowinLut_26_F_26,RegFilePlugin_regFile_spinal_port0[2],wideMux_102_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_27,3713,16'h8E60,gowinLut_27_F_27,RegFilePlugin_regFile_spinal_port0[3],wideMux_103_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_28,3721,16'h8E60,gowinLut_28_F_28,RegFilePlugin_regFile_spinal_port0[4],wideMux_104_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_29,3729,16'h8E60,gowinLut_29_F_29,RegFilePlugin_regFile_spinal_port0[5],wideMux_105_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_30,3737,16'h8E60,gowinLut_30_F_30,RegFilePlugin_regFile_spinal_port0[6],wideMux_106_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_31,3745,16'h8E60,gowinLut_31_F,RegFilePlugin_regFile_spinal_port0[7],wideMux_107_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_32,3753,16'h8E60,gowinLut_32_F,RegFilePlugin_regFile_spinal_port0[8],wideMux_108_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_33,3761,16'h8E60,gowinLut_33_F,RegFilePlugin_regFile_spinal_port0[9],wideMux_109_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_34,3769,16'h8E60,gowinLut_34_F,RegFilePlugin_regFile_spinal_port0[10],wideMux_110_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_35,3777,16'h8E60,gowinLut_35_F,RegFilePlugin_regFile_spinal_port0[11],gowinLut_67_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_36,3785,16'h8E60,gowinLut_36_F,RegFilePlugin_regFile_spinal_port0[12],gowinLut_68_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_37,3793,16'h8E60,gowinLut_37_F,RegFilePlugin_regFile_spinal_port0[13],gowinLut_69_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_38,3801,16'h8E60,gowinLut_38_F,RegFilePlugin_regFile_spinal_port0[14],gowinLut_70_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_39,3809,16'h8E60,gowinLut_39_F,RegFilePlugin_regFile_spinal_port0[15],gowinLut_71_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_40,3817,16'h8E60,gowinLut_40_F,RegFilePlugin_regFile_spinal_port0[16],gowinLut_72_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_41,3825,16'h8E60,gowinLut_41_F,RegFilePlugin_regFile_spinal_port0[17],gowinLut_73_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_42,3833,16'h8E60,gowinLut_42_F,RegFilePlugin_regFile_spinal_port0[18],gowinLut_74_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_43,3841,16'h8E60,gowinLut_43_F,RegFilePlugin_regFile_spinal_port0[19],gowinLut_75_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_44,3849,16'h8E60,gowinLut_44_F,RegFilePlugin_regFile_spinal_port0[20],gowinLut_76_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_45,3857,16'h8E60,gowinLut_45_F,RegFilePlugin_regFile_spinal_port0[21],gowinLut_77_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_46,3865,16'h8E60,gowinLut_46_F,RegFilePlugin_regFile_spinal_port0[22],gowinLut_78_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_47,3873,16'h8E60,gowinLut_47_F,RegFilePlugin_regFile_spinal_port0[23],gowinLut_79_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_48,3881,16'h8E60,gowinLut_48_F,RegFilePlugin_regFile_spinal_port0[24],gowinLut_80_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_49,3889,16'h8E60,gowinLut_49_F,RegFilePlugin_regFile_spinal_port0[25],gowinLut_81_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_50,3897,16'h8E60,gowinLut_50_F,RegFilePlugin_regFile_spinal_port0[26],gowinLut_82_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_51,3905,16'h8E60,gowinLut_51_F,RegFilePlugin_regFile_spinal_port0[27],gowinLut_83_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_52,3913,16'h8E60,gowinLut_52_F,RegFilePlugin_regFile_spinal_port0[28],gowinLut_84_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_53,3921,16'h8E60,gowinLut_53_F,RegFilePlugin_regFile_spinal_port0[29],gowinLut_85_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_54,3929,16'h8E60,gowinLut_54_F,RegFilePlugin_regFile_spinal_port0[30],gowinLut_86_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,逻辑运算与比较,逻辑字,LUT4,gowinLut_55,3937,16'h8E60,gowinLut_55_F,RegFilePlugin_regFile_spinal_port0[31],gowinLut_87_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_56,3945,16'hF888,gowinLut_56_F,execute_FazySrc_rs,\murax/system_apbBridge_io_apb_PWDATA[0],execute_FazySrc_im,execute_FazyShift_count[0]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_57,3953,16'hF888,gowinLut_57_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[1],execute_FazySrc_im,execute_FazyShift_count[1]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_58,3961,16'hF888,gowinLut_58_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[2],execute_FazySrc_im,execute_FazyShift_count[2]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_59,3969,16'hF888,gowinLut_59_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[3],execute_FazySrc_im,execute_FazyShift_count[3]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_60,3977,16'hF888,gowinLut_60_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[4],execute_FazySrc_im,execute_FazyShift_count[4]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_61,3985,16'hF888,gowinLut_61_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[5],execute_FazySrc_im,FazyPipeline_upper[0]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_62,3993,16'hF888,gowinLut_62_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[6],execute_FazySrc_im,FazyPipeline_upper[1]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_63,4001,16'hF888,gowinLut_63_F,execute_FazySrc_rs,\murax/system_cpu_dBus_cmd_payload_data[7],execute_FazySrc_im,FazyPipeline_upper[2]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_64,4009,16'hF888,gowinLut_64_F,execute_FazySrc_rs,\murax/RegFilePlugin_regFile_spinal_port1[8],execute_FazySrc_im,FazyPipeline_upper[3]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_65,4017,16'hF888,gowinLut_65_F,execute_FazySrc_rs,\murax/RegFilePlugin_regFile_spinal_port1[9],execute_FazySrc_im,FazyPipeline_upper[4]
+6.0.19,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_66,4025,16'hF888,gowinLut_66_F,execute_FazySrc_rs,\murax/RegFilePlugin_regFile_spinal_port1[10],execute_FazySrc_im,FazyPipeline_upper[5]
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_67,4033,16'hF0CA,gowinLut_67_F,FazyFetch_base[11],\murax/RegFilePlugin_regFile_spinal_port1[11],execute_FazySrc_pick,execute_FazySrc_fill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_68,4041,16'hF0CA,gowinLut_68_F,FazyFetch_base[12],\murax/RegFilePlugin_regFile_spinal_port1[12],execute_FazySrc_pick,execute_FazySrc_fill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_69,4049,16'hF0CA,gowinLut_69_F,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/RegFilePlugin_regFile_spinal_port1[13],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_70,4057,16'hF0CA,gowinLut_70_F,FazyPipeline_saved_0[10],\murax/RegFilePlugin_regFile_spinal_port1[14],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_71,4065,16'hF0CA,gowinLut_71_F,FazyPipeline_nextWord_regNextWhen[15],\murax/RegFilePlugin_regFile_spinal_port1[15],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_72,4073,16'hF0CA,gowinLut_72_F,FazyPipeline_nextWord_regNextWhen[16],\murax/RegFilePlugin_regFile_spinal_port1[16],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_73,4081,16'hF0CA,gowinLut_73_F,FazyPipeline_nextWord_regNextWhen[17],\murax/RegFilePlugin_regFile_spinal_port1[17],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_74,4089,16'hF0CA,gowinLut_74_F,FazyPipeline_nextWord_regNextWhen[18],\murax/RegFilePlugin_regFile_spinal_port1[18],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_75,4097,16'hF0CA,gowinLut_75_F,FazyPipeline_nextWord_regNextWhen[19],\murax/RegFilePlugin_regFile_spinal_port1[19],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_76,4105,16'hF0CA,gowinLut_76_F,execute_FazyShift_count[0],\murax/RegFilePlugin_regFile_spinal_port1[20],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_77,4113,16'hF0CA,gowinLut_77_F,execute_FazyShift_count[1],\murax/RegFilePlugin_regFile_spinal_port1[21],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_78,4121,16'hF0CA,gowinLut_78_F,execute_FazyShift_count[2],\murax/RegFilePlugin_regFile_spinal_port1[22],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_79,4129,16'hF0CA,gowinLut_79_F,execute_FazyShift_count[3],\murax/RegFilePlugin_regFile_spinal_port1[23],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_80,4137,16'hF0CA,gowinLut_80_F,execute_FazyShift_count[4],\murax/RegFilePlugin_regFile_spinal_port1[24],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_81,4145,16'hF0CA,gowinLut_81_F,FazyPipeline_upper[0],\murax/RegFilePlugin_regFile_spinal_port1[25],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_82,4153,16'hF0CA,gowinLut_82_F,FazyPipeline_upper[1],\murax/RegFilePlugin_regFile_spinal_port1[26],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_83,4161,16'hF0CA,gowinLut_83_F,FazyPipeline_upper[2],\murax/RegFilePlugin_regFile_spinal_port1[27],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_84,4169,16'hF0CA,gowinLut_84_F,FazyPipeline_upper[3],\murax/RegFilePlugin_regFile_spinal_port1[28],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_85,4177,16'hF0CA,gowinLut_85_F,FazyPipeline_upper[4],\murax/RegFilePlugin_regFile_spinal_port1[29],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_86,4185,16'hF0CA,gowinLut_86_F,FazyPipeline_upper[5],\murax/RegFilePlugin_regFile_spinal_port1[30],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_87,4193,16'hF0CA,gowinLut_87_F,FazyPipeline_upper[6],\murax/RegFilePlugin_regFile_spinal_port1[31],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_88,4201,16'hF888,gowinLut_88_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[0],execute_DOUBLE,GND
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_89,4209,16'hF888,gowinLut_89_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[1],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[0]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_90,4217,16'hF888,gowinLut_90_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[2],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[1]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_91,4225,16'hF888,gowinLut_91_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[3],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[2]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_92,4233,16'hF888,gowinLut_92_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[4],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[3]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_93,4241,16'hF888,gowinLut_93_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[5],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[4]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_94,4249,16'hF888,gowinLut_94_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[6],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[5]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_95,4257,16'hF888,gowinLut_95_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[7],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[6]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_96,4265,16'hF888,gowinLut_96_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[8],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[7]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_97,4273,16'hF888,gowinLut_97_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[9],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[8]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_98,4281,16'hF888,gowinLut_98_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[10],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[9]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_99,4289,16'hF888,gowinLut_99_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[11],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[10]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_100,4297,16'hF888,gowinLut_100_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[12],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[11]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_101,4305,16'hF888,gowinLut_101_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[13],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[12]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_102,4313,16'hF888,gowinLut_102_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[14],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[13]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_103,4321,16'hF888,gowinLut_103_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[15],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[14]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_104,4329,16'hF888,gowinLut_104_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[16],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[15]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_105,4337,16'hF888,gowinLut_105_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[17],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[16]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_106,4345,16'hF888,gowinLut_106_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[18],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[17]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_107,4353,16'hF888,gowinLut_107_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[19],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[18]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_108,4361,16'hF888,gowinLut_108_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[20],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[19]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_109,4369,16'hF888,gowinLut_109_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[21],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[20]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_110,4377,16'hF888,gowinLut_110_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[22],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[21]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_111,4385,16'hF888,gowinLut_111_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[23],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[22]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_112,4393,16'hF888,gowinLut_112_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[24],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[23]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_113,4401,16'hF888,gowinLut_113_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[25],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[24]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_114,4409,16'hF888,gowinLut_114_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[26],execute_DOUBLE,FazyPipeline_upper[0]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_115,4417,16'hF888,gowinLut_115_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[27],execute_DOUBLE,FazyPipeline_upper[1]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_116,4425,16'hF888,gowinLut_116_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[28],execute_DOUBLE,FazyPipeline_upper[2]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_117,4433,16'hF888,gowinLut_117_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[29],execute_DOUBLE,FazyPipeline_upper[3]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_118,4441,16'hF888,gowinLut_118_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[30],execute_DOUBLE,FazyPipeline_upper[4]
+6.0.19,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_119,4449,16'hF888,gowinLut_119_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[31],execute_DOUBLE,FazyPipeline_upper[5]
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s36,4457,8'hCA,execute_FazyShift_hi_18,RegFilePlugin_regFile_spinal_port0[16],RegFilePlugin_regFile_spinal_port0[17],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s37,4464,8'hCA,execute_FazyShift_hi_19,RegFilePlugin_regFile_spinal_port0[18],RegFilePlugin_regFile_spinal_port0[19],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s38,4471,8'hCA,execute_FazyShift_hi_20,RegFilePlugin_regFile_spinal_port0[20],RegFilePlugin_regFile_spinal_port0[21],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s39,4478,8'hCA,execute_FazyShift_hi_21,RegFilePlugin_regFile_spinal_port0[22],RegFilePlugin_regFile_spinal_port0[23],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s40,4485,8'hCA,execute_FazyShift_hi_22,RegFilePlugin_regFile_spinal_port0[24],RegFilePlugin_regFile_spinal_port0[25],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s41,4492,8'hCA,execute_FazyShift_hi_23,RegFilePlugin_regFile_spinal_port0[26],RegFilePlugin_regFile_spinal_port0[27],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s42,4499,8'hCA,execute_FazyShift_hi_24,RegFilePlugin_regFile_spinal_port0[28],RegFilePlugin_regFile_spinal_port0[29],execute_FazyShift_index[0],
+6.0.19,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s43,4506,8'hCA,execute_FazyShift_hi_25,RegFilePlugin_regFile_spinal_port0[30],RegFilePlugin_regFile_spinal_port0[31],execute_FazyShift_index[0],
+6.0.19,A 操作数与移位反馈,使能、左移与方向选择,LUT4,execute_DOUBLE_s0,4513,16'hA300,execute_DOUBLE,\murax/execute_DOUBLE_4,FazyPipeline_saved_0[10],execute_DOUBLE_5,execute_FazyShift_running
+6.0.19,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_selectUpper_s0,4521,16'h4F00,memory_FazyDBus_selectUpper,FazyPipeline_saved_0[10],wideMux_55_O,\murax/execute_DOUBLE_4,FazyPipeline_isLoad
+6.0.19,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_highHalf_s0,4529,16'h1000,memory_FazyDBus_highHalf,FazyPipeline_nextWord_regNextWhen[0],\murax/execute_DOUBLE_4,FazyPipeline_nextWord_regNextWhen[1],FazyPipeline_isLoad
+6.0.19,加载与写回,通道、符号与填充,LUT3,memory_FazyDBus_pick_s0,4537,8'hE0,memory_FazyDBus_pick,memory_FazyDBus_pick_4,\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_isLoad,
+6.0.19,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_upperFill_s0,4544,16'h4F44,memory_FazyDBus_upperFill,\murax/memory_FazyDBus_upperFill_7,memory_FazyDBus_upperFill_5,\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_isLoad
+6.0.19,寄存器堆接口,写地址非零与写使能,LUT4,lastStageRegFileWrite_valid_s0,4552,16'h4000,lastStageRegFileWrite_valid,lastStageRegFileWrite_valid_4,wideMux_207_O,memory_arbitration_isValid,\murax/memory_arbitration_isValid_7
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_codeLo_s1,4560,16'h008F,execute_FazyAlu_codeLo,FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazyAlu_codeLo_7
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT3,execute_FazyAlu_codeHi_s0,4568,8'hF8,execute_FazyAlu_codeHi,\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_saved_0[10],execute_FazyAlu_codeLo_7,
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_64_I0_s0,4575,16'hFFFE,wideMux_64_I0,gowinLut_39_F,gowinLut_40_F,gowinLut_41_F,gowinLut_42_F
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_65_I0_s0,4583,16'hFFFE,wideMux_65_I0,gowinLut_44_F,gowinLut_45_F,gowinLut_46_F,gowinLut_47_F
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_66_I0_s0,4591,16'hFFFE,wideMux_66_I0,gowinLut_49_F,gowinLut_50_F,gowinLut_51_F,gowinLut_52_F
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_67_I0_s0,4599,16'hFFFE,wideMux_67_I0,gowinLut_54_F,gowinLut_55_F,wideMux_64_O,wideMux_65_O
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_68_I0_s0,4607,16'hFFFE,wideMux_68_I0,gowinLut_31_F,gowinLut_32_F,gowinLut_33_F,gowinLut_34_F
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT3,wideMux_69_I0_s0,4615,8'hFE,wideMux_69_I0,gowinLut_36_F,gowinLut_37_F,gowinLut_38_F,
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_70_I0_s0,4622,16'hFFFE,wideMux_70_I0,gowinLut_24_F_24,gowinLut_25_F_25,gowinLut_26_F_26,gowinLut_27_F_27
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_useLogic_s0,4630,16'hC100,execute_FazyAlu_useLogic,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazyAlu_useLogic_4,\murax/FazyPipeline_saved[1]
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_result_0_s0,4638,16'hEEF0,execute_FazyAlu_result[0],gowinLut_24_F_24,execute_FazyAlu_result_0_4,\murax/system_cpu_dBus_cmd_payload_address[0],execute_FazyAlu_useLogic
+6.0.19,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT2,execute_FazySrc_pcAdd_s2,4646,4'h1,execute_FazySrc_pcAdd,\murax/execute_arbitration_isValid,execute_FazySrc_pcAdd_6,,
+6.0.19,B 操作数选择,寄存器选择与屏蔽,LUT4,execute_FazySrc_rs_s0,4652,16'h0B00,execute_FazySrc_rs,execute_FazySrc_rs_4,execute_FazyAlu_codeLo_7,execute_FazySrc_rs_5,execute_FazySrc_rs_6
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_pc_s1,4660,16'h70EF,execute_FazySrc_pc,execute_FazySrc_pc_5,\murax/FazyPipeline_saved[1],\murax/execute_FazySrc_pc_6,\murax/execute_arbitration_isValid
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_im_s0,4668,16'h8F88,execute_FazySrc_im,execute_FazySrc_rs_5,execute_FazySrc_rs_6,\murax/execute_arbitration_isValid,execute_FazySrc_pcAdd_6
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT3,execute_FazySrc_pick_s0,4676,8'hF8,execute_FazySrc_pick,FazyPipeline_upper[6],execute_FazySrc_im,execute_FazySrc_rs,
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_upperFill_s0,4683,16'h00BF,execute_FazySrc_upperFill,execute_FazySrc_pcAdd,execute_FazySrc_upperFill_4,\murax/execute_FazySrc_pc_6,execute_FazySrc_rs
+6.0.19,A 操作数与移位反馈,使能、左移与方向选择,LUT4,execute_FazySrc_useA_s0,4691,16'h22F0,execute_FazySrc_useA,execute_FazySrc_useA_6,execute_FazyShift_running,execute_FazySrc_pcAdd_6,\murax/execute_arbitration_isValid
+6.0.19,A 操作数与移位反馈,使能、左移与方向选择,LUT4,wideMux_111_S0_s0,4699,16'h5C00,wideMux_111_S0,\murax/execute_DOUBLE_4,FazyPipeline_saved_0[10],execute_DOUBLE_5,execute_FazyShift_running
+6.0.19,A 操作数与移位反馈,常量 4 和 U 立即数第 12 位,LUT4,wideMux_113_I0_s0,4707,16'hFF40,wideMux_113_I0,execute_FazySrc_pcAdd_6,memory_FazyDBus_upperFill_5,\murax/execute_FazySrc_pc_6,gowinLut_90_F
+6.0.19,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_113_I1_s0,4715,16'hBBF0,wideMux_113_I1,execute_FazyShift_count[2],FazyFetch_pending,FazyPipeline_nextWord_regNextWhen[3],execute_FazySrc_pcAdd
+6.0.19,A 操作数与移位反馈,常量 4 和 U 立即数第 12 位,LUT4,wideMux_141_I0_s0,4723,16'hFF80,wideMux_141_I0,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/execute_FazySrc_pc_6,execute_FazySrc_upperFill_4,gowinLut_100_F
+6.0.19,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_141_I1_s0,4731,16'h22F0,wideMux_141_I1,FazyFetch_pending,wideMux_141_I1_4,FazyPipeline_nextWord_regNextWhen[13],execute_FazySrc_pcAdd
+6.0.19,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s0,4739,16'hF800,execute_FazySrc_sub,execute_FazySrc_useA_6,execute_FazySrc_sub_4,execute_FazySrc_sub_5,\murax/execute_arbitration_isValid
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_3_s0,4747,16'h3065,execute_FazyShift_index[3],\murax/system_cpu_dBus_cmd_payload_size[0],execute_FazyShift_count[3],execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s0,4755,16'hF400,execute_FazyShift_continue,\murax/execute_DOUBLE_4,execute_DOUBLE_5,execute_FazyShift_continue_4,execute_FazyShift_continue_5
+6.0.19,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_4_s0,4763,16'h553C,execute_FazyShift_start[4],execute_FazyShift_start_4_7,\murax/system_cpu_dBus_cmd_payload_data[4],execute_FazyShift_start_4_5,execute_FazyAlu_codeLo_7
+6.0.19,乘移计数与推进,首拍装入与递减,LUT3,execute_FazyShift_start_3_s0,4771,8'h35,execute_FazyShift_start[3],execute_FazyShift_start_3_4,execute_FazyShift_start_3_7,execute_FazyAlu_codeLo_7,
+6.0.19,乘移计数与推进,计数器选择与使能,LUT4,execute_FazyShift_second_s0,4778,16'h44F0,execute_FazyShift_second,system_instructionRam_io_loaderRead[2],system_instructionRam_io_loaderRead[5],execute_FazyShift_second_4,n7882_5
+6.0.19,分支与乘法归约,跳转条件与使能,LUT4,FazyBranch_jumpInterface_valid_s0,4786,16'h7000,FazyBranch_jumpInterface_valid,FazyBranch_jumpInterface_valid_4,\murax/memory_FazyDBus_upperFill_7,memory_FazyDBus_upperFill_5,\murax/execute_arbitration_isValid
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,wideMux_206_I0_s0,4794,16'hFFFE,wideMux_206_I0,system_instructionRam_io_loaderRead[26],system_instructionRam_io_loaderRead[27],system_instructionRam_io_loaderRead[28],system_instructionRam_io_loaderRead[29]
+6.0.19,加载与写回,加载使能,LUT4,FazyPipeline_isLoad_s1,4802,16'h0001,FazyPipeline_isLoad,\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[0],\murax/execute_FazySrc_pc_6
+6.0.19,寄存器堆接口,写地址非零与写使能,LUT4,wideMux_207_I0_s0,4810,16'hFFFE,wideMux_207_I0,FazyPipeline_saved_0[3],FazyPipeline_saved_0[4],FazyPipeline_saved_0[5],FazyPipeline_saved_0[6]
+6.0.19,指令与写回暂存,上部保存使能,LUT4,when_FazyPipeline_l131_s0,4818,16'hFFE0,when_FazyPipeline_l131,execute_FazySrc_upperFill_4,execute_FazyAlu_codeLo_7,\murax/execute_arbitration_isValid,n7882_5
+6.0.19,流水线与取指状态,发射与 EX/MEM 有效位,LUT3,decode_arbitration_isFiring_s1,4826,8'h40,n7882_5,\murax/execute_arbitration_isValid,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid,\murax/memory_arbitration_isValid_7,
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT2,execute_FazySrc_fill_s1,4833,4'h1,execute_FazySrc_fill,execute_FazySrc_rs,execute_FazySrc_pc,,
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_encoded_3_s1,4839,16'h1000,FazyPipeline_encoded_3_4,system_instructionRam_io_loaderRead[2],system_instructionRam_io_loaderRead[6],n7882_5,FazyPipeline_encoded_3_5
+6.0.19,流水线与取指状态,等待响应与写回保持,LUT4,FazyPipeline_nextWord_regNextWhen_24_s2,4847,16'hFEFF,\murax/memory_arbitration_isValid_7,\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[1],\murax/execute_FazySrc_pc_6,\murax/FazyPipeline_nextWord_regNextWhen_24_7
+6.0.19,流水线与取指状态,取指保持和重定向,LUT4,_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid_s3,4855,16'hF2FF,_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid_8,\murax/memory_arbitration_isValid_7,\murax/execute_arbitration_isValid,FazyBranch_jumpInterface_valid,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid
+6.0.19,流水线与取指状态,取指保持和重定向,LUT2,FazyFetch_pending_s3,4863,4'hE,FazyFetch_pending_8,\murax/n7855_5,FazyBranch_jumpInterface_valid,,
+6.0.19,流水线与取指状态,发射与 EX/MEM 有效位,LUT2,execute_arbitration_isValid_s3,4869,4'h4,execute_arbitration_isValid_8,execute_FazyShift_continue,\murax/n1449_6,,
+6.0.19,流水线与取指状态,发射与 EX/MEM 有效位,LUT3,n7884_s1,4875,8'h40,n7884_6,execute_FazyShift_continue,\murax/n1449_6,\murax/execute_arbitration_isValid,
+6.0.19,乘移计数与推进,首拍装入与递减,LUT2,execute_FazyShift_start_0_s2,4882,4'h1,execute_FazyShift_start[0],\murax/system_apbBridge_io_apb_PWDATA[0],execute_FazyAlu_codeLo_7,,
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_normal_0_s1,4888,16'h8FF8,FazyPipeline_normal[0],system_instructionRam_io_loaderRead[4],system_instructionRam_io_loaderRead[6],system_instructionRam_io_loaderRead[3],system_instructionRam_io_loaderRead[5]
+6.0.19,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_2_s1,4896,16'hFEF1,execute_FazyShift_start[2],\murax/system_cpu_dBus_cmd_payload_data[1],\murax/system_apbBridge_io_apb_PWDATA[0],execute_FazyAlu_codeLo_7,\murax/system_cpu_dBus_cmd_payload_data[2]
+6.0.19,乘移计数与推进,首拍装入与递减,LUT3,execute_FazyShift_start_1_s1,4904,8'hEB,execute_FazyShift_start[1],execute_FazyAlu_codeLo_7,\murax/system_cpu_dBus_cmd_payload_data[1],\murax/system_apbBridge_io_apb_PWDATA[0],
+6.0.19,乘移计数与推进,后续递减和借位,LUT1,execute_FazyShift_nextCount_0_s1,4911,2'h1,execute_FazyShift_nextCount_0_6,execute_FazyShift_count[0],,,
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,n7994_s2,4916,16'hEEF0,n7994_5,n7994_6,n7994_7,n7994_8,execute_FazyShift_continue
+6.0.19,乘移计数与推进,进位或填充反馈,LUT3,FazyPipeline_bit1_s3,4924,8'hBC,FazyPipeline_bit1_8,\murax/FazyPipeline_saved[2],FazyPipeline_bit1_9,execute_FazyShift_continue,
+6.0.19,乘移计数与推进,后续递减和借位,LUT2,execute_FazyShift_nextCount_1_s0,4931,4'h9,execute_FazyShift_nextCount[1],execute_FazyShift_count[0],execute_FazyShift_count[1],,
+6.0.19,乘移计数与推进,后续递减和借位,LUT3,execute_FazyShift_nextCount_2_s0,4937,8'hE1,execute_FazyShift_nextCount[2],execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],
+6.0.19,乘移计数与推进,后续递减和借位,LUT4,execute_FazyShift_nextCount_3_s0,4944,16'hFE01,execute_FazyShift_nextCount[3],execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],execute_FazyShift_count[3]
+6.0.19,乘移计数与推进,后续递减和借位,LUT2,execute_FazyShift_nextCount_4_s0,4952,4'h6,execute_FazyShift_nextCount[4],execute_FazyShift_count[4],execute_FazyShift_nextCount_4_6,,
+6.0.19,共享译码,功能码共用项,LUT2,execute_DOUBLE_s1,4958,4'h1,\murax/execute_DOUBLE_4,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],,
+6.0.19,共享译码,指令类和复用控制位,LUT3,execute_DOUBLE_s2,4964,8'h40,execute_DOUBLE_5,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],
+6.0.19,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_pick_s1,4971,16'h030A,memory_FazyDBus_pick_4,wideMux_55_O,memory_FazyDBus_pick_5,FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.19,共享译码,指令类和复用控制位,LUT2,memory_FazyDBus_upperFill_s2,4979,4'h4,memory_FazyDBus_upperFill_5,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],,
+6.0.19,寄存器堆接口,写地址非零与写使能,LUT4,lastStageRegFileWrite_valid_s1,4985,16'hC83E,lastStageRegFileWrite_valid_4,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[2],\murax/execute_FazySrc_pc_6,\murax/FazyPipeline_saved[1]
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_useLogic_s1,4993,16'hE53B,execute_FazyAlu_useLogic_4,\murax/execute_FazySrc_pc_6,FazyPipeline_saved_0[10],execute_DOUBLE_5,\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,逻辑运算与比较,操作选择与结果位 0,LUT2,execute_FazyAlu_result_0_s1,5001,4'h4,execute_FazyAlu_result_0_4,FazyPipeline_saved_0[10],execute_FazyAlu_result_0_5,,
+6.0.19,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT4,execute_FazySrc_pcAdd_s3,5007,16'h8000,execute_FazySrc_pcAdd_6,FazyFetch_pending,\murax/FazyPipeline_saved[0],\murax/execute_FazySrc_pc_6,memory_FazyDBus_upperFill_5
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazySrc_rs_s1,5015,16'h030A,execute_FazySrc_rs_4,execute_FazyShift_hi,execute_FazySrc_rs_7,execute_FazySrc_rs_8,execute_FazySrc_rs_16
+6.0.19,共享译码,指令类和复用控制位,LUT3,execute_FazySrc_rs_s2,5023,8'h07,execute_FazySrc_rs_5,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],
+6.0.19,B 操作数选择,寄存器选择与屏蔽,LUT4,execute_FazySrc_rs_s3,5030,16'h0B00,execute_FazySrc_rs_6,execute_DOUBLE_5,\murax/execute_FazySrc_pc_6,execute_FazySrc_rs_10,\murax/execute_arbitration_isValid
+6.0.19,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_pc_s2,5038,16'h1FF3,execute_FazySrc_pc_5,FazyFetch_pending,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[0]
+6.0.19,共享译码,指令类和复用控制位,LUT2,execute_FazySrc_pc_s3,5046,4'h4,\murax/execute_FazySrc_pc_6,execute_FazyShift_running,FazyPipeline_bit1,,
+6.0.19,共享译码,指令类和复用控制位,LUT2,execute_FazySrc_upperFill_s1,5052,4'h4,execute_FazySrc_upperFill_4,\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[1],,
+6.0.19,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_141_I1_s1,5058,16'h3533,wideMux_141_I1_4,\murax/system_cpu_dBus_cmd_payload_size[0],FazyPipeline_upper[6],\murax/FazyPipeline_saved[0],memory_FazyDBus_upperFill_5
+6.0.19,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s1,5066,16'hEFB0,execute_FazySrc_sub_4,\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazySrc_sub_6,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.19,加减控制,乘法减法选择,LUT4,execute_FazySrc_sub_s2,5074,16'h4000,execute_FazySrc_sub_5,execute_FazyShift_count[4],execute_FazySrc_sub_7,execute_DOUBLE_5,execute_FazyShift_nextCount_4_6
+6.0.19,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s1,5082,16'h0FBB,execute_FazyShift_continue_4,execute_FazyShift_count[4],execute_FazyShift_nextCount_4_6,execute_FazyShift_continue_6,execute_FazyShift_second_4
+6.0.19,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s2,5090,16'h0E00,execute_FazyShift_continue_5,execute_FazySrc_rs_10,execute_FazyAlu_codeLo_7,execute_FazySrc_rs_8,\murax/execute_arbitration_isValid
+6.0.19,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_4_s2,5098,16'h0001,execute_FazyShift_start_4_5,\murax/system_cpu_dBus_cmd_payload_data[3],\murax/system_cpu_dBus_cmd_payload_data[2],\murax/system_cpu_dBus_cmd_payload_data[1],\murax/system_apbBridge_io_apb_PWDATA[0]
+6.0.19,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_3_s1,5106,16'h01FE,execute_FazyShift_start_3_4,\murax/system_cpu_dBus_cmd_payload_data[2],\murax/system_cpu_dBus_cmd_payload_data[1],\murax/system_apbBridge_io_apb_PWDATA[0],\murax/system_cpu_dBus_cmd_payload_data[3]
+6.0.19,乘移计数与推进,计数器选择与使能,LUT4,execute_FazyShift_second_s1,5114,16'h004F,execute_FazyShift_second_4,FazyPipeline_bit1,\murax/FazyPipeline_saved[0],execute_FazySrc_rs_5,execute_FazyShift_running
+6.0.19,分支与乘法归约,跳转条件与使能,LUT4,FazyBranch_jumpInterface_valid_s1,5122,16'h3C1B,FazyBranch_jumpInterface_valid_4,\murax/system_cpu_dBus_cmd_payload_size[1],FazyBranch_jumpInterface_valid_5,execute_FazyAlu_result_0_5,FazyPipeline_saved_0[10]
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_encoded_3_s2,5130,16'h6000,FazyPipeline_encoded_3_5,system_instructionRam_io_loaderRead[3],system_instructionRam_io_loaderRead[5],system_instructionRam_io_loaderRead[4],system_instructionRam_io_loaderRead[25]
+6.0.19,流水线与取指状态,等待响应与写回保持,LUT3,FazyPipeline_nextWord_regNextWhen_24_s3,5138,8'h10,\murax/FazyPipeline_nextWord_regNextWhen_24_7,\murax/system_readPending,\murax/FazyPipeline_saved[0],memory_arbitration_isValid,
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,n7994_s3,5145,16'h9600,n7994_6,addSubBit_31_COUT,execute_FazySrc_sub,n7994_9,execute_FazyAlu_codeLo_7
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,n7994_s4,5153,16'h4000,n7994_7,execute_FazyAlu_codeLo_7,RegFilePlugin_regFile_spinal_port0[31],FazyPipeline_upper[5],FazyPipeline_saved_0[10]
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,n7994_s5,5161,16'h7F00,n7994_8,execute_FazyShift_running,\murax/execute_arbitration_isValid,\murax/memory_arbitration_isValid_7,n7994_10
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,FazyPipeline_bit1_s4,5169,16'hCA00,FazyPipeline_bit1_9,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid,execute_FazyShift_running,\murax/execute_arbitration_isValid,\murax/memory_arbitration_isValid_7
+6.0.19,乘移计数与推进,后续递减和借位,LUT4,execute_FazyShift_nextCount_4_s1,5177,16'h0001,execute_FazyShift_nextCount_4_6,execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],execute_FazyShift_count[3]
+6.0.19,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_pick_s2,5185,16'h3533,memory_FazyDBus_pick_5,\murax/gowinLut_30_F,\murax/gowinLut_14_F,FazyPipeline_nextWord_regNextWhen[0],FazyPipeline_nextWord_regNextWhen[1]
+6.0.19,逻辑运算与比较,比较极性和进位,LUT4,execute_FazyAlu_result_0_s2,5193,16'h28D7,execute_FazyAlu_result_0_5,execute_FazyAlu_result_0_6,gowinLut_87_F,RegFilePlugin_regFile_spinal_port0[31],addSubBit_31_COUT
+6.0.19,乘法选位,索引与选位合并,LUT3,execute_FazySrc_rs_s4,5201,8'h53,execute_FazySrc_rs_7,wideMux_190_O,wideMux_189_O,execute_FazyShift_index[3],
+6.0.19,乘移计数与推进,高半乘法排空检测,LUT4,execute_FazySrc_rs_s5,5208,16'h4000,execute_FazySrc_rs_8,\murax/execute_DOUBLE_4,execute_FazySrc_rs_11,execute_DOUBLE_5,execute_FazySrc_rs_12
+6.0.19,乘移计数与推进,移位识别,LUT4,execute_FazySrc_rs_s7,5216,16'h1000,execute_FazySrc_rs_10,\murax/execute_FazySrc_pc_6,execute_FazySrc_rs_13,execute_FazySrc_upperFill_4,execute_FazySrc_rs_14
+6.0.19,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s3,5224,16'hFB4F,execute_FazySrc_sub_6,FazyPipeline_saved_0[10],FazyPipeline_upper[5],\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[0]
+6.0.19,加减控制,乘法减法选择,LUT3,execute_FazySrc_sub_s4,5232,8'h60,execute_FazySrc_sub_7,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazyShift_running,
+6.0.19,乘移计数与推进,继续与结束条件,LUT3,execute_FazyShift_continue_s3,5239,8'h10,execute_FazyShift_continue_6,\murax/system_cpu_dBus_cmd_payload_data[4],execute_DOUBLE_5,execute_FazyShift_start_4_5,
+6.0.19,分支与乘法归约,跳转条件与使能,LUT4,FazyBranch_jumpInterface_valid_s2,5246,16'h0BF4,FazyBranch_jumpInterface_valid_5,wideMux_67_O,FazyBranch_jumpInterface_valid_6,FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.19,乘移计数与推进,进位或填充反馈,LUT4,n7994_s6,5254,16'h1400,n7994_9,\murax/system_cpu_dBus_cmd_payload_size[1],wideMux_160_O,gowinLut_87_F,\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,n7994_s7,5262,16'h7770,n7994_10,system_instructionRam_io_loaderRead[6],system_instructionRam_io_loaderRead[4],system_instructionRam_io_loaderRead[2],n7994_11
+6.0.19,逻辑运算与比较,比较极性和进位,LUT3,execute_FazyAlu_result_0_s3,5270,8'h35,execute_FazyAlu_result_0_6,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],\murax/FazyPipeline_saved[1],
+6.0.19,乘移计数与推进,高半乘法排空检测,LUT2,execute_FazySrc_rs_s8,5277,4'h8,execute_FazySrc_rs_11,execute_FazyShift_count[0],execute_FazyShift_count[1],,
+6.0.19,乘移计数与推进,高半乘法排空检测,LUT4,execute_FazySrc_rs_s9,5283,16'h8000,execute_FazySrc_rs_12,execute_FazyShift_count[2],execute_FazyShift_count[3],execute_FazyShift_count[4],execute_FazyShift_running
+6.0.19,乘移计数与推进,移位识别,LUT4,execute_FazySrc_rs_s10,5291,16'h0100,execute_FazySrc_rs_13,execute_FazyShift_running,FazyPipeline_saved_0[10],FazyPipeline_upper[5],FazyPipeline_upper[0]
+6.0.19,共享译码,功能码共用项,LUT2,execute_FazySrc_rs_s11,5299,4'h4,execute_FazySrc_rs_14,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],,
+6.0.19,分支与乘法归约,分组判零和前缀归约,LUT4,FazyBranch_jumpInterface_valid_s3,5305,16'h0001,FazyBranch_jumpInterface_valid_6,gowinLut_29_F_29,gowinLut_30_F_30,wideMux_70_O,wideMux_69_O
+6.0.19,指令与写回暂存,乘法合法性与指令标签,LUT4,n7994_s8,5313,16'hFE00,n7994_11,system_instructionRam_io_loaderRead[31],wideMux_206_O,system_instructionRam_io_loaderRead[14],FazyPipeline_encoded_3_5
+6.0.19,加减控制,加减模式和极性,LUT4,addSubBit_I3_s2,5321,16'h07FF,addSubBit_I3,execute_FazySrc_useA_6,execute_FazySrc_sub_4,execute_FazySrc_sub_5,\murax/execute_arbitration_isValid
+6.0.19,共享译码,指令类和复用控制位,LUT4,execute_FazySrc_useA_s2,5329,16'h6555,execute_FazySrc_useA_6,\murax/execute_FazySrc_pc_6,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.19,共享译码,指令类和复用控制位,LUT4,execute_FazyAlu_codeLo_s3,5337,16'h1000,execute_FazyAlu_codeLo_7,\murax/execute_FazySrc_pc_6,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.19,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT3,wideMux_113_S0_s1,5345,8'hF1,wideMux_113_S0,\murax/execute_arbitration_isValid,execute_FazySrc_pcAdd_6,wideMux_111_S0,
+6.0.19,共享译码,指令类和复用控制位,LUT3,memory_FazyDBus_upperFill_s3,5352,8'hB0,\murax/memory_FazyDBus_upperFill_7,execute_FazyShift_running,FazyPipeline_bit1,\murax/FazyPipeline_saved[0],
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazySrc_rs_s12,5359,16'hBBB4,execute_FazySrc_rs_16,execute_FazyShift_count[4],execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_3_s3,5367,16'h0001,execute_FazyShift_start_3_7,wideMux_67_O,wideMux_69_O,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,乘移计数与推进,首拍装入与递减,LUT3,execute_FazyShift_start_4_s3,5375,8'h01,execute_FazyShift_start_4_7,wideMux_67_O,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_0_s1,5382,16'h444B,execute_FazyShift_index[0],execute_FazyShift_count[0],execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_1_s1,5390,16'h444B,execute_FazyShift_index[1],execute_FazyShift_count[1],execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_2_s1,5398,16'h444B,execute_FazyShift_index[2],execute_FazyShift_count[2],execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1]
+6.0.19,加载与写回,通道、符号与填充,LUT3,memory_FazyDBus_ext_s2,5406,8'h10,memory_FazyDBus_ext,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_isLoad,
+6.0.19,乘移计数与推进,计数器选择与使能,LUT4,when_FazyDatapath_l363_s1,5413,16'hBAAA,when_FazyDatapath_l363,execute_FazyShift_continue,\murax/execute_arbitration_isValid,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid,\murax/memory_arbitration_isValid_7
+6.0.19,寄存器堆接口,下降沿写时钟反相,INV,n2161_s2,7666,,n2161_6,sys_clk,,,
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut,3426,16'hF0CA,gowinLut_F_1,FazyPipeline_nextWord_regNextWhen[8],\murax/gowinLut_7_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_1,3434,16'hF0CA,gowinLut_1_F_2,FazyPipeline_nextWord_regNextWhen[9],\murax/gowinLut_8_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_2,3442,16'hF0CA,gowinLut_2_F_3,FazyPipeline_nextWord_regNextWhen[10],\murax/gowinLut_9_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_3,3450,16'hF0CA,gowinLut_3_F_4,FazyPipeline_nextWord_regNextWhen[11],\murax/gowinLut_10_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_4,3458,16'hF0CA,gowinLut_4_F_5,FazyPipeline_nextWord_regNextWhen[12],\murax/gowinLut_11_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_5,3466,16'hF0CA,gowinLut_5_F_6,FazyPipeline_nextWord_regNextWhen[13],\murax/gowinLut_12_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_6,3474,16'hF0CA,gowinLut_6_F_7,FazyPipeline_nextWord_regNextWhen[14],\murax/gowinLut_13_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_7,3482,16'hF0CA,gowinLut_7_F_8,FazyPipeline_nextWord_regNextWhen[15],\murax/gowinLut_14_F,memory_FazyDBus_selectUpper,memory_FazyDBus_ext
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_8,3490,16'hF0CA,gowinLut_8_F_9,FazyPipeline_nextWord_regNextWhen[16],\murax/gowinLut_15_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_9,3498,16'hF0CA,gowinLut_9_F_10,FazyPipeline_nextWord_regNextWhen[17],\murax/gowinLut_16_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_10,3506,16'hF0CA,gowinLut_10_F_11,FazyPipeline_nextWord_regNextWhen[18],\murax/gowinLut_17_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_11,3514,16'hF0CA,gowinLut_11_F_12,FazyPipeline_nextWord_regNextWhen[19],\murax/gowinLut_18_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_12,3522,16'hF0CA,gowinLut_12_F_13,FazyPipeline_nextWord_regNextWhen[20],\murax/gowinLut_19_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_13,3530,16'hF0CA,gowinLut_13_F_14,FazyPipeline_nextWord_regNextWhen[21],\murax/gowinLut_20_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_14,3538,16'hF0CA,gowinLut_14_F_15,FazyPipeline_nextWord_regNextWhen[22],\murax/gowinLut_21_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_15,3546,16'hF0CA,gowinLut_15_F_16,FazyPipeline_nextWord_regNextWhen[23],\murax/gowinLut_22_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_16,3554,16'hF0CA,gowinLut_16_F_17,FazyPipeline_nextWord_regNextWhen[24],\murax/gowinLut_23_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_17,3562,16'hF0CA,gowinLut_17_F_18,FazyPipeline_upper[0],\murax/gowinLut_24_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_18,3570,16'hF0CA,gowinLut_18_F_19,FazyPipeline_upper[1],\murax/gowinLut_25_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_19,3578,16'hF0CA,gowinLut_19_F_20,FazyPipeline_upper[2],\murax/gowinLut_26_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_20,3586,16'hF0CA,gowinLut_20_F_21,FazyPipeline_upper[3],\murax/gowinLut_27_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_21,3594,16'hF0CA,gowinLut_21_F_22,FazyPipeline_upper[4],\murax/gowinLut_28_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_22,3602,16'hF0CA,gowinLut_22_F_23,FazyPipeline_upper[5],\murax/gowinLut_29_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,加载与写回,写回位 8 至 31,LUT4,gowinLut_23,3610,16'hF0CA,gowinLut_23_F_24,FazyPipeline_upper[6],\murax/gowinLut_30_F,memory_FazyDBus_pick,memory_FazyDBus_upperFill
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_24,3618,16'h8E60,gowinLut_24_F_25,RegFilePlugin_regFile_spinal_port0[0],gowinLut_56_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_25,3626,16'h8E60,gowinLut_25_F_26,RegFilePlugin_regFile_spinal_port0[1],gowinLut_57_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_26,3634,16'h8E60,gowinLut_26_F_27,RegFilePlugin_regFile_spinal_port0[2],wideMux_102_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_27,3642,16'h8E60,gowinLut_27_F_28,RegFilePlugin_regFile_spinal_port0[3],wideMux_103_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_28,3650,16'h8E60,gowinLut_28_F_29,RegFilePlugin_regFile_spinal_port0[4],wideMux_104_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_29,3658,16'h8E60,gowinLut_29_F_30,RegFilePlugin_regFile_spinal_port0[5],wideMux_105_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_30,3666,16'h8E60,gowinLut_30_F_31,RegFilePlugin_regFile_spinal_port0[6],wideMux_106_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_31,3674,16'h8E60,gowinLut_31_F,RegFilePlugin_regFile_spinal_port0[7],wideMux_107_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_32,3682,16'h8E60,gowinLut_32_F,RegFilePlugin_regFile_spinal_port0[8],wideMux_108_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_33,3690,16'h8E60,gowinLut_33_F,RegFilePlugin_regFile_spinal_port0[9],wideMux_109_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_34,3698,16'h8E60,gowinLut_34_F,RegFilePlugin_regFile_spinal_port0[10],wideMux_110_O,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_35,3706,16'h8E60,gowinLut_35_F,RegFilePlugin_regFile_spinal_port0[11],gowinLut_67_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_36,3714,16'h8E60,gowinLut_36_F,RegFilePlugin_regFile_spinal_port0[12],gowinLut_68_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_37,3722,16'h8E60,gowinLut_37_F,RegFilePlugin_regFile_spinal_port0[13],gowinLut_69_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_38,3730,16'h8E60,gowinLut_38_F,RegFilePlugin_regFile_spinal_port0[14],gowinLut_70_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_39,3738,16'h8E60,gowinLut_39_F,RegFilePlugin_regFile_spinal_port0[15],gowinLut_71_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_40,3746,16'h8E60,gowinLut_40_F,RegFilePlugin_regFile_spinal_port0[16],gowinLut_72_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_41,3754,16'h8E60,gowinLut_41_F,RegFilePlugin_regFile_spinal_port0[17],gowinLut_73_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_42,3762,16'h8E60,gowinLut_42_F,RegFilePlugin_regFile_spinal_port0[18],gowinLut_74_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_43,3770,16'h8E60,gowinLut_43_F,RegFilePlugin_regFile_spinal_port0[19],gowinLut_75_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_44,3778,16'h8E60,gowinLut_44_F,RegFilePlugin_regFile_spinal_port0[20],gowinLut_76_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_45,3786,16'h8E60,gowinLut_45_F,RegFilePlugin_regFile_spinal_port0[21],gowinLut_77_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_46,3794,16'h8E60,gowinLut_46_F,RegFilePlugin_regFile_spinal_port0[22],gowinLut_78_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_47,3802,16'h8E60,gowinLut_47_F,RegFilePlugin_regFile_spinal_port0[23],gowinLut_79_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_48,3810,16'h8E60,gowinLut_48_F,RegFilePlugin_regFile_spinal_port0[24],gowinLut_80_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_49,3818,16'h8E60,gowinLut_49_F,RegFilePlugin_regFile_spinal_port0[25],gowinLut_81_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_50,3826,16'h8E60,gowinLut_50_F,RegFilePlugin_regFile_spinal_port0[26],gowinLut_82_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_51,3834,16'h8E60,gowinLut_51_F,RegFilePlugin_regFile_spinal_port0[27],gowinLut_83_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_52,3842,16'h8E60,gowinLut_52_F,RegFilePlugin_regFile_spinal_port0[28],gowinLut_84_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_53,3850,16'h8E60,gowinLut_53_F,RegFilePlugin_regFile_spinal_port0[29],gowinLut_85_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_54,3858,16'h8E60,gowinLut_54_F,RegFilePlugin_regFile_spinal_port0[30],gowinLut_86_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,逻辑运算与比较,逻辑字,LUT4,gowinLut_55,3866,16'h8E60,gowinLut_55_F,RegFilePlugin_regFile_spinal_port0[31],gowinLut_87_F,execute_FazyAlu_codeLo,execute_FazyAlu_codeHi
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_56,3874,16'hF888,gowinLut_56_F,execute_FazySrc_rs,\murax/system_apbBridge_io_apb_PWDATA[0],execute_FazySrc_im,execute_FazyShift_count[0]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_57,3882,16'hF888,gowinLut_57_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[1],execute_FazySrc_im,execute_FazyShift_count[1]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_58,3890,16'hF888,gowinLut_58_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[2],execute_FazySrc_im,execute_FazyShift_count[2]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_59,3898,16'hF888,gowinLut_59_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[3],execute_FazySrc_im,execute_FazyShift_count[3]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_60,3906,16'hF888,gowinLut_60_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[4],execute_FazySrc_im,execute_FazyShift_count[4]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_61,3914,16'hF888,gowinLut_61_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[5],execute_FazySrc_im,FazyPipeline_upper[0]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_62,3922,16'hF888,gowinLut_62_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[6],execute_FazySrc_im,FazyPipeline_upper[1]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_63,3930,16'hF888,gowinLut_63_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[7],execute_FazySrc_im,FazyPipeline_upper[2]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_64,3938,16'hF888,gowinLut_64_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[8],execute_FazySrc_im,FazyPipeline_upper[3]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_65,3946,16'hF888,gowinLut_65_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[9],execute_FazySrc_im,FazyPipeline_upper[4]
+6.0.20,B 操作数选择,低位寄存器与立即数,LUT4,gowinLut_66,3954,16'hF888,gowinLut_66_F,execute_FazySrc_rs,\murax/system_cpu_storeSource[10],execute_FazySrc_im,FazyPipeline_upper[5]
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_67,3962,16'hF0CA,gowinLut_67_F,FazyFetch_base[11],\murax/system_cpu_storeSource[11],execute_FazySrc_pick,execute_FazySrc_fill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_68,3970,16'hF0CA,gowinLut_68_F,FazyFetch_base[12],\murax/system_cpu_storeSource[12],execute_FazySrc_pick,execute_FazySrc_fill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_69,3978,16'hF0CA,gowinLut_69_F,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_storeSource[13],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_70,3986,16'hF0CA,gowinLut_70_F,FazyPipeline_saved_0[10],\murax/system_cpu_storeSource[14],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_71,3994,16'hF0CA,gowinLut_71_F,FazyPipeline_nextWord_regNextWhen[15],\murax/system_cpu_storeSource[15],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_72,4002,16'hF0CA,gowinLut_72_F,FazyPipeline_nextWord_regNextWhen[16],\murax/system_cpu_storeSource[16],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_73,4010,16'hF0CA,gowinLut_73_F,FazyPipeline_nextWord_regNextWhen[17],\murax/system_cpu_storeSource[17],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_74,4018,16'hF0CA,gowinLut_74_F,FazyPipeline_nextWord_regNextWhen[18],\murax/system_cpu_storeSource[18],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_75,4026,16'hF0CA,gowinLut_75_F,FazyPipeline_nextWord_regNextWhen[19],\murax/system_cpu_storeSource[19],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_76,4034,16'hF0CA,gowinLut_76_F,execute_FazyShift_count[0],\murax/system_cpu_storeSource[20],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_77,4042,16'hF0CA,gowinLut_77_F,execute_FazyShift_count[1],\murax/system_cpu_storeSource[21],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_78,4050,16'hF0CA,gowinLut_78_F,execute_FazyShift_count[2],\murax/system_cpu_storeSource[22],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_79,4058,16'hF0CA,gowinLut_79_F,execute_FazyShift_count[3],\murax/system_cpu_storeSource[23],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_80,4066,16'hF0CA,gowinLut_80_F,execute_FazyShift_count[4],\murax/system_cpu_storeSource[24],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_81,4074,16'hF0CA,gowinLut_81_F,FazyPipeline_upper[0],\murax/system_cpu_storeSource[25],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_82,4082,16'hF0CA,gowinLut_82_F,FazyPipeline_upper[1],\murax/system_cpu_storeSource[26],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_83,4090,16'hF0CA,gowinLut_83_F,FazyPipeline_upper[2],\murax/system_cpu_storeSource[27],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_84,4098,16'hF0CA,gowinLut_84_F,FazyPipeline_upper[3],\murax/system_cpu_storeSource[28],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_85,4106,16'hF0CA,gowinLut_85_F,FazyPipeline_upper[4],\murax/system_cpu_storeSource[29],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_86,4114,16'hF0CA,gowinLut_86_F,FazyPipeline_upper[5],\murax/system_cpu_storeSource[30],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,B 操作数选择,高位寄存器、立即数和 PC,LUT4,gowinLut_87,4122,16'hF0CA,gowinLut_87_F,FazyPipeline_upper[6],\murax/system_cpu_storeSource[31],execute_FazySrc_pick,execute_FazySrc_upperFill
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_88,4130,16'hF888,gowinLut_88_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[0],execute_DOUBLE,GND
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_89,4138,16'hF888,gowinLut_89_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[1],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[0]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_90,4146,16'hF888,gowinLut_90_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[2],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[1]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_91,4154,16'hF888,gowinLut_91_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[3],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[2]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_92,4162,16'hF888,gowinLut_92_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[4],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[3]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_93,4170,16'hF888,gowinLut_93_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[5],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[4]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_94,4178,16'hF888,gowinLut_94_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[6],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[5]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_95,4186,16'hF888,gowinLut_95_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[7],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[6]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_96,4194,16'hF888,gowinLut_96_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[8],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[7]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_97,4202,16'hF888,gowinLut_97_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[9],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[8]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_98,4210,16'hF888,gowinLut_98_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[10],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[9]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_99,4218,16'hF888,gowinLut_99_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[11],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[10]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_100,4226,16'hF888,gowinLut_100_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[12],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[11]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_101,4234,16'hF888,gowinLut_101_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[13],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[12]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_102,4242,16'hF888,gowinLut_102_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[14],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[13]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_103,4250,16'hF888,gowinLut_103_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[15],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[14]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_104,4258,16'hF888,gowinLut_104_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[16],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[15]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_105,4266,16'hF888,gowinLut_105_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[17],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[16]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_106,4274,16'hF888,gowinLut_106_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[18],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[17]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_107,4282,16'hF888,gowinLut_107_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[19],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[18]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_108,4290,16'hF888,gowinLut_108_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[20],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[19]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_109,4298,16'hF888,gowinLut_109_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[21],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[20]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_110,4306,16'hF888,gowinLut_110_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[22],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[21]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_111,4314,16'hF888,gowinLut_111_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[23],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[22]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_112,4322,16'hF888,gowinLut_112_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[24],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[23]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_113,4330,16'hF888,gowinLut_113_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[25],execute_DOUBLE,FazyPipeline_nextWord_regNextWhen[24]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_114,4338,16'hF888,gowinLut_114_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[26],execute_DOUBLE,FazyPipeline_upper[0]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_115,4346,16'hF888,gowinLut_115_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[27],execute_DOUBLE,FazyPipeline_upper[1]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_116,4354,16'hF888,gowinLut_116_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[28],execute_DOUBLE,FazyPipeline_upper[2]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_117,4362,16'hF888,gowinLut_117_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[29],execute_DOUBLE,FazyPipeline_upper[3]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_118,4370,16'hF888,gowinLut_118_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[30],execute_DOUBLE,FazyPipeline_upper[4]
+6.0.20,A 操作数与移位反馈,rs1 和左移反馈,LUT4,gowinLut_119,4378,16'hF888,gowinLut_119_F,execute_FazySrc_useA,RegFilePlugin_regFile_spinal_port0[31],execute_DOUBLE,FazyPipeline_upper[5]
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s36,4386,8'hCA,execute_FazyShift_hi_18,RegFilePlugin_regFile_spinal_port0[16],RegFilePlugin_regFile_spinal_port0[17],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s37,4393,8'hCA,execute_FazyShift_hi_19,RegFilePlugin_regFile_spinal_port0[18],RegFilePlugin_regFile_spinal_port0[19],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s38,4400,8'hCA,execute_FazyShift_hi_20,RegFilePlugin_regFile_spinal_port0[20],RegFilePlugin_regFile_spinal_port0[21],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s39,4407,8'hCA,execute_FazyShift_hi_21,RegFilePlugin_regFile_spinal_port0[22],RegFilePlugin_regFile_spinal_port0[23],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s40,4414,8'hCA,execute_FazyShift_hi_22,RegFilePlugin_regFile_spinal_port0[24],RegFilePlugin_regFile_spinal_port0[25],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s41,4421,8'hCA,execute_FazyShift_hi_23,RegFilePlugin_regFile_spinal_port0[26],RegFilePlugin_regFile_spinal_port0[27],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s42,4428,8'hCA,execute_FazyShift_hi_24,RegFilePlugin_regFile_spinal_port0[28],RegFilePlugin_regFile_spinal_port0[29],execute_FazyShift_index[0],
+6.0.20,乘法选位,高半部八组两位选一,LUT3,execute_FazyShift_hi_s43,4435,8'hCA,execute_FazyShift_hi_25,RegFilePlugin_regFile_spinal_port0[30],RegFilePlugin_regFile_spinal_port0[31],execute_FazyShift_index[0],
+6.0.20,A 操作数与移位反馈,使能、左移与方向选择,LUT4,execute_DOUBLE_s0,4442,16'hA300,execute_DOUBLE,\murax/system_takeByte_6,FazyPipeline_saved_0[10],execute_DOUBLE_6,\murax/execute_FazyShift_running
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_selectUpper_s0,4450,16'h4F00,memory_FazyDBus_selectUpper,FazyPipeline_saved_0[10],wideMux_55_O,\murax/system_takeByte_6,FazyPipeline_isLoad
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_highHalf_s0,4458,16'h1000,memory_FazyDBus_highHalf,FazyPipeline_nextWord_regNextWhen[0],\murax/system_takeByte_6,FazyPipeline_nextWord_regNextWhen[1],FazyPipeline_isLoad
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_upperFill_s0,4466,16'h4F44,memory_FazyDBus_upperFill,memory_FazyDBus_upperFill_4,memory_FazyDBus_upperFill_5,\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_isLoad
+6.0.20,寄存器堆接口,写地址非零与写使能,LUT4,lastStageRegFileWrite_valid_s0,4474,16'h4000,lastStageRegFileWrite_valid,lastStageRegFileWrite_valid_4,memory_arbitration_isValid,\murax/memory_arbitration_isValid_9,wideMux_207_O
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_codeLo_s1,4482,16'h008F,execute_FazyAlu_codeLo,\murax/system_cpu_dBus_cmd_payload_size[0],FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[1],execute_DOUBLE_6
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT3,execute_FazyAlu_codeHi_s0,4490,8'hF8,execute_FazyAlu_codeHi,FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[1],execute_DOUBLE_6,
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_64_I0_s0,4497,16'hFFFE,wideMux_64_I0,gowinLut_39_F,gowinLut_40_F,gowinLut_41_F,gowinLut_42_F
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_65_I0_s0,4505,16'hFFFE,wideMux_65_I0,gowinLut_44_F,gowinLut_45_F,gowinLut_46_F,gowinLut_47_F
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_66_I0_s0,4513,16'hFFFE,wideMux_66_I0,gowinLut_49_F,gowinLut_50_F,gowinLut_51_F,gowinLut_52_F
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_67_I0_s0,4521,16'hFFFE,wideMux_67_I0,gowinLut_54_F,gowinLut_55_F,wideMux_64_O,wideMux_65_O
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_68_I0_s0,4529,16'hFFFE,wideMux_68_I0,gowinLut_31_F,gowinLut_32_F,gowinLut_33_F,gowinLut_34_F
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT3,wideMux_69_I0_s0,4537,8'hFE,wideMux_69_I0,gowinLut_36_F,gowinLut_37_F,gowinLut_38_F,
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,wideMux_70_I0_s0,4544,16'hFFFE,wideMux_70_I0,gowinLut_24_F_25,gowinLut_25_F_26,gowinLut_26_F_27,gowinLut_27_F_28
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_useLogic_s0,4552,16'hE300,execute_FazyAlu_useLogic,FazyPipeline_saved_0[10],execute_FazyAlu_useLogic_4,execute_FazyAlu_useLogic_5,execute_FazyAlu_useLogic_6
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_result_0_s0,4560,16'hFCFA,execute_FazyAlu_result[0],\murax/system_cpu_dBus_cmd_payload_address[0],gowinLut_24_F_25,execute_FazyAlu_result_0_4,execute_FazyAlu_useLogic
+6.0.20,B 操作数选择,寄存器选择与屏蔽,LUT4,execute_FazySrc_rs_s0,4568,16'h4F00,execute_FazySrc_rs,execute_FazySrc_rs_4,execute_FazySrc_rs_5,execute_DOUBLE_6,execute_FazySrc_rs_6
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT2,execute_FazySrc_pc_s1,4576,4'hE,execute_FazySrc_pc,execute_FazySrc_pcAdd,execute_FazySrc_pc_5,,
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT2,execute_FazySrc_im_s0,4582,4'hE,execute_FazySrc_im,execute_FazySrc_im_7,execute_FazySrc_im_5,,
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_upperFill_s0,4588,16'hFF07,execute_FazySrc_upperFill,execute_FazySrc_upperFill_4,execute_FazyAlu_useLogic_4,execute_FazySrc_rs,execute_FazySrc_pcAdd
+6.0.20,A 操作数与移位反馈,使能、左移与方向选择,LUT4,execute_FazySrc_useA_s0,4596,16'hFF10,execute_FazySrc_useA,\murax/execute_FazyShift_running,execute_FazySrc_useA_6,\murax/execute_arbitration_isValid,execute_FazySrc_im_7
+6.0.20,A 操作数与移位反馈,使能、左移与方向选择,LUT2,wideMux_111_S0_s0,4604,4'h4,wideMux_111_S0,execute_DOUBLE,\murax/execute_FazyShift_running,,
+6.0.20,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_113_I1_s0,4610,16'hBBF0,wideMux_113_I1,execute_FazyShift_count[2],FazyFetch_pending,FazyPipeline_nextWord_regNextWhen[3],execute_FazySrc_pcAdd
+6.0.20,A 操作数与移位反馈,常量 4 和 U 立即数第 12 位,LUT4,wideMux_141_I0_s0,4618,16'hFF80,wideMux_141_I0,\murax/system_cpu_dBus_cmd_payload_size[0],execute_FazyAlu_useLogic_4,execute_FazySrc_upperFill_4,gowinLut_100_F
+6.0.20,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_141_I1_s0,4626,16'h88F0,wideMux_141_I1,wideMux_141_I1_4,FazyFetch_pending,FazyPipeline_nextWord_regNextWhen[13],execute_FazySrc_pcAdd
+6.0.20,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s0,4634,16'hF100,execute_FazySrc_sub,execute_FazySrc_sub_4,execute_FazySrc_useA_6,execute_FazySrc_sub_5,\murax/execute_arbitration_isValid
+6.0.20,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_3_s0,4642,16'h3065,execute_FazyShift_index[3],\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazyShift_count[3],\murax/execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.20,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s0,4650,16'hF400,execute_FazyShift_continue,\murax/system_takeByte_6,execute_FazyAlu_useLogic_5,execute_FazyShift_continue_4,execute_FazyShift_continue_5
+6.0.20,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_4_s0,4658,16'hBBF0,execute_FazyShift_start[4],wideMux_67_O,\murax/system_takeByte_6,execute_FazyShift_start_4_4,execute_DOUBLE_6
+6.0.20,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_3_s0,4666,16'h77F0,execute_FazyShift_start[3],execute_FazyShift_start_3_4,\murax/system_takeByte_6,execute_FazyShift_start_3_5,execute_DOUBLE_6
+6.0.20,乘移计数与推进,计数器选择与使能,LUT4,execute_FazyShift_second_s0,4674,16'h44F0,execute_FazyShift_second,system_instructionRam_io_loaderRead[2],system_instructionRam_io_loaderRead[5],execute_FazyShift_second_4,n7914_10
+6.0.20,分支与乘法归约,跳转条件与使能,LUT4,FazyBranch_jumpInterface_valid_s0,4682,16'h7D00,FazyBranch_jumpInterface_valid,memory_FazyDBus_upperFill_4,FazyBranch_jumpInterface_valid_4,FazyBranch_jumpInterface_valid_5,FazyBranch_jumpInterface_valid_9
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,wideMux_206_I0_s0,4690,16'hFFFE,wideMux_206_I0,system_instructionRam_io_loaderRead[26],system_instructionRam_io_loaderRead[27],system_instructionRam_io_loaderRead[28],system_instructionRam_io_loaderRead[29]
+6.0.20,加载与写回,加载使能,LUT2,FazyPipeline_isLoad_s1,4698,4'h4,FazyPipeline_isLoad,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_isLoad_5,,
+6.0.20,寄存器堆接口,写地址非零与写使能,LUT4,wideMux_207_I0_s0,4704,16'hFFFE,wideMux_207_I0,FazyPipeline_saved_0[3],FazyPipeline_saved_0[4],FazyPipeline_saved_0[5],FazyPipeline_saved_0[6]
+6.0.20,指令与写回暂存,上部保存使能,LUT4,when_FazyPipeline_l131_s0,4712,16'hFFE0,when_FazyPipeline_l131,execute_DOUBLE_6,execute_FazySrc_upperFill_4,\murax/execute_arbitration_isValid,n7914_10
+6.0.20,流水线与取指状态,取指保持和重定向,LUT4,_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid_s3,4720,16'hF2FF,_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid_8,\murax/memory_arbitration_isValid_9,\murax/execute_arbitration_isValid,FazyBranch_jumpInterface_valid,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid
+6.0.20,流水线与取指状态,取指保持和重定向,LUT2,FazyFetch_pending_s3,4728,4'hE,FazyFetch_pending_8,\murax/n7887_5,FazyBranch_jumpInterface_valid,,
+6.0.20,流水线与取指状态,发射与 EX/MEM 有效位,LUT3,n7916_s1,4734,8'h10,n7916_6,execute_FazyShift_continue,decode_arbitration_isFiring_5,\murax/execute_arbitration_isValid,
+6.0.20,乘移计数与推进,首拍装入与递减,LUT2,execute_FazyShift_start_0_s2,4741,4'h1,execute_FazyShift_start[0],\murax/system_apbBridge_io_apb_PWDATA[0],execute_DOUBLE_6,,
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_normal_0_s1,4747,16'h8FF8,FazyPipeline_normal[0],system_instructionRam_io_loaderRead[4],system_instructionRam_io_loaderRead[6],system_instructionRam_io_loaderRead[3],system_instructionRam_io_loaderRead[5]
+6.0.20,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_2_s1,4755,16'hFEF1,execute_FazyShift_start[2],\murax/system_cpu_storeSource[1],\murax/system_apbBridge_io_apb_PWDATA[0],execute_DOUBLE_6,\murax/system_cpu_storeSource[2]
+6.0.20,乘移计数与推进,首拍装入与递减,LUT3,execute_FazyShift_start_1_s1,4763,8'hEB,execute_FazyShift_start[1],execute_DOUBLE_6,\murax/system_cpu_storeSource[1],\murax/system_apbBridge_io_apb_PWDATA[0],
+6.0.20,乘移计数与推进,后续递减和借位,LUT1,execute_FazyShift_nextCount_0_s1,4770,2'h1,execute_FazyShift_nextCount_0_6,execute_FazyShift_count[0],,,
+6.0.20,乘移计数与推进,进位或填充反馈,LUT4,n8026_s2,4775,16'hF011,n8026_5,n8026_6,n8026_7,n8026_8,execute_FazyShift_continue
+6.0.20,乘移计数与推进,进位或填充反馈,LUT4,FazyPipeline_bit1_s3,4783,16'hEFFC,FazyPipeline_bit1_8,\murax/FazyPipeline_saved[2],n7914_10,execute_FazyShift_continue,n8026_7
+6.0.20,乘移计数与推进,后续递减和借位,LUT2,execute_FazyShift_nextCount_1_s0,4791,4'h9,execute_FazyShift_nextCount[1],execute_FazyShift_count[0],execute_FazyShift_count[1],,
+6.0.20,乘移计数与推进,后续递减和借位,LUT3,execute_FazyShift_nextCount_2_s0,4797,8'hE1,execute_FazyShift_nextCount[2],execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],
+6.0.20,乘移计数与推进,后续递减和借位,LUT4,execute_FazyShift_nextCount_3_s0,4804,16'hFE01,execute_FazyShift_nextCount[3],execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],execute_FazyShift_count[3]
+6.0.20,乘移计数与推进,后续递减和借位,LUT2,execute_FazyShift_nextCount_4_s0,4812,4'h6,execute_FazyShift_nextCount[4],execute_FazyShift_count[4],execute_FazyShift_nextCount_4_6,,
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_pick_s1,4818,16'h0C0A,memory_FazyDBus_pick_4,memory_FazyDBus_pick_5,wideMux_55_O,FazyPipeline_saved_0[10],\murax/system_takeByte_6
+6.0.20,共享译码,指令类和复用控制位,LUT3,memory_FazyDBus_upperFill_s1,4826,8'hD0,memory_FazyDBus_upperFill_4,\murax/FazyPipeline_bit1,\murax/execute_FazyShift_running,\murax/FazyPipeline_saved[0],
+6.0.20,共享译码,指令类和复用控制位,LUT2,memory_FazyDBus_upperFill_s2,4833,4'h4,memory_FazyDBus_upperFill_5,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],,
+6.0.20,寄存器堆接口,写地址非零与写使能,LUT4,lastStageRegFileWrite_valid_s1,4839,16'hC83E,lastStageRegFileWrite_valid_4,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[2],execute_FazyAlu_useLogic_4,\murax/FazyPipeline_saved[1]
+6.0.20,共享译码,指令类和复用控制位,LUT2,execute_FazyAlu_useLogic_s1,4847,4'h4,execute_FazyAlu_useLogic_4,\murax/execute_FazyShift_running,\murax/FazyPipeline_bit1,,
+6.0.20,共享译码,指令类和复用控制位,LUT3,execute_FazyAlu_useLogic_s2,4853,8'h40,execute_FazyAlu_useLogic_5,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_useLogic_s3,4860,16'hF400,execute_FazyAlu_useLogic_6,\murax/system_cpu_dBus_cmd_payload_size[0],FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[1],\murax/FazyPipeline_saved[1]
+6.0.20,逻辑运算与比较,操作选择与结果位 0,LUT4,execute_FazyAlu_result_0_s1,4868,16'h0020,execute_FazyAlu_result_0_4,\murax/system_cpu_dBus_cmd_payload_size[1],execute_FazySrc_useA_6,execute_FazyAlu_result_0_5,execute_FazyAlu_result_0_6
+6.0.20,乘移计数与推进,高半乘法排空检测,LUT4,execute_FazySrc_rs_s1,4876,16'h4000,execute_FazySrc_rs_4,\murax/system_takeByte_6,execute_FazyAlu_useLogic_5,execute_FazySrc_rs_7,execute_FazySrc_rs_8
+6.0.20,乘法选位,索引与选位合并,LUT4,execute_FazySrc_rs_s2,4884,16'hCAAC,execute_FazySrc_rs_5,execute_FazyShift_hi,execute_FazySrc_rs_9,\murax/system_takeByte_6,execute_FazySrc_rs_10
+6.0.20,B 操作数选择,寄存器选择与屏蔽,LUT4,execute_FazySrc_rs_s3,4892,16'h0100,execute_FazySrc_rs_6,\murax/system_ramBus_cmd_payload_write_6,execute_FazySrc_rs_16,execute_FazySrc_rs_12,\murax/execute_arbitration_isValid
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_pc_s2,4900,16'h7000,execute_FazySrc_pc_5,execute_FazySrc_upperFill_4,\murax/FazyPipeline_saved[0],\murax/execute_arbitration_isValid,execute_FazySrc_rs_16
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_im_s2,4908,16'h1000,execute_FazySrc_im_5,execute_FazySrc_rs_16,execute_FazySrc_rs_12,\murax/execute_arbitration_isValid,\murax/system_ramBus_cmd_payload_write_6
+6.0.20,共享译码,指令类和复用控制位,LUT2,execute_FazySrc_upperFill_s1,4916,4'h4,execute_FazySrc_upperFill_4,\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[1],,
+6.0.20,PC 与右移共用选数,偏移与右移数据,LUT4,wideMux_141_I1_s1,4922,16'hCACC,wideMux_141_I1_4,\murax/system_cpu_dBus_cmd_payload_size[0],FazyPipeline_upper[6],\murax/FazyPipeline_saved[0],memory_FazyDBus_upperFill_5
+6.0.20,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s1,4930,16'h00BF,execute_FazySrc_sub_4,\murax/system_ramBus_cmd_payload_write_6,execute_FazyAlu_result_0_5,FazyPipeline_upper[5],execute_FazySrc_sub_6
+6.0.20,加减控制,乘法减法选择,LUT4,execute_FazySrc_sub_s2,4938,16'h8000,execute_FazySrc_sub_5,execute_FazySrc_sub_7,execute_FazySrc_rs_10,execute_FazyShift_nextCount_4_6,execute_FazyAlu_useLogic_5
+6.0.20,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s1,4946,16'h0FBB,execute_FazyShift_continue_4,execute_FazyShift_count[4],execute_FazyShift_nextCount_4_6,execute_FazyShift_continue_6,execute_FazyShift_second_4
+6.0.20,乘移计数与推进,继续与结束条件,LUT4,execute_FazyShift_continue_s2,4954,16'h0E00,execute_FazyShift_continue_5,execute_FazySrc_rs_12,execute_DOUBLE_6,execute_FazySrc_rs_4,\murax/execute_arbitration_isValid
+6.0.20,乘移计数与推进,首拍装入与递减,LUT2,execute_FazyShift_start_4_s1,4962,4'h6,execute_FazyShift_start_4_4,\murax/system_cpu_storeSource[4],execute_FazyShift_start_4_5,,
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT2,execute_FazyShift_start_3_s1,4968,4'h1,execute_FazyShift_start_3_4,wideMux_67_O,wideMux_69_O,,
+6.0.20,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_3_s2,4974,16'hFE01,execute_FazyShift_start_3_5,\murax/system_cpu_storeSource[2],\murax/system_cpu_storeSource[1],\murax/system_apbBridge_io_apb_PWDATA[0],\murax/system_cpu_storeSource[3]
+6.0.20,乘移计数与推进,计数器选择与使能,LUT4,execute_FazyShift_second_s1,4982,16'h004F,execute_FazyShift_second_4,\murax/FazyPipeline_bit1,\murax/FazyPipeline_saved[0],\murax/system_ramBus_cmd_payload_write_6,\murax/execute_FazyShift_running
+6.0.20,分支与乘法归约,跳转条件与使能,LUT4,FazyBranch_jumpInterface_valid_s1,4990,16'h333A,FazyBranch_jumpInterface_valid_4,FazyBranch_jumpInterface_valid_7,execute_FazyAlu_result_0_6,\murax/system_cpu_dBus_cmd_payload_size[1],FazyPipeline_saved_0[10]
+6.0.20,分支与乘法归约,跳转条件与使能,LUT3,FazyBranch_jumpInterface_valid_s2,4998,8'hB0,FazyBranch_jumpInterface_valid_5,FazyPipeline_saved_0[10],\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],
+6.0.20,共享译码,指令类和复用控制位,LUT4,FazyPipeline_isLoad_s2,5005,16'h000D,\murax/FazyPipeline_isLoad_5,\murax/FazyPipeline_bit1,\murax/execute_FazyShift_running,\murax/FazyPipeline_saved[2],\murax/FazyPipeline_saved[1]
+6.0.20,流水线与取指状态,发射与 EX/MEM 有效位,LUT4,decode_arbitration_isFiring_s2,5013,16'hF400,decode_arbitration_isFiring_5,\murax/n1607_5,\murax/execute_arbitration_isValid,\murax/FazyPipeline_nextWord_regNextWhen_24_7,\murax/FazyPipeline_isLoad_5
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT3,FazyPipeline_encoded_3_s2,5021,8'h40,FazyPipeline_encoded_3_5,system_instructionRam_io_loaderRead[2],system_instructionRam_io_loaderRead[4],FazyPipeline_encoded_3_6,
+6.0.20,流水线与取指状态,等待响应与写回保持,LUT3,FazyPipeline_nextWord_regNextWhen_24_s3,5028,8'h10,\murax/FazyPipeline_nextWord_regNextWhen_24_7,\murax/system_readPending,\murax/FazyPipeline_saved[0],memory_arbitration_isValid,
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,n8026_s3,5035,16'h008F,n8026_6,system_instructionRam_io_loaderRead[4],system_instructionRam_io_loaderRead[6],system_instructionRam_io_loaderRead[2],n8026_9
+6.0.20,乘移计数与推进,进位或填充反馈,LUT3,n8026_s4,5043,8'h80,n8026_7,\murax/execute_FazyShift_running,\murax/execute_arbitration_isValid,\murax/memory_arbitration_isValid_9,
+6.0.20,乘移计数与推进,进位或填充反馈,LUT4,n8026_s5,5050,16'h3CAA,n8026_8,n8026_10,execute_FazySrc_sub,n8026_11,execute_DOUBLE_6
+6.0.20,乘移计数与推进,后续递减和借位,LUT4,execute_FazyShift_nextCount_4_s1,5058,16'h0001,execute_FazyShift_nextCount_4_6,execute_FazyShift_count[0],execute_FazyShift_count[1],execute_FazyShift_count[2],execute_FazyShift_count[3]
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_pick_s2,5066,16'hCACC,memory_FazyDBus_pick_5,\murax/gowinLut_30_F,\murax/gowinLut_14_F,FazyPipeline_nextWord_regNextWhen[0],FazyPipeline_nextWord_regNextWhen[1]
+6.0.20,共享译码,功能码共用项,LUT2,execute_FazyAlu_result_0_s2,5074,4'h4,execute_FazyAlu_result_0_5,FazyPipeline_saved_0[10],\murax/FazyPipeline_saved[1],,
+6.0.20,逻辑运算与比较,比较极性和进位,LUT4,execute_FazyAlu_result_0_s3,5080,16'hEB14,execute_FazyAlu_result_0_6,execute_FazyAlu_result_0_7,gowinLut_87_F,RegFilePlugin_regFile_spinal_port0[31],addSubBit_31_COUT
+6.0.20,乘移计数与推进,高半乘法排空检测,LUT2,execute_FazySrc_rs_s4,5088,4'h8,execute_FazySrc_rs_7,execute_FazyShift_count[0],execute_FazyShift_count[1],,
+6.0.20,乘移计数与推进,高半乘法排空检测,LUT4,execute_FazySrc_rs_s5,5094,16'h8000,execute_FazySrc_rs_8,execute_FazyShift_count[2],execute_FazyShift_count[3],execute_FazyShift_count[4],\murax/execute_FazyShift_running
+6.0.20,乘法选位,索引与选位合并,LUT3,execute_FazySrc_rs_s6,5102,8'hAC,execute_FazySrc_rs_9,wideMux_190_O,wideMux_189_O,execute_FazyShift_index[3],
+6.0.20,乘法选位,索引与选位合并,LUT2,execute_FazySrc_rs_s7,5109,4'h4,execute_FazySrc_rs_10,execute_FazyShift_count[4],\murax/execute_FazyShift_running,,
+6.0.20,乘移计数与推进,移位识别,LUT4,execute_FazySrc_rs_s9,5115,16'h1000,execute_FazySrc_rs_12,execute_FazyAlu_useLogic_4,execute_FazySrc_rs_13,execute_FazySrc_upperFill_4,execute_FazySrc_rs_14
+6.0.20,加减控制,加减模式和极性,LUT4,execute_FazySrc_sub_s3,5123,16'hF8CC,execute_FazySrc_sub_6,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[2],\murax/system_cpu_dBus_cmd_payload_size[1],\murax/FazyPipeline_saved[1]
+6.0.20,加减控制,乘法减法选择,LUT2,execute_FazySrc_sub_s4,5131,4'h6,execute_FazySrc_sub_7,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],,
+6.0.20,乘移计数与推进,继续与结束条件,LUT3,execute_FazyShift_continue_s3,5137,8'h10,execute_FazyShift_continue_6,\murax/system_cpu_storeSource[4],execute_FazyAlu_useLogic_5,execute_FazyShift_start_4_5,
+6.0.20,乘移计数与推进,首拍装入与递减,LUT4,execute_FazyShift_start_4_s2,5144,16'h0001,execute_FazyShift_start_4_5,\murax/system_cpu_storeSource[3],\murax/system_cpu_storeSource[2],\murax/system_cpu_storeSource[1],\murax/system_apbBridge_io_apb_PWDATA[0]
+6.0.20,分支与乘法归约,分组判零和前缀归约,LUT4,FazyBranch_jumpInterface_valid_s4,5152,16'h0100,FazyBranch_jumpInterface_valid_7,gowinLut_29_F_30,gowinLut_30_F_31,wideMux_70_O,execute_FazyShift_start_3_4
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_encoded_3_s3,5160,16'h1400,FazyPipeline_encoded_3_6,system_instructionRam_io_loaderRead[6],system_instructionRam_io_loaderRead[3],system_instructionRam_io_loaderRead[5],system_instructionRam_io_loaderRead[25]
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,n8026_s6,5168,16'hFE00,n8026_9,system_instructionRam_io_loaderRead[31],wideMux_206_O,system_instructionRam_io_loaderRead[14],FazyPipeline_encoded_3_5
+6.0.20,乘移计数与推进,进位或填充反馈,LUT3,n8026_s7,5176,8'h80,n8026_10,FazyPipeline_saved_0[10],RegFilePlugin_regFile_spinal_port0[31],FazyPipeline_upper[5],
+6.0.20,乘移计数与推进,进位或填充反馈,LUT4,n8026_s8,5183,16'hD728,n8026_11,execute_FazySrc_rs_14,wideMux_160_O,gowinLut_87_F,addSubBit_31_COUT
+6.0.20,逻辑运算与比较,比较极性和进位,LUT3,execute_FazyAlu_result_0_s4,5191,8'hAC,execute_FazyAlu_result_0_7,\murax/system_cpu_dBus_cmd_payload_size[0],\murax/system_cpu_dBus_cmd_payload_size[1],\murax/FazyPipeline_saved[1],
+6.0.20,乘移计数与推进,移位识别,LUT4,execute_FazySrc_rs_s10,5198,16'h0100,execute_FazySrc_rs_13,\murax/execute_FazyShift_running,FazyPipeline_saved_0[10],FazyPipeline_upper[5],FazyPipeline_upper[0]
+6.0.20,共享译码,功能码共用项,LUT2,execute_FazySrc_rs_s11,5206,4'h4,execute_FazySrc_rs_14,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],,
+6.0.20,指令与写回暂存,乘法合法性与指令标签,LUT4,FazyPipeline_encoded_3_s4,5212,16'h2000,FazyPipeline_encoded_3_8,n7914_10,system_instructionRam_io_loaderRead[2],system_instructionRam_io_loaderRead[4],FazyPipeline_encoded_3_6
+6.0.20,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT4,execute_FazySrc_im_s3,5220,16'h4000,execute_FazySrc_im_7,\murax/execute_arbitration_isValid,execute_FazySrc_pcAdd_13,FazyFetch_pending,\murax/FazyPipeline_saved[0]
+6.0.20,A 操作数与移位反馈,常量 4 和 U 立即数第 12 位,LUT4,wideMux_113_I0_s1,5228,16'hFF70,wideMux_113_I0,FazyFetch_pending,\murax/FazyPipeline_saved[0],execute_FazySrc_pcAdd_13,gowinLut_90_F
+6.0.20,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT4,execute_FazySrc_pcAdd_s5,5236,16'h007F,execute_FazySrc_pcAdd,FazyFetch_pending,\murax/FazyPipeline_saved[0],execute_FazySrc_pcAdd_13,\murax/execute_arbitration_isValid
+6.0.20,加减控制,加减模式和极性,LUT4,addSubBit_I3_s2,5244,16'h0EFF,addSubBit_I3,execute_FazySrc_sub_4,execute_FazySrc_useA_6,execute_FazySrc_sub_5,\murax/execute_arbitration_isValid
+6.0.20,流水线与取指状态,等待响应与写回保持,LUT4,memory_arbitration_isValid_s3,5252,16'hFDFF,\murax/memory_arbitration_isValid_9,\murax/FazyPipeline_isLoad_5,\murax/system_readPending,\murax/FazyPipeline_saved[0],memory_arbitration_isValid
+6.0.20,分支与乘法归约,跳转条件与使能,LUT3,FazyBranch_jumpInterface_valid_s5,5260,8'h20,FazyBranch_jumpInterface_valid_9,\murax/execute_arbitration_isValid,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],
+6.0.20,共享译码,指令类和复用控制位,LUT4,execute_FazySrc_rs_s12,5267,16'hBF00,execute_FazySrc_rs_16,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2],execute_FazyAlu_useLogic_4
+6.0.20,共享译码,指令类和复用控制位,LUT4,execute_FazySrc_useA_s2,5275,16'h9AAA,execute_FazySrc_useA_6,execute_FazyAlu_useLogic_4,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.20,共享译码,指令类和复用控制位,LUT4,execute_DOUBLE_s2,5283,16'h1000,execute_DOUBLE_6,execute_FazyAlu_useLogic_4,\murax/FazyPipeline_saved[0],\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.20,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT4,execute_FazySrc_pcAdd_s7,5291,16'h0400,execute_FazySrc_pcAdd_13,\murax/execute_FazyShift_running,\murax/FazyPipeline_bit1,\murax/FazyPipeline_saved[1],\murax/FazyPipeline_saved[2]
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT3,execute_FazySrc_fill_s2,5299,8'h01,execute_FazySrc_fill,execute_FazySrc_rs,execute_FazySrc_pcAdd,execute_FazySrc_pc_5,
+6.0.20,B 操作数选择,立即数、PC 选择与填充,LUT4,execute_FazySrc_pick_s1,5306,16'hFFA8,execute_FazySrc_pick,FazyPipeline_upper[6],execute_FazySrc_im_7,execute_FazySrc_im_5,execute_FazySrc_rs
+6.0.20,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_0_s1,5314,16'h444B,execute_FazyShift_index[0],execute_FazyShift_count[0],\murax/execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.20,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_1_s1,5322,16'h444B,execute_FazyShift_index[1],execute_FazyShift_count[1],\murax/execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.20,乘法选位,索引与选位合并,LUT4,execute_FazyShift_index_2_s1,5330,16'h444B,execute_FazyShift_index[2],execute_FazyShift_count[2],\murax/execute_FazyShift_running,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0]
+6.0.20,乘移计数与推进,计数器选择与使能,LUT4,when_FazyDatapath_l363_s1,5338,16'hABAA,when_FazyDatapath_l363,execute_FazyShift_continue,\murax/execute_arbitration_isValid,decode_arbitration_isFiring_5,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid
+6.0.20,PC 与右移共用选数,PC 加法、间接跳转和选择,LUT3,wideMux_113_S0_s1,5346,8'hBA,wideMux_113_S0,execute_FazySrc_pcAdd,execute_DOUBLE,\murax/execute_FazyShift_running,
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_ext_s3,5353,16'h0100,memory_FazyDBus_ext,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/system_cpu_dBus_cmd_payload_size[0],\murax/FazyPipeline_saved[0],\murax/FazyPipeline_isLoad_5
+6.0.20,加载与写回,通道、符号与填充,LUT4,memory_FazyDBus_pick_s3,5361,16'h0E00,memory_FazyDBus_pick,memory_FazyDBus_pick_4,\murax/system_cpu_dBus_cmd_payload_size[1],\murax/FazyPipeline_saved[0],\murax/FazyPipeline_isLoad_5
+6.0.20,流水线与取指状态,发射与 EX/MEM 有效位,LUT4,n7914_s2,5369,16'hFC02,n7914_11,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid,decode_arbitration_isFiring_5,execute_FazyShift_continue,\murax/execute_arbitration_isValid
+6.0.20,流水线与取指状态,发射与 EX/MEM 有效位,LUT3,n7914_s3,5377,8'h10,n7914_10,\murax/execute_arbitration_isValid,decode_arbitration_isFiring_5,\murax/_zz_FazyFetch_iBusRsp_stages_0_output_toEvent_m2sPipe_valid,
+6.0.20,寄存器堆接口,下降沿写时钟反相,INV,n2161_s2,7628,,n2161_6,sys_clk,,,
