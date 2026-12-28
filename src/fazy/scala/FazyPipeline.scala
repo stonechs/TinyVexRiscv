@@ -45,8 +45,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         current(i) := base(i) ^ borrow
       }
       drive(execute, PC, current)
-      drive(memory, INSTRUCTION, execute.input(INSTRUCTION))
-      drive(execute, INSTRUCTION, expanded ## B"11")
+      val original = expanded ## B"11"
+      // Preserve the complete retirement trace when the DSP holds a result.
+      drive(memory, INSTRUCTION, original(31 downto 15) ## execute.input(INSTRUCTION)(14 downto 0))
+      if (mul.dspOutputReg) {
+        // Keep the raw instruction for trace only. The 13-bit PC needs
+        // no J offset above bit 12, so bits 19:15 are dead after EX.
+        require(src.pcWidth <= 15)
+        val imm = execute.input(mul.SAVED_IMM)
+        drive(execute, INSTRUCTION, imm(9) ## original(30) ## imm(8 downto 5) ##
+          original(25) ## imm(4 downto 0) ## imm(14 downto 10) ## original(14 downto 0))
+      } else drive(execute, INSTRUCTION, original)
       val i = execute.input(INSTRUCTION)
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)

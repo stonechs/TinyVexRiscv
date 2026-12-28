@@ -37,6 +37,11 @@ module ex_writeback_tb;
   endtask
 
   initial begin
+`ifdef FAZY_DSP_IMM
+    // EX is injected directly. Keep Decode idle and its bus defined.
+    force dut.decode_INSTRUCTION = insn;
+    force dut.decode_arbitration_isFiring = 1'b0;
+`endif
     force dut.execute_INSTRUCTION = insn;
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;

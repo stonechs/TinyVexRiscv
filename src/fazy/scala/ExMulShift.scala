@@ -21,7 +21,9 @@ class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, lhs, rhs = in Bits(32 bits)
     val factor = in Bits(16 bits)
-    val useLogic, slt = in Bool()
+    val useLogic, slt, execute = in Bool()
+    val preload = in Bits(15 bits)
+    val immediate = out Bits(15 bits)
     val less = out Bool()
     val fill, sign, left, right = in Bool()
     val signedA, signedB, ordinary, clear, advance = in Bool()
@@ -65,10 +67,17 @@ class ExMulShift extends Component {
   for (i <- 0 until 32)
     addend(i) := (if (i < 16) Cells.wide(io.lhs(i), feedback(i), io.useLogic)
                   else Mux(io.useLogic, feedback(i), io.lhs(i)))
-  // Keep the SLT tag in the same registered result. Bias the unused
-  // upper bits by 2^52: |A*B| < 2^48 and C[48:0] < 2^49, so neither
-  // sign nor carry can disturb bit 53. Bits 48:0 retain normal semantics.
-  unit.C := io.slt ## B"1000" ## B(16 bits, default -> product(48)) ##
+  // During Decode reuse the SLT zero-fill tag to suppress stale feedback
+  // on the first EX beat. The feedback path taps lo before the bit-0 mux.
+  // A branch/jump uses factor +/-1 and may retry in MEM. Bias bit 35
+  // so that adding the signed operand cannot carry into the displacement.
+  io.immediate := product(52 downto 50) ## product(47 downto 36)
+  val held = Mux(io.execute, product(45 downto 36), io.preload(9 downto 0))
+  val packed = False ## io.preload(11 downto 10) ## held ## B"100"
+  val upper = Mux(io.execute && io.useLogic, B(16 bits, default -> product(48)), packed)
+  // Complementary bits 49 and 48 keep C[49:0] in [2^48, 3*2^48).
+  // A signed 49-bit product cannot change bits 53:50.
+  unit.C := (io.slt || !io.execute) ## io.preload(14 downto 12) ## !upper.msb ## upper ##
     Mux(io.useLogic, product(48), sign) ## addend
   val neg = io.signedB && io.factor.msb
   unit.A := neg ## neg ## (io.factor | io.ordinary.asBits.resize(16))

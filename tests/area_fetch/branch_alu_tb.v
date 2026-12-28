@@ -38,6 +38,11 @@ module branch_alu_tb;
     end
   endtask
   initial begin
+`ifdef FAZY_DSP_IMM
+    // EX is injected directly. Keep Decode idle and its bus defined.
+    force dut.system_cpu.decode_INSTRUCTION = insn;
+    force dut.system_cpu.decode_arbitration_isFiring = 1'b0;
+`endif
 `ifdef FAZY_DSP_REG
     // Advance the DSP and MEM load controls together.
     force dut.system_cpu.memory_arbitration_isStuck=1'b0;
