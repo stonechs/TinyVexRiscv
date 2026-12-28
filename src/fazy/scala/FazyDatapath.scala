@@ -211,10 +211,20 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         // For the aligned PC and for LUI, bits 1:0 are both zero.
         // Fold the mask into the register/immediate LUT on those bits.
         val clear = if (i < 2) inst(2) else zero
-        val alt = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), isRs, clear || blank)
-        shamt(i) := (if (SharedAdd.zeroPort) input(RS2)(i) || (!inst(5) && inst(i+20))
-                     else if (SharedAdd.encoded) Mux(inst(5), input(RS2)(i), inst(i+20))
-                     else alt)
+        val alt = if (FfTrial.fold) {
+          // OP, branch and store have bit 5 set. This same RS2/I mux
+          // supplies shamt, STORE data, and the ordinary arithmetic RHS.
+          val src = Cells.lut(0xcaca, inst(i+20), input(RS2)(i), inst(5), False)
+          shamt(i) := src
+          val store = inst(5) && !inst(2) && !inst(4) && !inst(6)
+          Cells.lut(0xf888, inst(i+7), store, src, !store && !clear && !blank)
+        } else {
+          val data = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), isRs, clear || blank)
+          shamt(i) := (if (SharedAdd.zeroPort) input(RS2)(i) || (!inst(5) && inst(i+20))
+                       else if (SharedAdd.encoded) Mux(inst(5), input(RS2)(i), inst(i+20))
+                       else data)
+          data
+        }
         b(i) := (if (i < 2 || SharedAdd.packed) alt else Cells.wide(alt, input(PC)(i), pc))
       }
       // I and S share bits 10:5. Gate the register and immediate in
@@ -278,8 +288,19 @@ class FazyAlu(shift: FazyShift, mul: FazyMul) extends IntAluPlugin {
       // Other branches use SRC_LESS and never write a register.
       val xorBranch = (input(BRANCH_CTRL) === BranchCtrlEnum.B) &&
         (if (SharedAdd.encoded) !inst(14) else True)
-      val codeLo = xorBranch || (bitOp && (!inst(13) || inst(12)))
-      val codeHi = bitOp && inst(13)
+      // During MUL/shift the C-port RHS is blank and the bitwise result
+      // is free. OR with zero passes A, AND with zero masks the top bits.
+      val clearUpper = if (FfTrial.ctrl) {
+        // MUL has funct3=000. In the shift group only SLL needs masking.
+        (input(mul.IS_MUL) && !inst(13 downto 12).orR) ||
+          (input(shift.SHIFT_CTRL) =/= shift.ShiftCtrlEnum.DISABLE && !inst(14))
+      } else if (FfTrial.gate)
+        dsp && !inst(14) && !(input(mul.IS_MUL) && inst(13 downto 12).orR)
+      else null // No extra signal in the original c15pcrd profile.
+      def bitLo = xorBranch || (bitOp && (!inst(13) || inst(12)))
+      def bitHi = bitOp && inst(13)
+      val codeLo = if (FfTrial.gate) bitLo || clearUpper else bitLo
+      val codeHi = if (FfTrial.gate) bitHi || dsp else bitHi
       val logic = Bits(32 bits)
       // Code 00 passes rs1 into the DSP or clears the ordinary OR input.
       // In the encoded MAC path code 00 complements B for SUB and SLT.
@@ -334,7 +355,14 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
       // Shifts use the register/immediate selection before the PC mux.
       val inst = input(INSTRUCTION)
       val amount = input(pipeline.service(classOf[FazySrc]).SHAMT).asUInt
-      val index = Mux(left, amount, U(0,5 bits) - amount)
+      val index = if (FfTrial.ctrl) {
+        // Negation modulo 32 flips only bits above the lowest one.
+        val out = UInt(5 bits)
+        out(0) := amount(0)
+        for (i <- 1 until 5)
+          out(i) := amount(i) ^ (!left && amount(i-1 downto 0).orR)
+        out
+      } else Mux(left, amount, U(0,5 bits) - amount)
       val row = B(1,8 bits) |<< index(4 downto 2)
       val col = B(1,4 bits) |<< index(1 downto 0)
       val factor = Bits(32 bits)
@@ -352,14 +380,25 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val copyByte = if (SharedAdd.encoded) False else sb
         val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## copyByte ## False)
         val groups = active.asBits.resize(8) |<< index(4 downto 2)
-        val inByte = Bits(8 bits)
-        for (i <- 0 until 8) {
-          if (SharedAdd.packed) {
-            // An index mod 4 leaves two LUT inputs for shift select and
-            // the store bit. The same LUT feeds the JTAG write-data mux.
-            val table = 0xaa | ((3 << (2*(i%4))) << 8)
-            inByte(i) := Cells.lut(table, input(RS2)(i), index(0), index(1), active)
-          } else inByte(i) := Cells.wide(input(RS2)(i), index(2 downto 0) === i, active)
+        def storeColumn(i: Int) = {
+          // An index mod 4 leaves two LUT inputs for shift select and
+          // the store bit. The same LUT feeds the JTAG write-data mux.
+          val table = 0xaa | ((3 << (2*(i%4))) << 8)
+          Cells.lut(table, input(RS2)(i), index(0), index(1), active)
+        }
+        val inByte: Int => Bool = if (FfTrial.lane) {
+          // Each pair has the same column while shifting. Stores
+          // already have the low nibble at the shamt selector.
+          val columns = Array.fill(8)(Bool())
+          for (i <- 0 until 4) columns(i) := columns(i+4)
+          for (i <- 4 until 8) columns(i) := storeColumn(i)
+          (i: Int) => columns(i)
+        } else {
+          val bits = Bits(8 bits)
+          for (i <- 0 until 8)
+            bits(i) := (if (SharedAdd.packed) storeColumn(i)
+                        else Cells.wide(input(RS2)(i), index(2 downto 0) === i, active))
+          (i: Int) => bits(i)
         }
         val zeroShift = inByte(0) && (if (SharedAdd.packed) groups(0) else lanes(0))
         // Bit operations select C alone (factor zero). Stores must use
@@ -379,7 +418,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           // BSRAM output and a scan FF. Keep a LUT on the low byte.
           val driven = Bits(8 bits)
           for (i <- 0 until 8)
-            driven(i) := (if (SharedAdd.packed) inByte(i)
+            driven(i) := (if (FfTrial.lane && i < 4) amount(i)
+                          else if (SharedAdd.packed) inByte(i)
                           else Cells.lut(0xaaaa, low(i), False, False, False))
           Mux(sb, low, input(RS2)(15 downto 8)) ## driven
         } else factor(15 downto 0))

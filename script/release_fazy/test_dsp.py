@@ -115,6 +115,8 @@ if shared_loader:
     cases.append(('address_select_tb', 'fazy/v5030_address_select_tb.v'))
     if 'addend' in source:
         defines.append('-DFAZY_DSP_ADD')
+    if 'gatedUpper' in source:
+        defines.append('-DFAZY_GATED_UPPER')
     if 'exPcParity' in source:
         cases.append(('ff_pc_tb', 'fazy/ff_pc_tb.v'))
     if 'encodedMemTag' in source:

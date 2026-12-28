@@ -38,6 +38,12 @@ if ($env:FAZY_FF) {
     }
     $suffix += "_$env:FAZY_FF"
 }
+if ($env:FAZY_LUT) {
+    if ($env:FAZY_FF -ne 'c15pcrd' -or $env:FAZY_LUT -notin 'gate','fold','lane','ctrl') {
+        throw 'LUT experiments require c15pcrd and a supported FAZY_LUT profile.'
+    }
+    $suffix += "_$env:FAZY_LUT"
+}
 $out = "$root/build/v${number}${suffix}_soc"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null

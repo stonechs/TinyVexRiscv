@@ -141,7 +141,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         val cell = new AddSubBit(0)
         cell.I0 := (if (i == 2) Mux(redirect, targetBase(i), predictedBase(i))
                     else Cells.wide(predictedBase(i), targetBase(i), redirect))
-        cell.I1 := Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
+        // B and J/JALR consume different low immediates. Both gates
+        // are clear on a sequential fetch, so no separate enable mux.
+        if (FfTrial.ctrl && (i == 3 || i == 4))
+          cell.I1 := Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
+        else cell.I1 := Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
         cell.I3 := False
         cell.CIN := carry
         sum(i) := cell.SUM

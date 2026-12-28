@@ -11,7 +11,14 @@ module dsp_tb;
     .addend(33'b0),
 `endif
 `ifdef FAZY_ENCODED_MAC
-    .logicData(a),.factor(b),.sum(useLogic ? a : sum),.useLogic(useLogic),.slt(slt),.less(less),
+`ifdef FAZY_GATED_UPPER
+    // Model the CPU-side ALU input contract. Expected products below
+    // still use the original full operands, including for MUL and SLL.
+    .logicData((mul && op==0) || (shift && left) ? 32'd0 : a),
+`else
+    .logicData(a),
+`endif
+    .factor(b),.sum(useLogic ? a : sum),.useLogic(useLogic),.slt(slt),.less(less),
 `else
     .logicData(a),.factor(b),.sum(sum),.useLogic(useLogic),.slt(slt),.less(less),
 `endif

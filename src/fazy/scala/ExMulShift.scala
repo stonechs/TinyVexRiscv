@@ -11,6 +11,11 @@ private object FfTrial {
   val c5 = mode.startsWith("c5") || c15
   val pc = mode.contains("pc")
   val directTag = mode.endsWith("pcrd")
+  val lut = sys.env.getOrElse("FAZY_LUT", "")
+  val gate = mode == "c15pcrd" && Set("gate","fold","lane","ctrl").contains(lut)
+  val fold = gate && lut != "gate"
+  val ctrl = gate && lut == "ctrl"
+  val lane = gate && (lut == "lane" || ctrl)
 }
 
 private object SharedAdd {
@@ -75,7 +80,12 @@ class ExMulShift extends Component {
   lower.B := x
   // Only U[16:0] contributes to a low result. Bound the unsigned upper
   // product to 38 bits so adding the carry cannot reach U[39].
-  upper.B := (if (FfTrial.c15) (Mux(low, B(0,14 bits), x(35 downto 22)) ## x(21 downto 0)) else x)
+  if (FfTrial.gate) {
+    // The ALU already masks bits 31:21 on MUL and SLL. On SRA by
+    // zero, bh is zero so the extension of the unused operand is harmless.
+    val gatedUpper = io.logicData(31 downto 21).setName("gatedUpper")
+    upper.B := x(35 downto 33) ## gatedUpper ## x(21 downto 0)
+  } else upper.B := (if (FfTrial.c15) (Mux(low, B(0,14 bits), x(35 downto 22)) ## x(21 downto 0)) else x)
   for (m <- Seq(lower, upper)) {
     m.ASIGN := True
     m.BSIGN := True

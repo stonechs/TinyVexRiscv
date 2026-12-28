@@ -14,7 +14,12 @@ module quad18_edges_tb;
     .addend(33'b0),
 `endif
 `ifdef FAZY_ENCODED_MAC
-    .logicData(a), .sum(a), .factor(b), .useLogic(active),
+`ifdef FAZY_GATED_UPPER
+    .logicData(op==0 ? 32'd0 : a),
+`else
+    .logicData(a),
+`endif
+    .sum(a), .factor(b), .useLogic(active),
 `else
     .logicData(a), .sum(32'b0), .factor(b), .useLogic(active),
 `endif
