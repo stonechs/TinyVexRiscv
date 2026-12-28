@@ -6,6 +6,8 @@ module serial_mul_tb;
   localparam [31:0] NOP = 32'h00000013;
   reg [31:0] insn = NOP, x, y, response;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
+  // MULH* shifts the last partial sum through the feedback path once more.
+  wire [5:0] mul_cycles = |dut.execute_INSTRUCTION[13:12] ? 33 : 32;
   integer issued = 0, writes = 0;
   reg [36:0] expected [0:4095];
   reg [31:0] edges [0:7];
@@ -25,9 +27,9 @@ module serial_mul_tb;
     if (dut.execute_arbitration_isValid && dut.execute_IS_MUL &&
         !dut.execute_arbitration_isStuckByOthers) begin
       steps = steps + 1;
-      if (dut.execute_arbitration_isFiring !== (steps == 32))
+      if (dut.execute_arbitration_isFiring !== (steps == mul_cycles))
         $fatal(1,"bad multiply duration, step=%0d",steps);
-      if (steps == 32) begin
+      if (steps == mul_cycles) begin
         products = products + 1;
         steps = 0;
       end
@@ -120,6 +122,21 @@ module serial_mul_tb;
     send(32'h02208033,0);   // mul x0,x1,x2
     send(32'h022101b3,5625);// mul x3,x2,x2
     send(32'h00118213,5626);// addi x4,x3,1
+    // Alternate the saved right-shift fill bit and signed/unsigned load
+    // controls. The first shift after a delayed load must start from rs1.
+    x = 32'h8081feff;
+    send(32'h00002083,x);            // lw x1,0(x0)
+    send(32'h41f0d193,32'hffffffff); // srai x3,x1,31
+    send(32'h00000203,32'hffffffff); // lb x4,0(x0)
+    send(32'h01f0d193,1);            // srli x3,x1,31
+    send(32'h00104203,32'hfe);       // lbu x4,1(x0)
+    send(32'h4010d193,32'hc040ff7f); // srai x3,x1,1
+    send(32'h00201203,32'hffff8081); // lh x4,2(x0)
+    send(32'h0010d193,32'h4040ff7f); // srli x3,x1,1
+    send(32'h00205203,32'h8081);     // lhu x4,2(x0)
+    // Bit 25 is an immediate bit for SLTI and SLTIU.
+    send(32'h02002193,1);            // slti x3,x0,32
+    send(32'h02003193,1);            // sltiu x3,x0,32
     repeat (4) send(NOP,0);
     if (writes != issued || products != pairs*4+4 || steps != 0)
       $fatal(1,"incomplete writes=%0d issued=%0d products=%0d",writes,issued,products);

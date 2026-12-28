@@ -188,16 +188,19 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
-      // One LUT per bit selects the ordinary operand or the previous step.
-      // The first multiply step enables neither source. SLL and MUL share
-      // the one-bit left shift before the carry chain.
+      // The accumulator always stores the unshifted sum. The next step
+      // reads its neighbour, so the adder only needs one feedback selector.
       val running = input(shift.RUNNING)
       val useA = !running && !mul
+      val left = input(shift.DOUBLE)
       val feedback = memory.input(REGFILE_WRITE_DATA)
-      val base = Bits(32 bits)
-      for (i <- 0 until 32)
-        base(i) := Cells.lut(0xf888, useA, a(i), running, feedback(i))
-      val lhs = Mux(input(shift.DOUBLE), base |<< 1, base)
+      val lhs = Bits(32 bits)
+      for (i <- 0 until 32) {
+        val up = if (i == 0) False else feedback(i - 1)
+        val down = if (i == 31) memory.input(INSTRUCTION)(14) else feedback(i + 1)
+        val base = Cells.lut(0xf888, useA, a(i), left, up)
+        lhs(i) := Cells.wide(base, down, running && !left)
+      }
       val sub = Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
@@ -233,17 +236,21 @@ class FazyAlu extends IntAluPlugin {
       val b = input(SRC2)
       val inst = input(INSTRUCTION)
       val bitOp = inst(4) && !inst(2) && inst(14) && (inst(13) || !inst(12))
-      val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01"
+      // MULHSU and MULHU have the SLT/SLTU funct3 codes.
+      val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01" && !(inst(5) && inst(25))
       val codeLo = (input(BRANCH_CTRL) === BranchCtrlEnum.B) || (bitOp && (!inst(13) || inst(12)))
       val codeHi = bitOp && inst(13)
       val logic = Bits(32 bits)
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
       insert(LOGIC) := logic
-      val sumEnable = !bitOp && !slt
-      insert(REGFILE_WRITE_DATA) := logic |
-        (input(SRC_ADD_SUB) & B(32 bits, default -> sumEnable)) |
-        (slt && input(SRC_LESS)).asBits.resize(32)
+      val useLogic = bitOp || slt
+      val result = Bits(32 bits)
+      val sum = input(SRC_ADD_SUB)
+      result(0) := Mux(slt, input(SRC_LESS), Mux(bitOp, logic(0), sum(0)))
+      for (i <- 1 until 32)
+        result(i) := Cells.wide(sum(i), logic(i), useLogic)
+      insert(REGFILE_WRITE_DATA) := result
     }
   }
 }
@@ -278,32 +285,29 @@ class FazyShift extends LightShifterPlugin {
       val count = Reg(UInt(5 bits))
       // SRC2 is masked during shifts. Read the original shamt independently.
       val shamt = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0), input(INSTRUCTION)(24 downto 20))
-      val amount = Mux(running, count, Mux(mul, U(31, 5 bits), shamt.asUInt))
-      val more = Mux(mul, amount =/= 0, amount > 1)
-
-      // Both RF ports are re-read while EX holds. MUL scans rs1 MSB first
-      // and doubles the accumulator before adding, modulo 2^32. High products
-      // scan LSB first and discard one resolved low bit after every add.
+      // Shifts capture rs1 first. MUL finishes on the last add, while
+      // high products drain the final 33-bit sum through the right input.
       val high = op.orR
-      // Index independently of SRC2: the selected bit gates that operand.
+      val drain = mul && high && running && count === 31
       val position = Mux(running, count, U(31, 5 bits))
-      insert(MUL_BIT) := input(RS1)(Mux(high, ~position, position))
+      val index = Mux(high, ~position, position)
+      val amount = Mux(mul || running, position, shamt.asUInt)
+      val more = !drain && (amount =/= 0 || (mul && high))
+      insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
-      insert(DOUBLE) := Mux(mul, !high, ctrl === ShiftCtrlEnum.SLL && amount =/= 0)
+      insert(DOUBLE) := running && Mux(mul, !high, ctrl === ShiftCtrlEnum.SLL)
       insert(MUL_SUB) := position === 0 && op.xorR
-      val sum = input(SRC_ADD_SUB)
-      val right = ctrl === ShiftCtrlEnum.SRL || ctrl === ShiftCtrlEnum.SRA
-      val fill = Mux(mul, input(MUL_TOP), ctrl === ShiftCtrlEnum.SRA && sum.msb)
       when(arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)) {
-        // Zero shifts, SLL and MUL use ordinary ADD writeback. SRL/SRA
-        // and high products share a single right-shifted writeback path.
-        when(Mux(mul, high, right && amount =/= 0)) {
-          output(REGFILE_WRITE_DATA) := fill ## sum(31 downto 1)
-        }
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {
           running := more
-          when(more) { count := amount - 1 }
+          when(more) {
+            count := amount - 1
+            // MEM is a bubble on every intermediate step. Reuse its load
+            // sign control bit for the carry/sign of the next right shift.
+            output(INSTRUCTION)(14) := Mux(mul, input(MUL_TOP),
+              ctrl === ShiftCtrlEnum.SRA && input(SRC_ADD_SUB).msb)
+          }
         }
       }
       when(arbitration.removeIt) { running := False }

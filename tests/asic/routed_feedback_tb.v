@@ -1,0 +1,73 @@
+// Functional test of the default V6.0.6 Gowin post-route netlist, no SDF.
+// Inject instructions and RF reads. Keep the actual stall logic, EX/MEM
+// feedback and both the write data and enable of the physical RF.
+`timescale 1ns/1ps
+module routed_feedback_tb;
+  murax_tangnano4k_jtag dut(.clk27M(1'b0), .reset_n(1'b1),
+    .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0));
+  localparam [31:0] NOP = 32'h00000013;
+  reg clk = 0, reset = 1;
+  reg [31:0] inst = NOP, a = 0, b = 0;
+  wire [31:0] wb = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DI;
+  wire write = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .CEA;
+  wire [4:0] rd = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .ADA[9:5];
+  integer seed = 606, k, checks = 0;
+  reg signed [63:0] sx, sy;
+  reg [63:0] ux, uy;
+
+  task pulse;
+    begin #20; clk = 1; #20; clk = 0; #20; end
+  endtask
+
+  task check(input [31:0] op, input [31:0] expected, input integer cycles);
+    integer j;
+    begin
+      inst = op;
+      pulse();
+      inst = NOP;
+      for (j = 1; j <= cycles; j = j+1) begin
+        if (write !== 0) $fatal(1,"early write op=%h step=%0d",op,j);
+        pulse();
+      end
+      if (write !== 1 || rd !== 3 || wb !== expected)
+        $fatal(1,"op=%h a=%h b=%h we=%b rd=%d result=%h expected=%h",op,a,b,write,rd,wb,expected);
+      checks = checks+1;
+    end
+  endtask
+
+  initial begin
+    force dut.sys_clk = clk;
+    force dut.loader_status = 0;
+    force dut.\murax/resetCtrl_systemReset = reset;
+    force dut.system_instructionRam_io_loaderRead = inst;
+    force dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DO = a;
+    force dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0 .DO = b;
+    #200;
+    repeat (3) pulse();
+    reset = 0;
+    repeat (5) pulse();
+    for (k = 0; k < 64; k = k+1) begin
+      a = $random(seed);
+      b = $random(seed);
+      b[4:0] = k[4:0];
+      sx = $signed(a); sy = $signed(b);
+      ux = a; uy = b;
+      check(32'h002081b3,a+b,1);
+      check(32'h402081b3,a-b,1);
+      check(32'h0020c1b3,a^b,1);
+      check(32'h0020e1b3,a|b,1);
+      check(32'h0020f1b3,a&b,1);
+      check(32'h0020a1b3,sx<sy,1);
+      check(32'h0020b1b3,a<b,1);
+      check(32'h002091b3,a<<b[4:0],1+b[4:0]);
+      check(32'h0020d1b3,a>>b[4:0],1+b[4:0]);
+      check(32'h4020d1b3,$signed(a)>>>b[4:0],1+b[4:0]);
+      check(32'h022081b3,ux*uy,32);
+      check(32'h022091b3,(sx*sy)>>32,33);
+      check(32'h0220a1b3,(sx*uy)>>32,33);
+      check(32'h0220b1b3,(ux*uy)>>32,33);
+    end
+    $display("PASS post-route feedback and RF write checks=%0d",checks);
+    $finish;
+  end
+endmodule

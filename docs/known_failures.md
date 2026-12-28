@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-27 ASIC V6.0.6 开发版高半乘法误选比较结果（已修复）
+
+将右移移到反馈端后，原来的右移写回覆盖逻辑被移除。MULHSU 和 MULHU 与 SLT 和 SLTU 共用 funct3，首版仍按比较指令选择输出。在 serial_mul_tb 的第一组零操作数上，第 5 次写回 x3 得到 1，预期为 0。失败产物保存在本机 `build/asic_v606_slt_failed`。
+
+FazyAlu 在寄存器运算的 bit 25 为 1 时排除 SLT/SLTU，立即数指令保留 bit 25。运行 `./script/asic/test_shift.ps1`，回归覆盖四类乘法、SLTI/SLTIU 的立即数位、符号位复用及物理写回端口。
+
 ## 2026-12-27 ASIC V6.0.5 开发版 SRAI 错加 0x400（已修复）
 
 移位复用整数加法器后，第一版仅屏蔽了寄存器输入和立即数低 5 位，SRAI 编码的 bit 30 仍进入加法器 B 端的 bit 10。对 `0x89abcdef` 执行 `srai x3,x1,0` 得到 `0x89abd1ef`。CoreMark 的 RAM 状态检查也失败。
