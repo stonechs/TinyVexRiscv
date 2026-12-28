@@ -6,6 +6,8 @@
 
 V4.8.62 keeps the shared PC adder, adds one ALU cell for carry injection and simplifies the selection of RS1 bit 11. The SoC still uses **693 LUTs and 231 FFs**. Post-route Fmax rose from 25.608 MHz to **27.007 MHz**. Setup and hold checks pass at 27 MHz with only 0.010 ns of setup slack. Hardware validation is pending.
 
+**[Download V4.8.62 for Tang Nano 4K (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/MuraxV4.8.62.zip)** · [Bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/MuraxV4.8.62.fs) · [SHA-256](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/SHA256SUMS.txt) · [Release notes](https://github.com/stonechs/TinyVexRiscv/releases/tag/V4.8.62)
+
 [Deliverables](dist/V4.8.62/README.md) · [Version report](docs/v4_reports/official_v4862.md) · [V4.8.61](docs/v4_reports/official_v4861.md)
 
 ## FPGA resources
@@ -53,7 +55,11 @@ RTL simulation took 260,113 cycles for CoreMark and 38,215 cycles for 100 Dhryst
 
 ## Download and build
 
-The [dist/V4.8.62 directory](dist/V4.8.62/README.md) includes the Gowin project, bitstream, initialization files, firmware and JTAG tools.
+Extract the full ZIP and keep the directory structure intact. Open `MuraxV4.8.62.gprj` in Gowin or run `gw_sh.exe build_gowin.tcl` in the extracted `MuraxV4.8.62` directory to reproduce the placement and routing settings.
+
+For a board test, follow the [JTAG instructions](dist/V4.8.62/README.md). The programming script writes the bitstream to volatile FPGA SRAM. The ZIP includes both firmware images, also available separately as [Dhrystone (100 iterations)](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/dhrystone_100.bin) and [CoreMark](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/coremark.bin).
+
+### Build from Scala sources
 
 Run from the repository root
 

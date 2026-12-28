@@ -6,6 +6,8 @@
 
 V4.8.62 保留共享 PC 加法器，用 1 个额外 ALU 单元接入进位，并简化 RS1 第 11 位的选择。整机仍为 **693 LUT、231 FF**，布线 Fmax 从 25.608 MHz 提升至 **27.007 MHz**。27 MHz 下建立和保持均通过，最差建立余量仅 0.010 ns，尚未上板验证。
 
+**[下载 V4.8.62 完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/MuraxV4.8.62.zip)** · [单独下载位流](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/MuraxV4.8.62.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/SHA256SUMS.txt) · [发布说明](https://github.com/stonechs/TinyVexRiscv/releases/tag/V4.8.62)
+
 [交付件](dist/V4.8.62/README.md) · [版本报告](docs/v4_reports/official_v4862.md) · [上一版 V4.8.61](docs/v4_reports/official_v4861.md)
 
 ## FPGA 资源
@@ -53,7 +55,11 @@ RTL 仿真中 CoreMark 为 260,113 拍，Dhrystone 100 次为 38,215 拍。总�
 
 ## 下载与构建
 
-[dist/V4.8.62](dist/V4.8.62/README.md) 包含高云工程、位流、初始化文件、固件和 JTAG 工具。
+解压完整工程，保留目录结构。用高云 IDE 打开 `MuraxV4.8.62.gprj`，或在解压后的 `MuraxV4.8.62` 目录执行 `gw_sh.exe build_gowin.tcl`，复用发布版的布局布线参数。
+
+上板操作见 [JTAG 使用说明](dist/V4.8.62/README.md)。编程脚本将位流写入 FPGA 配置 SRAM，掉电后需重新加载。压缩包内含两份固件，也可单独下载 [Dhrystone（100 次）](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/dhrystone_100.bin) 和 [CoreMark](https://github.com/stonechs/TinyVexRiscv/releases/download/V4.8.62/coremark.bin)。
+
+### 从 Scala 源码构建
 
 在仓库根目录运行
 
