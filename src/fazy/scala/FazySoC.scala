@@ -215,18 +215,9 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     }
     connectPeripheral(gpioACtrl.io.apb, gpioSel)
     connectPeripheral(timer.io.apb, timerSel)
-    // The fixed-latency bridge still controls setup, access and response.
-    // Keep the GPIO sample and the counter read enable across the edge.
-    // Read the live timer in the response cycle, one tick after APB access.
-    // A following command cannot change the source of this response.
+    // The APB bridge holds the request through its access phase.
     apb.PRDATA := Mux(timerSel, timer.io.apb.PRDATA,
       Mux(gpioSel, gpioACtrl.io.apb.PRDATA, B(0, 32 bits)))
-    // This tag is consumed only on a valid APB response. Avoid decoding
-    // PSEL and the timer control register again in the counter read path.
-    val cycles = RegNext(deviceId === 6 && regIndex === 6)
-    val gpio = RegNext(gpioSel && gpioACtrl.io.apb.PRDATA(0))
-    apbCmdBus.rsp.data := Mux(cycles, timer.io.cycleCount, B(0, 32 bits)) |
-      gpio.asBits.resize(32)
     apb.PREADY := Mux(gpioSel, gpioACtrl.io.apb.PREADY, Mux(timerSel, timer.io.apb.PREADY, True))
     val unmapped = if (boundsCheck) apb.PSEL(0) && !(gpioSel || timerSel) else False
     apb.PSLVERROR := (gpioSel && gpioACtrl.io.apb.PSLVERROR) ||
@@ -262,9 +253,17 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     // readPending already checks fire, direction and loader ownership.
     // Delay the target alongside it so the next address cannot change
     // the current response. APB setup cannot produce a valid response.
-    val apbRead = readPending && RegNext(maskedHits(1))
+    // Two bits distinguish RAM (00), APB zero (10), GPIO one (01)
+    // and the live timer (11). Sample GPIO only in the request cycle.
+    val gpioOne = gpioSel && gpioACtrl.io.apb.PRDATA(0)
+    val timerRead = deviceId === 6 && regIndex === 6
+    val source = RegNext((maskedHits(1) && !gpioOne) ##
+      (maskedHits(1) && (timerRead || gpioOne)))
+    val apbRead = readPending && source.orR
     val ramRead = !apbRead
-    val tickRead = cycles && !ramRead
+    val tickRead = readPending && source.andR
+    apbCmdBus.rsp.data := Mux(source.andR, timer.io.cycleCount,
+      (source === B"01").asBits.resize(32))
     val readWord = Bits(32 bits)
     readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
     for (i <- 1 until 32) {

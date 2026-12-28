@@ -5,6 +5,7 @@ module serial_mul_tb;
   reg clk = 0, reset = 1;
   localparam [31:0] NOP = 32'h00000013;
   reg [31:0] insn = NOP, x, y, response;
+  reg [31:0] issued_insn;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
   integer mul_cycles = 0;
   integer short_mul = 0, medium_mul = 0, full_mul = 0, high_mul = 0;
@@ -19,6 +20,7 @@ module serial_mul_tb;
     .dBus_rsp_error(1'b0), .dBus_rsp_data(response));
 
   always @(posedge clk) if (!reset) begin
+    if (dut.decode_arbitration_isFiring) issued_insn <= insn;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left > 1) $fatal(1,"bad bus command");
       response <= dut.dBus_cmd_payload_address[2] ? y : x;
@@ -53,6 +55,12 @@ module serial_mul_tb;
   always @(negedge clk) if (!reset) begin
     if (dut.execute_FazyShift_running && dut.memory_arbitration_isValid !== 0)
       $fatal(1,"intermediate result entered MEM as valid");
+    // The feedback bit is shared with the opcode. It must not change
+    // the decoded instruction during EX or leak into the retiring opcode.
+    if (dut.execute_arbitration_isValid && dut.execute_INSTRUCTION !== issued_insn)
+      $fatal(1,"EX %h expected %h",dut.execute_INSTRUCTION,issued_insn);
+    if (dut.memory_arbitration_isValid && dut.memory_INSTRUCTION !== issued_insn)
+      $fatal(1,"MEM %h expected %h",dut.memory_INSTRUCTION,issued_insn);
     if (dut.lastStageRegFileWrite_valid) begin
       if (writes >= issued || {dut.lastStageRegFileWrite_payload_address,
           dut.lastStageRegFileWrite_payload_data} !== expected[writes])
@@ -156,7 +164,7 @@ module serial_mul_tb;
     // Bit 25 is an immediate bit for SLTI and SLTIU.
     send(32'h02002193,1);            // slti x3,x0,32
     send(32'h02003193,1);            // sltiu x3,x0,32
-    // An odd OP funct7 uses the folded bit 30. All 508 encodings
+    // An odd OP funct7 is classified on issue. All 508 encodings
     // outside Zmmul must leave rd untouched, including DIV and REM.
     for (i=1;i<128;i=i+2) for (j=0;j<8;j=j+1) begin
       if (i!=1 || j>=4) begin

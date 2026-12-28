@@ -35,6 +35,12 @@ try {
     & "$suite/bin/vvp.exe" "$out/$top.vvp"
     if ($LASTEXITCODE) { throw "$top failed" }
   }
+  # Exercise the registered RAM, GPIO, timer and zero response selection.
+  $top = 'read_response_tb'
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_5023 -DFAZY_RF_PORTS -DFAZY_NO_BOUNDS -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/interconnect/$top.v"
+  if ($LASTEXITCODE) { throw "$top compilation failed" }
+  & "$suite/bin/vvp.exe" "$out/$top.vvp"
+  if ($LASTEXITCODE) { throw "$top failed" }
   # The routed test uses the default Gowin hierarchy and includes the
   # physical write enable, not just the combinational result.
   if (Test-Path 'impl/pnr/MuraxV4.vo') {

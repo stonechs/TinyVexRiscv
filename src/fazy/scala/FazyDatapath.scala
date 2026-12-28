@@ -90,13 +90,13 @@ class FazyDBus extends DBusSimplePlugin() {
         writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
       }
       val pick = load && (mem(13) || sign)
-      // Redirects retain two offset bits in the high writeback slice.
-      // Only jumps write with opcode bit 6 set. PC+4 fits below bit 30
+      // Redirects retain seven offset bits in the high writeback slice.
+      // Only jumps write with opcode bit 6 set. PC+4 fits below bit 25
       // and pick is false for jumps, so the existing fill LUT emits zero.
       val shared = cpu.service(classOf[FazySrc]).shareOffset
       val upperFill = fill || mem(6)
       for (i <- 16 until 32) {
-        val clear = if (shared && i >= 30) upperFill else fill
+        val clear = if (shared && i >= 25) upperFill else fill
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, clear)
       }
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
@@ -105,7 +105,7 @@ class FazyDBus extends DBusSimplePlugin() {
 }
 
 class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion = true) {
-  val shareOffset = pcWidth < 30
+  val shareOffset = pcWidth < 25
   object HIGH_IMM extends Stageable(Bits(7 bits))
   object LOW_IMM extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
@@ -290,8 +290,6 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       val running = RegInit(False)
       val count = Reg(UInt(5 bits))
-      val topBit = Reg(Bool())
-      insert(TOP_BIT) := topBit
       // Select the B/S field at issue, before count is reused by serial EX.
       // U, I and J instructions still capture the original bits 24:20.
       val di = decode.output(INSTRUCTION)
@@ -330,11 +328,6 @@ class FazyShift extends LightShifterPlugin {
         arbitration.haltItself setWhen(more)
         when(!arbitration.isStuckByOthers) {
           running := more
-          when(more) {
-            // High product carry or arithmetic shift fill for the next step.
-            topBit := Mux(mul, input(MUL_TOP),
-              ctrl === ShiftCtrlEnum.SRA && input(SRC_ADD_SUB).msb)
-          }
         }
       }
       when(arbitration.removeIt) { running := False }
