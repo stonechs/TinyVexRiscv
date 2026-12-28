@@ -30,7 +30,7 @@
 
 ## 沿用的 FPGA 布线和整机短测
 
-以下数据来自[原版报告](asic_v6.0.14.md)，本轮只新增面积评估。全局 Fmax 来自 Gowin 布线。跑分由 Verilator 计时，按 27 MHz 和各自的 FPGA Fmax 折算。CoreMark 为单次迭代短测。
+以下数据来自[原版报告](asic_reports/asic_v6.0.14.md)，本轮只新增面积评估。全局 Fmax 来自 Gowin 布线。跑分由 Verilator 计时，按 27 MHz 和各自的 FPGA Fmax 折算。CoreMark 为单次迭代短测。
 
 | 版本 | CPU LUT / FF / ALU / BSRAM / DSP | 整机 LUT / FF / ALU / BSRAM / DSP | CLS | Fmax (MHz) |
 |---|---|---|---:|---:|

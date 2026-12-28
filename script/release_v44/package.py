@@ -77,7 +77,7 @@ def main():
         "set_option -bit_security 0\nset_option -gen_verilog_sim_netlist 1\n"
         "set_option -place_option 2\nset_option -route_option 1\nrun all\nexit\n", encoding="utf-8")
     (output / "README.md").write_text((root / "script/release_v44/README.md").read_text(encoding="utf-8"), encoding="utf-8")
-    (output / "reports/resources.md").write_text((root / "docs/official_v44.md").read_text(encoding="utf-8"), encoding="utf-8")
+    (output / "reports/resources.md").write_text((root / "docs/v4_reports/official_v44.md").read_text(encoding="utf-8"), encoding="utf-8")
     entries = []
     for path in sorted(p for p in output.rglob("*") if p.is_file()):
         entries.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.relative_to(output).as_posix())

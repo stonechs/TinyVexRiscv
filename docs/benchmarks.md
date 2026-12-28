@@ -17,4 +17,4 @@ Dhrystone 2.1 源码、启动代码、链接脚本、运行时和编译脚本位
 
 CoreMark 使用固定 2 KiB 数据集、单次迭代和 CRC 校验，结果用于 RTL 配置对比，未满足官方 10 秒运行要求。Dhrystone 生成 100 次和 50000 次镜像。所有生成物位于 `build/`。工具链路径与验证记录见 [environment.md](environment.md)。
 
-V4.8.29–31 的受控复测见 [Dhrystone 一致性](dhrystone_control.md) 和 [CoreMark 一致性](coremark_control.md)。
+V4.8.29–31 的受控复测见 [Dhrystone 一致性](benchmark_reports/dhrystone_control.md) 和 [CoreMark 一致性](benchmark_reports/coremark_control.md)。

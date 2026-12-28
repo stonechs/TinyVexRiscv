@@ -1,10 +1,10 @@
 # AsicNano V6.0.23
 
-[中文](README.md) · **English** · [Verification report](docs/asic_v6.0.23.md) · [V6.0.19 through V6.0.22](docs/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
+[中文](README.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.23.md) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32.](docs/asic_v6.0.23_resources.svg)
+![AsicNano V6.0.23 CPU on FPGA with 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32.](docs/asic_reports/asic_v6.0.23_resources.svg)
 
 The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
 
@@ -27,7 +27,7 @@ All rows use the default Tang Nano 4K configuration. Resource counts cover the C
 
 | Branch and version | LUT | FF | ALU | DSP primitives | CoreMark | DMIPS |
 |---|---:|---:|---:|---|---:|---:|
-| [AsicNano V6.0.23](docs/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
+| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
 | [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | 78.25 | 32.14 |
 | [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 51.62 | 20.70 |
 | [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | **103.80** | **40.21** |
@@ -45,7 +45,7 @@ Atto V7.0.10 targets FPGAs with limited registers or DSP resources. Its CPU uses
 | V6.0.22 | 248 | 66 | 32 | 2 | 0 |
 | **V6.0.23** | **252** | **66** | **32** | 2 | **0** |
 
-Gowin synthesis reports these counts for `system_cpu` on the GW1NSR-LV4CQN48PC6/I5. Compared with [V6.0.22](docs/asic_v6.0.22.md), the CPU uses 4 more LUTs. The board design meets the 27 MHz constraint with 0.407 ns of setup slack and 0.708 ns of hold slack.
+Gowin synthesis reports these counts for `system_cpu` on the GW1NSR-LV4CQN48PC6/I5. Compared with [V6.0.22](docs/asic_reports/asic_v6.0.22.md), the CPU uses 4 more LUTs. The board design meets the 27 MHz constraint with 0.407 ns of setup slack and 0.708 ns of hold slack.
 
 ## Benchmarks
 
@@ -74,7 +74,7 @@ Yosys and ABC mapping results are rounded to whole gate equivalents (GE). One GE
 - Branches, jumps, and AUIPC preserve the PC at issue and require one fetch refill cycle for the next instruction.
 - The Tang Nano 4K configuration disables IRQs and uses a 13-bit PC, 8 KiB of instruction RAM, 4 KiB of data RAM, a 32-bit timer, and JTAG loading and status readback.
 
-V6.0.23 restores the [V6.0.21 datapath](docs/asic_v6.0.21.md). Nonzero register shifts again load N−1 after the first cycle, and the multiplier indexes the upper 16 bits of rs1 directly. The [V6.0.22 guide](doc/asic_v6.0.22_mul_shift.en.md) describes the same instruction latencies with different internal counter values.
+V6.0.23 restores the [V6.0.21 datapath](docs/asic_reports/asic_v6.0.21.md). Nonzero register shifts again load N−1 after the first cycle, and the multiplier indexes the upper 16 bits of rs1 directly. The [V6.0.22 guide](doc/asic_v6.0.22_mul_shift.en.md) describes the same instruction latencies with different internal counter values.
 
 ## Build and test
 

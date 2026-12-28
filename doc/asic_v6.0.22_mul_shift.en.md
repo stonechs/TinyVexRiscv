@@ -168,7 +168,7 @@ MUL uses `nextCount` as the bit index. High-half multiplies use its 5-bit comple
 
 These are totals for each hierarchy level. FF, ALU, BSRAM, and DSP counts stayed the same. SoC utilization rose from 406 to 411 CLS, and post-route global Fmax rose from 27.300 MHz to 27.676 MHz. Both versions scored 1.028133 CoreMark/MHz with Zmmul and `-O3`, and 0.697242 DMIPS/MHz over 100 Dhrystone iterations in short simulation runs.
 
-V6.0.22 passed 198 shift latency checks and 916 multiplication checks. The tests cover shift amounts 0 through 31 for all six shift instructions, both MUL latency thresholds, all 32 single-bit multiplier patterns, signed boundary values, and overlapping source and destination registers. The cycle tables above follow the RTL. The [release verification report](../docs/asic_v6.0.22.md) describes the full regression, post-route simulation, and benchmark methodology. This version has not been tested on a board.
+V6.0.22 passed 198 shift latency checks and 916 multiplication checks. The tests cover shift amounts 0 through 31 for all six shift instructions, both MUL latency thresholds, all 32 single-bit multiplier patterns, signed boundary values, and overlapping source and destination registers. The cycle tables above follow the RTL. The [release verification report](../docs/asic_reports/asic_v6.0.22.md) describes the full regression, post-route simulation, and benchmark methodology. This version has not been tested on a board.
 
 ## 8. Source and test references
 

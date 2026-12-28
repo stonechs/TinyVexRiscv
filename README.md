@@ -1,10 +1,10 @@
 # AsicNano V6.0.23
 
-**中文** · [English](README.en.md) · [验证报告](docs/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+**中文** · [English](README.en.md) · [验证报告](docs/asic_reports/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.23 CPU 使用 252 LUT、66 FF、32 ALU、0 DSP Core。Nangate45 为 1,885 GE，SAED32 为 1,785 GE。](docs/asic_v6.0.23_resources.svg)
+![AsicNano V6.0.23 CPU 使用 252 LUT、66 FF、32 ALU、0 DSP Core。Nangate45 为 1,885 GE，SAED32 为 1,785 GE。](docs/asic_reports/asic_v6.0.23_resources.svg)
 
 图中等效门数（GE）不含寄存器堆。[ASIC 对比表](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
 
@@ -27,7 +27,7 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | CoreMark | DMIPS |
 |---|---:|---:|---:|---|---:|---:|
-| [AsicNano V6.0.23](docs/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
+| [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.76 | 18.83 |
 | [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | 78.25 | 32.14 |
 | [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 51.62 | 20.70 |
 | [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | **103.80** | **40.21** |
@@ -45,7 +45,7 @@ Atto V7.0.10 适合 FF 或 DSP 资源紧张的 FPGA。它用 34 个 FF 和一个
 | V6.0.22 | 248 | 66 | 32 | 2 | 0 |
 | **V6.0.23** | **252** | **66** | **32** | 2 | **0** |
 
-数据取自 Gowin 对 GW1NSR-LV4CQN48PC6/I5 的综合报告，统计层级为 `system_cpu`。相比 [V6.0.22](docs/asic_v6.0.22.md)，CPU 增加 4 LUT。板级设计满足 27 MHz 约束，最小建立余量为 0.407 ns，最小保持余量为 0.708 ns。
+数据取自 Gowin 对 GW1NSR-LV4CQN48PC6/I5 的综合报告，统计层级为 `system_cpu`。相比 [V6.0.22](docs/asic_reports/asic_v6.0.22.md)，CPU 增加 4 LUT。板级设计满足 27 MHz 约束，最小建立余量为 0.407 ns，最小保持余量为 0.708 ns。
 
 ## 跑分
 
@@ -75,7 +75,7 @@ Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 
 
 系统使用 13 位 PC、8 KiB 指令 RAM、4 KiB 数据 RAM 和 32 位计时器，支持 JTAG 加载与状态读回。
 
-V6.0.23 恢复 [V6.0.21 的数据通路](docs/asic_v6.0.21.md)。非零寄存器移位首拍装入 N−1，乘数高 16 位直接按索引选位。[V6.0.22 乘移说明](doc/asic_v6.0.22_mul_shift.md)中的指令拍数仍适用，内部计数值有变化。
+V6.0.23 恢复 [V6.0.21 的数据通路](docs/asic_reports/asic_v6.0.21.md)。非零寄存器移位首拍装入 N−1，乘数高 16 位直接按索引选位。[V6.0.22 乘移说明](doc/asic_v6.0.22_mul_shift.md)中的指令拍数仍适用，内部计数值有变化。
 
 ## 构建与测试
 

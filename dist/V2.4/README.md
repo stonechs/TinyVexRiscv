@@ -27,6 +27,6 @@ GW1NSR-4C，三级流水。保留 V2.3 的简单 ALU 和写回缓冲旁路，Loa
 
 ## 验证
 
-Dhrystone 使用 RV32I、O3、禁内联、字操作字符串及链接松弛。具体布线结果见项目 docs/official_v24.md。未进行单板验证。
+Dhrystone 使用 RV32I、O3、禁内联、字操作字符串及链接松弛。具体布线结果见项目 docs/legacy_reports/official_v24.md。未进行单板验证。
 
 RTL Dhrystone 100 次为 52,019 拍，约 1.0941 DMIPS/MHz。布线 Fmax 27.023 MHz，27 MHz 下 Setup 裕量 0.033 ns。资源为 1864 LUT、402 ALU、1250 FF、8 BSRAM。时序裕量很小。
