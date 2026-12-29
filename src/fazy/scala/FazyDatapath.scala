@@ -61,16 +61,8 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
     memory plug new Area {
       import memory._
       val mem = input(INSTRUCTION)
-      // The synchronous RF holds rs1 through the MEM falling edge.
-      // The EX sum for a bitwise instruction is its second operand.
-      val saved = input(REGFILE_WRITE_DATA)
-      val bitOp = LogicOp.enabled(mem)
+      val ordinary = input(REGFILE_WRITE_DATA)
       val slt = LogicOp.less(mem)
-      val lo = bitOp && (!mem(13) || mem(12))
-      val hi = bitOp && mem(13)
-      val ordinary = Bits(32 bits)
-      for (i <- 0 until 32)
-        ordinary(i) := Cells.lut(0x8e6c, execute.input(RS1)(i), saved(i), lo, hi)
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
@@ -218,7 +210,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
           lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !directionLeft))
         } else lhs(i) := Cells.wide(base, down, running && !directionLeft)
       }
-      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS) && !LogicOp.enabled(inst))
+      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS) && !(inst(4) && inst(14)))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
@@ -248,7 +240,7 @@ private object LogicOp {
     i(4) && !i(2) && !i(14) && i(13) && !(i(5) && i(25))
 }
 
-// Pass the EX sum directly to the accumulator. MEM zero-extends SLT(U).
+// Logic and pass-through share the LUT driving each accumulator bit.
 class FazyAlu extends IntAluPlugin {
   object NONZERO extends Stageable(Bits(3 bits))
   override def build(pipeline: VexRiscv): Unit = {
@@ -262,7 +254,20 @@ class FazyAlu extends IntAluPlugin {
       // RS1 through the adder, so the same zero tree chooses its length.
       insert(NONZERO) := sum(31 downto 15).orR ## sum(14 downto 7).orR ## sum(6 downto 0).orR
       val bit0 = Mux(LogicOp.less(input(INSTRUCTION)), input(SRC_LESS), sum(0))
-      insert(REGFILE_WRITE_DATA) := sum(31 downto 1) ## bit0
+      // For bitwise operations the adder forwards operand B. Otherwise
+      // the same LUT passes the arithmetic or serial result unchanged.
+      val inst = input(INSTRUCTION)
+      // funct3 100 / 110 / 111 select XOR / OR / AND. Right shifts
+      // (101) and instructions outside OP/OP-IMM select pass-through.
+      val logicGroup = inst(4) && !inst(2) && inst(14)
+      val lo = logicGroup && (inst(12) === inst(13))
+      val hi = logicGroup && inst(13)
+      val result = Bits(32 bits)
+      for (i <- 0 until 32) {
+        val value = if (i == 0) bit0 else sum(i)
+        result(i) := Cells.lut(0x8e6c, a(i), value, lo, hi)
+      }
+      insert(REGFILE_WRITE_DATA) := result
     }
   }
 }
