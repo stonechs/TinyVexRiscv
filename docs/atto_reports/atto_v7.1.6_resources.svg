@@ -27,7 +27,7 @@
     <text x="206" y="80">FF</text>
     <text x="343" y="80">ALU</text>
     <text x="495" y="80">DSP macros</text>
-    <text x="660" y="80">CLS</text>
+    <text x="660" y="80">SoC CLS</text>
     <text x="850" y="80">Fmax (MHz)</text>
     <text x="240" y="190">CoreMark/MHz</text>
     <text x="720" y="190">DMIPS/MHz</text>

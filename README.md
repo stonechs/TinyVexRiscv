@@ -25,7 +25,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 以下均为 Tang Nano 4K 默认配置。AsicNano 的时序约束为 25 MHz，其余三款为 27 MHz。LUT、FF、ALU 和 DSP 按 CPU 统计，CLS 和 Fmax 取整机布线结果。各版本链接指向对应的测量记录。
 
-| 分支与版本 | LUT | FF | ALU | DSP 原语 | CLS | Fmax (MHz) |
+| 分支与版本 | LUT | FF | ALU | DSP 原语 | 整机 CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
 | [atto V7.1.6](EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **348** | **30.568** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
@@ -59,9 +59,9 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 | FF | 15 | 146 |
 | BSRAM | 2 | 8 |
 | DSP 宏 | 2 | 2 |
-| CLS | — | 348 |
+| 整机 CLS | — | 348 |
 
-两个 `MULTALU36X18` 宏分别占用 `DSP_R19[3]` 的 A、B 两半。LUT+MUX+ALU 是三类原语的数量之和，实际装箱占用见 CLS。
+两个 `MULTALU36X18` 宏分别占用 `DSP_R19[3]` 的 A、B 两半。LUT+MUX+ALU 是三类原语的数量之和，整机 CLS 统计布局布线后整个 SoC 占用的逻辑单元，包含 CPU 和外围逻辑。
 
 | 整机 | Fmax (MHz) | 27 MHz 建立余量 (ns) | 保持余量 (ns) |
 |---|---:|---:|---:|

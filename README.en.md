@@ -25,7 +25,7 @@ All four designs have decode (ID), execute (EX) and memory/writeback (MEM) stage
 
 All rows use the default Tang Nano 4K configuration. The timing constraint is 25 MHz for AsicNano and 27 MHz for the other three designs. LUT, FF, ALU and DSP counts cover the CPU. CLS and Fmax come from the routed SoC. Each version links to its measurement report.
 
-| Branch and version | LUT | FF | ALU | DSP primitives | CLS | Fmax (MHz) |
+| Branch and version | LUT | FF | ALU | DSP primitives | SoC CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
 | [atto V7.1.6](EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **348** | **30.568** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
@@ -59,9 +59,9 @@ The target is `GW1NSR-LV4CQN48PC6/I5` with Gowin Education 1.9.11.03. CPU LUT, F
 | FF | 15 | 146 |
 | BSRAM | 2 | 8 |
 | DSP macros | 2 | 2 |
-| CLS | — | 348 |
+| SoC CLS | — | 348 |
 
-The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU sums the three primitive counts. CLS measures the area they occupy after packing.
+The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU sums the three primitive counts. The SoC CLS count covers the entire routed design, including the CPU and peripheral logic.
 
 | SoC | Fmax (MHz) | Setup slack at 27 MHz (ns) | Hold slack (ns) |
 |---|---:|---:|---:|
