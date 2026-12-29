@@ -163,7 +163,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
       iBus.rsp.inst := instructionRam.io.cpuData
       iBus.rsp.error := False
     } else {
-      val inRange = (iBus.cmd.pc & U(0x80002000L, 32 bits)) === 0
+      val inRange = iBus.cmd.pc < U(onChipRamSize, 32 bits)
       val validAddress = iramClock(RegNextWhen(inRange, fetchRamEnable) init(False))
       iBus.rsp.inst := Mux(validAddress, instructionRam.io.cpuData, B(0, 32 bits))
       iBus.rsp.error := !validAddress

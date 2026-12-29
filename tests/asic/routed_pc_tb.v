@@ -1,7 +1,10 @@
 `timescale 1ns/1ps
 // Emulate only the synchronous instruction RAM output. Observe its actual
 // address/enable and the falling-edge writes of the unforced SDPB pair.
-module routed_pc_tb;
+module routed_pc_tb #(parameter integer PC_WIDTH = 13);
+  // The 8 KiB RAM aliases the last PC word at 8188. The link keeps
+  // the full RV32 sum of that word address and four.
+  localparam [31:0] WRAP_LINK = 32'd1 << PC_WIDTH;
   murax_tangnano4k_jtag dut(.clk27M(1'b0), .reset_n(1'b1),
     .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0));
   reg clk = 0, reset = 1;
@@ -18,7 +21,7 @@ module routed_pc_tb;
       4:  inst <= 32'h001282e7; // jalr x5,1(x5), link = 8, target = 48
       48: inst <= 32'h00128313; // addi x6,x5,1
       // All five shared offset bits are set. Check that neither link
-      // leaks them, including the 0x2000 carry at the last IRAM word.
+      // leaks them, including the carry at the last PC word.
       52:   inst <= 32'hfc9ff3ef; // jal x7,-56
       8188: inst <= 32'hfc000467; // jalr x8,-64(x0)
       8128: inst <= 32'hfc0000e3; // beq x0,x0,-64
@@ -34,7 +37,7 @@ module routed_pc_tb;
       1: if (rd !== 5 || wb !== 8) $fatal(1,"bad link x%0d=%h",rd,wb);
       2: if (rd !== 6 || wb !== 9) $fatal(1,"bad target x%0d=%h",rd,wb);
       3: if (rd !== 7 || wb !== 56) $fatal(1,"bad JAL link x%0d=%h",rd,wb);
-      4: if (rd !== 8 || wb !== 8192) $fatal(1,"bad wrap link x%0d=%h",rd,wb);
+      4: if (rd !== 8 || wb !== WRAP_LINK) $fatal(1,"bad wrap link x%0d=%h",rd,wb);
       5: if (rd !== 9 || wb !== 32'hffffffc0) $fatal(1,"bad immediate x%0d=%h",rd,wb);
       default: $fatal(1,"unexpected write x%0d=%h",rd,wb);
     endcase

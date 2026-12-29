@@ -3,12 +3,14 @@ param(
   [Parameter(ParameterSetName='Control')][switch]$Rv32i,
   [Parameter(ParameterSetName='Fast')][switch]$CoreMarkO3,
   [string]$RiscvBin = 'C:/Users/maco/AppData/Roaming/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin',
-  [string]$LlvmBin = 'C:/Users/maco/AppData/Local/Programs/LLVM/bin'
+  [string]$LlvmBin = 'C:/Users/maco/AppData/Local/Programs/LLVM/bin',
+  [ValidateRange(6,32)][int]$PcWidth = 13
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
-$design = "$root/build/asic_v${number}_soc"
+$widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
+$design = "$root/build/asic_v${number}${widthSuffix}_soc"
 $arch = if ($Rv32i) { 'rv32i' } else { 'rv32i_zmmul' }
 $suffix = if ($Rv32i) { '_rv32i' } elseif ($CoreMarkO3) { '_o3' } else { '' }
 $out = "$design/firmware$suffix"

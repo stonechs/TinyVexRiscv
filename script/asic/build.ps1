@@ -3,14 +3,16 @@ param(
   [string]$Java = (Get-Command java.exe).Source,
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
   [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
-  [switch]$SkipArea
+  [switch]$SkipArea,
+  [ValidateRange(6,32)][int]$PcWidth = 13
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
-Write-Output "ASIC V$version"
+Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
-$name = "asic_v$($version.Replace('.',''))$suffix"
+$widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
+$name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
 $out = "$root/build/$name"
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out, "$out/firmware" | Out-Null
@@ -26,7 +28,7 @@ if (!$InterruptEnable) {
 }
 # Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
-& "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -InterruptEnable $irq
+& "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
 Push-Location $out
 try {
   & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log

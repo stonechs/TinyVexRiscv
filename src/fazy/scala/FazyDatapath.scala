@@ -121,7 +121,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
       // The first operand selector masks rs1 on U and link operations.
-      // The two exceptional bits add 4 or the low U-immediate bit.
+      // Add 4 for links or the U-immediate bits that overlap the PC.
       a := input(RS1)
 
       // Upper immediate bits/sign extension and LUI zeroing share LUTs.
@@ -157,15 +157,15 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
       // For LUI/AUIPC the high pair is (0, imm.u) instead of (imm.u, 0).
-      // In a PC slot only the low 13 sum bits matter on this board.
+      val zeros = PcMuxLayout.zeroInputs(pcWidth)
       // 0x2222 implements upperFill && !pcAdd in one shared LUT.
       val upperFill = pcAdd || !(rs || s1 === Src1CtrlEnum.IMU)
-      val offsetFill = if (pcWidth == 13) Cells.lut(0x2222, upperFill, pcAdd, False, False) else upperFill
+      val offsetFill = if (zeros.keys.exists(i => i >= 5 && i <= 10)) Cells.lut(0x2222, upperFill, pcAdd, False, False) else upperFill
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(pcBase(i), input(RS2)(i), pick, fill)
-        else if (pcWidth == 13 && i >= 25 && i <= 30) {
+        else if (i >= 25 && i <= 30 && zeros.contains(i - 20)) {
           // During pcAdd, pick and offsetFill are both zero. Pass
-          // inst[30:25] for both B and JAL offsets via these six LUTs.
+          // the required bits of inst[30:25] through these unused LUTs.
           b(i) := Cells.select(inst(i), input(RS2)(i), pick, offsetFill)
         } else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
@@ -176,31 +176,31 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val useA = Mux(pcSlot, jalr, !running && !mul && !inst(2))
       val left = input(shift.DOUBLE)
       val lhs = Bits(32 bits)
-      // These B bits are zero for PC+4 and can anchor the offset muxes.
-      val zeros = Seq(15, 16, 17, 18, 19, 20, 21, 22, 23)
+      // Each paired offset uses a different B LUT that outputs zero
+      // for PC+4. Unpaired bits use the regular PC_DELTA path.
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
         // A running serial operation holds its instruction and cannot be
         // a load. The writeback LUT then passes the accumulator unchanged.
-        // Pair writeback bits 16..31, 4..7 and 1,2 with the shift-input LUTs.
-        // Other bits keep the direct accumulator path.
+        // Use the direct accumulator where a writeback LUT would lengthen
+        // the carry path to a wide PC. This choice is made at elaboration.
         val down = if (i == 31) input(shift.TOP_BIT)
-          else if (i >= 15 || (i >= 3 && i < 7) || i < 2) memory.output(REGFILE_WRITE_DATA)(i + 1)
+          else if (PcMuxLayout.viaWriteback(pcWidth, i)) memory.output(REGFILE_WRITE_DATA)(i + 1)
           else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
         val base = if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
-          else if (i == 12 && upperStart > 12) normal || (s1 === Src1CtrlEnum.IMU && inst(12))
+          else if (i >= 12 && i < upperStart) normal || (s1 === Src1CtrlEnum.IMU && inst(i))
           else normal
         // Share the right-shift input mux with the PC increment/offset.
         // For a direct target useA, rs and im are clear. This sets
         // both low pairs to zero without a second mux. JALR still
         // adds the full unaligned operands before final alignment.
-        if (pcWidth == 13 && i >= 3 && i <= 11) {
+        if (zeros.contains(i)) {
           val data = Cells.wide(base, down, running && !left)
           // Pair two existing LUT outputs on the dedicated offset mux.
           // The first is zero for PC+4. JALR bypasses delta entirely.
           val offset = if (i >= 5 && i <= 10) b(i + 20) else input(fetch.PC_OFFSET)(i)
-          val delta = Cells.wide(b(zeros(i - 3)), offset, target)
+          val delta = Cells.wide(b(zeros(i)), offset, target)
           lhs(i) := Cells.wide(data, delta, pcAdd, 6)
         } else if (i >= 2 && i < pcWidth) {
           val addrOrDown = Mux(pcAdd, input(fetch.PC_DELTA)(i), down)
@@ -344,5 +344,28 @@ class FazyShift extends LightShifterPlugin {
       }
       when(arbitration.removeIt) { running := False }
     }
+  }
+}
+
+// Elaboration only. B bits above the PC and the two alignment bits are
+// free during PC+4. Reserve 25..30 for the common branch/JAL offset.
+// Keep the original pairing on the 13-bit board.
+private object PcMuxLayout {
+  // Input bit i shifts in bit i+1. Keep the original low-byte pairing
+  // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
+  // Above the low byte only pair inputs outside the PC selector.
+  def viaWriteback(width: Int, i: Int): Boolean =
+    (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
+      (width <= 16 && (i < 2 || i == 3))
+
+  def zeroInputs(width: Int): Map[Int, Int] = {
+    val free = (15 to 24) ++ Seq(14, 13, 12, 31)
+    val zeros = free.filter(_ >= width) ++ Seq(0, 1)
+    val offsets = (3 to 11).filter(i => i < width &&
+      (i < 5 || i == 11 || i + 20 >= width))
+    // When not all offsets fit, prioritize the shared B/JAL field.
+    val selected = if (offsets.size <= zeros.size) offsets
+      else offsets.sortBy(i => if (i >= 5 && i <= 10) 0 else 1)
+    selected.zip(zeros).toMap
   }
 }
