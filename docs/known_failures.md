@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-29 Atto V7.1.5 写回 MUX2_LUT6 的输入限制
+
+在实验分支 `exp/atto-v715-cls` 的 FazyDBus 中，将低字节路径的 `other` 改为 `Mux(lane(1), highByte, raw(i))`，保留末级显式 MUX2_LUT6，按默认脚本构建时 Gowin 报 CK2068，I1 必须由 MUX2_LUT5 驱动。见本地 `build/other/screen.log` 和 `build/infer_other/screen.log`。保留 base 和 other 两个显式 MUX2_LUT5，仅推断更前一级 highByte，已通过综合布线与仿真。
+
 ## 2026-12-28 Atto V7.1.1 实验中指令 DO 直连 EX 未通过 27 MHz
 
 在串行基线 `655c4191` 的下降沿取指试验中，将指令 RAM 输出直接送入 EX，最差路径由指令 RAM 经下半 DSP 到 PC，Fmax 16.869 MHz，建立余量 −11.122 ns，184 个建立违例端点。原报告在实验树 `experiments/atto-v710-iram/build/do1/impl/pnr/`。正式设计改用上半 DSP 内部寄存器暂存 EX 指令，MEM 写回仍用 RAM 输出，原 SDC 下建立和保持均通过。

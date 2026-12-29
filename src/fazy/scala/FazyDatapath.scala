@@ -109,7 +109,9 @@ class FazyDBus extends DBusSimplePlugin() {
         val otherByte = load && lane =/= 1
         for (i <- 0 until 8) {
           val base = Cells.wide(ordinary(i), raw(i + 8), load)
-          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
+          // Infer the byte 2/3 selector. Only the two inputs of the
+          // final LUT6 mux need dedicated LUT5 muxes.
+          val highByte = Mux(lane(0), raw(i + 24), raw(i + 16))
           val other = Cells.wide(highByte, raw(i), !lane(1))
           writeData(i) := Cells.wide(base, other, otherByte, level = 6)
         }

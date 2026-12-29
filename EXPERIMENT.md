@@ -1,3 +1,80 @@
+# Atto V7.1.6 默认版 · 加载低字节首级选择
+
+2026-12-29。在 `experiments/atto-v715-cls/` 从 `atto-v7.1.5`（`452a32a2037aa0ccdedcb41d392021d6a503a314`）建立独立分支 `exp/atto-v715-cls`。目标是保持默认配置、两拍执行和 27 MHz 时序，同时降低整机 CLS。正式分支 `atto` 合入实验提交 `b217b578`，标签 `atto-v7.1.6`。只构建默认版。
+
+## 结果
+
+只改 `FazyDatapath.scala` 的 `FazyDBus`。写回 [7:0] 时，原来用专用 MUX2_LUT5 从 RAM 字节 2 和 3 中选一个，再接 MUX2_LUT5 和 MUX2_LUT6。现在让综合器推断第一级，布线网表显示这 8 位均映射到 LUT3。末级 LUT6 的两路输入仍由专用 LUT5 选择器驱动。非加载仍取 DSP，加载按原地址低两位选字节，不改变符号扩展、暂停或存储结构。
+
+| 实测项 | V7.1.5 | V7.1.6 | 变化 |
+|---|---:|---:|---:|
+| CPU LUT | 331 | 340 | +9 |
+| CPU MUX（5 / 6） | 90（82 / 8） | 82（74 / 8） | −8 |
+| CPU ALU | 11 | 11 | 0 |
+| CPU LUT+MUX+ALU | 432 | 433 | +1 |
+| CPU FF | 15 | 15 | 0 |
+| 整机 LUT | 528 | 536 | +8 |
+| 整机 MUX（5 / 6） | 148（124 / 24） | 140（116 / 24） | −8 |
+| 整机 ALU | 45 | 45 | 0 |
+| 整机 LUT+MUX+ALU | 721 | 721 | 0 |
+| 整机 FF | 146 | 146 | 0 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
+| MULTALU36X18 宏 / 物理 DSP | 2 / 1 | 2 / 1 | 0 / 0 |
+| 整机 CLS | 354 | 348 | −6（−1.69%） |
+| Fmax（MHz） | 33.294 | 30.568 | −2.726（−8.19%） |
+| 27 MHz 建立 / 保持余量（ns） | 7.002 / 0.709 | 4.324 / 0.708 | −2.678 / −0.001 |
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局 2、布线 2。CPU LUT、FF、ALU 取综合 XML 的 system_cpu 子树，MUX 按布线网表计数，整机取布线报告。CPU 主层 246 → 255 LUT，ExMulShift 保持 85 LUT。整机综合 527 → 535 LUT，布线后各增加 1 LUT。减少专用 MUX 的连接限制后，整机原语合计不变而布局少用 6 CLS。报告未单列 CPU 的 CLS。
+
+建立和保持违例均为零。最紧建立路径的起点和终点与基线一致，均从上半 DSP 的 DOUT[1] 到 FazyFetch 的 heldPc[10]。频率代价来自本次布局布线，不能把它直接归到新增的字节选择 LUT。
+
+## 筛选记录
+
+以下目录位于实验树 build 下。只对推荐方案执行完整回归，未保留临时开关。
+
+| 目录和试验 | CPU LUT | CPU MUX | 整机 CLS | MHz |
+|---|---:|---:|---:|---:|
+| base，基线重建 | 331 | 90 | 354 | 33.294 |
+| tight，调整 DSP 预装字段排序 | 332 | 81 | 362 | 30.217 |
+| byte，改变部分窄存储的复制位置 | 339 | 90 | 358 | 34.034 |
+| exact，显式实现半字高字节选择 | 327 | 90 | 359 | 32.251 |
+| sign，两位预装字段改用 FF | 329 | 90 | 354 | 33.793 |
+| opcode_funct_high，14 位改用 FF | 323 | 90 | 354 | 33.166 |
+| ce，JTAG 地址统一使能 | 335 | 90 | 356 | 31.739 |
+| grp5，JTAG 每五位共用使能 | 332 | 90 | 360 | 34.926 |
+| infer，推断字节 2/3 选择 | 340 | 82 | **348** | 30.568 |
+| infer_one，再改写因子 bit 0 | 341 | 82 | 349 | 33.020 |
+| infer_upper，半字另改用专用 MUX | 326 | 90 | 353 | 31.009 |
+
+JTAG 分组试验各自已生成报告，批处理有一个子进程在报告输出后退出卡住，停止了该批处理。未采纳 JTAG 改动。直接推断 LUT6 前一级的 other 和 infer_other 两项触发 CK2068，详见 [失败记录](docs/known_failures.md)。布局选项 0 和 1 分别得到 360 和 354 CLS，最终使用原布局约束。
+
+## 复核
+
+在标签 `atto-v7.1.6` 的干净工作树中运行。正式构建 `build/v716_socdsp0_soc` 和实验树的 `build/v715_socdsp0_soc` 对比，RTL、顶层、CST、SDC、构建 Tcl、布线网表和位流一致（忽略创建时间）。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.6 -Gowin (Get-Command gw_sh.exe).Source
+$d='build/v716_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.6
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.6
+```
+
+逐位穷举低字节选择式 256 组，并从布线网表读取 8 个 LUT3 的输入顺序及 INIT，64 组真值表均通过。Icarus 定向回归 21/21 通过，JTAG 同步应答、状态与地址边界通过。正式树日志保存在 build 下的 v716_final.log、716_dsp.log、716_jtag.log、716_bench.log 和 716_rebuild.log。
+
+| Verilator 短测 | 周期 | 退休指令 | 每 MHz | 27 MHz 折算 | 30.568 MHz 折算 |
+|---|---:|---:|---:|---:|---:|
+| CoreMark | 501763 | 250881 | 1.992973 | 53.81 | 60.92 |
+| Dhrystone 100 次（DMIPS） | 72427 | 36213 | 0.785828 | 21.22 | 24.02 |
+
+两项周期和退休指令均与 V7.1.5 一致。CoreMark 为短测，未达到正式计分的 10 秒要求。未做 SDF 回标。
+
+[GitHub Release](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.6) 的默认版附件来自 `dist/V7.1.6/release/`。工程内 22 个文件和发布清单中的 ZIP、FS 均通过 SHA-256 核对。在 `build/v716_rebuild/` 解压工程运行 `gw_sh.exe build_gowin.tcl`，输出的 AttoV7.vo 和 AttoV7.fs 与正式构建只差创建时间。未上板验证。
+
 # Atto V7.1.5 默认版加载写回选择器优化
 
 2026-12-29。从正式标签 `atto-v7.1.4`（`b40ed41135e3090d8ff6e121cecee69d19757ad9`）建立 `exp/atto-v714-cls` 分支，在 `experiments/atto-v714-cls/` 独立构建。只修改 CPU 的 `FazyDBus`，沿用原寄存器堆、指令和数据 RAM、DSP、SoC 和约束。正式分支 `atto` 合入实验提交 `31601dfb`，本地标签 `atto-v7.1.5`，交付目录 `dist/V7.1.5/`。

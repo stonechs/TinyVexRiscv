@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2026-12-29 Atto V7.1.6
+
+从 V7.1.5（`452a32a2`）合入 `b217b578`，标签 `atto-v7.1.6`。推断加载低字节路径中的字节 2/3 选择器。CPU 使用 340 LUT、82 MUX、11 ALU、15 FF，三项合计 433。整机 536 LUT、140 MUX、45 ALU、146 FF，三项合计 721。整机从 354 降至 348 CLS，Fmax 30.568 MHz，27 MHz 建立余量 4.324 ns、保持余量 0.708 ns，无违例。
+
+定向回归 21/21 和 JTAG 仿真通过。CoreMark 501763 拍，Dhrystone 100 次 72427 拍，均与 V7.1.5 一致。`dist/V7.1.6/` 已通过 SHA-256 校验和 ZIP 解压重建。未上板。见[验证报告](../EXPERIMENT.md)和 [GitHub Release](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.6)。
+
 ## 2026-12-29 Atto V7.1.5
 
 从 V7.1.4（`b40ed411`）合入 `31601dfb`，本地标签 `atto-v7.1.5`。调整低字节写回的选择顺序，半字高字节由综合器推断首级选择。CPU 使用 331 LUT、90 MUX、11 ALU、15 FF，LUT+MUX+ALU 为 432。整机使用 528 LUT、148 MUX、45 ALU、146 FF，LUT+MUX+ALU 为 721，354 CLS、33.294 MHz。27 MHz 建立余量 7.002 ns、保持余量 0.709 ns，违例均为零。

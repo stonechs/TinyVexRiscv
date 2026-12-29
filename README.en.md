@@ -1,14 +1,14 @@
-# Atto V7.1.5
+# Atto V7.1.6
 
-[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.3](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.3)
+[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.6](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.6)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. By holding the instruction RAM output and storing decoded fields in DSP registers, the CPU uses just **15 fabric FFs**.
 
-![Atto V7.1.5 default build. The CPU uses 331 LUTs, 15 FFs, 11 ALUs and 2 DSP macros. The SoC uses 354 CLS and reaches 33.294 MHz. Short simulations yield 1.992973 CoreMark/MHz and 0.785828 DMIPS/MHz.](docs/atto_reports/atto_v7.1.5_resources.svg)
+![Atto V7.1.6 default build. The CPU uses 340 LUTs, 15 FFs, 11 ALUs and 2 DSP macros. The SoC uses 348 CLS and reaches 30.568 MHz. Short simulations yield 1.992973 CoreMark/MHz and 0.785828 DMIPS/MHz.](docs/atto_reports/atto_v7.1.6_resources.svg)
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
-Published V7.1.3 assets · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.3/AttoV7.1.3.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.3/AttoV7.1.3.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.3/SHA256SUMS.txt)
+Published V7.1.6 assets · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/SHA256SUMS.txt)
 
 ## Choosing a branch
 
@@ -27,7 +27,7 @@ All rows use the default Tang Nano 4K configuration. LUT, FF, ALU and DSP counts
 
 | Branch and version | LUT | FF | ALU | DSP primitives | CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.5](EXPERIMENT.md) | 331 | **15** | **11** | 2 × MULTALU36X18 | **354** | **33.294** |
+| [atto V7.1.6](EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **348** | **30.568** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.23](https://github.com/stonechs/TinyVexRiscv/blob/4e3ac7b89293cdcd63f1ac29a8b61793a62ad7fd/docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 406 | 27.300 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,12 +36,12 @@ All rows use the default Tang Nano 4K configuration. LUT, FF, ALU and DSP counts
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.5 | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 
-Compared with Fazy V5.0.36, Atto uses **40 fewer CPU FFs (72.7%)** and 21 more CPU LUTs. The SoC saves **64 CLS**. Even independent instructions wait for the preceding instruction to retire. At the same clock rate, CoreMark and Dhrystone throughput fall by 31.2% and 34.0%, respectively.
+Compared with Fazy V5.0.36, Atto uses **40 fewer CPU FFs (72.7%)** and 30 more CPU LUTs. The SoC saves **70 CLS**. Even independent instructions wait for the preceding instruction to retire. At the same clock rate, CoreMark and Dhrystone throughput fall by 31.2% and 34.0%, respectively.
 
 ## FPGA resources
 
@@ -49,24 +49,24 @@ The target is `GW1NSR-LV4CQN48PC6/I5` with Gowin Education 1.9.11.03. CPU LUT, F
 
 | Resource | CPU | SoC |
 |---|---:|---:|
-| LUT | 331 | 528 |
-| MUX2_LUT5 / MUX2_LUT6 | 82 / 8 | 124 / 24 |
-| MUX | 90 | 148 |
+| LUT | 340 | 536 |
+| MUX2_LUT5 / MUX2_LUT6 | 74 / 8 | 116 / 24 |
+| MUX | 82 | 140 |
 | ALU | 11 | 45 |
-| LUT+MUX+ALU | 432 | 721 |
+| LUT+MUX+ALU | 433 | 721 |
 | FF | 15 | 146 |
 | BSRAM | 2 | 8 |
 | DSP macros | 2 | 2 |
-| CLS | — | 354 |
+| CLS | — | 348 |
 
 The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU sums the three primitive counts. CLS measures the area they occupy after packing.
 
 | SoC | Fmax (MHz) | Setup slack at 27 MHz (ns) | Hold slack (ns) |
 |---|---:|---:|---:|
-| V7.1.4 | 28.773 | 2.283 | 0.708 |
-| **V7.1.5** | **33.294** | **7.002** | **0.709** |
+| V7.1.5 | 33.294 | 7.002 | 0.709 |
+| **V7.1.6** | **30.568** | **4.324** | **0.708** |
 
-V7.1.5 reorders the byte selectors for load writeback and lets synthesis map the halfword selector. The CPU uses eight fewer MUX5 cells and 12 more LUTs than V7.1.4. The SoC saves three CLS (0.84%). Fmax rises by 4.521 MHz in this placement and routing run.
+V7.1.6 lets synthesis map the selector between RAM bytes 2 and 3 in the low-byte load path. Compared with V7.1.5, the CPU uses eight fewer MUX5 cells and nine more LUTs. The SoC saves six CLS (1.69%). Fmax drops by 2.726 MHz. Both setup and hold timing pass at 27 MHz.
 
 ### Two-cycle execution and writeback
 
@@ -81,12 +81,12 @@ For example, when `ADD x3, x1, x2` is followed by `SUB x4, x3, x5`, the subtract
 
 These short Verilator runs use the board clock and the Fmax from one routing run to project scores.
 
-| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 33.294 MHz |
+| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 30.568 MHz |
 |---|---:|---:|---:|---:|---:|
-| CoreMark (1 iteration) | 501,763 | 250,881 | 1.992973 | 53.81 | 66.35 |
-| Dhrystone (100 iterations, DMIPS) | 72,427 | 36,213 | 0.785828 | 21.22 | 26.16 |
+| CoreMark (1 iteration) | 501,763 | 250,881 | 1.992973 | 53.81 | 60.92 |
+| Dhrystone (100 iterations, DMIPS) | 72,427 | 36,213 | 0.785828 | 21.22 | 24.02 |
 
-Both benchmarks match the cycle and retired instruction counts of V7.1.4. The short CoreMark run falls below the 10 seconds required for an official score.
+Both benchmarks match the cycle and retired instruction counts of V7.1.5. The short CoreMark run falls below the 10 seconds required for an official score.
 
 The default build passed 21 directed tests, including 224 checks that the DSP retains its preloaded fields. JTAG simulations covered synchronous acknowledgement, status reads and address boundaries. Rebuilding the project ZIP reproduced the routed netlist and bitstream with only the creation timestamps changed.
 
@@ -104,22 +104,22 @@ The default build passed 21 directed tests, including 224 checks that the DSP re
 
 ### Using the packaged project
 
-The packaging command below creates `dist/V7.1.5/release/AttoV7.1.5.zip`. Verify it against `SHA256SUMS.txt`. Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. This build needs neither Scala nor sbt. The included README explains how to load firmware and read the results.
+The packaging command below creates `dist/V7.1.6/release/AttoV7.1.6.zip`. Verify it against `SHA256SUMS.txt`. Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. This build needs neither Scala nor sbt. The included README explains how to load firmware and read the results.
 
 ### Building from source
 
-Use the local `atto-v7.1.5` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
+Use the `atto-v7.1.6` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.5 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v715_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.5
+./script/release_fazy/build.ps1 -Version 7.1.6 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v716_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.6
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.5
+python -B script/release_fazy/package_atto.py --version 7.1.6
 ```
 
-The default build goes to `build/v715_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.5/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
+The default build goes to `build/v716_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.6/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
 
 ## Source and history
 
