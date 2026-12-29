@@ -19,7 +19,7 @@ private class InstructionBank(image: Array[Int]) extends BlackBox {
   val BLKSEL = in Bits(3 bits)
   val AD = in Bits(14 bits)
   val WRE, CLK, CE, OCE, RESET = in Bool()
-  mapClockDomain(clock = CLK)
+
 }
 
 class FazyInstructionRam(hexFile: String) extends Component {
@@ -42,6 +42,7 @@ class FazyInstructionRam(hexFile: String) extends Component {
     bank.AD := address(12 downto 2).asBits ## B"000"
     bank.DI := io.loaderData(i*8+7 downto i*8).resize(32)
     bank.BLKSEL := 0
+    bank.CLK := !ClockDomain.current.readClockWire // Sample PC and commit RF on the same edge.
     bank.CE := enable
     bank.OCE := True
     bank.WRE := io.loaderSelect && io.loaderEnable && io.loaderWrite

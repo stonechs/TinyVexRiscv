@@ -19,7 +19,6 @@ module shared_pc_tb;
 
   always #5 clk = ~clk;
   always @(posedge clk) if (!reset) begin
-    response <= valid && ready;
     if (dut.execute_arbitration_isValid && (valid || dut.memory_arbitration_isValid ||
         dut.decode_arbitration_isFiring)) $fatal(1,"overlap during EX");
     if (dut.decode_arbitration_isFiring && inst[6]) begin
@@ -27,9 +26,12 @@ module shared_pc_tb;
       held <= held + 1;
     end
     if (dut.FazyBranch_jumpInterface_valid) delay_left <= 2;
+    else if (!ready) delay_left <= delay_left - 1;
+  end
+  always @(negedge clk) if (!reset) begin
+    response <= valid && ready;
     if (!ready) begin
       if (valid !== 1 || pc !== expected[retired]) $fatal(1,"lost redirect pc=%h",pc);
-      delay_left <= delay_left - 1;
       retries <= retries + 1;
     end
     if (valid && ready) begin
@@ -51,14 +53,16 @@ module shared_pc_tb;
         default: inst <= 32'h00002023; // poison speculative fetches
       endcase
     end
+  end
+  always @(posedge clk) if (!reset) begin
     if (dut.execute_arbitration_isFiring) begin
       if (dut.execute_PC !== expected[retired]) $fatal(1,"EX[%0d] pc=%h",retired,dut.execute_PC);
       retired <= retired + 1;
     end
     if (dut.dBus_cmd_valid) begin
       // Of eight control instructions, six redirect and two fall
-      // through. The three ADDI-to-BNE and one ORI-to-JALR transitions hold PC.
-      if (retired != 16 || retries != 12 || mem_fetch != 6 || held != 8 ||
+      // through. All ten other successors are fetched on the MEM falling edge.
+      if (retired != 16 || retries != 12 || mem_fetch != 10 || held != 8 ||
           dut.dBus_cmd_payload_wr !== 1 || dut.dBus_cmd_payload_data !== 37 ||
           dut.RegFilePlugin_regFile[1] !== 4 || dut.RegFilePlugin_regFile[2] !== 8192 ||
           dut.RegFilePlugin_regFile[5] !== 16)
@@ -75,7 +79,7 @@ module shared_pc_tb;
     expected[11]=60; expected[12]=64; expected[13]=68; expected[14]=72;
     expected[15]=80; expected[16]=84;
     repeat (4) @(negedge clk);
-    reset = 0;
+    #1 reset = 0;
     repeat (160) @(negedge clk);
     $fatal(1,"timeout index=%0d",retired);
   end

@@ -127,12 +127,12 @@ module benchmark_ram_tb;
     $readmemh("i2.hex", i2); $readmemh("i3.hex", i3);
     // Exercise the same port as USER1 on both memories.
     for (i=0; i<2048; i=i+1) begin
-      @(negedge clk); cyc=1; adr=4*i; dat={i3[i],i2[i],i1[i],i0[i]};
+      @(posedge clk); #1; cyc=1; adr=4*i; dat={i3[i],i2[i],i1[i],i0[i]};
     end
     $readmemh("d0.hex", d0); $readmemh("d1.hex", d1);
     $readmemh("d2.hex", d2); $readmemh("d3.hex", d3);
     for (i=0; i<1024; i=i+1) begin
-      @(negedge clk); cyc=1; adr=32'h2000+4*i; dat={d3[i],d2[i],d1[i],d0[i]};
+      @(negedge clk); #1; cyc=1; adr=32'h2000+4*i; dat={d3[i],d2[i],d1[i],d0[i]};
     end
     @(negedge clk); cyc=0; hold=0;
     repeat (5) @(negedge clk); rst=0;

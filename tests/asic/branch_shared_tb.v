@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-// Issue through Decode so the saved opcode and shared fields are loaded.
+// Supply instructions via the falling-edge fetch interface.
 // Drive only the instruction stream and RF operands, not EX controls.
 module branch_shared_tb;
   GSR GSR(1'b1);
@@ -7,10 +7,12 @@ module branch_shared_tb;
   reg [31:0] insn = 32'h13, a, b;
   integer i, seed = 605, checks = 0, results = 0;
   reg [31:0] imm;
+  reg [31:0] held = 32'h13;
+  always @(negedge clk) if (!reset && dut.iBus_cmd_valid) held <= insn;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
     .iBus_cmd_ready(1'b1), .iBus_rsp_valid(1'b0),
-    .iBus_rsp_payload_inst(32'h13), .iBus_rsp_payload_error(1'b0),
+    .iBus_rsp_payload_inst(held), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b0), .dBus_rsp_error(1'b0));
   always #5 clk = ~clk;
   initial #2000000 $fatal(1,"timeout after %0d checks",checks);
@@ -41,8 +43,6 @@ module branch_shared_tb;
   initial begin
     repeat (2) @(negedge clk);
     #1 reset = 0;
-    force dut.decode_arbitration_isValid = 1'b1;
-    force dut.decode_INSTRUCTION = insn;
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;
     for (i=0; i<1024; i=i+1) begin

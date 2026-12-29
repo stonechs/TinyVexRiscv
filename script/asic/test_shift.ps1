@@ -55,7 +55,7 @@ try {
   # The routed test uses the default Gowin hierarchy and includes the
   # physical write enable, not just the combinational result.
   if (Test-Path 'impl/pnr/MuraxV4.vo') {
-    foreach ($top in 'routed_feedback_tb','routed_pc_tb','routed_load_tb','routed_immediate_tb') {
+    foreach ($top in 'routed_feedback_tb','routed_pc_tb','routed_load_tb','routed_immediate_tb','routed_iram_tb') {
       & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s $top -o "$out/$top.vvp" impl/pnr/MuraxV4.vo "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/$top.v" gw_jtag.v
       if ($LASTEXITCODE) { throw "$top compilation failed" }
       & "$suite/bin/vvp.exe" "$out/$top.vvp"

@@ -8,8 +8,11 @@ module shift_feedback_tb;
   reg [31:0] expected [1:8];
   integer pc = 0, writes = 0, loads = 0, wait_left = 0, bubbles = 0;
   always #5 clk = ~clk;
+  reg [31:0] held = 32'h13;
+  always @(negedge clk) if (!reset && dut.iBus_cmd_valid) held <= insn;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
+    .iBus_cmd_ready(1'b1), .iBus_rsp_payload_inst(held), .iBus_rsp_valid(1'b0), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(wait_left == 1),
     .dBus_rsp_error(1'b0), .dBus_rsp_data(loads == 1 ? 32'h80000003 : 32'h12345678));
 
@@ -26,7 +29,7 @@ module shift_feedback_tb;
   endcase
 
   always @(posedge clk) if (!reset) begin
-    if (!dut.decode_arbitration_isStuck) pc <= pc + 1;
+    if (dut.decode_arbitration_isFiring) pc <= pc + 1;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left != 0) $fatal(1,"unexpected D-bus command");
       loads <= loads + 1;
@@ -57,8 +60,6 @@ module shift_feedback_tb;
     expected[3] = 32'hfffffffe; expected[4] = 32'hfffffffe;
     expected[5] = 24; expected[6] = 48;
     expected[7] = 32'h12345678; expected[8] = 1;
-    force dut.decode_INSTRUCTION = insn;
-    force dut.decode_arbitration_isValid = 1'b1;
     repeat (2) @(negedge clk);
     #1 reset = 0;
     repeat (140) @(posedge clk);

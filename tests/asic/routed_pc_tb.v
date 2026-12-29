@@ -12,7 +12,7 @@ module routed_pc_tb;
   wire write = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .CEA;
   wire [4:0] rd = dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .ADA[9:5];
   integer writes = 0;
-  always @(posedge clk) if (!reset && fetch) begin
+  always @(negedge clk) if (!reset && fetch) begin
     case (pc)
       0:  inst <= 32'h02f06293; // ori x5,x0,47
       4:  inst <= 32'h001282e7; // jalr x5,1(x5), link = 8, target = 48
@@ -40,11 +40,20 @@ module routed_pc_tb;
     endcase
     writes = writes + 1;
   end
+  // Bind the four physical DO ports. Gowin can route individual bits
+  // (e.g. opcode[5]) under unrelated aliases such as APB PWRITE.
+  wire [31:0] bank0 = {24'b0,inst[7:0]};
+  wire [31:0] bank1 = {24'b0,inst[15:8]};
+  wire [31:0] bank2 = {24'b0,inst[23:16]};
+  wire [31:0] bank3 = {24'b0,inst[31:24]};
   initial begin
     force dut.sys_clk = clk;
     force dut.loader_status = 0;
     force dut.\murax/resetCtrl_systemReset = reset;
-    force dut.system_instructionRam_io_loaderRead = inst;
+    force dut.\murax/system_instructionRam/ram_ram_0 .DO = bank0;
+    force dut.\murax/system_instructionRam/ram_ram_1 .DO = bank1;
+    force dut.\murax/system_instructionRam/ram_ram_2 .DO = bank2;
+    force dut.\murax/system_instructionRam/ram_ram_3 .DO = bank3;
     #200;
     repeat (3) begin #20 clk = 1; #20 clk = 0; end
     #10 reset = 0;

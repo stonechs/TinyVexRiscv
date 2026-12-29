@@ -45,12 +45,18 @@ module routed_load_tb;
       emit_write(32'h00002f83,word);
     end
   endtask
-  always @(posedge clk) if (!reset && fetch) inst <= rom[pc[7:2]];
+  always @(negedge clk) if (!reset && fetch) inst <= rom[pc[7:2]];
   always @(negedge clk) if (!reset && write) begin
     if (writes>=total || rd!==dest[writes] || wb!==expected[writes])
       $fatal(1,"write %0d x%0d=%h expected x%0d=%h",writes,rd,wb,dest[writes],expected[writes]);
     writes=writes+1;
   end
+  // Bind the four physical DO ports. Gowin can route individual bits
+  // (e.g. opcode[5]) under unrelated aliases such as APB PWRITE.
+  wire [31:0] bank0 = {24'b0,inst[7:0]};
+  wire [31:0] bank1 = {24'b0,inst[15:8]};
+  wire [31:0] bank2 = {24'b0,inst[23:16]};
+  wire [31:0] bank3 = {24'b0,inst[31:24]};
   initial begin
     for(i=0;i<64;i=i+1) rom[i]=32'h0000006f;
     emit_write(32'h807f00b7,32'h807f0000); // lui x1,0x807f0
@@ -72,7 +78,10 @@ module routed_load_tb;
     force dut.sys_clk = clk;
     force dut.loader_status = 0;
     force dut.\murax/resetCtrl_systemReset = reset;
-    force dut.system_instructionRam_io_loaderRead = inst;
+    force dut.\murax/system_instructionRam/ram_ram_0 .DO = bank0;
+    force dut.\murax/system_instructionRam/ram_ram_1 .DO = bank1;
+    force dut.\murax/system_instructionRam/ram_ram_2 .DO = bank2;
+    force dut.\murax/system_instructionRam/ram_ram_3 .DO = bank3;
     #200;
     repeat (3) begin #20 clk = 1; #20 clk = 0; end
     #10 reset = 0;
