@@ -1,6 +1,6 @@
 # 文档索引
 
-- [Atto V7.1.1 资源、性能和验证](../EXPERIMENT.md)
+- [Atto V7.1.2 资源、性能和验证](../EXPERIMENT.md)
 - [Fazy V5.0.36 设计说明（中文）](Fazy_cpu_design_v5036.pdf) · [English](Fazy_cpu_design_v5036.en.pdf)
 - [Fazy 版本报告](fazy_reports/)
 - [Atto 版本报告](atto_reports/)

@@ -2,7 +2,7 @@
 module upper_src_tb;
   parameter integer PC_WIDTH=13;
   localparam [31:0] PC_MASK = (32'hffff_ffff >> (32-PC_WIDTH)) & 32'hffff_fffc;
-  reg [31:0] insn, pc, rf, rhs, imm;
+  reg [31:0] insn, pc, rf, rhs, imm, heldImm;
   wire [31:0] a = rf;
   integer k, n, seed;
   GSR GSR(1'b1);
@@ -99,6 +99,23 @@ module upper_src_tb;
         3: imm=32'h0000_0000;
         default: imm=$random(seed) & 32'hffff_f000;
       endcase
+`ifdef ATTO_HELD_IRAM
+      // Cover every shared RF address with different [24:20] and [19:15].
+      // Hold EX for an extra edge before allowing the DSP to compute.
+      if (k < 32) begin
+        heldImm = {7'h55, ~k[4:0], k[4:0], 3'b101, 12'b0};
+        issue(heldImm | 32'h1b7);
+        force dut.execute_arbitration_isStuck=1'b1;
+        #1; clk=1; #1; clk=0; #1;
+        if (dut.execute_INSTRUCTION !== (heldImm | 32'h1b7))
+          $fatal(1, "stalled LUI instruction changed");
+        force dut.execute_arbitration_isStuck=1'b0;
+        #1; clk=1; #1; clk=0; #1;
+        if (dut.execute_EX_RESULT !== heldImm)
+          $fatal(1, "stalled LUI expected=%h got=%h",heldImm,dut.execute_EX_RESULT);
+        n=n+1;
+      end
+`endif
       check(imm | 32'h1b7, imm);                   // LUI
       check(imm | 32'h197, pc+imm);                // AUIPC, including carry
       check(32'h0040_01ef, pc+4);                  // JAL link
