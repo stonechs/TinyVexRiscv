@@ -90,17 +90,20 @@ class ExMulShift extends Component {
     val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
-    val middle = if (Cells.explicitMux2.get) {
-      // In Decode the upper product is zero. Reuse the high-product
-      // leg for the packed immediate and RF address. In EX only the
-      // original feedback is selected, including all sign bits of MULH.
+    val middle = if (Cells.heldIram.get && Cells.explicitMux2.get) {
+      // Decode stores the packed immediate and RF address. EX chooses
+      // product bits or the sign-extended carry. The factor bus is not
+      // a source for these bits, so no fourth mux input is needed.
+      val mid = Bits(10 bits)
+      for (i <- 0 until 10)
+        mid(i) := Mux(io.execute, Mux(low, lower.DOUT(1+i), c(39+i)), io.preload(7+i))
+      mid
+    } else if (Cells.explicitMux2.get) {
       val mid = Bits(10 bits)
       for (i <- 0 until 10) {
-        val hi = if (Cells.heldIram.get) Cells.wide(io.preload(7+i), c(39+i), io.execute)
-                 else Cells.wide(c(39+i), b(2*i+1), low)
+        val hi = Cells.wide(c(39+i), b(2*i+1), low)
         val lo = Cells.wide(b(2*i+2), lower.DOUT(1+i), low)
-        val takeLow = if (Cells.heldIram.get) io.execute && low else low
-        mid(i) := Cells.wide(hi, lo, takeLow, level = 6)
+        mid(i) := Cells.wide(hi, lo, low, level = 6)
       }
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
