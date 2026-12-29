@@ -177,7 +177,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val left = input(shift.DOUBLE)
       val lhs = Bits(32 bits)
       // These B bits are zero for PC+4 and can anchor the offset muxes.
-      val zeros = Seq(0, 1, 13, 14, 20, 21, 22, 23, 24)
+      val zeros = Seq(15, 16, 17, 18, 19, 20, 21, 22, 23)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
         // A running serial operation holds its instruction and cannot be
@@ -315,7 +315,9 @@ class FazyShift extends LightShifterPlugin {
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
       // Shifts load N directly, then perform the last step at count 1.
-      val more = Mux(mul, Mux(high, !drain, position.orR),
+      // MUL consumes bit 0 on its last cycle. High products start
+      // at index 0 and finish on their second visit, the drain cycle.
+      val more = Mux(mul, !running || index.orR,
         Mux(running, count =/= 1, firstAmount.orR))
       // Let synthesis choose the RS1 bit selector. No writeback signal
       // is needed on any input of the multiplier selection tree.
@@ -324,7 +326,8 @@ class FazyShift extends LightShifterPlugin {
       // Once running, funct3[2] alone distinguishes left from right
       // shift. The top feedback bit carries the right-shift fill.
       insert(DOUBLE) := running && !Mux(mul, high, input(INSTRUCTION)(14))
-      insert(MUL_SUB) := running && !count.orR && op.xorR
+      // Position is 31 on entry, so zero already implies running.
+      insert(MUL_SUB) := !position.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
       val continue = step && more
       insert(CONTINUE) := continue

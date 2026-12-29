@@ -68,6 +68,19 @@ module serial_mul_tb;
         else mul_cycles = 32;
       end
       steps = steps + 1;
+      // Derive the bit number independently of the RTL counter. High
+      // products visit index zero on entry and again on the drain cycle.
+      if (dut.execute_FazyShift_index !==
+          (mul_cycles == 33 ? (steps - 1) % 32 :
+           steps == 1 ? 31 : mul_cycles - steps))
+        $fatal(1,"bad multiply index op=%h step=%0d index=%0d",
+               dut.execute_INSTRUCTION,steps,dut.execute_FazyShift_index);
+      if (dut.execute_FazyShift_drain !== (steps == 33))
+        $fatal(1,"bad drain step=%0d",steps);
+      if (dut.execute_MUL_SUB !==
+          (steps == 32 && (^dut.execute_INSTRUCTION[13:12])))
+        $fatal(1,"bad signed partial product op=%h step=%0d",
+               dut.execute_INSTRUCTION,steps);
       if (dut.execute_arbitration_isFiring !== (steps == mul_cycles))
         $fatal(1,"bad multiply duration rs1=%h step=%0d expected=%0d",
                dut.execute_RS1,steps,mul_cycles);
