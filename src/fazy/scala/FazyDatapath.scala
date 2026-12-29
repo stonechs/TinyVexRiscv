@@ -157,12 +157,17 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
       // For LUI/AUIPC the high pair is (0, imm.u) instead of (imm.u, 0).
-      // PC+4 and zimm still get zero in the upper bits of both operands
-      // where required. Register and sign-extended sources are unchanged.
+      // In a PC slot only the low 13 sum bits matter on this board.
+      // 0x2222 implements upperFill && !pcAdd in one shared LUT.
       val upperFill = pcAdd || !(rs || s1 === Src1CtrlEnum.IMU)
+      val offsetFill = if (pcWidth == 13) Cells.lut(0x2222, upperFill, pcAdd, False, False) else upperFill
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(pcBase(i), input(RS2)(i), pick, fill)
-        else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
+        else if (pcWidth == 13 && i >= 25 && i <= 30) {
+          // During pcAdd, pick and offsetFill are both zero. Pass
+          // inst[30:25] for both B and JAL offsets via these six LUTs.
+          b(i) := Cells.select(inst(i), input(RS2)(i), pick, offsetFill)
+        } else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
       }
 
       // The accumulator always stores the unshifted sum. The next step
@@ -192,7 +197,10 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         // adds the full unaligned operands before final alignment.
         if (pcWidth == 13 && i >= 3 && i <= 11) {
           val data = Cells.wide(base, down, running && !left)
-          val delta = Cells.wide(b(zeros(i - 3)), input(fetch.PC_OFFSET)(i), target)
+          // Pair two existing LUT outputs on the dedicated offset mux.
+          // The first is zero for PC+4. JALR bypasses delta entirely.
+          val offset = if (i >= 5 && i <= 10) b(i + 20) else input(fetch.PC_OFFSET)(i)
+          val delta = Cells.wide(b(zeros(i - 3)), offset, target)
           lhs(i) := Cells.wide(data, delta, pcAdd, 6)
         } else if (i >= 2 && i < pcWidth) {
           val addrOrDown = Mux(pcAdd, input(fetch.PC_DELTA)(i), down)
