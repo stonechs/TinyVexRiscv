@@ -1,8 +1,8 @@
 # 项目状态
 
-## 2026-12-29 AsicNano V6.0.28 后续 CLS 实验
+## 2026-12-29 AsicNano V6.0.29
 
-本地分支 `exp/asic6028-cls` 基于 `c2691a28`，优化结果寄存器写使能、Load 选择和乘移反馈。CPU / 整机从 195 / 347 降至 189 / 338 CLS，Fmax 25.451 MHz，第二种布线 25.552 MHz。25 MHz 下均无违例，CoreMark -O3 和 Dhrystone 周期不变。完整回归和 40,716 个事件对比通过，保留非对齐 Load 的原有取值。未合入正式版本，未上板。详见[实验报告](asic_reports/asic6028-cls.md)。
+正式分支合入 `108aa835`，共享 Load 选择器与乘移反馈。25 MHz 分阶段约束下，CPU / 整机为 189 / 338 CLS、281 / 508 LUT、52 / 180 FF。两种布线 Fmax 为 25.451 和 25.552 MHz，跑分周期不变。正式版复核 RTL、网表、PC13、布线后 JALR 和延迟 Load。完整回归与 40,716 个事件比对通过。默认板级 27 MHz 约束未通过，未上板。详见[版本报告](asic_reports/asic_v6.0.29.md)和[实验对比](asic_reports/asic6028-cls.md)。
 
 ## 2026-12-29 AsicNano V6.0.28
 
