@@ -69,18 +69,23 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       // Select the addressed byte once, then choose between that byte
       // and the ordinary result. The ordinary path is independent of lane.
       val bottom = Bits(8 bits)
+      // A halfword uses the upper byte of the addressed pair. Keep the
+      // original lane-3 behaviour for unaligned halfword and word loads.
+      val second = Mux(lane === 2, raw(31 downto 24), raw(15 downto 8))
       if (!fullReadMux) {
         // With a narrow timer some RAM outputs bypass the board LUTs.
         // Leave those byte selectors to the mapper.
         val shifted = raw.subdivideIn(8 bits)
         bottom := Mux(load, shifted(lane), ordinary(7 downto 0))
       } else for (i <- 0 until 8) {
-        val lo = Cells.wide(raw(i), raw(i+8), lane(0))
-        val hi = Cells.wide(raw(i+16), raw(i+24), lane(0))
-        val selected = Cells.wide(lo, hi, lane(1), 6)
+        // Lane 1 uses the same byte as a low halfword. Lane 3 must
+        // bypass it for the low byte only, preserving the legacy result.
+        val even = Cells.wide(raw(i), raw(i+16), lane(1))
+        val odd = Cells.wide(second(i), raw(i+24), lane(1))
+        val selected = Cells.wide(even, odd, lane(0), 6)
         bottom(i) := Mux(load, selected, ordinary(i))
       }
-      val upperSign = Mux(lane === 2, raw(31), raw(15))
+      val upperSign = second.msb
       val lb = mem(13 downto 12) === B"00"
       val sign = !mem(14) && Mux(lb, bottom.msb, upperSign)
       val writeData = Bits(32 bits)
@@ -90,13 +95,8 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       val ext = slt || (load && lb)
       val pick = load && (mem(13) || sign)
       val selectUpper = pick || (load && mem(12))
-      // Only the aligned upper halfword needs raw[31:24]. Keep the
-      // normal result, byte fill and raw[15:8] in a single LUT per bit.
-      val highHalf = load && !lb && lane === 2
-      for (i <- 8 until 16) {
-        val normal = Cells.select(ordinary(i), raw(i), selectUpper, ext)
-        writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
-      }
+      for (i <- 8 until 16)
+        writeData(i) := Cells.select(ordinary(i), second(i - 8), selectUpper, ext)
       for (i <- 16 until 32)
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
@@ -352,17 +352,19 @@ class FazyShift extends LightShifterPlugin {
 
 // Elaboration only. B bits above the PC and the two alignment bits are
 // free during PC+4. Reserve 25..30 for the common branch/JAL offset.
-// On the 13-bit board, pair offsets 3..11 with B[24] down to B[16].
+// On the 13-bit board, pair offsets 3..11 with B[16] to B[24].
 private object PcMuxLayout {
   // Input bit i shifts in bit i+1. Keep the original low-byte pairing
   // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
-  // Above the low byte only pair inputs outside the PC selector.
+  // On PC13 the shared halfword selector leaves a LUT at each writeback
+  // bit 8..15. Use it for right-shift feedback except at the PC delta mux.
   def viaWriteback(width: Int, i: Int): Boolean =
-    (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
+    (width == 13 && i >= 7 && i <= 14 && i != 12) ||
+      (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
       (width <= 16 && (i < 2 || i == 3))
 
   def zeroInputs(width: Int): Map[Int, Int] = {
-    val free = if (width == 13) 24 to 16 by -1
+    val free = if (width == 13) 16 to 24
       else (15 to 24) ++ Seq(14, 13, 12, 31)
     val zeros = free.filter(_ >= width) ++ Seq(0, 1)
     val offsets = (3 to 11).filter(i => i < width &&

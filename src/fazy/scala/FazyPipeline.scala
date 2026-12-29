@@ -100,7 +100,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Loads already select the unmodified adder result, including lane bits.
       val advance = !memory.arbitration.isStuck
       val result = execute.output(REGFILE_WRITE_DATA)
-      drive(memory, REGFILE_WRITE_DATA, RegNextWhen(result, advance))
+      // Only a load waiting for its response can stall MEM. Its writeback
+      // comes from the bus, so only the address lane must survive the wait.
+      val upper = RegNext(result(31 downto 2))
+      val lane = RegNextWhen(result(1 downto 0), advance)
+      drive(memory, REGFILE_WRITE_DATA, upper ## lane)
       drive(memory, bus.MEMORY_ADDRESS_LOW, memory.input(REGFILE_WRITE_DATA)(1 downto 0))
     }
   }

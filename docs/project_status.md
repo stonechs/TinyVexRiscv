@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano V6.0.28 后续 CLS 实验
+
+本地分支 `exp/asic6028-cls` 基于 `c2691a28`，优化结果寄存器写使能、Load 选择和乘移反馈。CPU / 整机从 195 / 347 降至 189 / 338 CLS，Fmax 25.451 MHz，第二种布线 25.552 MHz。25 MHz 下均无违例，CoreMark -O3 和 Dhrystone 周期不变。完整回归和 40,716 个事件对比通过，保留非对齐 Load 的原有取值。未合入正式版本，未上板。详见[实验报告](asic_reports/asic6028-cls.md)。
+
 ## 2026-12-29 AsicNano V6.0.28
 
 正式分支合入 A+B+C（`2c2ca361`）。CPU / 整机为 52 / 180 FF、195 / 347 CLS，默认布线 Fmax 25.028 MHz，第二种布线 25.574 MHz。25 MHz 下均无违例，默认建立余量 0.023 ns。正式版复核 RTL、网表、PC13、共享 PC 和布线后 JALR，沿用同一 RTL 的 20 项回归、跑分和 GE。独立集成时须提供下降沿寄存的取指响应有效位。未上板。详见[版本报告](asic_reports/asic_v6.0.28.md)和[实验对比](asic_reports/asic6027-ff.md)。
