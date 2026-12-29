@@ -17,14 +17,14 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
       val inst = input(INSTRUCTION)
       val ctrl = input(BRANCH_CTRL)
       val f = inst(14 downto 12)
-      // BEQ/BNE use the same two RF operands as XOR. The ALU
-      // selects XOR for these instructions and SLT is inactive. Compare
-      // before writeback, independently of the add/sub carry chain.
-      // The zero test is only consumed for funct3 000/001. Signed and
-      // unsigned comparisons still select SRC_LESS below. If a future
-      // decoder changes the branch operands or the logic function encoding,
-      // also check branch_alu_tb, which leaves those controls unforced.
-      // No branch writes the computed logic word to the register file.
+      // BEQ and BNE subtract RS2 from RS1. The three zero tests
+      // on that difference are shared with the low MUL length check.
+      // The branch consumes all groups. MUL uses only the upper two.
+      // Signed and unsigned comparisons still select SRC_LESS below.
+      // Changing the branch ALU inputs or subtraction enable also
+      // requires checking equality for both branch encodings.
+      // No branch writes its difference to the register file.
+      // The comparison is consumed in EX before the next PC slot.
       val equal = !input(pipeline.service(classOf[FazyAlu]).NONZERO).orR
       // Fold inversion into each branch class. Keep reserved 010/011
       // on the original non-inverted comparison path.

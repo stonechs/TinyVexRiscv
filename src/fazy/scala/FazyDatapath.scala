@@ -61,7 +61,16 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
     memory plug new Area {
       import memory._
       val mem = input(INSTRUCTION)
-      val ordinary = input(REGFILE_WRITE_DATA)
+      // The synchronous RF holds rs1 through the MEM falling edge.
+      // The EX sum for a bitwise instruction is its second operand.
+      val saved = input(REGFILE_WRITE_DATA)
+      val bitOp = LogicOp.enabled(mem)
+      val slt = LogicOp.less(mem)
+      val lo = bitOp && (!mem(13) || mem(12))
+      val hi = bitOp && mem(13)
+      val ordinary = Bits(32 bits)
+      for (i <- 0 until 32)
+        ordinary(i) := Cells.lut(0x8e6c, execute.input(RS1)(i), saved(i), lo, hi)
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
@@ -83,9 +92,10 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       val lb = mem(13 downto 12) === B"00"
       val sign = !mem(14) && Mux(lb, bottom.msb, upperSign)
       val writeData = Bits(32 bits)
-      writeData(7 downto 0) := bottom
-      val fill = load && !mem(13)
-      val ext = load && lb
+      writeData(0) := bottom(0)
+      writeData(7 downto 1) := Mux(slt, B(0, 7 bits), bottom(7 downto 1))
+      val fill = slt || (load && !mem(13))
+      val ext = slt || (load && lb)
       val pick = load && (mem(13) || sign)
       val selectUpper = pick || (load && mem(12))
       // Only the aligned upper halfword needs raw[31:24]. Keep the
@@ -173,8 +183,9 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       // The accumulator always stores the unshifted sum. The next step
       // reads its neighbour, so the adder only needs one feedback selector.
       val running = input(shift.RUNNING)
-      val useA = Mux(pcSlot, jalr, !running && !mul && !inst(2))
-      val left = input(shift.DOUBLE)
+      val useA = Mux(pcSlot, jalr, !running && Mux(mul, !inst(13 downto 12).orR && !a.msb, !inst(2) && !LogicOp.enabled(inst)))
+      val directionLeft = input(shift.DOUBLE)
+      val left = directionLeft && !(mul && input(shift.TOP_BIT))
       val lhs = Bits(32 bits)
       // Each paired offset uses a different B LUT that outputs zero
       // for PC+4. Unpaired bits use the regular PC_DELTA path.
@@ -196,7 +207,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         // both low pairs to zero without a second mux. JALR still
         // adds the full unaligned operands before final alignment.
         if (zeros.contains(i)) {
-          val data = Cells.wide(base, down, running && !left)
+          val data = Cells.wide(base, down, running && !directionLeft)
           // Pair two existing LUT outputs on the dedicated offset mux.
           // The first is zero for PC+4. JALR bypasses delta entirely.
           val offset = if (i >= 5 && i <= 10) b(i + 20) else input(fetch.PC_OFFSET)(i)
@@ -204,10 +215,10 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
           lhs(i) := Cells.wide(data, delta, pcAdd, 6)
         } else if (i >= 2 && i < pcWidth) {
           val addrOrDown = Mux(pcAdd, input(fetch.PC_DELTA)(i), down)
-          lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !left))
-        } else lhs(i) := Cells.wide(base, down, running && !left)
+          lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !directionLeft))
+        } else lhs(i) := Cells.wide(base, down, running && !directionLeft)
       }
-      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
+      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS) && !LogicOp.enabled(inst))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
@@ -230,7 +241,14 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
   }
 }
 
-// Ordinary integer operations and branch comparison share the logic word.
+private object LogicOp {
+  def enabled(i: Bits): Bool =
+    i(4) && !i(2) && i(14) && (i(13) || !i(12))
+  def less(i: Bits): Bool =
+    i(4) && !i(2) && !i(14) && i(13) && !(i(5) && i(25))
+}
+
+// Pass the EX sum directly to the accumulator. MEM zero-extends SLT(U).
 class FazyAlu extends IntAluPlugin {
   object NONZERO extends Stageable(Bits(3 bits))
   override def build(pipeline: VexRiscv): Unit = {
@@ -239,37 +257,12 @@ class FazyAlu extends IntAluPlugin {
     execute plug new Area {
       import execute._
       val a = input(SRC1)
-      val b = input(SRC2)
-      val inst = input(INSTRUCTION)
-      val bitOp = inst(4) && !inst(2) && inst(14) && (inst(13) || !inst(12))
-      // Only XOR/OR/AND, SLT, branch equality and MUL prefix
-      // detection consume this word. BEQ and BNE both select XOR.
-      val mul = input(pipeline.service(classOf[FazyShift]).IS_MUL)
-      val codeLo = !mul && (!inst(13) || (inst(14) && inst(12)))
-      // MUL starts at rs1[31]. When it is zero the gated B operand is
-      // zero and OR returns rs1. When it is one, OR keeps bit 31 set.
-      // Either way the branch reduction tree can classify the prefix.
-      val codeHi = mul || (inst(14) && inst(13))
-      val logic = Bits(32 bits)
-      for (i <- 0 until 32)
-        logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
-      // Keep the MUL prefix boundaries while allowing the mapper to pack
-      // the reduction logic into ordinary four-input LUTs.
-      val high = logic(31 downto 15).orR
-      val middle = logic(14 downto 7).orR
-      val low = logic(6 downto 0).orR
-      insert(NONZERO) := high ## middle ## low
-      // MULHSU and MULHU have the SLT/SLTU funct3 codes.
-      val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01" && !mul
-      val useLogic = bitOp || slt
-      val result = Bits(32 bits)
       val sum = input(SRC_ADD_SUB)
-      // Inside useLogic, funct3[2] separates bit operations from SLT(U).
-      // For SLT(U) the logic word is zero, so only bit 0 needs the carry test.
-      result(0) := Mux(useLogic, logic(0) || (!inst(14) && input(SRC_LESS)), sum(0))
-      for (i <- 1 until 32)
-        result(i) := Cells.wide(sum(i), logic(i), useLogic)
-      insert(REGFILE_WRITE_DATA) := result
+      // Branches subtract. The first low MUL with RS1[31] clear passes
+      // RS1 through the adder, so the same zero tree chooses its length.
+      insert(NONZERO) := sum(31 downto 15).orR ## sum(14 downto 7).orR ## sum(6 downto 0).orR
+      val bit0 = Mux(LogicOp.less(input(INSTRUCTION)), input(SRC_LESS), sum(0))
+      insert(REGFILE_WRITE_DATA) := sum(31 downto 1) ## bit0
     }
   }
 }
@@ -334,7 +327,8 @@ class FazyShift extends LightShifterPlugin {
       // After consuming bit 31, MUL resumes at bit 6, 14 or 30.
       // High products always take all 32 steps followed by a drain.
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
-      val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"110"
+      val full = high || input(RS1).msb || groups(2)
+      val mulStart = full ## (full || groups(1)) ## B"110"
       when(continue && !arbitration.isStuckByOthers) {
         count := Mux(!running && mul, mulStart.asUInt, Mux(running, count - 1, firstAmount))
       }

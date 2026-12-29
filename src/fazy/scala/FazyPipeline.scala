@@ -69,7 +69,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       when(execute.arbitration.isValid && !execute.arbitration.isStuckByOthers &&
           (running || nextSerial)) {
         val fill = Mux(running, top, i(14) && fn30 && execute.input(RS1).msb)
-        top := Mux(mul, execute.input(shift.MUL_TOP), fill)
+        // The first low-MUL step may put RS1 into the accumulator.
+        // Use the idle top bit to discard it on just the next step.
+        val mulTop = Mux(i(13 downto 12).orR, execute.input(shift.MUL_TOP),
+          !running && !execute.input(RS1).msb)
+        top := Mux(mul, mulTop, fill)
       }
       ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
