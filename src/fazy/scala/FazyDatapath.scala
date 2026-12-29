@@ -86,7 +86,8 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       writeData(7 downto 0) := bottom
       val fill = load && !mem(13)
       val ext = load && lb
-      val selectUpper = load && (!lb || sign)
+      val pick = load && (mem(13) || sign)
+      val selectUpper = pick || (load && mem(12))
       // Only the aligned upper halfword needs raw[31:24]. Keep the
       // normal result, byte fill and raw[15:8] in a single LUT per bit.
       val highHalf = load && !lb && lane === 2
@@ -94,7 +95,6 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
         val normal = Cells.select(ordinary(i), raw(i), selectUpper, ext)
         writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
       }
-      val pick = load && (mem(13) || sign)
       for (i <- 16 until 32)
         writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
@@ -182,10 +182,10 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         val up = if (i == 0) False else feedback(i - 1)
         // A running serial operation holds its instruction and cannot be
         // a load. The writeback LUT then passes the accumulator unchanged.
-        // Pair writeback bits 16..31 and 4..7 with their shift-input LUTs.
-        // Keep the carry-sensitive low bits and the halfword path direct.
+        // Pair writeback bits 16..31, 4..7 and 1,2 with the shift-input LUTs.
+        // Other bits keep the direct accumulator path.
         val down = if (i == 31) input(shift.TOP_BIT)
-          else if (i >= 15 || (i >= 3 && i < 7)) memory.output(REGFILE_WRITE_DATA)(i + 1)
+          else if (i >= 15 || (i >= 3 && i < 7) || i < 2) memory.output(REGFILE_WRITE_DATA)(i + 1)
           else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
         val base = if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
