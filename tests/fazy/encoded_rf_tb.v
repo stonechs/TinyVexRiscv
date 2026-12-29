@@ -45,12 +45,16 @@ module encoded_rf_tb;
     reg [31:0] op;
     reg [4:0] expected;
     begin
-      op={7'b1011010,~v,5'd1,3'b000,v,opcode};
+      op={v,~v[1:0],~v,5'd1,3'b000,v,opcode};
       expected=use_rd ? v : ~v;
       force dut.execute_arbitration_isValid=0;
       stalled=0; decode=op; tick();
       force dut.execute_arbitration_isValid=1;
       stalled=1; tick();
+      if (dut.execute_FazyMul_unit_savedImm !== dut.execute_FazyMul_unit_preload ||
+          dut.execute_SAVED_WORD[28:22] !== op[31:25] ||
+          dut.execute_SAVED_WORD[16:12] !== (op[2] ? op[19:15] : op[24:20]))
+        $fatal(1,"DSP field order or stalled preload mismatch op=%h",op);
       if (dut.execute_LOW_IMM !== expected || dut.execute_INSTRUCTION !== op)
         $fatal(1,"preload op=%h expected=%h low=%h trace=%h",
                op,expected,dut.execute_LOW_IMM,dut.execute_INSTRUCTION);

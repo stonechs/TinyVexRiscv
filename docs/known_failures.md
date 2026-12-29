@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-29 Atto V7.1.6 地址与 DSP 预装复用
+
+- `exp/atto-v716-reuse` 的 `build/pc` 将数据 RAM 地址选择结果接到指令 RAM 加载器选择端，DSP 数据地址因此进入下降沿取指路径。整机 341 CLS、21.491 MHz，建立余量 −4.747 ns。将两个地址选择器独立连接后通过，不添加时序例外。尝试串接两个 MUX2_LUT5 时还遇到 CK3001，见 `build/pc_orig_chain/screen.log`。
+- `build/via` 借用乘法操作数和下半 DSP 传递预装高 7 位，指令 RAM 到 PC 的组合链过长。整机 349 CLS、24.467 MHz，建立余量 −1.917 ns。最终仅调整原有 24 位预装字段位置。
+- 首轮新增的 `encoded_rf_tb` 在 S 型指令 07f08023 上失败。拼接 SAVED_WORD 时会插入 5 位，第二读地址从原字段 [11:7] 移到 [16:12]。测试台误读 [13:9]，修正后 224 组均通过，未修改硬件。
+
 ## 2026-12-29 Atto V7.1.5 写回 MUX2_LUT6 的输入限制
 
 在实验分支 `exp/atto-v715-cls` 的 FazyDBus 中，将低字节路径的 `other` 改为 `Mux(lane(1), highByte, raw(i))`，保留末级显式 MUX2_LUT6，按默认脚本构建时 Gowin 报 CK2068，I1 必须由 MUX2_LUT5 驱动。见本地 `build/other/screen.log` 和 `build/infer_other/screen.log`。保留 base 和 other 两个显式 MUX2_LUT5，仅推断更前一级 highByte，已通过综合布线与仿真。
