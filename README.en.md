@@ -23,13 +23,13 @@ All four designs have decode (ID), execute (EX) and memory/writeback (MEM) stage
 
 ### FPGA resources and Fmax
 
-All rows use the default Tang Nano 4K configuration. LUT, FF, ALU and DSP counts cover the CPU. CLS and Fmax come from the routed SoC. Each version links to its measurement report.
+All rows use the default Tang Nano 4K configuration. The timing constraint is 25 MHz for AsicNano and 27 MHz for the other three designs. LUT, FF, ALU and DSP counts cover the CPU. CLS and Fmax come from the routed SoC. Each version links to its measurement report.
 
 | Branch and version | LUT | FF | ALU | DSP primitives | CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
 | [atto V7.1.6](EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **348** | **30.568** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
-| [AsicNano V6.0.23](https://github.com/stonechs/TinyVexRiscv/blob/4e3ac7b89293cdcd63f1ac29a8b61793a62ad7fd/docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 406 | 27.300 |
+| [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
 
 ### Scores per MHz and projections at 27 MHz
@@ -38,8 +38,10 @@ All rows use the default Tang Nano 4K configuration. LUT, FF, ALU and DSP counts
 |---|---:|---:|---:|---:|
 | atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
+| AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
+
+† AsicNano V6.0.24 meets timing at **25 MHz**, which projects to **27.27 CoreMark and 19.27 DMIPS**. The board PLL still runs at 27 MHz. Timing at that frequency remains unverified, so the two 27 MHz projections are for comparison only.
 
 Compared with Fazy V5.0.36, Atto uses **40 fewer CPU FFs (72.7%)** and 30 more CPU LUTs. The SoC saves **70 CLS**. Even independent instructions wait for the preceding instruction to retire. At the same clock rate, CoreMark and Dhrystone throughput fall by 31.2% and 34.0%, respectively.
 

@@ -23,13 +23,13 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 ### FPGA 资源与 Fmax
 
-以下均为 Tang Nano 4K 默认配置。LUT、FF、ALU 和 DSP 按 CPU 统计，CLS 和 Fmax 取整机布线结果。各版本链接指向对应的测量记录。
+以下均为 Tang Nano 4K 默认配置。AsicNano 的时序约束为 25 MHz，其余三款为 27 MHz。LUT、FF、ALU 和 DSP 按 CPU 统计，CLS 和 Fmax 取整机布线结果。各版本链接指向对应的测量记录。
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
 | [atto V7.1.6](EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **348** | **30.568** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
-| [AsicNano V6.0.23](https://github.com/stonechs/TinyVexRiscv/blob/4e3ac7b89293cdcd63f1ac29a8b61793a62ad7fd/docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 406 | 27.300 |
+| [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
 
 ### 每 MHz 跑分与 27 MHz 总分
@@ -38,8 +38,10 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 |---|---:|---:|---:|---:|
 | atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
+| AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
+
+† AsicNano V6.0.24 在 **25 MHz** 约束下通过时序，按该频率折算为 **27.27 CoreMark、19.27 DMIPS**。板级 PLL 仍为 27 MHz，该频率尚未通过时序验证。表中两项 27 MHz 折算值仅供同频比较。
 
 与 Fazy V5.0.36 相比，Atto 的 CPU 少用 **40 个 FF（72.7%）**，多用 30 个 LUT，整机少用 **70 个 CLS**。由于独立指令也要等上一条退出 MEM，同频 CoreMark 和 Dhrystone 吞吐率分别降低 31.2% 和 34.0%。
 
