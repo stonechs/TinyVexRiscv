@@ -32,9 +32,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       drive(execute, PC, execute.input(fetch.SHARED_PC).asBits)
       val oddOp = op === B"0101" && di(25)
       val unsupported = di(31 downto 26).orR || di(14)
-      // Keep SYSTEM and other non-integer majors out of the two tags.
-      val normal = Mux(op(3) && op(2), B"1101", op)
-      val code = Mux(oddOp, B"11" ## unsupported ## False, normal)
+      // Decode the major directly. OP with bit 25 set is either a
+      // supported multiply or excluded from normal ALU writeback.
       val running = execute.input(shift.RUNNING)
       // Only a running multiply/shift needs the extra bit. In the PC
       // slot it holds a redirect across rejected fetches instead.
@@ -43,10 +42,10 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // The target selector is only consumed when EX is empty. During
       // a serial EX step the same bit can be high without requesting a fetch.
       execute.insert(fetch.TARGET_PENDING) := topOrRedirect
-      val memOp = code(3 downto 1) === B"000"
-      val intOp = code(3 downto 1) === B"010"
-      val jump = code(3 downto 1) === B"101"
-      val mul = code === B"1100"
+      val memOp = op(3 downto 1) === B"000"
+      val intOp = op(3 downto 1) === B"010" && !oddOp
+      val jump = op(3 downto 1) === B"101"
+      val mul = oddOp && !unsupported
       drive(execute, INSTRUCTION, di)
       val i = execute.input(INSTRUCTION)
       val fn30 = i(30)
@@ -60,7 +59,9 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // SLT/SLTI use funct3[0] for unsigned, BLT/BGE use funct3[1].
       // Only these comparisons consume SRC_LESS.
       ex(SRC_LESS_UNSIGNED, Mux(i(4), i(12), i(13)))
-      val sub = matches(0x44,0x40) || matches(0x2014,0x2010) || (fn30 && matches(0x4034,0x30))
+      // Branches compare by subtraction. Only SLT(U), SLTI(U) and SUB
+      // need subtract in the integer ALU. MUL overrides this in FazySrc.
+      val sub = matches(0x44,0x40) || (matches(0x4014,0x10) && (i(13) || (fn30 && i(5))))
       ex(SRC_USE_SUB_LESS, sub)
       // Only LUI needs a zero PC slice. Shifts mask the adder's B input in FazySrc.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
@@ -84,8 +85,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       when(execute.input(fetch.REDIRECT)) { topOrRedirect := True }
       ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
-      val isLoad = memOp && !code(0)
-      val aluWrite = !code(3) && code(2)
+      val isLoad = memOp && !op(0)
+      val aluWrite = !op(3) && op(2) && !oddOp
       val nonzeroRd = i(11 downto 7).orR
       ex(REGFILE_WRITE_VALID, nonzeroRd && (jump || aluWrite || isLoad || mul))
 

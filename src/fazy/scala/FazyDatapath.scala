@@ -210,7 +210,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
           lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !directionLeft))
         } else lhs(i) := Cells.wide(base, down, running && !directionLeft)
       }
-      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS) && !(inst(4) && inst(14)))
+      val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
