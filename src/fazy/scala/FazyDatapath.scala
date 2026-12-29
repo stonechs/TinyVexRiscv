@@ -30,9 +30,6 @@ private object Cells {
     cell.S0 := sel
     cell.O
   }
-  def any5(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool): Bool =
-    wide(a || b || c || d, True, e)
-
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)
     cell.I0 := a
@@ -178,7 +175,13 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val zeros = Seq(0, 1, 13, 14, 20, 21, 22, 23, 24)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
-        val down = if (i == 31) input(shift.TOP_BIT) else feedback(i + 1)
+        // A running serial operation holds its instruction and cannot be
+        // a load. The writeback LUT then passes the accumulator unchanged.
+        // Pair writeback bits 16..31 and 4..7 with their shift-input LUTs.
+        // Keep the carry-sensitive low bits and the halfword path direct.
+        val down = if (i == 31) input(shift.TOP_BIT)
+          else if (i >= 15 || (i >= 3 && i < 7)) memory.output(REGFILE_WRITE_DATA)(i + 1)
+          else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
         val base = if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
           else if (i == 12 && upperStart > 12) normal || (s1 === Src1CtrlEnum.IMU && inst(12))
@@ -242,14 +245,11 @@ class FazyAlu extends IntAluPlugin {
       val logic = Bits(32 bits)
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
-      // Five-input OR uses one LUT4 and the dedicated level-5 mux.
-      // Keep the middle and high groups parallel for the branch path.
-      import Cells.any5
-      def group(i: Int): Bool =
-        any5(logic(i), logic(i+1), logic(i+2), logic(i+3), logic(i+4))
-      val high = any5(logic(30), logic(31), group(15), group(20), group(25))
-      val middle = Cells.wide(logic(12) || logic(13) || logic(14), True, group(7))
-      val low = logic(5) || logic(6) || group(0)
+      // Keep the MUL prefix boundaries while allowing the mapper to pack
+      // the reduction logic into ordinary four-input LUTs.
+      val high = logic(31 downto 15).orR
+      val middle = logic(14 downto 7).orR
+      val low = logic(6 downto 0).orR
       insert(NONZERO) := high ## middle ## low
       // MULHSU and MULHU have the SLT/SLTU funct3 codes.
       val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01" && !mul

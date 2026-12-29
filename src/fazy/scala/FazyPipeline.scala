@@ -31,7 +31,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val fetch = pipeline.service(classOf[FazyFetch])
       drive(execute, PC, execute.input(fetch.SHARED_PC).asBits)
       val oddOp = op === B"0101" && di(25)
-      val unsupported = Cells.any5(di(26), di(27), di(28), di(29), di(30)) || di(31) || di(14)
+      val unsupported = di(31 downto 26).orR || di(14)
       // Keep SYSTEM and other non-integer majors out of the two tags.
       val normal = Mux(op(3) && op(2), B"1101", op)
       val code = Mux(oddOp, B"11" ## unsupported ## False, normal)
@@ -75,7 +75,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(bus.MEMORY_STORE, i(5))
       val isLoad = memOp && !code(0)
       val aluWrite = !code(3) && code(2)
-      val nonzeroRd = Cells.any5(i(7), i(8), i(9), i(10), i(11))
+      val nonzeroRd = i(11 downto 7).orR
       ex(REGFILE_WRITE_VALID, nonzeroRd && (jump || aluWrite || isLoad || mul))
 
       // Once DO changes, a new load must not stall the preceding MEM

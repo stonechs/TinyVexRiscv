@@ -8,6 +8,7 @@ module serial_mul_tb;
   reg [31:0] issued_insn;
   integer wait_left = 0, steps = 0, products = 0, pairs = 0;
   integer mul_cycles = 0;
+  integer right_mul_feedback = 0, right_shift_feedback = 0;
   integer shift_steps = 0, shift_cycles = 0, shifts = 0;
   wire shift_op = issued_insn[13:12] == 2'b01 &&
       (issued_insn[6:0] == 7'h13 ||
@@ -27,6 +28,16 @@ module serial_mul_tb;
     .dBus_rsp_error(1'b0), .dBus_rsp_data(response));
 
   always @(posedge clk) if (!reset) begin
+    // Right steps reuse the writeback data cone, never the RF write port.
+    // A delayed load must have retired before these cycles can start.
+    if (dut.execute_RUNNING && !dut.execute_DOUBLE) begin
+      if (dut.memory_MEMORY_ENABLE !== 1'b0 ||
+          dut.lastStageRegFileWrite_valid !== 1'b0 ||
+          dut.lastStageRegFileWrite_payload_data !== dut.memory_REGFILE_WRITE_DATA)
+        $fatal(1,"right feedback is not the unmodified accumulator");
+      if (dut.execute_IS_MUL) right_mul_feedback = right_mul_feedback + 1;
+      else right_shift_feedback = right_shift_feedback + 1;
+    end
     if (dut.decode_arbitration_isFiring) issued_insn <= held;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left > 1) $fatal(1,"bad bus command");
@@ -198,6 +209,9 @@ module serial_mul_tb;
     repeat (4) send(NOP,0);
     if (shifts != 6*32 + 6 || shift_steps != 0)
       $fatal(1,"incomplete shift duration checks=%0d",shifts);
+    if (!right_mul_feedback || !right_shift_feedback)
+      $fatal(1,"missing right feedback coverage");
+    $display("Right feedback checks MULH=%0d shifts=%0d",right_mul_feedback,right_shift_feedback);
     $display("Shift duration checks=%0d",shifts);
     if (writes != issued || products != pairs*4+4 || steps != 0 ||
         !short_mul || !medium_mul || !full_mul || high_mul != pairs*3)
