@@ -175,7 +175,13 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val zeros = Seq(0, 1, 13, 14, 20, 21, 22, 23, 24)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
-        val down = if (i == 31) input(shift.TOP_BIT) else feedback(i + 1)
+        // A running serial operation holds its instruction and cannot be
+        // a load. The writeback LUT then passes the accumulator unchanged.
+        // Pair writeback bits 16..31 and 4..7 with their shift-input LUTs.
+        // Keep the carry-sensitive low bits and the halfword path direct.
+        val down = if (i == 31) input(shift.TOP_BIT)
+          else if (i >= 15 || (i >= 3 && i < 7)) memory.output(REGFILE_WRITE_DATA)(i + 1)
+          else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
         val base = if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
           else if (i == 12 && upperStart > 12) normal || (s1 === Src1CtrlEnum.IMU && inst(12))
