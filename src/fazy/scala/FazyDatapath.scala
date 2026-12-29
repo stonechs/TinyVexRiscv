@@ -309,13 +309,15 @@ class FazyShift extends LightShifterPlugin {
       val index = Mux(high, ~position, position)
       // High products use inverted positions. Index zero is the drain
       // only while running, since the first cycle also selects bit zero.
-      val drain = mul && high && running && !index.orR
+      val drain = mul && high && running && count.andR
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
       // Shifts load N directly, then perform the last step at count 1.
       // MUL consumes bit 0 on its last cycle. High products start
       // at index 0 and finish on their second visit, the drain cycle.
-      val more = Mux(mul, !running || index.orR,
+      // While running, test the count directly instead of waiting for
+      // the RS1 index mux. High products invert the count for indexing.
+      val more = Mux(mul, !running || Mux(high, !count.andR, count.orR),
         Mux(running, count =/= 1, firstAmount.orR))
       // Let synthesis choose the RS1 bit selector. No writeback signal
       // is needed on any input of the multiplier selection tree.
@@ -350,7 +352,7 @@ class FazyShift extends LightShifterPlugin {
 
 // Elaboration only. B bits above the PC and the two alignment bits are
 // free during PC+4. Reserve 25..30 for the common branch/JAL offset.
-// Keep the original pairing on the 13-bit board.
+// On the 13-bit board, pair offsets 3..11 with B[24] down to B[16].
 private object PcMuxLayout {
   // Input bit i shifts in bit i+1. Keep the original low-byte pairing
   // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
@@ -360,7 +362,8 @@ private object PcMuxLayout {
       (width <= 16 && (i < 2 || i == 3))
 
   def zeroInputs(width: Int): Map[Int, Int] = {
-    val free = (15 to 24) ++ Seq(14, 13, 12, 31)
+    val free = if (width == 13) 24 to 16 by -1
+      else (15 to 24) ++ Seq(14, 13, 12, 31)
     val zeros = free.filter(_ >= width) ++ Seq(0, 1)
     val offsets = (3 to 11).filter(i => i < width &&
       (i < 5 || i == 11 || i + 20 >= width))
