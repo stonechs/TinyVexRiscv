@@ -15,7 +15,7 @@ module branch_shared_tb;
     .iBus_rsp_payload_inst(held), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b0), .dBus_rsp_error(1'b0));
   always #5 clk = ~clk;
-  initial #2000000 $fatal(1,"timeout after %0d checks",checks);
+  initial #3000000 $fatal(1,"timeout after %0d checks",checks);
 
   task check(input [31:0] op, input take);
     begin
@@ -34,8 +34,14 @@ module branch_shared_tb;
   task check_result(input [31:0] op, input [31:0] expected);
     begin
       check(op, 0);
-      if (dut.execute_REGFILE_WRITE_DATA !== expected)
-        $fatal(1,"op=%h a=%h b=%h expected=%h got=%h",op,a,b,expected,dut.execute_REGFILE_WRITE_DATA);
+      // Check the value presented to the RF before the MEM falling edge.
+      @(posedge clk);
+      #1;
+      if (!dut.memory_arbitration_isValid || dut.memory_INSTRUCTION !== op ||
+          dut.lastStageRegFileWrite_valid !== 1'b1 ||
+          dut.lastStageRegFileWrite_payload_address !== 5'd3 ||
+          dut.lastStageRegFileWrite_payload_data !== expected)
+        $fatal(1,"op=%h a=%h b=%h expected=%h got=%h",op,a,b,expected,dut.lastStageRegFileWrite_payload_data);
       results = results + 1;
     end
   endtask
@@ -87,6 +93,9 @@ module branch_shared_tb;
       check_result(32'h0020c1b3, a ^ b);                        // XOR
       check_result(32'h0020e1b3, a | b);                        // OR
       check_result(32'h0020f1b3, a & b);                        // AND
+      check_result({i[11:0],20'h0c193}, a ^ imm);              // XORI
+      check_result({i[11:0],20'h0e193}, a | imm);              // ORI
+      check_result({i[11:0],20'h0f193}, a & imm);              // ANDI
     end
     $display("PASS comparison and logic results=%0d",results);
     $finish;
