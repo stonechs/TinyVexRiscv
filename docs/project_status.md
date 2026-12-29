@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 下降沿取指版的乘法选择器时序例外
+
+基于 `30d17263`，仅排除 16 个固定选择 MUX 的 I0。Gowin 重新布线后 Fmax 从 14.272 到 17.295 MHz，整机 CLS 从 402 到 411，27 MHz 仍有 165 个建立违例。逻辑网表未变。见[时序对照](asic_reports/asic6023-iram-sta.md)。
+
 ## 2026-12-28 AsicNano V6.0.23 下降沿取指实验
 
 实验分支 `exp/asic6023-iram` 直接利用指令 RAM DO。CPU 55 FF、261 LUT、200 MUX，整机 182 FF、494 LUT、224 MUX、402 CLS。功能回归通过，CoreMark 和 Dhrystone 补取空拍清零。首次功能修正后的整机 Fmax 为 14.272 MHz，27 MHz 仍有建立违例，按要求留待后续优化。正式版未改动。见[实验记录](asic_reports/asic6023-iram.md)。
