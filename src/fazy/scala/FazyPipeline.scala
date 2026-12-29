@@ -32,9 +32,10 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         // Isolate EX from the half-cycle RAM path with the existing DSP
         // pipeline. The RAM itself retains the MEM fields until RF write.
         val staged = expand(execute.input(mul.SAVED_WORD))
-        // The DSP may hold rs2 in the rs1 slot. Restore the original
-        // instruction for tracing from the IRAM output held through EX.
-        drive(execute, INSTRUCTION, staged(31 downto 20) ## di(19 downto 15) ## staged(14 downto 0))
+        // Keep architectural fields for tracing. The saved word shares
+        // bits 24:20 with 11:7 and uses the second RF address for 19:15.
+        drive(execute, INSTRUCTION, staged(31 downto 25) ## di(24 downto 15) ##
+          staged(14 downto 12) ## di(11 downto 7) ## staged(6 downto 0))
         drive(memory, INSTRUCTION, expand(Cells.encodeWord(di)))
       } else {
         val original = expand(RegNextWhen(Cells.encodeWord(di), capture))

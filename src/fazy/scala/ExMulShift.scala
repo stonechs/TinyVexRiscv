@@ -91,25 +91,29 @@ class ExMulShift extends Component {
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
     val middle = if (Cells.explicitMux2.get) {
-      // Co-locate the C mux with existing factor LUTs. The factor inputs
-      // are only selected on the leg masked by the outer LUT6 mux.
+      // In Decode the upper product is zero. Reuse the high-product
+      // leg for the packed immediate and RF address. In EX only the
+      // original feedback is selected, including all sign bits of MULH.
       val mid = Bits(10 bits)
       for (i <- 0 until 10) {
-        val hi = Cells.wide(c(39+i), b(2*i+1), low)
+        val hi = if (Cells.heldIram.get) Cells.wide(io.preload(7+i), c(39+i), io.execute)
+                 else Cells.wide(c(39+i), b(2*i+1), low)
         val lo = Cells.wide(b(2*i+2), lower.DOUT(1+i), low)
-        mid(i) := Cells.wide(hi, lo, low, level = 6)
+        val takeLow = if (Cells.heldIram.get) io.execute && low else low
+        mid(i) := Cells.wide(hi, lo, takeLow, level = 6)
       }
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
     val n = Cells.preloadWidth
-    io.savedImm := upper.DOUT(n-1 downto 0)
-    // Word bits 16:12 come from the RF address LUTs. Their outputs can
-    // drive dedicated LUT5 muxes alongside the DSP feedback.
+    io.savedImm := (if (Cells.heldIram.get && Cells.explicitMux2.get)
+      upper.DOUT(23 downto 17) ## upper.DOUT(48 downto 39) ## upper.DOUT(6 downto 0)
+    else upper.DOUT(n-1 downto 0))
+    // Bits 16:7 already enter at C[48:39] in the packed implementation.
+    // Leave their original C positions connected directly to feedback.
     val bottom = Bits(n bits)
     for (i <- 0 until n) {
-      bottom(i) := (if (Cells.heldIram.get && (i >= 12 && i <= 16))
-        Cells.wide(io.preload(i), c(i), io.execute)
-      else Mux(io.execute, c(i), io.preload(i)))
+      val moved = Cells.heldIram.get && Cells.explicitMux2.get && i >= 7 && i <= 16
+      bottom(i) := (if (moved) c(i) else Mux(io.execute, c(i), io.preload(i)))
     }
     upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ## bottom
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)

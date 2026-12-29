@@ -41,6 +41,12 @@ module shared_add_tb;
     force dut.execute_DO_EBREAK = 1'b0;
 `endif
     force dut.execute_INSTRUCTION=insn;
+`ifdef ATTO_HELD_IRAM
+    // This bench injects EX directly. Feed the same instruction through
+    // the real Decode packer, bypassing only the DSP capture edge.
+    force dut.decode_INSTRUCTION = insn;
+    force dut.execute_FazyMul_unit_savedImm = dut.execute_FazyMul_unit_preload;
+`endif
     force dut.execute_RS1=a;
     force dut.execute_RS2=b;
     force dut.execute_arbitration_isValid=1'b1;

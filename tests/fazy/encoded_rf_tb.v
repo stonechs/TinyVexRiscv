@@ -38,6 +38,26 @@ module encoded_rf_tb;
       checks=checks+1;
     end
   endtask
+`ifdef ATTO_HELD_IRAM
+  // Unlike the direct EX benches, capture the physical DSP preload, then
+  // hold it across a stalled edge. Make the two candidate slices disagree.
+  task check_packed(input [6:0] opcode, input [4:0] v, input use_rd);
+    reg [31:0] op;
+    reg [4:0] expected;
+    begin
+      op={7'b1011010,~v,5'd1,3'b000,v,opcode};
+      expected=use_rd ? v : ~v;
+      force dut.execute_arbitration_isValid=0;
+      stalled=0; decode=op; tick();
+      force dut.execute_arbitration_isValid=1;
+      stalled=1; tick();
+      if (dut.execute_LOW_IMM !== expected || dut.execute_INSTRUCTION !== op)
+        $fatal(1,"preload op=%h expected=%h low=%h trace=%h",
+               op,expected,dut.execute_LOW_IMM,dut.execute_INSTRUCTION);
+      stalled=0; tick();
+    end
+  endtask
+`endif
   initial begin
     force dut.execute_arbitration_isStuck=stalled;
     force dut.memory_arbitration_isStuck=1'b0;
@@ -75,6 +95,18 @@ module encoded_rf_tb;
       check(32'h0020e1b3,a|b);
       check(32'h0020f1b3,a&b);
     end
+`ifdef ATTO_HELD_IRAM
+    for (i=0;i<32;i=i+1) begin
+      check_packed(7'h23,i[4:0],1); // S
+      check_packed(7'h63,i[4:0],1); // B
+      check_packed(7'h13,i[4:0],0); // I
+      check_packed(7'h67,i[4:0],0); // JALR
+      check_packed(7'h6f,i[4:0],0); // JAL
+      check_packed(7'h17,i[4:0],0); // AUIPC
+      check_packed(7'h37,i[4:0],0); // LUI
+    end
+    $display("PASS held DSP immediate fields=%0d",i*7);
+`endif
     $display("PASS physical RF and held encoded operands=%0d",checks);
     $finish;
   end

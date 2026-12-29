@@ -2,6 +2,8 @@
 
 [中文](README.md) | **English** | [Version history](docs/project_status.md) | [Measurements](EXPERIMENT.md)
 
+> This worktree contains a [shift-factor and DSP preload experiment](EXPERIMENT.md). The CPU uses 298 LUTs and 144 dedicated multiplexers. The SoC uses 377 CLS at 31.051 MHz. The release notes below describe V7.1.2.
+
 V7.1.2 reuses the second register file read address to preload five U-immediate bits into the DSP. It retains the two-cycle execution schedule and falling-edge fetch from V7.1.1. The earlier overlapping pipeline is available at `atto-v7.1.0`.
 
 ## Default design

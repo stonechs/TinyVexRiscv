@@ -2,6 +2,8 @@
 
 **中文** | [English](README.en.md) | [版本记录](docs/project_status.md) | [实测报告](EXPERIMENT.md)
 
+> 本工作树为 [乘移因子与 DSP 预装优化实验](EXPERIMENT.md)。CPU 降至 298 LUT 和 144 MUX，整机 377 CLS，Fmax 31.051 MHz。下文为 V7.1.2 正式版记录。
+
 V7.1.2 复用寄存器堆第二读口的地址逻辑，在 Decode 阶段将 U 型立即数的 5 位送入 DSP。保留 V7.1.1 的两拍执行和下降沿取指。原有的重叠流水设计保留在 `atto-v7.1.0`。
 
 ## 默认设计

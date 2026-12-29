@@ -42,6 +42,11 @@ module fetch_offset_tb;
 `endif
     force dut.decode_INSTRUCTION = insn;
     force dut.execute_INSTRUCTION = insn;
+`ifdef ATTO_HELD_IRAM
+    // This bench injects EX directly. Feed the same instruction through
+    // the real Decode packer, bypassing only the DSP capture edge.
+    force dut.execute_FazyMul_unit_savedImm = dut.execute_FazyMul_unit_preload;
+`endif
     force dut.decode_PC = dec_pc;
     force dut.execute_PC = ex_pc;
 `ifdef FAZY_RF_PORTS

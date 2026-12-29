@@ -93,7 +93,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
       val ex = execute.input(INSTRUCTION)
-      val ei = Riscv.IMM(ex)
+      val low = execute.input(pipeline.service(classOf[FazySrc]).LOW_IMM)
+      // The same saved bit supplies B[11] from inst[7] or J[11] from inst[20].
+      val ei = Riscv.IMM(if (Cells.heldIram.get)
+        ex(31 downto 25) ## low ## ex(19 downto 12) ## low ## ex(6 downto 0)
+        else ex)
       val ctrl = execute.input(BRANCH_CTRL)
       val indirect = ctrl === BranchCtrlEnum.JALR
       // FazyRegFile routes the JALR base (architectural rs1) to port 2.
@@ -112,11 +116,10 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // Do not clear bit 0 of the JALR immediate before addition.
       val offset = {
         val j = ctrl === BranchCtrlEnum.JAL
-        val low = execute.input(pipeline.service(classOf[FazySrc]).LOW_IMM)
         val x = Mux(indirect, ei.i_sext, Mux(j, ei.j_sext, ei.b_sext))
         x(31 downto 11) ## ex(30 downto 25) ##
           low(4 downto 1) ##
-          (indirect && ex(20))
+          (indirect && low(0))
       }
       val foldIrq = interruptEnable && packedFetch
       val irqPending = if (foldIrq) Bool().setName("irqPending") else null
@@ -152,7 +155,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val redirect = branch.jumpInterface.valid
       val predictedBase = decode.input(PC)(width-1 downto 0)
       val rs = execute.input(RS2)
-      val jalrCarry = (rs(1) && ex(21)) || ((rs(1) || ex(21)) && rs(0) && ex(20))
+      val jalrCarry = (rs(1) && low(1)) || ((rs(1) || low(1)) && rs(0) && low(0))
       val sum = UInt(width bits)
       sum(1 downto 0) := 0
       // Use the spare input of the packed JALR mux for IRQ. Feeding the
@@ -166,7 +169,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           if (i == 2) Mux(redirect, offset(i), Mux(irqPending, irqJump.payload(3), fetchPc.inc))
           // redirect ? offset : (irqPending & target), one LUT per bit.
           else Cells.lut(0xb888, offset(i), redirect, irqJump.payload(i+1), irqPending)
-        } else if (Cells.sharedAdd.get && (i == 3 || i == 4))
+        } else if (!Cells.heldIram.get && Cells.sharedAdd.get && (i == 3 || i == 4))
           Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
         else Mux(redirect, offset(i), if (i == 2) (if (Cells.heldIram.get) True else fetchPc.inc) else False)
         cell.I1 := addOffset

@@ -27,7 +27,7 @@ private object Cells {
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
   val heldIram = ScopeProperty(false)
-  def preloadWidth = if (heldIram.get) 29 else 17
+  def preloadWidth = if (heldIram.get) 24 else 17
   def rfSecondAddress(di: Bits) = Mux(di(2), di(19 downto 15), di(24 downto 20))
   def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
 
@@ -206,7 +206,9 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val pc = inst(2) && !zero
       val im = !inst(2) && !isRs && !blank
       // B and S use bits 11:7. J and JALR share bits 24:20 with I.
-      val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
+      val lowImm = if (Cells.heldIram.get)
+        input(pipeline.service(classOf[FazyMul]).SAVED_WORD)(21 downto 17)
+      else Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
       insert(LOW_IMM) := lowImm
       val shamt = insert(SHAMT)
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
@@ -215,12 +217,13 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         // Fold the mask into the register/immediate LUT on those bits.
         val clear = if (i < 2) inst(2) else zero
         val alt = if (Cells.sharedAdd.get) {
-          // OP, branch and store have bit 5 set. This same RS2/I mux
-          // supplies shamt, STORE data, and the ordinary arithmetic RHS.
-          val src = Cells.lut(0xcaca, inst(i+20), input(RS2)(i), inst(5), False)
+          // OP, branch and store take RS2 here. For packed immediates
+          // the arithmetic RHS can select the saved low bits directly.
+          val src = Cells.lut(0xcaca, lowImm(i), input(RS2)(i), inst(5), False)
           shamt(i) := src
           val store = inst(5) && !inst(2) && !inst(4) && !inst(6)
-          Cells.lut(0xf888, inst(i+7), store, src, !store && !clear && !blank)
+          if (Cells.heldIram.get) Cells.lut(0xf888, rs, input(RS2)(i), im, lowImm(i))
+          else Cells.lut(0xf888, inst(i+7), store, src, !store && !clear && !blank)
         } else {
           val data = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), isRs, clear || blank)
           shamt(i) := data
@@ -244,7 +247,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         if (i < upperStart) b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick, fill)
         else {
           // Instruction bit i maps to i - 3 after opcode compression.
-          val upper = if (Cells.heldIram.get && i >= 15 && i <= 19)
+          val upper = if (Cells.heldIram.get && i >= 15 && i <= 24)
             input(pipeline.service(classOf[FazyMul]).SAVED_WORD)(i - 3)
           else inst(i)
           b(i) := Cells.select(upper, input(RS2)(i), pick, upperFill)
@@ -366,8 +369,13 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         // Negation modulo 32 flips only bits above the lowest one.
         val out = UInt(5 bits)
         out(0) := amount(0)
-        for (i <- 1 until 5)
-          out(i) := amount(i) ^ (!left && amount(i-1 downto 0).orR)
+        // For a right shift, propagate the borrow out of the two
+        // column bits once, then negate the three group bits.
+        out(1) := amount(1) ^ (!left && amount(0))
+        val borrow = !left && amount(1 downto 0).orR
+        out(2) := amount(2) ^ borrow
+        out(3) := amount(3) ^ (borrow || (!left && amount(2)))
+        out(4) := amount(4) ^ (borrow || (!left && amount(3 downto 2).orR))
         out
       } else Mux(left, amount, U(0,5 bits) - amount)
       val row = B(1,8 bits) |<< index(4 downto 2)
@@ -450,11 +458,15 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           if (Cells.heldIram.get) {
             val di = decode.output(INSTRUCTION)
             val encoded = Cells.encodeWord(di)
-            // U-immediates are the only EX operands using bits 19:15.
-            // On both U opcodes, RF read port 2 already takes this slice.
-            unit.io.preload := encoded(28 downto 17) ##
-              Cells.rfSecondAddress(di) ## encoded(11 downto 0)
-            insert(SAVED_WORD) := unit.io.savedImm
+            // S/B and I/J/U use disjoint low fields. OP gets RS2 from
+            // the RF, so it does not consume this immediate. The RF
+            // address supplies bits 19:15 of both U immediates.
+            val low = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
+            unit.io.preload := encoded(28 downto 22) ## low ##
+              Cells.rfSecondAddress(di) ## encoded(11 downto 9) ## encoded(3 downto 0)
+            val saved = unit.io.savedImm
+            // Restore logical field positions without storing a second copy.
+            insert(SAVED_WORD) := saved(23 downto 4) ## saved(16 downto 12) ## saved(3 downto 0)
           } else {
             unit.io.preload := decode.output(INSTRUCTION)(31 downto 15)
             insert(SAVED_IMM) := unit.io.savedImm

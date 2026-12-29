@@ -54,6 +54,12 @@ module branch_alu_tb;
     force dut.system_cpu.execute_DO_EBREAK = 1'b0;
 `endif
     force dut.system_cpu.execute_INSTRUCTION=insn;
+`ifdef ATTO_HELD_IRAM
+    // This bench injects EX directly. Feed the same instruction through
+    // the real Decode packer, bypassing only the DSP capture edge.
+    force dut.system_cpu.decode_INSTRUCTION = insn;
+    force dut.system_cpu.execute_FazyMul_unit_savedImm = dut.system_cpu.execute_FazyMul_unit_preload;
+`endif
     for(i=0;i<1024;i=i+1) begin
       a=$random;
       case(i%4)
