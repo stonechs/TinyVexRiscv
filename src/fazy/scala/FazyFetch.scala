@@ -51,6 +51,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
   var irqInput: Bool = null
+  // Physical IRAM port only. The architectural PC remains heldPc.
+  var ramBase: Bits = null
   // Legacy debugger TCK is tied low on this board. Leave injection
   // permanently unavailable, without elaborating its five-state controller.
   // The physical USER1 loader and USER2 status port are independent.
@@ -152,6 +154,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 
+      if (Cells.heldIram.get && Cells.explicitMux2.get && width >= 12)
+        ramBase = out(Bits(10 bits)).setName("ramBase")
       val redirect = branch.jumpInterface.valid
       val predictedBase = decode.input(PC)(width-1 downto 0)
       val rs = execute.input(RS2)
@@ -174,7 +178,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         else Mux(redirect, offset(i), if (i == 2) (if (Cells.heldIram.get) True else fetchPc.inc) else False)
         cell.I1 := addOffset
         if (Cells.heldIram.get) {
-          cell.I0 := Mux(redirect && indirect, rs(i), predictedBase(i))
+          // JALR selects rs1 only in EX, when serialStall disables fetch.
+          // On an accepted fetch the same LUT therefore passes the PC.
+          val base = Mux(redirect && indirect, rs(i), predictedBase(i))
+          cell.I0 := base
+          if (ramBase != null && i < 12) ramBase(i-2) := base
         } else if (packedFetch && i >= 3) {
           // Pair the two existing LUTs (EX PC and gated offset) with
           // dedicated muxes. Only an IRQ selects the offset leg on I0.

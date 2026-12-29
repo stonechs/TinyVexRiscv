@@ -108,6 +108,8 @@ module benchmark_ram_tb;
   // Compare the actual RAM outputs at EX and immediately before RF write.
   reg [31:0] issued;
   always @(negedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
+    if (dut.system_fetchRamEnable && dut.system_iramAddress[12:2] !== dut.system_cpu_iBus_cmd_payload_pc[12:2])
+      $fatal(1,"Physical IRAM fetch differs from architectural PC");
     if (dut.system_cpu.execute_arbitration_isValid) begin
       issued <= dut.system_cpu.execute_INSTRUCTION;
       if (dut.system_fetchRamEnable || dut.system_instructionRam_io_cpuData !== dut.system_cpu.execute_INSTRUCTION)

@@ -1,3 +1,56 @@
+# Atto V7.1.6 默认版实验 · PC 基址与 DSP 预装复用
+
+2026-12-29，在 `experiments/atto-v716-reuse` 从 `atto` 的 `6b889eba3ff3b21577572026e5258295009ed62f` 建立独立分支 `exp/atto-v716-reuse`。目标是在保持两拍执行、默认 DSP 配置和 27 MHz 约束的前提下降低整机 CLS。未改 JTAG，未使用寄存器堆剩余地址。未合入或发布。
+
+## 实现与取舍
+
+- 方案 1 在 `FazyFetch` 把 PC 加法器基址 LUT 的输出同时送入指令 RAM 的加载器地址选择器，仅复用 [11:2]。JALR 在 EX 选寄存器基址，此时暂停取指。在接受取指的下降沿，基址等于当前 PC。`FazySoC` 独立选择数据 RAM 地址，避免 DSP 数据地址进入指令 RAM 的半周期路径。架构 PC 和 bit 12 不变。
+- 方案 3 在 `FazyDatapath` 重排现有 DSP 的 24 位预装线。Decode 将指令 [31:25] 和第二读地址低 3 位接入 C[48:39]，其余 2 位地址和 5 位立即数接入 C[23:17]。原 C[6:0] 保持不变。读出时用同一个固定排列逆接。EX 仍按原条件选择反馈，停顿期间保持原来的使能控制。没有增加寄存器或 DSP 运算。
+
+## 默认版对照
+
+Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz。CPU 的 LUT、ALU、FF 取综合报告 system_cpu，MUX 为布线网表中的 MUX2_LUT5 和 MUX2_LUT6。整机 CLS、Fmax 取布线报告。合计为 LUT+MUX+ALU，不含 FF。
+
+| 试验 | CPU LUT / MUX / ALU | 合计 | 整机 LUT / MUX / ALU | 合计 | 整机 CLS | Fmax MHz |
+|---|---:|---:|---:|---:|---:|---:|
+| V7.1.6 重建 base | 340 / 82 / 11 | 433 | 536 / 140 / 45 | 721 | 348 | 30.568 |
+| 方案 1，pc_orig_iso | 336 / 82 / 11 | 429 | 534 / 140 / 45 | 719 | 348 | 31.415 |
+| 方案 3，orig_alt | 338 / 80 / 11 | 429 | 536 / 138 / 45 | 719 | 347 | 30.314 |
+| 方案 1 扩至 bit 12，pc_all_orig | 333 / 82 / 11 | 426 | 530 / 141 / 45 | 716 | 342 | 32.900 |
+| 方案 1+3，pc_orig_alt 及标准复建 | 339 / 80 / 11 | 430 | 537 / 138 / 45 | 720 | **342** | **33.452** |
+
+同为 342 整机 CLS，保留 Fmax 较高且未增加整机 MUX 的组合。扩至 bit 12 单项仅做综合布线。两项一起改动时，映射、打包与布线随之改变，单项收益不能直接相加。失败变体见[失败记录](docs/known_failures.md)。
+
+CPU / 整机 FF 保持 15 / 146。CPU 的 MUX5 / MUX6 从 74 / 8 变为 72 / 8，整机从 116 / 24 变为 114 / 24。整机仍使用 8 个 BSRAM，两个 MULTALU36X18 在同一 DSP 块 DSP_R19[3]。27 MHz 建立和保持余量由 +4.324 / +0.708 ns 变为 +7.144 / +0.558 ns，违例均为零。
+
+另按 asic 工作树的 `script/asic/cls_audit.py` 解析 PNR 数据库，在本地把类型 44（MULTALU36X18）作为硬核排除。估算 CPU 独占、与外设共用、仅外设、未归属依次从 151 / 71 / 123 / 3 变为 138 / 89 / 111 / 4。含共用的 CPU 覆盖范围为 222 → 227。整机减少 6 个 CLS，不能由此推断 CPU 单独实现会减少 6 个 CLS。
+
+## 复核与归档
+
+实验分支执行下列命令，不复制 build。标准构建与 pc_orig_alt 的生成 RTL 仅有一个自动信号的行号命名差异，布线网表及位流忽略创建时间后一致。base 与正式树 V7.1.6 的 RTL、布线网表和位流也已按同一口径核对。基线和组合的 CST、SDC、构建 Tcl 一致，未添加时序例外。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.6 -Gowin (Get-Command gw_sh.exe).Source
+$d='build/v716_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.6
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+逐位核对布线网表，10 个基址 LUT4 的 INIT 均为 0xCAAA，输出同时接 PC 加法器和指令 RAM 地址 MUX2_LUT5。生成 RTL 中预装与恢复的位序逐位互逆，24/24 通过。定向回归 21/21 通过，含 224 组暂停时的 DSP 预装字段检查。JTAG 同步应答与地址边界仿真通过。基准仿真在每次有效取指时检查 RAM 字地址与 PC 一致。周期和退休指令数与 V7.1.6 相同。频率折算仅供比较，未上板。
+
+| Verilator 短测 | 周期 | 退休指令 | 每 MHz | 27 MHz 折算 | 33.452 MHz 折算 |
+|---|---:|---:|---:|---:|---:|
+| CoreMark | 501763 | 250881 | 1.992973 | 53.81 | 66.67 |
+| Dhrystone 100 次，DMIPS | 72427 | 36213 | 0.785828 | 21.22 | 26.29 |
+
+实验提交以 `git log -1 --format=%H -- EXPERIMENT.md` 在本实验分支查询。保留本地 `build/v716_socdsp0_soc/`、对照组目录和 `build/716_{final,dsp,jtag,bench}.log`，构建输出不入库。
+
+---
+
 # Atto V7.1.6 默认版 · 加载低字节首级选择
 
 2026-12-29。在 `experiments/atto-v715-cls/` 从 `atto-v7.1.5`（`452a32a2037aa0ccdedcb41d392021d6a503a314`）建立独立分支 `exp/atto-v715-cls`。目标是保持默认配置、两拍执行和 27 MHz 时序，同时降低整机 CLS。正式分支 `atto` 合入实验提交 `b217b578`，标签 `atto-v7.1.6`。只构建默认版。

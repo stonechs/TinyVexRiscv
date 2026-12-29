@@ -466,9 +466,17 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
             // the RF, so it does not consume this immediate. The RF
             // address supplies bits 19:15 of both U immediates.
             val low = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
-            unit.io.preload := encoded(28 downto 22) ## low ##
+            val fields = encoded(28 downto 22) ## low ##
               Cells.rfSecondAddress(di) ## encoded(11 downto 9) ## encoded(3 downto 0)
-            val saved = unit.io.savedImm
+            // C[48:39] doubles as feedback in EX. Feed its ten selectors
+            // with inst[31:25] and the low three RF address bits in Decode.
+            // Use the same wiring map in reverse when reading the DSP.
+            val order = (0 until 7) ++ (17 until 24) ++ (7 until 17)
+            val saved = Bits(24 bits)
+            for (i <- order.indices) {
+              unit.io.preload(i) := fields(order(i))
+              saved(order(i)) := unit.io.savedImm(i)
+            }
             // Restore logical field positions without storing a second copy.
             insert(SAVED_WORD) := saved(23 downto 4) ## saved(16 downto 12) ## saved(3 downto 0)
           } else {

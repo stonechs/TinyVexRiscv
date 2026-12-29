@@ -178,11 +178,15 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     ramBus.cmd.valid := Mux(io.loaderHold, io.loaderCyc && loaderAddressValid && loaderData, cpuRamBus.cmd.valid)
     // Only bits 11:2 address both RAMs. In loader mode both banks
     // see the same word index. In CPU mode each receives its own bus.
-    // The first LUT drives both its RAM and the adjacent LUT5 mux.
+    // The serial core shares the PC adder base LUT with the IRAM mux.
+    // Select DRAM independently to keep its live DSP address off IRAM.
     val iramAddress = UInt(32 bits)
     val dramAddress = UInt(32 bits)
     for (i <- 0 until 32) {
-      if (i >= 2 && i <= 11) {
+      if (fetch.ramBase != null && i >= 2 && i <= 11) {
+        iramAddress(i) := Cells.wide(fetch.ramBase(i-2), io.loaderAdr(i), io.loaderHold)
+        dramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), cpuRamBus.cmd.address(i))
+      } else if (i >= 2 && i <= 11) {
         iramAddress(i) := Cells.lut(0xcaca, iBus.cmd.pc(i), io.loaderAdr(i), io.loaderHold, False)
         dramAddress(i) := Cells.wide(cpuRamBus.cmd.address(i), iramAddress(i), io.loaderHold)
       } else {
