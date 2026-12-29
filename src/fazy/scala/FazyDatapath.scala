@@ -333,9 +333,11 @@ class FazyShift extends LightShifterPlugin {
       // High products always take all 32 steps followed by a drain.
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
       val full = high || input(RS1).msb || groups(2)
-      val mulStart = full ## (full || groups(1)) ## B"110"
+      // The low three seed bits are always 110 for a multiply.
+      // Combine that pattern with the shift source before counting.
+      val seed = Mux(mul, full ## (full || groups(1)) ## B"110", firstAmount.asBits)
       when(continue && !arbitration.isStuckByOthers) {
-        count := Mux(!running && mul, mulStart.asUInt, Mux(running, count - 1, firstAmount))
+        count := Mux(running, count - 1, seed.asUInt)
       }
       arbitration.haltItself setWhen(continue)
       when(!arbitration.isStuckByOthers) {
