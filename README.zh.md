@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.23.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
-**CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf)
+**CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [设计与优化复盘](docs/AsicNano_design_and_optimization.md)
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
@@ -14,40 +14,44 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 ## 选择适合的分支
 
-四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。表中的发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。多拍运算、数据相关、跳转和访存等待都会影响实际吞吐率。
+四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。下表分别列出 atto 的 GitHub 公开版 V7.0.11 和本地版 V7.1.1。
 
-| 分支 | 优化目标 | 发射间隔 | 设计特点 |
+| 分支 | 适用场景 | 发射间隔 | 流水线设计 |
 |---|---|---|---|
-| **AsicNano** | ASIC 面积 | 2 拍 1 条 | EX 与 MEM 交替，复用加减法器和写回寄存器 |
-| [fazy](https://github.com/stonechs/VexRiscv/tree/fazy) | FPGA 面积 | 1 拍 1 条 | EX 与 MEM 重叠，遇到读后写相关时暂停 |
-| [atto](#atto) | FPGA 触发器与 DSP 用量 | 2 拍 1 条 | EX 与 MEM 交替，加减、乘法和移位共用一个 DSP 宏 |
-| [area](https://github.com/stonechs/VexRiscv/tree/area) | FPGA 吞吐率与面积平衡 | 1 拍 1 条 | 双路数据旁路将 MEM 结果直接送入下一条指令的两个源操作数选择器 |
+| **AsicNano** | 缩小 ASIC 核心面积，或 FPGA 没有空闲 DSP | 2 拍 | EX 与 MEM 交替，复用整数加减法器和写回寄存器 |
+| [area](https://github.com/stonechs/TinyVexRiscv/tree/area) | 优先提高 FPGA 吞吐率 | 1 拍 | MEM 结果就绪后，可直接旁路到下一条指令的 RS1 或 RS2 |
+| [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | 保持每拍发射，同时节省 FPGA 逻辑 | 1 拍 | EX 与 MEM 重叠，遇到读后写相关时等待写回 |
+| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | 优先节省 FPGA 触发器 | 2 拍 | 两版均交替执行 EX 和 MEM。V7.1.1 还复用 DSP 内部寄存器暂存 EX 阶段的编码指令 |
 
 ### FPGA 资源与 Fmax
 
-均为 Tang Nano 4K 默认配置。资源只统计 CPU，Fmax 取整机布局布线后的全局最高频率。DSP 列给出原语数量和类型，便于区分不同宽度的乘法器。
+各版本均采用 Tang Nano 4K 默认配置。资源取自 CPU 综合报告。在该器件的 **LUT4 架构**上，Gowin 将 LUT1 至 LUT4 每个实例都计为 1 个 LUT。Fmax 取整机布线后的静态时序分析结果。
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | Fmax（MHz） |
 |---|---:|---:|---:|---|---:|
 | [AsicNano V6.0.23](docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.300 |
-| [fazy V5.0.33](https://github.com/stonechs/VexRiscv/blob/fazy/docs/fazy_v5.0.33.md) | 280 | 66 | 43 | 2 × MULTALU36X18 | **30.407** |
-| [atto V7.0.10](#atto) | 258 | **34** | 13 | 1 × MULTALU36X18 | 29.972 |
-| [area V4.8.58](https://github.com/stonechs/VexRiscv/blob/area/docs/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | 27.414 |
+| [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
+| [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
+| [atto V7.0.11](https://github.com/stonechs/TinyVexRiscv/blob/311516d0d2063804a4ecdc734e2d6d2b54938f46/EXPERIMENT.md) | 253 | 34 | 13 | 1 × MULTALU36X18 | 30.131 |
+| atto V7.1.1（本地） | 311 | **15** | **11** | 2 × MULTALU36X18 | **31.139** |
+
+area、fazy 和 atto V7.1.1 各用两个 DSP 原语，占用一个物理 DSP 块。atto V7.0.11 只使用其中一半。**AsicNano 不使用 DSP Core**，与 atto V7.1.1 相比少用 59 个 LUT，多用 51 个 FF。
 
 ### 每 MHz 跑分与 27 MHz 总分
+
+下表根据 RTL 仿真短测周期计算，CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 两列为折算值。atto V7.0.11 另做了实板短测，两项周期数均与仿真一致。
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
 | AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
-| fazy V5.0.33 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.0.10 | 1.911684 | 0.766762 | 51.62 | 20.70 |
-| area V4.8.58 | **3.844483** | **1.489342** | **103.80** | **40.21** |
+| area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
+| fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
+| atto V7.0.11 | 1.911684 | 0.766762 | 51.62 | 20.70 |
+| atto V7.1.1（本地） | 1.992973 | 0.785828 | 53.81 | 21.22 |
 
-四版使用相同的 CoreMark Zmmul `-O3` 和 Dhrystone 100 次固件。结果来自 RTL 仿真短测。表中 [fazy 的 GitHub 版本](https://github.com/stonechs/VexRiscv/releases/tag/fazy-v5.0.33)把两个 DSP 宏放在同一物理块中。本地 V5.0.35 将 CPU 用量调整为 310 LUT、55 FF、11 ALU，DSP 配置和跑分不变。
+例如，`ADD x3, x1, x2` 后紧跟 `SUB x4, x3, x5` 时，area 可将加法结果直接送给减法指令，fazy 需要等待写回。表中 area 的 CPU 比 fazy 多用 177 个 LUT 和 47 个 FF，CoreMark/MHz 高约 32.7%。
 
-### atto
-
-Atto V7.0.10 适合 FF 或 DSP 资源紧张的 FPGA。它用 34 个 FF 和一个 MULTALU36X18 实现 CPU。执行级有效时，`serialStall` 暂停译码发射，下一条指令等到 MEM 拍才可发射。CoreMark 用时 523,099 拍，Dhrystone 100 次用时 74,228 拍。该版本目前仅在本地 `atto` 分支，尚未发布到 GitHub。
+**atto 如何将 CPU 压到 15 个 FF？** V7.1.1 在 EX 阶段用 DSP 上半宏暂存 29 位编码指令。到 MEM 阶段的时钟下降沿，当前指令写回，指令 RAM 同时读取下一条指令。与 EX、MEM 重叠执行的 V7.1.0 相比，CPU 减少 40 个 FF，整机减少 36 个 CLS，代价是 CoreMark/MHz 下降 31.2%。V7.1.1 已通过 RTL 仿真和布局布线，尚未上板，也未推送到 GitHub。
 
 ## FPGA 资源
 
