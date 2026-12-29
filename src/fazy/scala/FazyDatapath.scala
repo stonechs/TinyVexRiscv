@@ -481,12 +481,11 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
             for (i <- 0 until 32) {
               val alt = input(LOGIC_DATA)(i)
               if (i >= 2 && i <= 10) {
-                // These PC bits used to be selected before the logic LUT.
-                // U and link instructions never consume the logic result.
+                // Link and AUIPC use PC regardless of the ALU operation.
+                // Keep one local LUT5 for the two ALU results, then select
+                // PC once without duplicating it across a LUT6 pair.
                 val pc = inst(2) && !(inst(5) && !inst(6))
-                val lo = Cells.wide(b(i), input(PC)(i), pc)
-                val hi = Cells.wide(alt, input(PC)(i), pc)
-                c(i) := Cells.wide(lo, hi, invertOrLogic, level = 6)
+                c(i) := Mux(pc, input(PC)(i), Cells.wide(b(i), alt, invertOrLogic))
               } else c(i) := Cells.wide(b(i), alt, invertOrLogic)
             }
             c.setName("encodedAddend")

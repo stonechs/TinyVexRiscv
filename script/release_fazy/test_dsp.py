@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3'), default='7.1.3')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4'), default='7.1.4')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -19,8 +19,8 @@ parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 build_number = args.version.replace('.', '')
 # Keep Fazy arithmetic coverage but use Atto's non-overlapping pipeline.
-atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3')
-if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3'):
+atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3', '7.1.4')
+if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4'):
     args.version = '5.0.36'
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.

@@ -1,3 +1,76 @@
+# Atto V7.1.4 默认版 CPU 选择器优化
+
+2026-12-29，实验分支 `exp/atto-v713-cls`，从 `atto` 的 `873337114331e8220ffff40ad6d3674d0f56f407` 建立。实验树在 `experiments/atto-v713-cls/`，独立构建。仅修改 CPU 数据通路，未改变寄存器堆、存储器、SoC、板级约束和跑分固件。保留两拍执行、暂停协议和现有物理 DSP 配置。正式分支 `atto` 合入实验提交 `8ebbb6e8`，本地标签 `atto-v7.1.4`，交付目录 `dist/V7.1.4/`。
+
+## 默认版实测
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局和布线均为 2。基线由本树重新生成，位流和布线网表与正式版仅创建时间不同。整机 CLS 从 377 降至 357，减少 5.31%。工具的布局报告只列整机 CLS，不能将 20 CLS 直接归为 CPU 独占资源。
+
+| 资源 | 基线 | 实验 | 变化 |
+|---|---:|---:|---:|
+| CPU LUT | 298 | 319 | +21 |
+| CPU MUX（5 / 6） | 144（117 / 27） | 98（90 / 8） | −46 |
+| CPU ALU | 11 | 11 | 0 |
+| CPU LUT+MUX+ALU | 453 | 428 | −25 |
+| CPU FF | 15 | 15 | 0 |
+| 整机 LUT | 495 | 512 | +17 |
+| 整机 MUX（5 / 6） | 202（159 / 43） | 156（132 / 24） | −46 |
+| 整机 ALU | 45 | 45 | 0 |
+| 整机 LUT+MUX+ALU | 742 | 713 | −29 |
+| 整机 FF | 146 | 146 | 0 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
+| MULTALU36X18 宏 / 物理 DSP | 2 / 1 | 2 / 1 | 0 / 0 |
+| 整机 CLS | 377 | 357 | −20 |
+| Fmax（MHz） | 31.051 | 28.773 | −2.278 |
+| 27 MHz 建立 / 保持余量（ns） | 4.833 / 0.708 | 2.283 / 0.708 | −2.550 / 0 |
+
+CPU LUT、FF、ALU 来自综合 `MuraxV4_syn_rsc.xml` 的 `system_cpu` 子树，整机取布线报告，MUX 按 `MuraxV4.vo` 中的实例统计。三项相加只用于比较原语数。CPU 主层从 236 增至 238 LUT，ExMulShift 从 62 增至 81 LUT。CPU 主层 MUX 从 114 降至 96，ExMulShift 从 30 降至 2，CPU 外始终为 58。综合与布局会跨层优化，单项差值不作简单相加。最终版建立和保持违例均为零，最紧建立路径由上半 DSP 的 DOUT[3] 经 EX 译码、移位因子、下半 DSP、转移判断和 PC 进位链到 heldPc[10]。单次布局的频率变化不代表多种子平均结果。
+
+## 设计与对照
+
+- 加数 [10:2] 原来分别在普通操作数和逻辑结果上选择 PC，再二选一。现在每位先用一个 MUX5 选运算结果，最后统一选择 PC。JAL、JALR、AUIPC 的 PC 来源和其他运算的选择条件保持不变。
+- 上半 DSP 的 C[48:39] 原先强制使用两级专用 MUX。原式中只有 EX 且取低积时，选择器才会选中低积支路，此时该支路必取下半 DSP 的 DOUT[10:1]。去掉不可达的乘移因子输入，由普通逻辑在 Decode 预装、EX 低积和 EX 高积的符号扩展之间选择。预装仍为 24 位，CE 和暂停保持不变。
+- 相同参数下比较 CPU 的不同写法。下表目录位于实验树的 `build/`。仅最终版完成全部回归，其他候选为综合与布线筛选。
+
+| 目录与试验 | CPU LUT | CPU MUX | CPU FF | 整机 CLS | MHz |
+|---|---:|---:|---:|---:|---:|
+| baseline，V7.1.3 | 298 | 144 | 15 | 377 | 31.051 |
+| pcA，PC[10:3] 移到 A 侧 | 309 | 128 | 15 | 380 | 33.125 |
+| ctrl，控制字段独立寄存 | 304 | 144 | 22 | 378 | 32.416 |
+| high，指令高 7 位独立寄存 | 290 | 144 | 22 | 381 | 32.451 |
+| ff14，两组共 14 位独立寄存 | 291 | 144 | 29 | 379 | 29.615 |
+| post，只后选 PC | 307 | 126 | 15 | 371 | 33.591 |
+| fbi，只简化 DSP 反馈 | 311 | 116 | 15 | 374 | 32.304 |
+| loi，普通操作数先选 PC，再选逻辑结果，配合简化反馈 | 319 | 98 | 15 | 363 | 31.867 |
+| pfbi，后选 PC 并简化反馈 | 319 | 98 | 15 | 357 | 28.773 |
+
+按 27 MHz 下最小 CLS 选择 pfbi。若希望保留 31 MHz，loi 是值得单独验证的候选。对应 PC 表达式为 `Cells.wide(Mux(pc, input(PC)(i), b(i)), alt, invertOrLogic && !pc)`。两者 CPU 原语数相同，整机 CLS 和频率均有差异。
+
+## 构建与验证
+
+从 V7.1.4 源码在干净工作树中运行下列命令。实验树内的 V7.1.3 基线为 `build/baseline`。正式版 `build/v714_socdsp0_soc` 与实验树的 `build/v713_socdsp0_soc` 生成 RTL 逐字节一致，布线网表和位流与实验版及筛选目录 `build/pfbi` 仅创建时间不同。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.4 -Gowin (Get-Command gw_sh.exe).Source
+$d='build/v714_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.4
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.4
+```
+
+Icarus 定向回归 21/21 通过，包含 224 项预装保持和 107520 项 DSP 时钟与 CE 检查，覆盖两拍发射、EX/MEM 暂停、地址和写回、乘移及共享运算。JTAG 丢弃帧期间的同步 ACK、USER2 状态与 USER1 地址边界通过。脚本默认安装路径在本机已失效，上述进程环境变量指向已安装工具，未改系统配置。
+
+| Verilator 短测 | 周期 | 退休指令 | 每 MHz | 27 MHz 折算 | 28.773 MHz 折算 |
+|---|---:|---:|---:|---:|---:|
+| CoreMark | 501763 | 250881 | 1.992973 | 53.81 | 57.34 |
+| Dhrystone 100 次（DMIPS） | 72427 | 36213 | 0.785828 | 21.22 | 22.61 |
+
+两项的周期和退休数均与 V7.1.3 相同。CoreMark 为短测，未达到正式计分的 10 秒要求。未做实板验证或 SDF 回标。工程 22 项和附件 2 项 SHA-256 校验通过，ZIP 的 23 个文件与工程目录一致。解压到 `build/v714_rebuild/` 后执行 `gw_sh.exe build_gowin.tcl`，重建的 AttoV7.vo 和 AttoV7.fs 与正式版仅创建时间不同。
+
 # Atto V7.1.3 默认版乘移因子与 DSP 预装优化
 
 2026-12-28，正式分支 `atto` 在 V7.1.2（`2b26a057`）上合入 `exp/atto-v712-factor`（`deba47d7`）。本地标签 `atto-v7.1.3`，交付目录 `dist/V7.1.3/`。
