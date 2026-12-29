@@ -18,14 +18,14 @@ Short RTL simulations project **27.27 CoreMark and 19.27 DMIPS** at 25 MHz. The 
 
 ## Choosing a branch
 
-All four cores use three stages for decode (ID), execution (EX), and memory access with writeback (MEM). The issue interval measures the cycles between independent ordinary instructions entering EX when fetch is ready and there are no stalls. The tables list the public Atto V7.0.11 and the local V7.1.1 build separately.
+All four cores use three stages for decode (ID), execution (EX), and memory access with writeback (MEM). The issue interval measures the cycles between independent ordinary instructions entering EX when fetch is ready and there are no stalls. The tables compare the default builds on GitHub as of 2026-12-29.
 
 | Branch | Best fit | Issue interval | Pipeline behavior |
 |---|---|---|---|
 | **AsicNano** | Small ASIC core or an FPGA with no spare DSPs | 2 cycles | Alternates EX and MEM to share the integer adder and writeback register |
 | [area](https://github.com/stonechs/TinyVexRiscv/tree/area) | High FPGA throughput | 1 cycle | Forwards a ready MEM result to either source operand of the next instruction |
 | [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | Small FPGA core with single-cycle issue | 1 cycle | Overlaps EX and MEM and waits for writeback on read-after-write dependencies |
-| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | Minimize FPGA flip-flops | 2 cycles | Both versions alternate EX and MEM. V7.1.1 also uses DSP registers to hold the encoded instruction during EX |
+| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | Minimize FPGA flip-flops | 2 cycles | Alternates EX and MEM. Instruction RAM holds the instruction and DSP registers hold the decoded fields |
 
 ### FPGA resources and Fmax
 
@@ -33,29 +33,31 @@ All rows use the default Tang Nano 4K configuration. Resource counts cover the C
 
 | Branch and version | LUT | FF | ALU | DSP primitives | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 270 | 55 | 32 | **0** | 25.028 |
+| [AsicNano V6.0.24](docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
-| [atto V7.0.11](https://github.com/stonechs/TinyVexRiscv/blob/311516d0d2063804a4ecdc734e2d6d2b54938f46/EXPERIMENT.md) | **253** | 34 | 13 | 1 × MULTALU36X18 | 30.131 |
-| atto V7.1.1 (local) | 311 | **15** | **11** | 2 × MULTALU36X18 | **31.139** |
+| [atto V7.1.6](https://github.com/stonechs/TinyVexRiscv/blob/470edeeb4fd5d06a561d7bdbfafabcb6e1473f02/EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **30.568** |
 
-Area, Fazy and Atto V7.1.1 each fit two DSP primitives into one physical DSP block. Atto V7.0.11 uses one half. **AsicNano uses no DSP cores** and saves 41 LUTs compared with Atto V7.1.1, at the cost of 40 more FFs.
+Area, Fazy and Atto each use two `MULTALU36X18` primitives in one physical DSP block. **AsicNano uses no DSP cores** and saves 70 LUTs compared with Atto V7.1.6, at the cost of 40 more FFs.
 
 ### Scores per MHz and at 27 MHz
 
-The scores use RTL simulation cycle counts for one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations. The 27 MHz columns are projections. Atto V7.0.11 also matched both cycle counts on the board. For AsicNano, 27 MHz is a comparison point only.
+The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations. The 27 MHz columns project all four cores to the same frequency. AsicNano passed timing at 25 MHz and the other three passed at 27 MHz. None of these four builds has been tested on the board.
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.0.11 | 1.911684 | 0.766762 | 51.62 | 20.70 |
-| atto V7.1.1 (local) | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 
 For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, x5`, area forwards the sum directly to the subtraction. Fazy waits for writeback. In these builds, area uses 177 more LUTs and 47 more FFs than fazy and delivers 32.7% higher CoreMark/MHz.
 
-**How Atto reaches 15 FFs.** V7.1.1 stores a 29-bit instruction in the upper DSP macro during EX. On the falling edge in MEM, the current instruction writes back while instruction RAM reads the next instruction. Compared with the overlapping V7.1.0 pipeline, this saves 40 CPU FFs and 36 CLS across the full design, but reduces CoreMark/MHz by 31.2%. V7.1.1 has passed RTL simulation and place and route. It has yet to be tested on hardware or published on GitHub.
+### Recent changes by branch
+
+- **Area V4.8.62** revised the carry chain in the shared PC adder. Whole-design Fmax rose from 25.608 to 27.007 MHz, with only 0.010 ns of setup slack at 27 MHz.
+- **Fazy V5.0.36** shares the DSP datapath between the default and IRQ builds. The tables use the default build with IRQs disabled. Enabling IRQs brings the CPU to 333 LUTs, 69 FFs and 11 ALUs, with a whole-design Fmax of 29.365 MHz.
+- **Atto V7.1.6** lets synthesis infer the first stage of the low-byte selector for loads. Compared with V7.1.5, the CPU uses 8 fewer dedicated multiplexers and 9 more LUTs, with the same 15 logic FFs. The full design saves 6 CLS. Fmax fell from 33.294 to 30.568 MHz. Both benchmark cycle counts stayed the same.
 
 ## FPGA resources
 

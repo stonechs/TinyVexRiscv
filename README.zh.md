@@ -18,14 +18,14 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 ## 选择适合的分支
 
-四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。下表分别列出 atto 的 GitHub 公开版 V7.0.11 和本地版 V7.1.1。
+四个设计都采用译码（ID）、执行（EX）、访存与写回（MEM）三级流水线。发射间隔指取指就绪、无额外停顿时，相邻两条独立普通指令进入 EX 的间隔。以下对比采用截至 2026-12-29 各分支在 GitHub 上的默认版本。
 
 | 分支 | 适用场景 | 发射间隔 | 流水线设计 |
 |---|---|---|---|
 | **AsicNano** | 缩小 ASIC 核心面积，或 FPGA 没有空闲 DSP | 2 拍 | EX 与 MEM 交替，复用整数加减法器和写回寄存器 |
 | [area](https://github.com/stonechs/TinyVexRiscv/tree/area) | 优先提高 FPGA 吞吐率 | 1 拍 | MEM 结果就绪后，可直接旁路到下一条指令的 RS1 或 RS2 |
 | [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | 保持每拍发射，同时节省 FPGA 逻辑 | 1 拍 | EX 与 MEM 重叠，遇到读后写相关时等待写回 |
-| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | 优先节省 FPGA 触发器 | 2 拍 | 两版均交替执行 EX 和 MEM。V7.1.1 还复用 DSP 内部寄存器暂存 EX 阶段的编码指令 |
+| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | 优先节省 FPGA 触发器 | 2 拍 | EX 与 MEM 交替，指令 RAM 保持当前指令，DSP 内部寄存器保存译码结果 |
 
 ### FPGA 资源与 Fmax
 
@@ -33,29 +33,31 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | Fmax（MHz） |
 |---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 270 | 55 | 32 | **0** | 25.028 |
+| [AsicNano V6.0.24](docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
-| [atto V7.0.11](https://github.com/stonechs/TinyVexRiscv/blob/311516d0d2063804a4ecdc734e2d6d2b54938f46/EXPERIMENT.md) | **253** | 34 | 13 | 1 × MULTALU36X18 | 30.131 |
-| atto V7.1.1（本地） | 311 | **15** | **11** | 2 × MULTALU36X18 | **31.139** |
+| [atto V7.1.6](https://github.com/stonechs/TinyVexRiscv/blob/470edeeb4fd5d06a561d7bdbfafabcb6e1473f02/EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **30.568** |
 
-area、fazy 和 atto V7.1.1 各用两个 DSP 原语，占用一个物理 DSP 块。atto V7.0.11 只使用其中一半。**AsicNano 不使用 DSP Core**，与 atto V7.1.1 相比少用 41 个 LUT，多用 40 个 FF。
+area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个物理 DSP 块。**AsicNano 不使用 DSP Core**，与 atto V7.1.6 相比少用 70 个 LUT，多用 40 个 FF。
 
 ### 每 MHz 跑分与 27 MHz 总分
 
-下表根据 RTL 仿真短测周期计算，CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 两列为折算值。atto V7.0.11 另做了实板短测，两项周期数均与仿真一致。AsicNano 的 27 MHz 数据仅用于同频对比。
+以下为 RTL 仿真短测结果，CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 两列按同一频率折算。AsicNano 通过了 25 MHz 时序检查，其他三个分支通过了 27 MHz 时序检查。四个版本均未上板验证。
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.0.11 | 1.911684 | 0.766762 | 51.62 | 20.70 |
-| atto V7.1.1（本地） | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 
 例如，`ADD x3, x1, x2` 后紧跟 `SUB x4, x3, x5` 时，area 可将加法结果直接送给减法指令，fazy 需要等待写回。表中 area 的 CPU 比 fazy 多用 177 个 LUT 和 47 个 FF，CoreMark/MHz 高约 32.7%。
 
-**atto 如何将 CPU 压到 15 个 FF？** V7.1.1 在 EX 阶段用 DSP 上半宏暂存 29 位编码指令。到 MEM 阶段的时钟下降沿，当前指令写回，指令 RAM 同时读取下一条指令。与 EX、MEM 重叠执行的 V7.1.0 相比，CPU 减少 40 个 FF，整机减少 36 个 CLS，代价是 CoreMark/MHz 下降 31.2%。V7.1.1 已通过 RTL 仿真和布局布线，尚未上板，也未推送到 GitHub。
+### 各分支近期改动
+
+- **area V4.8.62** 调整共享 PC 加法器的进位链，整机 Fmax 从 25.608 提升到 27.007 MHz。27 MHz 下建立余量仅 0.010 ns。
+- **fazy V5.0.36** 的默认版和 IRQ 版共用 DSP 数据通路。表中默认关闭 IRQ。启用 IRQ 后，CPU 使用 333 LUT、69 FF、11 ALU，整机 Fmax 为 29.365 MHz。
+- **atto V7.1.6** 由综合器推断加载低字节的首级选择逻辑。与 V7.1.5 相比，CPU 少用 8 个专用 MUX，多用 9 个 LUT，仍只用 15 个逻辑 FF。整机节省 6 个 CLS，Fmax 从 33.294 降到 30.568 MHz。两项跑分的周期数保持不变。
 
 ## FPGA 资源
 
