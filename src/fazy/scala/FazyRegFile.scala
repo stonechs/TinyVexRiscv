@@ -21,7 +21,7 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val read = !decode.arbitration.isStuck
       val useFirst = !di(2) && !(di(6) && di(4))
       val first = Mux(useFirst, di(19 downto 15), B(0, 5 bits))
-      val second = Mux(di(2), di(19 downto 15), di(24 downto 20))
+      val second = Cells.rfSecondAddress(di)
       execute.insert(RS1) := rf.readSync(first.asUInt, enable = read)
       execute.insert(RS2) := rf.readSync(second.asUInt, enable = read)
 

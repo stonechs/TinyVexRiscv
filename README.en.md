@@ -2,6 +2,8 @@
 
 [中文](README.md) | **English** | [Version history](docs/project_status.md) | [Measurements](EXPERIMENT.md)
 
+> This worktree contains a [CPU LUT experiment](EXPERIMENT.md) based on V7.1.1. CPU LUTs fell from 311 to 306 and the full design uses 378 CLS, down from 382. The release notes below describe the baseline.
+
 V7.1.1 uses a two-cycle execution schedule. The earlier overlapping pipeline is available at `atto-v7.1.0`.
 
 ## Default design

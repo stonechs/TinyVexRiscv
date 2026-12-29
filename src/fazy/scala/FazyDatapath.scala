@@ -28,6 +28,7 @@ private object Cells {
   val sharedAdd = ScopeProperty(false)
   val heldIram = ScopeProperty(false)
   def preloadWidth = if (heldIram.get) 29 else 17
+  def rfSecondAddress(di: Bits) = Mux(di(2), di(19 downto 15), di(24 downto 20))
   def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
 
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
@@ -241,7 +242,13 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val upperFill = !(rs || s1 === Src1CtrlEnum.IMU)
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick, fill)
-        else b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
+        else {
+          // Instruction bit i maps to i - 3 after opcode compression.
+          val upper = if (Cells.heldIram.get && i >= 15 && i <= 19)
+            input(pipeline.service(classOf[FazyMul]).SAVED_WORD)(i - 3)
+          else inst(i)
+          b(i) := Cells.select(upper, input(RS2)(i), pick, upperFill)
+        }
       }
 
       if (!Cells.sharedAdd.get) {
@@ -441,7 +448,12 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         if (Cells.sharedAdd.get) {
           unit.io.execute := arbitration.isValid
           if (Cells.heldIram.get) {
-            unit.io.preload := Cells.encodeWord(decode.output(INSTRUCTION))
+            val di = decode.output(INSTRUCTION)
+            val encoded = Cells.encodeWord(di)
+            // U-immediates are the only EX operands using bits 19:15.
+            // On both U opcodes, RF read port 2 already takes this slice.
+            unit.io.preload := encoded(28 downto 17) ##
+              Cells.rfSecondAddress(di) ## encoded(11 downto 0)
             insert(SAVED_WORD) := unit.io.savedImm
           } else {
             unit.io.preload := decode.output(INSTRUCTION)(31 downto 15)

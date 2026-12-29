@@ -2,6 +2,8 @@
 
 **中文** | [English](README.en.md) | [版本记录](docs/project_status.md) | [实测报告](EXPERIMENT.md)
 
+> 本工作树为 V7.1.1 的 [CPU LUT 优化实验](EXPERIMENT.md)。默认版 CPU 从 311 降至 306 LUT，整机从 382 降至 378 CLS。以下为正式版记录。
+
 V7.1.1 采用两拍执行，利用指令 BSRAM 输出保持写回字段。原有的重叠流水设计保留在 `atto-v7.1.0`。
 
 ## 默认设计

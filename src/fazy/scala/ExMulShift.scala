@@ -103,8 +103,15 @@ class ExMulShift extends Component {
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
     val n = Cells.preloadWidth
     io.savedImm := upper.DOUT(n-1 downto 0)
-    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ##
-      Mux(io.execute, c(n-1 downto 0), io.preload)
+    // Word bits 16:12 come from the RF address LUTs. Their outputs can
+    // drive dedicated LUT5 muxes alongside the DSP feedback.
+    val bottom = Bits(n bits)
+    for (i <- 0 until n) {
+      bottom(i) := (if (Cells.heldIram.get && (i >= 12 && i <= 16))
+        Cells.wide(io.preload(i), c(i), io.execute)
+      else Mux(io.execute, c(i), io.preload(i)))
+    }
+    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ## bottom
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
     lower.A := bl
