@@ -30,9 +30,6 @@ private object Cells {
     cell.S0 := sel
     cell.O
   }
-  def any5(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool): Bool =
-    wide(a || b || c || d, True, e)
-
   def lut(table: Int, a: Bool, b: Bool, c: Bool, d: Bool): Bool = {
     val cell = new GowinLut(table)
     cell.I0 := a
@@ -242,14 +239,11 @@ class FazyAlu extends IntAluPlugin {
       val logic = Bits(32 bits)
       for (i <- 0 until 32)
         logic(i) := Cells.lut(0x8e60, a(i), b(i), codeLo, codeHi)
-      // Five-input OR uses one LUT4 and the dedicated level-5 mux.
-      // Keep the middle and high groups parallel for the branch path.
-      import Cells.any5
-      def group(i: Int): Bool =
-        any5(logic(i), logic(i+1), logic(i+2), logic(i+3), logic(i+4))
-      val high = any5(logic(30), logic(31), group(15), group(20), group(25))
-      val middle = Cells.wide(logic(12) || logic(13) || logic(14), True, group(7))
-      val low = logic(5) || logic(6) || group(0)
+      // Keep the MUL prefix boundaries while allowing the mapper to pack
+      // the reduction logic into ordinary four-input LUTs.
+      val high = logic(31 downto 15).orR
+      val middle = logic(14 downto 7).orR
+      val low = logic(6 downto 0).orR
       insert(NONZERO) := high ## middle ## low
       // MULHSU and MULHU have the SLT/SLTU funct3 codes.
       val slt = inst(4) && !inst(2) && inst(14 downto 13) === B"01" && !mul
