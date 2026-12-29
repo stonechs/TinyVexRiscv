@@ -6,15 +6,15 @@
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.29 CPU. ASIC estimates are 1,667 GE for Nangate45 and 1,557 GE for SAED32. The FPGA implementation uses 281 LUTs, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.090980 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.29_resources.svg)
+![AsicNano V6.0.29 CPU. ASIC estimates are 1,667 GE for Nangate45 and 1,557 GE for SAED32. The CPU occupies an estimated 189 CLS with 281 LUT4s, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.090980 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.29_resources.svg)
+
+On the Tang Nano 4K, the CPU occupies an estimated **189 CLS**, down from 195 in V6.0.28. This count includes locations shared with peripherals. The gate counts above exclude the register file.
+
+The design passed [25 MHz timing checks](docs/asic_reports/asic_v6.0.29.md) with phased constraints. Short RTL simulations project **27.27 CoreMark and 19.27 DMIPS** at 25 MHz. The default 27 MHz board configuration failed timing.
 
 *V6.0.23 pipeline diagram*
 
 ![AsicNano V6.0.23 three-stage pipeline showing ID, EX and MEM/WB, the shared adder, result feedback and falling-edge writeback.](docs/asic_reports/asic_v6.0.23_pipeline.en.png)
-
-The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
-
-Short RTL simulations project **27.27 CoreMark and 19.27 DMIPS** at 25 MHz. The board PLL remains at 27 MHz, where timing closure has not been established.
 
 ## Choosing a branch
 
@@ -29,16 +29,16 @@ All four cores use three stages for decode (ID), execution (EX), and memory acce
 
 ### FPGA resources and Fmax
 
-All rows use the default Tang Nano 4K configuration. Resource counts cover the CPU after synthesis. Gowin counts each LUT1 through LUT4 as one LUT on this **LUT4 architecture**. Fmax comes from post-route static timing analysis of the full design.
+The resource columns cover the CPU on Tang Nano 4K. **LUT4** counts each Gowin LUT1 through LUT4 instance as one unit. Fmax comes from whole-design post-route timing analysis. AsicNano uses phased constraints at 25 MHz. The other branches use 27 MHz constraints.
 
-| Branch and version | LUT | FF | ALU | DSP primitives | Fmax (MHz) |
+| Branch and version | LUT4 | FF | ALU | DSP primitives | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|
 | [AsicNano V6.0.29](docs/asic_reports/asic_v6.0.29.md) | **281** | 52 | 32 | **0** | 25.451 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
-| [atto V7.1.6](https://github.com/stonechs/TinyVexRiscv/blob/470edeeb4fd5d06a561d7bdbfafabcb6e1473f02/EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **30.568** |
+| [atto V7.1.7](https://github.com/stonechs/TinyVexRiscv/blob/7c49fd9cc8b656450e9dee4b9544a1513b080e63/EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **33.452** |
 
-Area, Fazy and Atto each use two `MULTALU36X18` primitives in one physical DSP block. **AsicNano uses no DSP cores** and saves 59 LUTs compared with Atto V7.1.6, at the cost of 37 more FFs.
+Area, Fazy and Atto each use two `MULTALU36X18` primitives in one physical DSP block. **AsicNano uses no DSP cores** and saves 58 LUT4s compared with Atto V7.1.7, at the cost of 37 more FFs.
 
 ### Scores per MHz and at 27 MHz
 
@@ -49,32 +49,37 @@ The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and
 | AsicNano V6.0.29 | 1.090980 | 0.770927 | 29.46 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| atto V7.1.7 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 
-For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, x5`, area forwards the sum directly to the subtraction. Fazy waits for writeback. In these builds, area uses 177 more LUTs and 47 more FFs than fazy and delivers 32.7% higher CoreMark/MHz.
+For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, x5`, area forwards the sum directly to the subtraction. Fazy waits for writeback. In these builds, area uses 177 more LUT4s and 47 more FFs than fazy and delivers 32.7% higher CoreMark/MHz.
 
 ### Recent changes by branch
 
 - **Area V4.8.62** revised the carry chain in the shared PC adder. Whole-design Fmax rose from 25.608 to 27.007 MHz, with only 0.010 ns of setup slack at 27 MHz.
-- **Fazy V5.0.36** shares the DSP datapath between the default and IRQ builds. The tables use the default build with IRQs disabled. Enabling IRQs brings the CPU to 333 LUTs, 69 FFs and 11 ALUs, with a whole-design Fmax of 29.365 MHz.
-- **Atto V7.1.6** lets synthesis infer the first stage of the low-byte selector for loads. Compared with V7.1.5, the CPU uses 8 fewer dedicated multiplexers and 9 more LUTs, with the same 15 logic FFs. The full design saves 6 CLS. Fmax fell from 33.294 to 30.568 MHz. Both benchmark cycle counts stayed the same.
+- **Fazy V5.0.36** shares the DSP datapath between the default and IRQ builds. The tables use the default build with IRQs disabled. Enabling IRQs brings the CPU to 333 LUT4s, 69 FFs and 11 ALUs, with a whole-design Fmax of 29.365 MHz.
+- **Atto V7.1.7** reuses the PC base and reorders the DSP preload fields. Compared with V7.1.6, the CPU uses one fewer LUT4 and two fewer dedicated multiplexers, with the same 15 logic FFs. Fmax rose from 30.568 to 33.452 MHz. Benchmark cycle counts stayed the same.
 
 ## FPGA resources
 
-| Version | LUT | FF | ALU | BSRAM | DSP cores | Board Fmax (MHz) |
-|---|---:|---:|---:|---:|---:|---:|
-| V6.0.23 | 252 | 66 | 32 | 2 | 0 | 27.300 |
-| V6.0.25 | 270 | 55 | 32 | 2 | 0 | 25.028 |
-| V6.0.26 | 275 | 55 | 32 | 2 | 0 | 25.286 |
-| V6.0.27 | 276 | 55 | 32 | 2 | 0 | 25.987 |
-| V6.0.28 | 277 | 52 | 32 | 2 | 0 | 25.028 |
-| **V6.0.29** | **281** | **52** | **32** | 2 | **0** | **25.451** |
+Each CPU uses two BSRAM blocks and **zero DSP cores**. MUX counts dedicated multiplexers in the routed netlist. The sum counts logic primitives. CPU CLS estimates occupied locations, including shared ones. Fmax covers the full design.
 
-Gowin reports resource counts for `system_cpu` after synthesis and Fmax for the full design after routing on the GW1NSR-LV4CQN48PC6/I5. Compared with [V6.0.28](docs/asic_reports/asic_v6.0.28.md), the CPU uses eight fewer dedicated multiplexers and four more LUTs. Estimated CPU occupancy fell from 195 to **189 CLS**. Both routes passed the 25 MHz phased constraints. Placement 2 and routing 1 gave +0.355 ns setup and +0.709 ns hold slack. Routing 2 reached 25.552 MHz.
+| Version | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
+| [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.25](docs/asic_reports/asic_v6.0.25.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.26](docs/asic_reports/asic_v6.0.26.md) | 199 | 275 | 55 | 32 | 106 | 413 | 25.286 |
+| [V6.0.27](docs/asic_reports/asic_v6.0.27.md) | 197 | 276 | 55 | 32 | 106 | 414 | 25.987 |
+| [V6.0.28](docs/asic_reports/asic_v6.0.28.md) | 195 | 277 | 52 | 32 | 106 | 415 | 25.028 |
+| **[V6.0.29](docs/asic_reports/asic_v6.0.29.md)** | **189** | **281** | **52** | **32** | **98** | **411** | **25.451** |
+
+V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.0.24.md) includes the V6.0.23 CLS and MUX audit. V6.0.24 onward uses [25 MHz phased constraints](script/asic/iram_yrx_25.sdc).
+
+V6.0.29 shares the load selector and reuses writeback logic for serial operations. Compared with V6.0.28, the CPU uses eight fewer dedicated multiplexers and four more LUT4s. Placement 2, route 1 passed with +0.355 ns setup and +0.709 ns hold slack. Route 2 reached 25.552 MHz.
 
 ## Benchmarks
 
-| Benchmark | Cycles | Instructions retired | Per MHz | 25 MHz | Board Fmax (25.451 MHz) |
+| Benchmark | Cycles | Instructions retired | Per MHz | 25 MHz | Fmax (25.451 MHz) |
 |---|---:|---:|---:|---:|---:|
 | CoreMark (Zmmul `-O3`) | 916,607 | 250,881 | 1.090980 | **27.27** | 27.77 |
 | Dhrystone (100 iterations, DMIPS) | 73,827 | 36,213 | 0.770927 | **19.27** | 19.62 |
@@ -92,9 +97,9 @@ One CoreMark iteration is too short for an official score. The 25 MHz and Fmax c
 
 Yosys and ABC mapping results are rounded to whole gate equivalents (GE). One GE corresponds to NAND2_X1 in Nangate45 and NAND2X0_RVT in SAED32. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells.
 
-## Estimated ASIC frequency
+## Earlier ASIC timing estimate (`e55e3af8`)
 
-For the falling-edge instruction fetch design (`e55e3af8`), OpenSTA estimates **151.47 MHz for the CPU alone** and **123.42 MHz for the full SoC** from synchronous setup timing.
+For this earlier falling-edge fetch design, OpenSTA estimates **151.47 MHz for the CPU alone** and **123.42 MHz for the full SoC** from synchronous setup timing.
 
 These are pre-layout estimates using Nangate45 (TT, 1.10 V, 25 °C), a standard-cell register file and an assumed 0.50 ns SRAM read delay. High-fanout nets exceed library limits, and the SoC has nine reset removal violations. Neither frequency has been verified on silicon or through timing signoff.
 

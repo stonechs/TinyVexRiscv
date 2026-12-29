@@ -6,15 +6,15 @@
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.29 CPU 的 ASIC 等效门数为 Nangate45 1,667 GE、SAED32 1,557 GE。FPGA 使用 281 LUT、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.090980 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.29_resources.svg)
+![AsicNano V6.0.29 CPU 的 ASIC 等效门数为 Nangate45 1,667 GE、SAED32 1,557 GE。FPGA 上 CPU 估算占用 189 CLS，使用 281 LUT4、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.090980 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.29_resources.svg)
+
+在 Tang Nano 4K 上，CPU 估算占用从 V6.0.28 的 195 CLS 降至 **189 CLS**，包含与外设共享的位置。图中等效门数不含寄存器堆。
+
+采用分阶段约束时，设计通过了 [25 MHz 时序检查](docs/asic_reports/asic_v6.0.29.md)。按该频率折算，RTL 仿真短测为 **27.27 CoreMark、19.27 DMIPS**。板级默认 27 MHz 配置未通过时序检查。
 
 *V6.0.23 流水线示意图*
 
 ![AsicNano V6.0.23 三级流水线，展示 ID、EX、MEM/WB、共享加减法器、写回字反馈和下降沿写回。](docs/asic_reports/asic_v6.0.23_pipeline.zh.png)
-
-图中等效门数（GE）不含寄存器堆。[ASIC 对比表](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
-
-25 MHz 下，仿真短测折算为 **27.27 CoreMark、19.27 DMIPS**。板级 PLL 仍为 27 MHz，该频率尚未通过时序验证。
 
 ## 选择适合的分支
 
@@ -29,16 +29,16 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 ### FPGA 资源与 Fmax
 
-各版本均采用 Tang Nano 4K 默认配置。资源取自 CPU 综合报告。在该器件的 **LUT4 架构**上，Gowin 将 LUT1 至 LUT4 每个实例都计为 1 个 LUT。Fmax 取整机布线后的静态时序分析结果。
+各版本均使用 Tang Nano 4K。资源列按 CPU 统计，**LUT4** 列将 Gowin 报告的 LUT1 至 LUT4 每个实例计为一个单元。Fmax 取整机布线后的静态时序分析结果。AsicNano 采用 25 MHz 分阶段约束，其他分支采用 27 MHz 约束。
 
-| 分支与版本 | LUT | FF | ALU | DSP 原语 | Fmax（MHz） |
+| 分支与版本 | LUT4 | FF | ALU | DSP 原语 | Fmax（MHz） |
 |---|---:|---:|---:|---|---:|
 | [AsicNano V6.0.29](docs/asic_reports/asic_v6.0.29.md) | **281** | 52 | 32 | **0** | 25.451 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
-| [atto V7.1.6](https://github.com/stonechs/TinyVexRiscv/blob/470edeeb4fd5d06a561d7bdbfafabcb6e1473f02/EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **30.568** |
+| [atto V7.1.7](https://github.com/stonechs/TinyVexRiscv/blob/7c49fd9cc8b656450e9dee4b9544a1513b080e63/EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **33.452** |
 
-area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个物理 DSP 块。**AsicNano 不使用 DSP Core**，与 atto V7.1.6 相比少用 59 个 LUT，多用 37 个 FF。
+area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个物理 DSP 块。**AsicNano 不使用 DSP Core**，与 atto V7.1.7 相比少用 58 个 LUT4，多用 37 个 FF。
 
 ### 每 MHz 跑分与 27 MHz 总分
 
@@ -49,32 +49,37 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 | AsicNano V6.0.29 | 1.090980 | 0.770927 | 29.46 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| atto V7.1.7 | 1.992973 | 0.785828 | 53.81 | 21.22 |
 
-例如，`ADD x3, x1, x2` 后紧跟 `SUB x4, x3, x5` 时，area 可将加法结果直接送给减法指令，fazy 需要等待写回。表中 area 的 CPU 比 fazy 多用 177 个 LUT 和 47 个 FF，CoreMark/MHz 高约 32.7%。
+例如，`ADD x3, x1, x2` 后紧跟 `SUB x4, x3, x5` 时，area 可将加法结果直接送给减法指令，fazy 需要等待写回。表中 area 的 CPU 比 fazy 多用 177 个 LUT4 和 47 个 FF，CoreMark/MHz 高约 32.7%。
 
 ### 各分支近期改动
 
 - **area V4.8.62** 调整共享 PC 加法器的进位链，整机 Fmax 从 25.608 提升到 27.007 MHz。27 MHz 下建立余量仅 0.010 ns。
-- **fazy V5.0.36** 的默认版和 IRQ 版共用 DSP 数据通路。表中默认关闭 IRQ。启用 IRQ 后，CPU 使用 333 LUT、69 FF、11 ALU，整机 Fmax 为 29.365 MHz。
-- **atto V7.1.6** 由综合器推断加载低字节的首级选择逻辑。与 V7.1.5 相比，CPU 少用 8 个专用 MUX，多用 9 个 LUT，仍只用 15 个逻辑 FF。整机节省 6 个 CLS，Fmax 从 33.294 降到 30.568 MHz。两项跑分的周期数保持不变。
+- **fazy V5.0.36** 的默认版和 IRQ 版共用 DSP 数据通路。表中默认关闭 IRQ。启用 IRQ 后，CPU 使用 333 LUT4、69 FF、11 ALU，整机 Fmax 为 29.365 MHz。
+- **atto V7.1.7** 复用 PC 基址并重排 DSP 预装字段。相比 V7.1.6，CPU 少用 1 个 LUT4 和 2 个专用 MUX，仍使用 15 个逻辑 FF。Fmax 从 30.568 提升至 33.452 MHz。两项跑分周期数保持不变。
 
 ## FPGA 资源
 
-| 版本 | LUT | FF | ALU | BSRAM | DSP Core | 整机 Fmax（MHz） |
-|---|---:|---:|---:|---:|---:|---:|
-| V6.0.23 | 252 | 66 | 32 | 2 | 0 | 27.300 |
-| V6.0.25 | 270 | 55 | 32 | 2 | 0 | 25.028 |
-| V6.0.26 | 275 | 55 | 32 | 2 | 0 | 25.286 |
-| V6.0.27 | 276 | 55 | 32 | 2 | 0 | 25.987 |
-| V6.0.28 | 277 | 52 | 32 | 2 | 0 | 25.028 |
-| **V6.0.29** | **281** | **52** | **32** | 2 | **0** | **25.451** |
+各版 CPU 均使用 2 个 BSRAM 和 **0 个 DSP Core**。MUX 统计布线网表中的专用选择器。合计列统计逻辑原语数量，CPU CLS 列估算实际占用的位置数，包含共享位置。Fmax 为整机布线结果。
 
-器件为 GW1NSR-LV4CQN48PC6/I5。资源取自 Gowin 综合报告的 `system_cpu` 层级，Fmax 取自整机布线时序报告。相比 [V6.0.28](docs/asic_reports/asic_v6.0.28.md)，CPU 少用 8 个专用 MUX，多用 4 个 LUT，估算占用从 195 降至 **189 CLS**。25 MHz 分阶段约束下，两种布线均通过。布局 2、布线 1 的建立和保持余量分别为 +0.355 ns、+0.709 ns，布线 2 的 Fmax 为 25.552 MHz。
+| 版本 | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax（MHz） |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
+| [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.25](docs/asic_reports/asic_v6.0.25.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.26](docs/asic_reports/asic_v6.0.26.md) | 199 | 275 | 55 | 32 | 106 | 413 | 25.286 |
+| [V6.0.27](docs/asic_reports/asic_v6.0.27.md) | 197 | 276 | 55 | 32 | 106 | 414 | 25.987 |
+| [V6.0.28](docs/asic_reports/asic_v6.0.28.md) | 195 | 277 | 52 | 32 | 106 | 415 | 25.028 |
+| **[V6.0.29](docs/asic_reports/asic_v6.0.29.md)** | **189** | **281** | **52** | **32** | **98** | **411** | **25.451** |
+
+V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic_reports/asic_v6.0.24.md)的基线审计。自 V6.0.24 起采用 [25 MHz 分阶段约束](script/asic/iram_yrx_25.sdc)。
+
+V6.0.29 共享 Load 选择器，乘移反馈复用写回逻辑。相比 V6.0.28，CPU 少用 8 个专用 MUX，多用 4 个 LUT4。布局 2、布线 1 的建立和保持余量分别为 +0.355 ns、+0.709 ns。布线 2 的 Fmax 为 25.552 MHz。
 
 ## 跑分
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | 板级 Fmax（25.451 MHz） |
+| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | Fmax（25.451 MHz） |
 |---|---:|---:|---:|---:|---:|
 | CoreMark（Zmmul `-O3`） | 916,607 | 250,881 | 1.090980 | **27.27** | 27.77 |
 | Dhrystone（100 次，DMIPS） | 73,827 | 36,213 | 0.770927 | **19.27** | 19.62 |
@@ -92,9 +97,9 @@ CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax �
 
 Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 NAND2_X1 和 NAND2X0_RVT 为 1 GE。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
 
-## ASIC 频率估算
+## 历史版本 ASIC 频率估算（`e55e3af8`）
 
-下降沿取指版（`e55e3af8`）经 OpenSTA 同步建立时序分析，估算最高频率为 **CPU 单独 151.47 MHz**、**整机 123.42 MHz**。
+该下降沿取指版本经 OpenSTA 同步建立时序分析，估算最高频率为 **CPU 单独 151.47 MHz**、**整机 123.42 MHz**。
 
 以上仅为布局布线前的估算。采用 Nangate45（TT、1.10 V、25 °C），寄存器堆展开为标准单元，假设 SRAM 读取延迟为 0.50 ns。部分高扇出网络超出库限制，整机仍有 9 个异步复位移除违例。两个频率均未经时序签核或硅片实测。
 
