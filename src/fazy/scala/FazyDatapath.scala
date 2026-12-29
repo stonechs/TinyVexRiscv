@@ -30,11 +30,6 @@ private object Cells {
     cell.S0 := sel
     cell.O
   }
-  // A MUX2_LUT6/7/8 tree must start with MUX2_LUT5 cells. Each
-  // needs a local LUT on one pin. Pack a spare pin of an existing LUT
-  // alongside a raw signal. Only the raw input is selected.
-  def leaf(raw: Bool, local: Bool): Bool = wide(local, raw, True)
-
   def any5(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool): Bool =
     wide(a || b || c || d, True, e)
 
@@ -312,17 +307,9 @@ class FazyShift extends LightShifterPlugin {
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
       val more = Mux(mul, Mux(high, !drain, position.orR), amount.orR)
-      // The upper load-result LUTs are free to anchor one bank of
-      // the multiplier scan tree. Keep the other bank on the normal
-      // inferred mux to limit placement pressure.
-      val wb = memory.output(REGFILE_WRITE_DATA)
-      val leaves = (0 until 16).map(i => Cells.leaf(input(RS1)(i), wb(16+i)))
-      val pairs = (6 to 8).foldLeft(leaves) { (row, level) =>
-        row.grouped(2).map(p => Cells.wide(p(0), p(1), index(level-6), level)).toVector
-      }
-      val lo = Mux(index(3), pairs(1), pairs(0))
-      val hi = input(RS1)(31 downto 16)(index(3 downto 0))
-      insert(MUL_BIT) := !drain && Mux(index(4), hi, lo)
+      // Let synthesis choose the RS1 bit selector. No writeback signal
+      // is needed on any input of the multiplier selection tree.
+      insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
       // Once running, funct3[2] alone distinguishes left from right
       // shift. The top feedback bit carries the right-shift fill.
