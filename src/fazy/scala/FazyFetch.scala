@@ -53,6 +53,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
   object FETCHED extends Stageable(Bool)
+  object REDIRECT extends Stageable(Bool)
   object TARGET_PENDING extends Stageable(Bool)
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
@@ -82,7 +83,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val cd = ClockDomain.current
       val falling = cd.copy(config = cd.config.copy(clockEdge = FALLING))
       val base = falling(Reg(UInt(width bits)) init(U((BigInt(1) << width) - 4, width bits)))
-      val fetched = falling(RegNext(iBus.cmd.fire) init(False))
+      // The board registers cmd.fire on the same falling edge as IRAM.
+      val fetched = iBus.rsp.valid
       execute.insert(FETCHED) := fetched
       response.ready := True
       iBusRsp.output.valid := fetched
@@ -139,12 +141,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 
-      val redirect = branch.jumpInterface.valid
-      val pending = RegInit(False)
+      execute.insert(REDIRECT) := branch.jumpInterface.valid
+      val pending = execute.input(TARGET_PENDING)
       // MEM and initial/refill cycles own the PC adder. EX and MEM
       // never overlap, even for independent or bitwise instructions.
       val slot = !execute.arbitration.isValid
-      execute.insert(TARGET_PENDING) := pending
       execute.insert(PC_SLOT) := slot
       execute.insert(PC_BASE) := base
       execute.insert(SHARED_PC) := base.resize(32)
@@ -158,16 +159,15 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       fetchPc.pc.removeAssignments() := request
       // A rejected fetch can retry after retirement, using the same
       // branch, offset and old rs1. No EX cycle may overwrite DO.
+      // Reset releases on a rising edge. The first falling edge can
+      // already sample PC 0, so the generic boot delay is unnecessary.
+      fetchPc.output.valid.removeAssignments() := !fetcherHalt && !ClockDomain.current.isResetActive
       val canIssue = slot && !memory.arbitration.isStuck && !fetched
       issue.halt setWhen(issue.input.valid && (!canIssue || !iBus.cmd.ready))
       iBus.cmd.valid := issue.input.valid && canIssue
       iBus.cmd.pc := request
       falling {
         when(iBus.cmd.fire) { base := request.resize(width) }
-      }
-      when(fetched) { pending := False }
-      when(redirect) {
-        pending := True
       }
     }
   }

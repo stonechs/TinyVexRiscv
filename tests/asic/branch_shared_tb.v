@@ -8,10 +8,17 @@ module branch_shared_tb;
   integer i, seed = 605, checks = 0, results = 0;
   reg [31:0] imm;
   reg [31:0] held = 32'h13;
+  // Model the board IRAM: ready is tied high and both outputs are
+  // captured on the falling edge of an accepted fetch.
+  reg fetch_valid = 0;
+  always @(negedge clk or posedge reset) begin
+    if (reset) fetch_valid <= 0;
+    else fetch_valid <= dut.iBus_cmd_valid;
+  end
   always @(negedge clk) if (!reset && dut.iBus_cmd_valid) held <= insn;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
-    .iBus_cmd_ready(1'b1), .iBus_rsp_valid(1'b0),
+    .iBus_cmd_ready(1'b1), .iBus_rsp_valid(fetch_valid),
     .iBus_rsp_payload_inst(held), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b0), .dBus_rsp_error(1'b0));
   always #5 clk = ~clk;

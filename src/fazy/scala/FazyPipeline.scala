@@ -36,8 +36,13 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val normal = Mux(op(3) && op(2), B"1101", op)
       val code = Mux(oddOp, B"11" ## unsupported ## False, normal)
       val running = execute.input(shift.RUNNING)
-      val top = Reg(Bool())
-      execute.insert(shift.TOP_BIT) := top
+      // Only a running multiply/shift needs the extra bit. In the PC
+      // slot it holds a redirect across rejected fetches instead.
+      val topOrRedirect = RegInit(False)
+      execute.insert(shift.TOP_BIT) := topOrRedirect
+      // The target selector is only consumed when EX is empty. During
+      // a serial EX step the same bit can be high without requesting a fetch.
+      execute.insert(fetch.TARGET_PENDING) := topOrRedirect
       val memOp = code(3 downto 1) === B"000"
       val intOp = code(3 downto 1) === B"010"
       val jump = code(3 downto 1) === B"101"
@@ -66,15 +71,17 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
         (shiftOp && (fn30 || (!i(14) && !i(25)))))
       val nextSerial = execute.input(shift.CONTINUE)
-      when(execute.arbitration.isValid && !execute.arbitration.isStuckByOthers &&
-          (running || nextSerial)) {
-        val fill = Mux(running, top, i(14) && fn30 && execute.input(RS1).msb)
+      when(execute.arbitration.isValid && !execute.arbitration.isStuckByOthers) {
+        val fill = Mux(running, topOrRedirect, i(14) && fn30 && execute.input(RS1).msb)
         // The first low-MUL step may put RS1 into the accumulator.
         // Use the idle top bit to discard it on just the next step.
         val mulTop = Mux(i(13 downto 12).orR, execute.input(shift.MUL_TOP),
           !running && !execute.input(RS1).msb)
-        top := Mux(mul, mulTop, fill)
+        // Drop the fill/carry on the final step, before the PC slot.
+        topOrRedirect := nextSerial && Mux(mul, mulTop, fill)
       }
+      when(execute.input(fetch.FETCHED)) { topOrRedirect := False }
+      when(execute.input(fetch.REDIRECT)) { topOrRedirect := True }
       ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
       val isLoad = memOp && !code(0)

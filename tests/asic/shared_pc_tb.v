@@ -8,7 +8,7 @@ module shared_pc_tb;
   wire [31:0] pc;
   wire valid;
   integer delay_left = 0, retired = 0, retries = 0, mem_fetch = 0, held = 0;
-  reg [31:0] expected [0:16];
+  reg [31:0] expected [0:20];
   wire ready = delay_left == 0;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
@@ -49,7 +49,13 @@ module shared_pc_tb;
         68:   inst <= 32'h00030463; // beq x6,x0,8
         72:   inst <= 32'h00018463; // beq x3,x0,8
         80:   inst <= 32'h00130393; // addi x7,x6,1
-        84:   inst <= 32'h00702023; // sw x7,0(x0)
+        // The sign-fill bit must clear before sequential fetch. Then
+        // hold a redirect through retries and resume with zero fill.
+        84:   inst <= 32'hff800413; // addi x8,x0,-8
+        88:   inst <= 32'h40245493; // srai x9,x8,2
+        92:   inst <= 32'h0080006f; // jal x0,8
+        100:  inst <= 32'h0014d513; // srli x10,x9,1
+        104:  inst <= 32'h00702023; // sw x7,0(x0)
         default: inst <= 32'h00002023; // poison speculative fetches
       endcase
     end
@@ -60,14 +66,16 @@ module shared_pc_tb;
       retired <= retired + 1;
     end
     if (dut.dBus_cmd_valid) begin
-      // Of eight control instructions, six redirect and two fall
-      // through. All ten other successors are fetched on the MEM falling edge.
-      if (retired != 16 || retries != 12 || mem_fetch != 10 || held != 8 ||
+      // Of nine control instructions, seven redirect and two fall
+      // through. All thirteen other successors are fetched on the MEM falling edge.
+      if (retired != 20 || retries != 14 || mem_fetch != 13 || held != 9 ||
+          dut.RegFilePlugin_regFile[9] !== 32'hfffffffe ||
+          dut.RegFilePlugin_regFile[10] !== 32'h7fffffff ||
           dut.dBus_cmd_payload_wr !== 1 || dut.dBus_cmd_payload_data !== 37 ||
           dut.RegFilePlugin_regFile[1] !== 4 || dut.RegFilePlugin_regFile[2] !== 8192 ||
           dut.RegFilePlugin_regFile[5] !== 16)
         $fatal(1,"bad completion index=%0d retries=%0d fetches=%0d",retired,retries,mem_fetch);
-      $display("PASS shared PC instructions=17 retries=%0d MEM fetches=%0d",retries,mem_fetch);
+      $display("PASS shared PC instructions=21 retries=%0d MEM fetches=%0d",retries,mem_fetch);
       $finish;
     end
   end
@@ -78,8 +86,14 @@ module shared_pc_tb;
     expected[7]=60; expected[8]=64; expected[9]=60; expected[10]=64;
     expected[11]=60; expected[12]=64; expected[13]=68; expected[14]=72;
     expected[15]=80; expected[16]=84;
+    expected[17]=88; expected[18]=92; expected[19]=100; expected[20]=104;
     repeat (4) @(negedge clk);
+    if (valid !== 0) $fatal(1,"fetch during reset");
+    // As in the SoC, release immediately after a rising edge.
+    @(posedge clk);
     #1 reset = 0;
+    @(negedge clk);
+    if (valid !== 1 || pc !== 0) $fatal(1,"missed first falling-edge fetch");
     repeat (160) @(negedge clk);
     $fatal(1,"timeout index=%0d",retired);
   end
