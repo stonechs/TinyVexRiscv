@@ -68,9 +68,8 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       val load = input(MEMORY_ENABLE)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
-      // Each raw byte comes from the board read-data LUTs. Pair each
-      // lane with the ordinary result first, then select the byte. On a
-      // non-load every lane carries the same result regardless of address.
+      // Select the addressed byte once, then choose between that byte
+      // and the ordinary result. The ordinary path is independent of lane.
       val bottom = Bits(8 bits)
       if (!fullReadMux) {
         // With a narrow timer some RAM outputs bypass the board LUTs.
@@ -78,10 +77,10 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
         val shifted = raw.subdivideIn(8 bits)
         bottom := Mux(load, shifted(lane), ordinary(7 downto 0))
       } else for (i <- 0 until 8) {
-        val bytes = (0 until 4).map(j => Cells.wide(ordinary(i), raw(8*j+i), load))
-        val lo = Cells.wide(bytes(0), bytes(1), lane(0), 6)
-        val hi = Cells.wide(bytes(2), bytes(3), lane(0), 6)
-        bottom(i) := Cells.wide(lo, hi, lane(1), 7)
+        val lo = Cells.wide(raw(i), raw(i+8), lane(0))
+        val hi = Cells.wide(raw(i+16), raw(i+24), lane(0))
+        val selected = Cells.wide(lo, hi, lane(1), 6)
+        bottom(i) := Mux(load, selected, ordinary(i))
       }
       val upperSign = Mux(lane === 2, raw(31), raw(15))
       val lb = mem(13 downto 12) === B"00"
@@ -300,13 +299,16 @@ class FazyShift extends LightShifterPlugin {
       val firstAmount = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0),
         input(INSTRUCTION)(24 downto 20)).asUInt
       val high = op.orR
-      val drain = mul && high && running && count === 31
       val position = Mux(running, count, U(31, 5 bits))
       val index = Mux(high, ~position, position)
-      val amount = Mux(running, count, firstAmount)
+      // High products use inverted positions. Index zero is the drain
+      // only while running, since the first cycle also selects bit zero.
+      val drain = mul && high && running && !index.orR
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
-      val more = Mux(mul, Mux(high, !drain, position.orR), amount.orR)
+      // Shifts load N directly, then perform the last step at count 1.
+      val more = Mux(mul, Mux(high, !drain, position.orR),
+        Mux(running, count =/= 1, firstAmount.orR))
       // Let synthesis choose the RS1 bit selector. No writeback signal
       // is needed on any input of the multiplier selection tree.
       insert(MUL_BIT) := !drain && input(RS1)(index)
@@ -323,7 +325,7 @@ class FazyShift extends LightShifterPlugin {
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
       val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"110"
       when(continue && !arbitration.isStuckByOthers) {
-        count := Mux(!running && mul, mulStart.asUInt, amount - 1)
+        count := Mux(!running && mul, mulStart.asUInt, Mux(running, count - 1, firstAmount))
       }
       arbitration.haltItself setWhen(continue)
       when(!arbitration.isStuckByOthers) {
