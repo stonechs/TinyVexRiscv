@@ -1,3 +1,79 @@
+# Atto V7.1.5 默认版加载写回选择器优化
+
+2026-12-29。从正式标签 `atto-v7.1.4`（`b40ed41135e3090d8ff6e121cecee69d19757ad9`）建立 `exp/atto-v714-cls` 分支，在 `experiments/atto-v714-cls/` 独立构建。只修改 CPU 的 `FazyDBus`，沿用原寄存器堆、指令和数据 RAM、DSP、SoC 和约束。正式分支 `atto` 合入实验提交 `31601dfb`，本地标签 `atto-v7.1.5`，交付目录 `dist/V7.1.5/`。
+
+## 结果
+
+目标是在保持两拍执行和 27 MHz 时序的前提下降低 CLS。布局布线只给出整机 CLS，本轮 CPU 改动使整机从 357 降至 354 CLS（−0.84%）。同时 Fmax 提高 4.521 MHz（+15.7%）。原语总数有所增加。
+
+| 资源 | V7.1.4 | V7.1.5 | 变化 |
+|---|---:|---:|---:|
+| CPU LUT | 319 | 331 | +12 |
+| CPU MUX（5 / 6） | 98（90 / 8） | 90（82 / 8） | −8 |
+| CPU ALU | 11 | 11 | 0 |
+| CPU LUT+MUX+ALU | 428 | 432 | +4 |
+| CPU FF | 15 | 15 | 0 |
+| 整机 LUT | 512 | 528 | +16 |
+| 整机 MUX（5 / 6） | 156（132 / 24） | 148（124 / 24） | −8 |
+| 整机 ALU | 45 | 45 | 0 |
+| 整机 LUT+MUX+ALU | 713 | 721 | +8 |
+| 整机 FF | 146 | 146 | 0 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
+| MULTALU36X18 宏 / 物理 DSP | 2 / 1 | 2 / 1 | 0 / 0 |
+| 整机 CLS | 357 | 354 | −3 |
+| Fmax（MHz） | 28.773 | 33.294 | +4.521 |
+| 27 MHz 建立 / 保持余量（ns） | 2.283 / 0.708 | 7.002 / 0.709 | +4.719 / +0.001 |
+
+目标为 Tang Nano 4K，Gowin Education 1.9.11.03，布局 2、布线 2。CPU 的 LUT、FF 和 ALU 来自综合 XML 的 system_cpu 子树，整机资源来自布线报告，MUX 按布线网表实例统计。CPU 主层增加 8 LUT，ExMulShift 层增加 4 LUT，CPU 外增加 4 LUT。CPU 外的 MUX 保持 58。最终版建立和保持违例均为零，最紧建立路径从上半 DSP 的 DOUT[1] 经 EX 译码、ALU 逻辑和跳转判断到 PC 进位链及 heldPc[10]。布局改变会影响写回以外的路径，频率差为本次布线实测。
+
+## 设计与筛选
+
+- 写回 [15:8] 原来连续使用两个 MUX2_LUT5。现在由普通逻辑选择读数的字节 1 或 3，仅在最后一级用专用 MUX 选择 RAM 或 DSP 写回。保持地址低两位等于 2 时选字节 3 的原有条件。
+- 写回 [7:0] 原来将 DSP 与字节 0 配对，现在与字节 1 配对。非加载仍取 DSP，加载时按字节地址 0 至 3 选择原数据。无新增寄存器或控制状态。
+- 下表列出实验树 `build/` 内的代表性筛选目录。选取最小 CLS，在同面积时优先较高的 Fmax。仅最终推荐方案做完整回归。临时筛选开关未保留在正式源码内。
+
+| 目录和试验 | CPU LUT | CPU MUX | 整机 CLS | MHz |
+|---|---:|---:|---:|---:|
+| base，V7.1.4 | 319 | 98 | 357 | 28.773 |
+| priority，DSP 反馈优先取低积 | 323 | 101 | 366 | 30.681 |
+| mask，DSP 反馈分路选通 | 337 | 96 | 370 | 32.370 |
+| cin，顺序 PC 增量移到 CIN | 320 | 98 | 365 | 31.284 |
+| mid，去掉写回低字节的 MUX6 | 328 | 90 | 362 | 33.030 |
+| upper，写回高字节的末级改为普通逻辑 | 328 | 90 | 371 | 27.758 |
+| odd，仅将 DSP 与字节 1 配对 | 319 | 98 | 357 | 29.134 |
+| half，仅改变半字路径的首级选择 | 331 | 90 | 354 | 32.834 |
+| half_cin，半字选择加 PC 进位 | 327 | 90 | 355 | 32.533 |
+| half_odd，半字首级选择并重排低字节 | 331 | 90 | 354 | 33.294 |
+
+## 构建和复核
+
+在 V7.1.5 的干净工作树中执行，输出在 `build/v715_socdsp0_soc/`。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.5 -Gowin (Get-Command gw_sh.exe).Source
+$d='build/v715_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.5
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.5
+```
+
+实验树的 base 与 V7.1.4 正式版网表和位流仅创建时间不同。V7.1.5 与 V7.1.4 的顶层、CST、SDC、构建 Tcl、RF 初始化映像和固件均逐字节一致。最终版把低字节控制条件提到循环外共享，和筛选版 half_odd 的网表有内部网络名称差异，两者位流仅创建时间不同。
+
+写回低两字节的选择式做了 1024 组逐位布尔组合核对，涵盖四个字节输入、两路普通写回位、加载、字节宽度标志及地址低两位。Icarus 定向回归 21/21 通过，包含 3328 项地址与暂停检查、208 项延迟加载与符号扩展检查。JTAG 同步应答、状态和地址边界通过。
+
+| Verilator 短测 | 周期 | 退休指令 | 每 MHz | 27 MHz 折算 | 33.294 MHz 折算 |
+|---|---:|---:|---:|---:|---:|
+| CoreMark | 501763 | 250881 | 1.992973 | 53.81 | 66.35 |
+| Dhrystone 100 次（DMIPS） | 72427 | 36213 | 0.785828 | 21.22 | 26.16 |
+
+周期、退休指令数和 EX 有效周期与 V7.1.4 一致。CoreMark 为短测，未达到正式计分的 10 秒要求。未做实板验证或 SDF 回标。
+
+正式构建的 MuraxJtag.v 与实验树 `build/v714_socdsp0_soc/` 的最终版本逐字节一致。工程 22 项、附件 2 项 SHA-256 校验通过，ZIP 内 23 个文件与交付目录一致。解压到 `build/v715_rebuild/` 执行 `gw_sh.exe build_gowin.tcl`，正式构建、实验版和解压重建的布线网表及位流仅创建时间不同。
+
 # Atto V7.1.4 默认版 CPU 选择器优化
 
 2026-12-29，实验分支 `exp/atto-v713-cls`，从 `atto` 的 `873337114331e8220ffff40ad6d3674d0f56f407` 建立。实验树在 `experiments/atto-v713-cls/`，独立构建。仅修改 CPU 数据通路，未改变寄存器堆、存储器、SoC、板级约束和跑分固件。保留两拍执行、暂停协议和现有物理 DSP 配置。正式分支 `atto` 合入实验提交 `8ebbb6e8`，本地标签 `atto-v7.1.4`，交付目录 `dist/V7.1.4/`。
