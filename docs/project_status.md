@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-28 AsicNano V6.0.23 下降沿取指实验
+
+实验分支 `exp/asic6023-iram` 直接利用指令 RAM DO。CPU 55 FF、261 LUT、200 MUX，整机 182 FF、494 LUT、224 MUX、402 CLS。功能回归通过，CoreMark 和 Dhrystone 补取空拍清零。首次功能修正后的整机 Fmax 为 14.272 MHz，27 MHz 仍有建立违例，按要求留待后续优化。正式版未改动。见[实验记录](asic_reports/asic6023-iram.md)。
+
 ## 2026-12-28 AsicNano V6.0.23 恢复 V6.0.21 硬件设计
 
 从 `asic-v6.0.21` 恢复乘移计数和乘数选位逻辑，保留 V6.0.22 历史。生成的 RTL、两库 GE 和仿真跑分与 V6.0.21 一致。CPU 252 LUT、66 FF，整机 480 LUT、193 FF、406 CLS，Fmax 27.300 MHz。相对 V6.0.22，寄存器堆单列时两库 GE 均下降，SAED32 展开时增加 550 GE。详见[验证报告](asic_reports/asic_v6.0.23.md)。未上板。

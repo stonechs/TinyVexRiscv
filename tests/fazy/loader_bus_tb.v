@@ -23,7 +23,8 @@ module loader_bus_tb;
     .io_jtag_tms(1'b0),.io_gpioA_read(1'b0));
   task transfer(input [31:0] a,input w,input [31:0] value);
     begin
-      @(negedge clk); addr=a; data=value; cyc=1; we=w;
+      // Drive after rising edge, allow both memory banks to sample.
+      #1; addr=a; data=value; cyc=1; we=w;
       @(posedge clk); #2;
       if (!w && rdt !== value) $fatal(1,"loader %h got %h want %h",a,rdt,value);
       if (a<8192 && dut.system_ramBus_rsp_payload_data !== 0) $fatal(1,"DRAM not cleared");
@@ -101,7 +102,7 @@ module loader_bus_tb;
     if(!dut.system_ramBus_cmd_valid || dut.system_instructionRam_io_loaderEnable)
       $fatal(1,"unchecked 0x3000 did not select DRAM");
     transfer('h2000,0,0);
-    @(negedge clk); addr='h4000; we=1; data=32'hcafed00d;
+    #1; addr='h4000; we=1; data=32'hcafed00d;
     @(posedge clk); #2;
     transfer(0,0,32'hcafed00d);
 `else

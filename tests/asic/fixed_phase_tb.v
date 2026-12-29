@@ -19,7 +19,10 @@ module fixed_phase_tb;
     .dBus_rsp_error(1'b0), .dBus_rsp_data(32'd8));
 
   always #5 clk = ~clk;
-  always @(posedge clk) if (!reset) begin
+  always @(negedge clk) if (!reset) begin
+    if (dut.memory_arbitration_isValid && (fetch !== (rsp_wait <= 1) ||
+        (fetch && pc !== 4*(index+1)))) $fatal(1,"wrong MEM fetch at %0d",index);
+    if (dut.execute_arbitration_isValid && fetch) $fatal(1,"fetch during EX");
     rsp <= fetch;
     if (fetch) case (pc)
       0:  inst <= 32'h00700093; // addi x1,x0,7
@@ -35,6 +38,8 @@ module fixed_phase_tb;
       40: inst <= 32'h00900533; // add x10,x0,x9
       default: inst <= 32'h00000013;
     endcase
+  end
+  always @(posedge clk) if (!reset) begin
     if (rsp_wait > 0) rsp_wait <= rsp_wait-1;
     if (dut.dBus_cmd_valid) begin
       if (cmd_wait > 0) cmd_wait <= cmd_wait-1;
@@ -57,7 +62,7 @@ module fixed_phase_tb;
           $fatal(1,"advanced while waiting for load");
       end else begin
         if (!dut.memory_arbitration_isFiring || !dut.decode_arbitration_isFiring ||
-            !fetch || pc !== 4*(index+2)) $fatal(1,"MEM issue/fetch at index %0d",index);
+            !rsp || dut.decode_PC !== 4*(index+1)) $fatal(1,"MEM issue/fetch at index %0d",index);
         if (index==10) begin
           if (loads!=1 || stores!=1 || waits!=3 || writes!=10) $fatal(1,"bad totals");
           $display("PASS alternating EX/MEM instructions=11 writes=10 cmd_wait=2 rsp_wait=3");

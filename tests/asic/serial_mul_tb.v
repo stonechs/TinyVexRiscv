@@ -18,13 +18,16 @@ module serial_mul_tb;
   reg [31:0] edges [0:7];
   integer i, j, seed = 602;
   always #5 clk = ~clk;
+  reg [31:0] held = 32'h13;
+  always @(negedge clk) if (!reset && dut.iBus_cmd_valid) held <= insn;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
+    .iBus_cmd_ready(1'b1), .iBus_rsp_payload_inst(held), .iBus_rsp_valid(1'b0), .iBus_rsp_payload_error(1'b0),
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(wait_left == 1),
     .dBus_rsp_error(1'b0), .dBus_rsp_data(response));
 
   always @(posedge clk) if (!reset) begin
-    if (dut.decode_arbitration_isFiring) issued_insn <= insn;
+    if (dut.decode_arbitration_isFiring) issued_insn <= held;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left > 1) $fatal(1,"bad bus command");
       response <= dut.dBus_cmd_payload_address[2] ? y : x;
@@ -73,7 +76,7 @@ module serial_mul_tb;
   always @(negedge clk) if (!reset) begin
     if (dut.execute_FazyShift_running && dut.memory_arbitration_isValid !== 0)
       $fatal(1,"intermediate result entered MEM as valid");
-    // The feedback bit is shared with the opcode. It must not change
+    // The RAM output must not change
     // the decoded instruction during EX or leak into the retiring opcode.
     if (dut.execute_arbitration_isValid && dut.execute_INSTRUCTION !== issued_insn)
       $fatal(1,"EX %h expected %h",dut.execute_INSTRUCTION,issued_insn);
@@ -92,7 +95,7 @@ module serial_mul_tb;
     begin
       insn = op;
       @(posedge clk);
-      while (dut.decode_arbitration_isStuck) @(posedge clk);
+      while (!dut.decode_arbitration_isFiring) @(posedge clk);
       if (op[11:7] != 0) begin
         expected[issued] = {op[11:7], result};
         issued = issued + 1;
@@ -124,8 +127,6 @@ module serial_mul_tb;
   endtask
 
   initial begin
-    force dut.decode_INSTRUCTION = insn;
-    force dut.decode_arbitration_isValid = 1'b1;
     repeat (2) @(negedge clk);
     #1 reset = 0;
     edges[0]=0; edges[1]=1; edges[2]=2; edges[3]=32'hffffffff;
@@ -188,7 +189,7 @@ module serial_mul_tb;
       if (i!=1 || j>=4) begin
         insn = {i[6:0],5'd2,5'd1,j[2:0],5'd3,7'h33};
         @(posedge clk);
-        while (dut.decode_arbitration_isStuck) @(posedge clk);
+        while (!dut.decode_arbitration_isFiring) @(posedge clk);
         #1;
         if (dut.execute_IS_MUL !== 0 || dut.execute_REGFILE_WRITE_VALID !== 0)
           $fatal(1,"unexpected odd OP decode %h",insn);

@@ -34,7 +34,7 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
         val port = rf.writePort.setName("lastStageRegFileWrite")
         port.address := memory.output(INSTRUCTION)(11 downto 7).asUInt
         // FazyPipeline decodes rd and the write enable (excluding x0)
-        // from the same held instruction until the MEM write commits.
+        // from IRAM DO, which changes only after this edge.
         port.valid := memory.arbitration.isFiring && memory.output(REGFILE_WRITE_VALID)
         port.data := memory.output(REGFILE_WRITE_DATA)
       }

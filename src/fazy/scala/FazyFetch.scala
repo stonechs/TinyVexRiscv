@@ -52,6 +52,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
+  object FETCHED extends Stageable(Bool)
   object TARGET_PENDING extends Stageable(Bool)
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
@@ -76,11 +77,15 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
-      // Hold the prefetched instruction throughout EX. A blocked MEM
-      // may fill an empty response slot, but cannot overwrite it.
-      response.ready := !response.valid || iBusRsp.output.ready
-      iBusRsp.output.valid := response.valid
-      val base = Reg(UInt(width bits)) init(U((BigInt(1) << width) - 4, width bits))
+      // IRAM, its word address and the issue token sample the same falling
+      // edge. DO remains the instruction register until MEM can commit.
+      val cd = ClockDomain.current
+      val falling = cd.copy(config = cd.config.copy(clockEdge = FALLING))
+      val base = falling(Reg(UInt(width bits)) init(U((BigInt(1) << width) - 4, width bits)))
+      val fetched = falling(RegNext(iBus.cmd.fire) init(False))
+      execute.insert(FETCHED) := fetched
+      response.ready := True
+      iBusRsp.output.valid := fetched
       iBusRsp.output.pc := (base(width-1 downto 2) @@ U"00").resize(32)
       iBusRsp.output.rsp.inst := iBus.rsp.inst
       iBusRsp.output.rsp.error := False
@@ -90,8 +95,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // EX slot next cycle, retaining the old rs1 for JALR rd == rs1.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
-      val ex = execute.input(pipeline.service(classOf[FazySrc]).HIGH_IMM) ##
-        execute.input(INSTRUCTION)(24 downto 0)
+      val ex = execute.input(INSTRUCTION)
       val ei = Riscv.IMM(ex)
       val ctrl = execute.input(BRANCH_CTRL)
       val indirect = ctrl === BranchCtrlEnum.JALR
@@ -107,6 +111,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         x(31 downto 12) ## low(0) ## ex(30 downto 25) ##
           low(4 downto 1) ## False
       }
+      val irqPending = if (interruptEnable) RegInit(False) else False
+      val irqAddress = if (interruptEnable) Reg(UInt(width bits)) else null
       if (interruptEnable) {
         // Accept at the Decode boundary. Older EX redirects take priority.
         // The interrupted instruction is removed before entering EX.
@@ -128,6 +134,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         when(leave) { inInterrupt := False }
         // The board stretches reset across several rising edges.
         when(ClockDomain.current.isResetActive || leave) { irqEpc := 0x20 }
+        when(fetched) { irqPending := irqJump.valid }
+        when(irqJump.valid) { irqAddress := irqEpc }
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 
@@ -138,32 +146,26 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val slot = !execute.arbitration.isValid
       execute.insert(TARGET_PENDING) := pending
       execute.insert(PC_SLOT) := slot
-      // Keep base on the current word when EX actually needs its PC.
-      // Other instructions still prefetch while issuing. The trace PC
-      // is independent and is pruned when tracing is not connected.
       execute.insert(PC_BASE) := base
-      val tracePc = RegNextWhen(base, decode.arbitration.isFiring)
-      execute.insert(SHARED_PC) := tracePc.resize(32)
-      val di = decode.output(INSTRUCTION)
-      val needPc = di(6) || (di(2) && !di(5))
-      val holdPc = decode.arbitration.isValid && needPc
+      execute.insert(SHARED_PC) := base.resize(32)
       execute.insert(PC_OFFSET) := offset.resize(width)
       execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
       execute.insert(branch.BRANCH_CALC) := targetBase
       val sum = execute.input(SRC_ADD).asUInt
       val address = (sum(width-1 downto 2) @@ U"00").resize(32)
       predictionJumpInterface.payload.removeAssignments() := address
-      val irq = if (interruptEnable) irqJump.valid else False
-      val request = if (interruptEnable) Mux(irq, irqJump.payload, address) else address
+      val request = if (interruptEnable) Mux(irqPending, irqAddress.resize(32), address) else address
       fetchPc.pc.removeAssignments() := request
-      val canIssue = ((slot && !holdPc) || irq) && !redirect
-      issue.halt setWhen(issue.input.valid && (!canIssue || !issue.output.ready || !iBus.cmd.ready))
-      iBus.cmd.valid := issue.input.valid && issue.output.ready && canIssue
+      // A rejected fetch can retry after retirement, using the same
+      // branch, offset and old rs1. No EX cycle may overwrite DO.
+      val canIssue = slot && !memory.arbitration.isStuck && !fetched
+      issue.halt setWhen(issue.input.valid && (!canIssue || !iBus.cmd.ready))
+      iBus.cmd.valid := issue.input.valid && canIssue
       iBus.cmd.pc := request
-      when(iBus.cmd.fire) {
-        base := request.resize(width)
-        pending := False
+      falling {
+        when(iBus.cmd.fire) { base := request.resize(width) }
       }
+      when(fetched) { pending := False }
       when(redirect) {
         pending := True
       }

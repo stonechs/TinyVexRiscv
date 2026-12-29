@@ -16,7 +16,7 @@ module pc_sweep_tb;
     .dBus_rsp_error(1'b0), .dBus_rsp_data(32'b0));
 
   always #5 clk=~clk;
-  always @(posedge clk) if (!reset) begin
+  always @(negedge clk) if (!reset) begin
     response <= valid && ready;
     if (valid && ready) begin
       if (pc !== (accepted % 2048)*4) $fatal(1,"fetch %0d got %h",accepted,pc);
@@ -31,20 +31,22 @@ module pc_sweep_tb;
       accepted <= accepted+1;
       inst <= 32'h00001197; // auipc x3,1
     end
+    if (!ready) begin
+      if (!valid || pc !== 4*(accepted%2048)) $fatal(1,"bad held request %h",pc);
+      blocked <= blocked+1;
+    end
+  end
+  always @(posedge clk) if (!reset) begin
+    ready <= !(issued>2048 && dut.execute_arbitration_isFiring);
     if (dut.decode_arbitration_isFiring) begin
       if (valid!==0) $fatal(1,"AUIPC prefetched at issue %0d",issued);
 
       issued <= issued+1;
     end
-    if (!ready) begin
-      if (!valid || pc !== 4*(accepted%2048)) $fatal(1,"bad held request %h",pc);
-      blocked <= blocked+1;
-    end
     if (dut.execute_arbitration_isValid && dut.execute_PC !== ((issued-1)%2048)*4)
       $fatal(1,"EX PC at issue %0d got %h",issued,dut.execute_PC);
   end
   always @(negedge clk) if (!reset) begin
-    ready <= !(issued>2048 && dut.memory_arbitration_isValid);
     if (dut.lastStageRegFileWrite_valid) begin
       if (dut.lastStageRegFileWrite_payload_address !== 3 ||
           dut.lastStageRegFileWrite_payload_data !== 4096+4*(writes%2048) ||

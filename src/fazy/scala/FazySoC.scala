@@ -153,7 +153,8 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
     instructionRam.io.loaderWrite := io.loaderWe
-    val instructionRspValid = RegNext(iBus.cmd.fire) init(False)
+    val iramClock = systemClockDomain.copy(config = systemClockDomain.config.copy(clockEdge = FALLING))
+    val instructionRspValid = iramClock(RegNext(iBus.cmd.fire) init(False))
     iBus.rsp.valid := instructionRspValid
     // The fetch unit clips every redirect, including traps, to pcWidth.
     // At most 13 bits address only the 8 KiB IRAM. Its output is ignored
@@ -163,7 +164,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
       iBus.rsp.error := False
     } else {
       val inRange = (iBus.cmd.pc & U(0x80002000L, 32 bits)) === 0
-      val validAddress = RegNextWhen(inRange, fetchRamEnable) init(False)
+      val validAddress = iramClock(RegNextWhen(inRange, fetchRamEnable) init(False))
       iBus.rsp.inst := Mux(validAddress, instructionRam.io.cpuData, B(0, 32 bits))
       iBus.rsp.error := !validAddress
     }

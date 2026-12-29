@@ -4,7 +4,7 @@
 module immediate_seed_tb;
   GSR GSR(1'b1);
   reg clk=0, reset=1, response=0;
-  reg [31:0] inst=0, expected;
+  reg [31:0] inst, expected; // Unknown until the first IRAM read.
   wire fetch;
   integer requests=0, checks=0;
   VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
@@ -27,12 +27,14 @@ module immediate_seed_tb;
     end
   endfunction
   always #5 clk=~clk;
-  always @(posedge clk) if (!reset) begin
+  always @(negedge clk) if (!reset) begin
     response <= fetch;
     if (fetch) begin
       inst <= instruction(requests[11:0]);
       requests = requests+1;
     end
+  end
+  always @(posedge clk) if (!reset) begin
     if (dut.execute_arbitration_isValid) begin
       expected = instruction(checks[11:0]);
       if (dut.execute_INSTRUCTION !== expected)
@@ -44,7 +46,7 @@ module immediate_seed_tb;
                dut.dBus_cmd_payload_address !== {27'b0,expected[11:7]})
              $fatal(1,"SB address at %0d",checks);
         2: if (dut.FazyFetch_offset !== {20'b0,expected[7],6'b0,expected[11:8],1'b0})
-             $fatal(1,"branch offset at %0d",checks);
+             $fatal(1,"branch offset at %0d got %h expected insn %h",checks,dut.FazyFetch_offset,expected);
         3: if (dut.FazyFetch_offset !== {20'b0,expected[20],6'b0,expected[24:21],1'b0})
              $fatal(1,"jump offset at %0d",checks);
       endcase

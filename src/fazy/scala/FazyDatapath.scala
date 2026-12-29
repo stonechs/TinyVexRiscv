@@ -104,26 +104,14 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
         writeData(i) := Cells.wide(normal, raw(i + 16), highHalf)
       }
       val pick = load && (mem(13) || sign)
-      // Decode holds the EX controls until MEM commits. A jump writes
-      // PC+4 and leaves its offset in the upper feedback slice. For
-      // PCs up to 15 bits all link bits above bit 15 are zero, so the
-      // whole upper half can use the same load-fill / link-clear enable.
-      val src = cpu.service(classOf[FazySrc])
-      val branch = execute.input(BRANCH_CTRL)
-      val link = branch === BranchCtrlEnum.JAL || branch === BranchCtrlEnum.JALR
-      val upperFill = fill || link
-      for (i <- 16 until 32) {
-        val clear = if (src.shareOffset && (src.upperStart <= 15 || i >= 25)) upperFill else fill
-        writeData(i) := Cells.select(ordinary(i), raw(i), pick, clear)
-      }
+      for (i <- 16 until 32)
+        writeData(i) := Cells.select(ordinary(i), raw(i), pick, fill)
       output(REGFILE_WRITE_DATA).removeAssignments() := writeData
     }
   }
 }
 
 class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion = true) {
-  val shareOffset = pcWidth < 25
-  object HIGH_IMM extends Stageable(Bits(7 bits))
   object LOW_IMM extends Stageable(Bits(5 bits))
   // Above both the low 12 bits and the PC, U-immediates can use the PC slot.
   val upperStart = scala.math.max(12, pcWidth)
@@ -135,10 +123,10 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       import execute._
       val rawInst = input(INSTRUCTION)
       val feedback = memory.input(REGFILE_WRITE_DATA)
-      // rs1 has already been read. Only the U immediate needs these
-      // five bits on the ALU path. Keep INSTRUCTION intact for tracing.
-      val inst = input(HIGH_IMM) ## input(shift.IMM_OR_COUNT) ##
-        feedback(19 downto 15) ## rawInst(14 downto 0)
+      // All immediate fields stay live on IRAM DO even across a redirect.
+      val split = rawInst(5) && !rawInst(2)
+      val lowImm = Mux(split, rawInst(11 downto 7), rawInst(24 downto 20))
+      val inst = rawInst(31 downto 25) ## lowImm ## rawInst(19 downto 0)
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
       // The first operand selector masks rs1 on U and link operations.
@@ -167,11 +155,9 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val rs = !pcSlot && regOperand && !zeroTerm
       val pc = Mux(pcSlot, !jalr, inst(2) && !zero)
       val im = Mux(pcSlot, jalr, !inst(2) && !regOperand && !shifting)
-      // Issue has already selected the B/S or I/J field in IMM_OR_COUNT.
-      val lowImm = inst(24 downto 20)
       insert(LOW_IMM) := lowImm
-      // Issue already assembled the low I/S field. The same one-hot
-      // register and immediate enables now cover every bit below the sign.
+      // The same one-hot register and immediate enables cover every
+      // bit below the sign.
       // An aligned PC contributes nothing on the bottom two bits.
       for (i <- 0 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
@@ -194,8 +180,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val useA = Mux(pcSlot, jalr, !running && !mul && !inst(2))
       val left = input(shift.DOUBLE)
       val lhs = Bits(32 bits)
-      // These B bits are zero for PC+4. The others either contain
-      // PC bits or are already paired with the writeback seed muxes.
+      // These B bits are zero for PC+4 and can anchor the offset muxes.
       val zeros = Seq(0, 1, 13, 14, 20, 21, 22, 23, 24)
       for (i <- 0 until 32) {
         val up = if (i == 0) False else feedback(i - 1)
@@ -290,7 +275,6 @@ class FazyAlu extends IntAluPlugin {
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
 class FazyShift extends LightShifterPlugin {
   object IS_MUL extends Stageable(Bool)
-  object IMM_OR_COUNT extends Stageable(Bits(5 bits))
   object MUL_BIT extends Stageable(Bool)
   object RUNNING extends Stageable(Bool)
   object CONTINUE extends Stageable(Bool)
@@ -318,23 +302,16 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       val running = RegInit(False)
       val count = Reg(UInt(5 bits))
-      // Select the B/S field at issue, before count is reused by serial EX.
-      // U, I and J instructions still capture the original bits 24:20.
-      val di = decode.output(INSTRUCTION)
-      val split = di(5) && !di(2)
-      insert(IMM_OR_COUNT) := count.asBits
-      // A first register shift takes rs2, while the first multiply
-      // starts at bit 31. Immediate shifts and later steps use count.
-      val initialReg = !running && input(INSTRUCTION)(5)
-      val firstAmount = Mux(mul, U(31, 5 bits), input(RS2)(4 downto 0).asUInt)
-      // Shifts capture rs1 first. MUL finishes on the last add, while
-      // high products drain the final 33-bit sum through the right input.
+      val firstAmount = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0),
+        input(INSTRUCTION)(24 downto 20)).asUInt
       val high = op.orR
       val drain = mul && high && running && count === 31
       val position = Mux(running, count, U(31, 5 bits))
       val index = Mux(high, ~position, position)
-      val amount = Mux(initialReg, firstAmount, count)
-      val more = Mux(mul && high, !drain, amount.orR)
+      val amount = Mux(running, count, firstAmount)
+      // MUL always consumes bit 31 before loading its shortened count.
+      // RS2[4:0] only controls a register shift, never the length of MUL.
+      val more = Mux(mul, Mux(high, !drain, position.orR), amount.orR)
       // The upper load-result LUTs are free to anchor one bank of
       // the multiplier scan tree. Keep the other bank on the normal
       // inferred mux to limit placement pressure.
@@ -348,7 +325,7 @@ class FazyShift extends LightShifterPlugin {
       insert(MUL_BIT) := !drain && Mux(index(4), hi, lo)
       insert(RUNNING) := running
       // Once running, funct3[2] alone distinguishes left from right
-      // shift. The upper instruction bits already hold feedback data.
+      // shift. The top feedback bit carries the right-shift fill.
       insert(DOUBLE) := running && !Mux(mul, high, input(INSTRUCTION)(14))
       insert(MUL_SUB) := running && !count.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
@@ -358,16 +335,8 @@ class FazyShift extends LightShifterPlugin {
       // High products always take all 32 steps followed by a drain.
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
       val mulStart = (high || groups(2)) ## (high || groups(2) || groups(1)) ## B"110"
-      val start = Mux(mul, mulStart, (input(RS2)(4 downto 0).asUInt - 1).asBits)
-      val nextCount = count - 1
-      val issue = decode.arbitration.isFiring
-      val second = Mux(issue, split, initialReg)
-      when(issue || (continue && !arbitration.isStuckByOthers)) {
-        for (i <- 0 until 5) {
-          val regular = Cells.wide(nextCount(i), di(20+i), issue)
-          val initial = Cells.wide(start(i), di(7+i), issue)
-          count(i) := Cells.wide(regular, initial, second, 6)
-        }
+      when(continue && !arbitration.isStuckByOthers) {
+        count := Mux(!running && mul, mulStart.asUInt, amount - 1)
       }
       arbitration.haltItself setWhen(continue)
       when(!arbitration.isStuckByOthers) {

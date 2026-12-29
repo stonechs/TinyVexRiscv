@@ -27,7 +27,7 @@ module routed_feedback_tb;
       if (issue !== 1) $fatal(1,"missing RF read enable before op=%h",op);
       inst = op;
       pulse();
-      inst = NOP;
+      // IRAM holds the current op through its falling-edge write.
       for (j = 1; j <= cycles; j = j+1) begin
         if (write !== 0 || issue !== 0) $fatal(1,"RF active in EX op=%h step=%0d",op,j);
         pulse();
@@ -39,17 +39,27 @@ module routed_feedback_tb;
     end
   endtask
 
+  // Bind the four physical DO ports. Gowin can route individual bits
+  // (e.g. opcode[5]) under unrelated aliases such as APB PWRITE.
+  wire [31:0] bank0 = {24'b0,inst[7:0]};
+  wire [31:0] bank1 = {24'b0,inst[15:8]};
+  wire [31:0] bank2 = {24'b0,inst[23:16]};
+  wire [31:0] bank3 = {24'b0,inst[31:24]};
   initial begin
     force dut.sys_clk = clk;
     force dut.loader_status = 0;
     force dut.\murax/resetCtrl_systemReset = reset;
-    force dut.system_instructionRam_io_loaderRead = inst;
+    force dut.\murax/system_instructionRam/ram_ram_0 .DO = bank0;
+    force dut.\murax/system_instructionRam/ram_ram_1 .DO = bank1;
+    force dut.\murax/system_instructionRam/ram_ram_2 .DO = bank2;
+    force dut.\murax/system_instructionRam/ram_ram_3 .DO = bank3;
     force dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s .DO = a;
     force dut.\murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0 .DO = b;
     #200;
     repeat (3) pulse();
     reset = 0;
     repeat (4) pulse();
+    if (issue !== 1) pulse();
     b = 32'h89abcdef;
     a = 0;     check(32'h022081b3,a*b,8);
     a = 127;   check(32'h022081b3,a*b,8);
