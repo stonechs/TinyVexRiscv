@@ -1,12 +1,12 @@
-# AsicNano V6.0.24
+# AsicNano V6.0.26
 
-**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.24.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.26.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
 **V6.0.23 CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [设计与优化复盘](docs/AsicNano_design_and_optimization.md)
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.24 CPU 的 ASIC 等效门数为 Nangate45 1,788 GE、SAED32 1,673 GE。FPGA 使用 270 LUT、55 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.090980 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.24_resources.svg)
+![AsicNano V6.0.26 CPU 的 ASIC 等效门数为 Nangate45 1,700 GE、SAED32 1,651 GE。FPGA 使用 275 LUT、55 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.090980 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.26_resources.svg)
 
 *V6.0.23 流水线示意图*
 
@@ -33,12 +33,12 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | Fmax（MHz） |
 |---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.24](docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 25.028 |
+| [AsicNano V6.0.26](docs/asic_reports/asic_v6.0.26.md) | **275** | 55 | 32 | **0** | 25.286 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
 | [atto V7.1.6](https://github.com/stonechs/TinyVexRiscv/blob/470edeeb4fd5d06a561d7bdbfafabcb6e1473f02/EXPERIMENT.md) | 340 | **15** | **11** | 2 × MULTALU36X18 | **30.568** |
 
-area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个物理 DSP 块。**AsicNano 不使用 DSP Core**，与 atto V7.1.6 相比少用 70 个 LUT，多用 40 个 FF。
+area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个物理 DSP 块。**AsicNano 不使用 DSP Core**，与 atto V7.1.6 相比少用 65 个 LUT，多用 40 个 FF。
 
 ### 每 MHz 跑分与 27 MHz 总分
 
@@ -46,7 +46,7 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46 | 20.82 |
+| AsicNano V6.0.26 | 1.090980 | 0.770927 | 29.46 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | atto V7.1.6 | 1.992973 | 0.785828 | 53.81 | 21.22 |
@@ -64,27 +64,28 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 | 版本 | LUT | FF | ALU | BSRAM | DSP Core | 整机 Fmax（MHz） |
 |---|---:|---:|---:|---:|---:|---:|
 | V6.0.23 | 252 | 66 | 32 | 2 | 0 | 27.300 |
-| **V6.0.24** | **270** | **55** | **32** | 2 | **0** | **25.028** |
+| V6.0.25 | 270 | 55 | 32 | 2 | 0 | 25.028 |
+| **V6.0.26** | **275** | **55** | **32** | 2 | **0** | **25.286** |
 
-器件为 GW1NSR-LV4CQN48PC6/I5。资源取自 Gowin 综合报告的 `system_cpu` 层级，Fmax 取自整机布线时序报告。相比 [V6.0.23](docs/asic_reports/asic_v6.0.23.md)，CPU 减少 11 FF，增加 18 LUT。使用 25 MHz 分阶段约束，布局 2、布线 1 的建立和保持余量分别为 +0.023 ns、+0.708 ns。布线 2 达到 26.076 MHz。
+器件为 GW1NSR-LV4CQN48PC6/I5。资源取自 Gowin 综合报告的 `system_cpu` 层级，Fmax 取自整机布线时序报告。相比 [V6.0.25](docs/asic_reports/asic_v6.0.25.md)，CPU 估算占用从 211 降至 **199 CLS**，少用 31 个专用 MUX，增加 5 LUT。使用 25 MHz 分阶段约束，布局 2、布线 1 的建立和保持余量分别为 +0.227 ns、+0.558 ns。布线 2 为 24.630 MHz，未达到 25 MHz。
 
 ## 跑分
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | 板级 Fmax（25.028 MHz） |
+| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | 板级 Fmax（25.286 MHz） |
 |---|---:|---:|---:|---:|---:|
-| CoreMark（Zmmul `-O3`） | 916,607 | 250,881 | 1.090980 | **27.27** | 27.31 |
-| Dhrystone（100 次，DMIPS） | 73,827 | 36,213 | 0.770927 | **19.27** | 19.29 |
+| CoreMark（Zmmul `-O3`） | 916,607 | 250,881 | 1.090980 | **27.27** | 27.59 |
+| Dhrystone（100 次，DMIPS） | 73,827 | 36,213 | 0.770927 | **19.27** | 19.49 |
 
 CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax 两列按仿真周期折算，尚未上板验证。
 
 ## ASIC 等效门数
 
-| 标准单元库 | 寄存器堆（RF） | V6.0.23 CPU | V6.0.24 CPU |
+| 标准单元库 | 寄存器堆（RF） | V6.0.25 CPU | V6.0.26 CPU |
 |---|---|---:|---:|
-| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,885 | **1,788** |
-| Nangate45 | 展开 | 15,486 | **15,381** |
-| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,785 | **1,673** |
-| SAED32 RVT SS | 展开 | 12,229 | **12,247** |
+| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,788 | **1,700** |
+| Nangate45 | 展开 | 15,381 | **15,385** |
+| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,673 | **1,651** |
+| SAED32 RVT SS | 展开 | 12,247 | **12,186** |
 
 Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 NAND2_X1 和 NAND2X0_RVT 为 1 GE。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
 
@@ -102,7 +103,7 @@ Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 
 
 系统使用 13 位 PC、8 KiB 指令 RAM、4 KiB 数据 RAM 和 32 位计时器，支持 JTAG 加载与状态读回。
 
-V6.0.24 在 MEM 下降沿写回并取下一条指令，利用指令 RAM 输出保持当前指令。移位首拍装入 N，乘法复用选位索引判断结束。详见[第五轮优化](docs/asic_reports/asic6023-cls5.md)。
+V6.0.26 在 MEM 下降沿写回并取下一条指令，利用指令 RAM 输出保持当前指令。按位运算和算术结果共用结果寄存器前的 LUT。乘法和移位共用计数初值选择器与递减器。详见[方案 B 的验证结果](docs/asic_reports/asic6025-reuse.md)。
 
 ## 构建与测试
 
@@ -112,19 +113,19 @@ V6.0.24 在 MEM 下降沿写回并取下一条指令，利用指令 RAM 输出�
 ./script/asic/build.ps1 -SkipArea
 ./script/asic/firmware.ps1 -CoreMarkO3
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6024_soc --coremark-o3
+python -B script/asic/benchmark.py build/asic_v6026_soc --coremark-o3
 ./script/asic/test_shift.ps1
-python -B script/asic/nangate45.py build/asic_v6024_soc
-python -B script/asic/nangate45.py build/asic_v6024_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v6026_soc
+python -B script/asic/nangate45.py build/asic_v6026_soc --tech saed32
 ```
 
-构建输出位于 `build/asic_v6024_soc`。构建脚本默认使用本机 Java 17、sbt 和 Gowin 工具路径，可通过参数覆盖。已有布线目录时构建脚本会停止，避免覆盖产物。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
+构建输出位于 `build/asic_v6026_soc`。构建脚本默认使用本机 Java 17、sbt 和 Gowin 工具路径，可通过参数覆盖。已有布线目录时构建脚本会停止，避免覆盖产物。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
 
-跑分结果写入 `bench/o3_results.json`。以上命令使用板级默认约束。复现表中 25 MHz 布线及网表仿真请按[验证报告](docs/asic_reports/asic_v6.0.24.md#复现)使用独立工程。
+跑分结果写入 `bench/o3_results.json`。以上命令使用板级默认约束。复现表中 25 MHz 布线及网表仿真请按[验证报告](docs/asic_reports/asic_v6.0.26.md#复现)使用独立工程。
 
 ## 源码
 
-[AsicNano V6.0.24 硬件源码](https://github.com/stonechs/TinyVexRiscv/tree/fca9a9fb7bd4049d2b3a42c31401fd614ba0d261) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/asic)
+[AsicNano V6.0.26 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/asic)
 
 AsicNano 从 [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29) 发布后的[源码整理提交 `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3) 分出。两个设计的差异见 [V6.0.0 基线对比](docs/asic_baseline.md)。
 
