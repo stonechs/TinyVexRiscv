@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-28 Atto V7.1.1 实验中指令 DO 直连 EX 未通过 27 MHz
+
+在串行基线 `655c4191` 的下降沿取指试验中，将指令 RAM 输出直接送入 EX，最差路径由指令 RAM 经下半 DSP 到 PC，Fmax 16.869 MHz，建立余量 −11.122 ns，184 个建立违例端点。原报告在实验树 `experiments/atto-v710-iram/build/do1/impl/pnr/`。正式设计改用上半 DSP 内部寄存器暂存 EX 指令，MEM 写回仍用 RAM 输出，原 SDC 下建立和保持均通过。
+
 ## 2026-12-28 Fazy V5.0.34 关闭显式 MUX2 的 Load 半周期路径
 
 合入 ctrl 时，在同步 RAM 输出与下降沿写 RF 之间，原 Load 符号位依赖低字节写回结果。以内部写回、IRQ=0 和 `-ExplicitMux2 0` 构建，原布局 0、布线 2 的首条路径为 gowinSp16/DO[15] 到 RF/DI[21]，建立余量 −0.014 ns，Fmax 26.979 MHz。布局和布线选项 0、1、2 的九种组合均未通过，旧报告保存在本地 build/v5034_timing_02 及其他 v5034_timing_* 目录。

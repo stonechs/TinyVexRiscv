@@ -26,6 +26,9 @@ private object Cells {
   // Elaboration-local choice shared by the SoC and its CPU subcomponents.
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
+  val heldIram = ScopeProperty(false)
+  def preloadWidth = if (heldIram.get) 29 else 17
+  def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
 
   def wide(a: Bool, b: Bool, sel: Bool, level: Int = 5): Bool = {
     if (explicitMux2.get) {
@@ -47,11 +50,6 @@ private object Cells {
   // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
-
-  def sameTag(a: Bits, b: Bits): Bool = {
-    def pair(i: Int) = lut(0x8421, a(i), a(i+1), b(i), b(i+1))
-    pair(1) && pair(3) && (a(0) === b(0))
-  }
 }
 
 // Retain the stock transaction and stall protocol, and specialize both
@@ -148,22 +146,16 @@ class FazyDBus extends DBusSimplePlugin() {
   }
 }
 
-// Interlock the consumer only. MEM commits on the falling edge and
-// FazyRegFile re-reads the held EX instruction on the next rising edge.
+// While EX is occupied, hold Decode regardless of source and destination.
+// A stalled MEM already holds upstream stages. On its final cycle the RF
+// writes on the falling edge before the next EX read on the rising edge.
 class FazyHazard extends HazardSimplePlugin() {
   override def build(pipeline: VexRiscv): Unit = {
     import pipeline._
-    import pipeline.config._
     pipeline plug new Area {
-      val rd = memory.input(INSTRUCTION)(11 downto 7)
-      val ex = execute.input(INSTRUCTION)
-      // REGFILE_WRITE_VALID excludes x0. Keep the hazard active on the
-      // load response cycle too: RF has not yet sampled that result.
-      val writer = memory.arbitration.isValid && memory.input(REGFILE_WRITE_VALID)
-      val block1 = execute.input(RS1_USE) && Cells.sameTag(rd, ex(19 downto 15))
-      val block2 = execute.input(RS2_USE) && Cells.sameTag(rd, ex(24 downto 20))
-      val rawStall = (execute.arbitration.isValid && writer && (block1 || block2)).setName("rawStall")
-      execute.arbitration.haltByOther setWhen(rawStall)
+      val serialStall = Bool().setName("serialStall")
+      serialStall := execute.arbitration.isValid
+      decode.arbitration.haltByOther setWhen(serialStall)
     }
   }
 }
@@ -340,6 +332,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object IS_SLT extends Stageable(Bool)
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
+  object SAVED_IMM extends Stageable(Bits(17 bits))
+  object SAVED_WORD extends Stageable(Bits(29 bits))
   object EX_RESULT extends Stageable(Bits(32 bits))
   object READY extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
@@ -385,7 +379,10 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
         val copyByte = if (Cells.sharedAdd.get) False else sb
         val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## copyByte ## False)
-        val groups = active.asBits.resize(8) |<< index(4 downto 2)
+        // With no EX instruction the upper product must be zero, so
+        // the upper C register can hold the next Decode payload.
+        val groups = (active && arbitration.isValid).asBits.resize(8) |<< index(4 downto 2)
+        val passHigh = if (Cells.sharedAdd.get) storeOrMul && arbitration.isValid else storeOrMul
         def storeColumn(i: Int) = {
           // An index mod 4 leaves two LUT inputs for shift select and
           // the store bit. The same LUT feeds the JTAG write-data mux.
@@ -413,7 +410,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         factor(0) := Mux(passLow, input(RS2)(0), one || zeroShift)
         for (i <- 1 until 32) {
           val pass = if (i < 16 && Cells.sharedAdd.get) mul
-                     else if (i >= 8 && i < 16) storeOrMul && !sb else storeOrMul
+                     else if (i >= 8 && i < 16) storeOrMul && !sb else passHigh
           val lane = if (Cells.sharedAdd.get) groups(i/4) else lanes(i/8)
           factor(i) := Cells.lut(0x88f0, inByte(i%8), lane, input(RS2)(i), !pass)
         }
@@ -442,6 +439,14 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         if (Cells.sharedAdd.get) {
+          unit.io.execute := arbitration.isValid
+          if (Cells.heldIram.get) {
+            unit.io.preload := Cells.encodeWord(decode.output(INSTRUCTION))
+            insert(SAVED_WORD) := unit.io.savedImm
+          } else {
+            unit.io.preload := decode.output(INSTRUCTION)(31 downto 15)
+            insert(SAVED_IMM) := unit.io.savedImm
+          }
           val a = input(SRC1)
           val b = input(SRC2)
           val sub = input(SRC_USE_SUB_LESS) && !input(USE_LOGIC)
@@ -473,7 +478,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)
-        unit.io.advance := !memory.arbitration.isStuck
+        unit.io.advance := !execute.arbitration.isStuck
         insert(EX_RESULT) := unit.io.writeData
         insert(READY) := unit.io.readyInMem
       } else {

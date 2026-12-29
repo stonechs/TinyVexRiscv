@@ -12,6 +12,9 @@ module upper_src_tb;
   task issue(input [31:0] op);
     begin
       insn=op;
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=0;
+`endif
 `ifdef FAZY_DUAL18
       force dut.decode_arbitration_isStuck=0;
       force dut.serialStall=0;
@@ -22,6 +25,10 @@ module upper_src_tb;
       force dut.serialStall=1;
       #1;
 `endif
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=1;
+      #1;
+`endif
       if (dut.execute_INSTRUCTION !== op)
         $fatal(1, "wrong instruction at EX");
     end
@@ -30,13 +37,25 @@ module upper_src_tb;
   task check(input [31:0] op, input [31:0] expected);
     begin
       issue(op);
+      // The DSP will replace the EX opcode with the result at the next edge.
+      if (op[6:0] == 7'h67) begin
+`ifdef FAZY_MEM_ALU
+        if (dut.execute_RS2 !== a)
+`else
+        if ((dut.FazyFetch_targetBase & PC_MASK) !== (a & PC_MASK) ||
+            dut.FazyFetch_targetBase[1:0] !== a[1:0])
+`endif
+          $fatal(1,"JALR base truncated inside PC width");
+      end
+      if (dut.execute_REGFILE_WRITE_VALID !== 1'b1)
+        $fatal(1,"missing EX write enable for %h",op);
 `ifdef FAZY_DUAL18
       if (dut.dual18First) begin clk=1; #1; clk=0; #1; end
 `endif
 `ifdef FAZY_DSP_REG
       clk=1; #1; clk=0; #1;
 `endif
-      if (dut.execute_EX_RESULT !== expected || dut.execute_REGFILE_WRITE_VALID !== 1'b1)
+      if (dut.execute_EX_RESULT !== expected)
         $fatal(1,"op=%h pc=%h rf=%h got=%h expected=%h",
                insn,pc,rf,dut.execute_EX_RESULT,expected);
       n=n+1;
@@ -61,6 +80,11 @@ module upper_src_tb;
     force dut.execute_PC=pc;
     #1;
     for (k=3;k<32;k=k+1) dut.RegFilePlugin_regFile[k]=32'hdeadbeef;
+`ifdef ATTO_PRELOAD
+    // Clock an idle Decode before the first DSP preload, as during reset.
+    force dut.execute_arbitration_isValid=0;
+    insn=32'h13; pc=0; #2; clk=1; #2; clk=0; #2;
+`endif
     n=0; seed=4841;
     for (k=0;k<1024;k=k+1) begin
       rf=$random(seed); rhs=$random(seed);
@@ -79,13 +103,6 @@ module upper_src_tb;
       check(imm | 32'h197, pc+imm);                // AUIPC, including carry
       check(32'h0040_01ef, pc+4);                  // JAL link
       check(32'hfff0_81e7, pc+4);                  // JALR link
-`ifdef FAZY_MEM_ALU
-      if (dut.execute_RS2 !== a)
-`else
-      if ((dut.FazyFetch_targetBase & PC_MASK) !== (a & PC_MASK) ||
-          dut.FazyFetch_targetBase[1:0] !== a[1:0])
-`endif
-        $fatal(1,"JALR base truncated inside PC width");
       check(32'h0020_81b3,a+rhs);                  // ADD
       check(32'h4020_81b3,a-rhs);                  // SUB
       check(32'h8000_8193,a-2048);                 // ADDI

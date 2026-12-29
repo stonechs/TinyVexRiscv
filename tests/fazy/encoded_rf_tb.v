@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
-// Exercise the actual two synchronous RF ports, including a blocked EX
-// re-read while Decode already contains a different register pair.
+// A blocked EX must keep both synchronous RF operands while Decode
+// already presents a different register pair.
 module encoded_rf_tb;
   GSR GSR(1'b1);
   reg clk=0, stalled=0;
@@ -13,12 +13,26 @@ module encoded_rf_tb;
   endtask
   task check(input [31:0] op, input [31:0] want);
     begin
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=0;
+`endif
       stalled=0; decode=op; tick();
-      stalled=1; decode=32'h01ff0eb3; tick();
+`ifdef ATTO_SERIAL
+      force dut.execute_arbitration_isValid=1;
+`endif
+      stalled=1;
+`ifndef ATTO_HELD_IRAM
+      decode=32'h01ff0eb3;
+`endif
+      tick();
       if (dut.execute_INSTRUCTION !== op || dut.execute_RS1 !== a)
         $fatal(1,"held source op=%h insn=%h rs1=%h",op,dut.execute_INSTRUCTION,dut.execute_RS1);
       if (op[5] && dut.execute_RS2 !== b)
         $fatal(1,"held second source op=%h rs2=%h",op,dut.execute_RS2);
+`ifdef ATTO_SERIAL
+      // Release EX for one edge to capture the result.
+      stalled=0; tick();
+`endif
       if(dut.execute_EX_RESULT !== want || dut.RegFilePlugin_regFile[0] !== 0)
         $fatal(1,"op=%h a=%h b=%h got=%h want=%h",op,a,b,dut.execute_EX_RESULT,want);
       checks=checks+1;
@@ -29,8 +43,17 @@ module encoded_rf_tb;
     force dut.memory_arbitration_isStuck=1'b0;
     force dut.lastStageRegFileWrite_valid=1'b0;
     force dut.decode_INSTRUCTION=decode;
+`ifdef ATTO_HELD_IRAM
+    // This datapath test bypasses fetch and does not reset its PC.
+    force dut.decode_PC=0;
+`endif
     #1;
     for (k=3;k<32;k=k+1) dut.RegFilePlugin_regFile[k]=32'hffff_ffff;
+`ifdef ATTO_PRELOAD
+    // Clock an idle Decode before the first DSP preload, as during reset.
+    force dut.execute_arbitration_isValid=0;
+    decode=32'h13; tick();
+`endif
     for (i=0;i<256;i=i+1) begin
       a=$random(seed); b=$random(seed);
       dut.RegFilePlugin_regFile[1]=a;

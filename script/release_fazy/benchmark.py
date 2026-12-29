@@ -17,8 +17,11 @@ parser.add_argument('build', type=Path, help='Gowin build directory containing M
 args = parser.parse_args()
 design = args.build.resolve(strict=True)
 # The serial core holds Decode while EX is occupied. Older builds report RAW stalls.
-serial = 'serialStall' in (design / 'MuraxJtag.v').read_text()
+rtl = (design / 'MuraxJtag.v').read_text()
+serial = 'serialStall' in rtl
 defines = ['-DFAZY_MEM_ALU'] if serial else []
+if 'FazyFetch_heldPc' in rtl:
+    defines.append('-DATTO_HELD_IRAM')
 git_bin = Path(os.environ.get('GIT_USR_BIN', 'C:/Program Files/Git/usr/bin'))
 if (git_bin / 'sh.exe').is_file():
     env['PATH'] = str(git_bin) + ';' + env['PATH']

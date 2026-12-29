@@ -152,7 +152,13 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
     instructionRam.io.loaderWrite := io.loaderWe
-    val instructionRspValid = RegNext(iBus.cmd.fire) init(False)
+    val instructionRspValid = if (Cells.heldIram.get) {
+      val fetch = new ClockingArea(ClockDomain.current.copy(
+          config = ClockDomain.current.config.copy(clockEdge = FALLING))) {
+        val valid = RegNext(iBus.cmd.fire) init(False)
+      }
+      fetch.valid
+    } else RegNext(iBus.cmd.fire) init(False)
     iBus.rsp.valid := instructionRspValid
     // The fetch unit clips every redirect, including traps, to pcWidth.
     // At most 13 bits address only the 8 KiB IRAM. Its output is ignored

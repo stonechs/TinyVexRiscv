@@ -18,9 +18,18 @@ module load_sign_tb;
 
   task send(input [31:0] instruction);
     begin
+`ifdef ATTO_HELD_IRAM
+      // Mirror SP read enable. Writeback still sees the old DO at this edge.
+      do @(negedge clk); while (!dut.iBus_cmd_valid);
+      insn<=instruction; valid<=1;
+`else
       @(negedge clk); insn=instruction; valid=1;
+`endif
       do @(posedge clk); while (dut.decode_arbitration_isStuck);
-      @(negedge clk); valid=0; insn=32'h13;
+      @(negedge clk); valid=0;
+`ifndef ATTO_HELD_IRAM
+      insn=32'h13;
+`endif
     end
   endtask
 

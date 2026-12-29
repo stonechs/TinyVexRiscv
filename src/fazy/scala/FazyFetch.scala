@@ -69,11 +69,21 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val issue = iBusRsp.stages.head
       val response = iBusRsp.stages.last.output
       issue.halt setWhen(issue.input.valid && (!issue.output.ready || !iBus.cmd.ready))
-      iBus.cmd.valid := issue.input.valid && issue.output.ready
-      iBus.cmd.pc := issue.input.payload
       response.ready := iBusRsp.output.ready
-      iBusRsp.output.valid := response.valid
-      iBusRsp.output.pc := response.payload
+      // Advance the word PC only on a completed EX. The falling-edge
+      // instruction port reads it at retirement or while the core is idle.
+      val heldPc = if (Cells.heldIram.get) Reg(UInt(width-2 bits)) init(0) else null
+      if (Cells.heldIram.get) {
+        iBus.cmd.valid := !decode.arbitration.isStuck && !ClockDomain.current.isResetActive
+        iBus.cmd.pc := (heldPc @@ U"00").resize(32)
+        iBusRsp.output.valid := iBus.rsp.valid
+        iBusRsp.output.pc := iBus.cmd.pc
+      } else {
+        iBus.cmd.valid := issue.input.valid && issue.output.ready
+        iBus.cmd.pc := issue.input.payload
+        iBusRsp.output.valid := response.valid
+        iBusRsp.output.pc := response.payload
+      }
       iBusRsp.output.rsp.inst := iBus.rsp.inst
       iBusRsp.output.rsp.error := False
       iBusRsp.output.isRvc := False
@@ -158,9 +168,11 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           else Cells.lut(0xb888, offset(i), redirect, irqJump.payload(i+1), irqPending)
         } else if (Cells.sharedAdd.get && (i == 3 || i == 4))
           Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
-        else Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
+        else Mux(redirect, offset(i), if (i == 2) (if (Cells.heldIram.get) True else fetchPc.inc) else False)
         cell.I1 := addOffset
-        if (packedFetch && i >= 3) {
+        if (Cells.heldIram.get) {
+          cell.I0 := Mux(redirect && indirect, rs(i), predictedBase(i))
+        } else if (packedFetch && i >= 3) {
           // Pair the two existing LUTs (EX PC and gated offset) with
           // dedicated muxes. Only an IRQ selects the offset leg on I0.
           val direct = Cells.wide(predictedBase(i), execute.input(PC)(i), redirect)
@@ -177,6 +189,9 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         cell.CIN := carry
         sum(i) := cell.SUM
         cell.COUT
+      }
+      if (Cells.heldIram.get) {
+        when(execute.arbitration.isFiring) { heldPc := sum(width-1 downto 2) }
       }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)

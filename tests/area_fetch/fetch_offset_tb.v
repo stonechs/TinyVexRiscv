@@ -50,11 +50,16 @@ module fetch_offset_tb;
     force dut.execute_RS1 = rs1;
 `endif
     force dut.decode_arbitration_isValid = 1'b1;
+`ifndef ATTO_HELD_IRAM
     force dut.FazyFetch_fetchPc_inc = 1'b1;
+`endif
     force dut.FazyBranch_jumpInterface_valid = redirect;
     n = 0; seed = 4842;
     for (k=0; k<4096; k=k+1) begin
       dec_pc = $random(seed) & MASK; ex_pc = $random(seed) & MASK;
+`ifdef ATTO_HELD_IRAM
+      ex_pc = dec_pc; // One PC for both Decode and EX.
+`endif
       rs1 = $random(seed);
       // All signed B displacements and every signed 12-bit JALR immediate.
       disp = {{19{k[11]}},k[11:0],1'b0};

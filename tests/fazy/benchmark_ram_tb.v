@@ -82,6 +82,8 @@ module benchmark_ram_tb;
       ticks=ticks+1;
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
 `ifdef FAZY_MEM_ALU
+      if (dut.system_cpu.serialStall && dut.system_cpu.memory_arbitration_isValid)
+        $fatal(1,"overlapping EX and MEM at tick %0d",ticks);
       if (dut.system_cpu.serialStall) exValid=exValid+1;
 `else
       if (dut.system_cpu.rawStall) begin
@@ -102,10 +104,31 @@ module benchmark_ram_tb;
     end
   end
 
+`ifdef ATTO_HELD_IRAM
+  // Compare the actual RAM outputs at EX and immediately before RF write.
+  reg [31:0] issued;
+  always @(negedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
+    if (dut.system_cpu.execute_arbitration_isValid) begin
+      issued <= dut.system_cpu.execute_INSTRUCTION;
+      if (dut.system_fetchRamEnable || dut.system_instructionRam_io_cpuData !== dut.system_cpu.execute_INSTRUCTION)
+        $fatal(1,"IRAM changed during EX");
+    end
+    if (dut.system_cpu.memory_arbitration_isValid &&
+        (dut.system_instructionRam_io_cpuData !== issued ||
+         dut.system_fetchRamEnable !== dut.system_cpu.memory_arbitration_isFiring))
+      $fatal(1,"IRAM lifetime or read enable mismatch at writeback");
+  end
+`endif
+
+  // Drive after the loader's rising edge. Avoid racing either RAM port.
+  task drive_loader;
+    begin @(posedge clk); #1; end
+  endtask
+
   task read_word(input [31:0] address, output [31:0] value);
     begin
-      @(negedge clk); adr=address; cyc=1; we=0;
-      repeat (3) @(negedge clk);
+      drive_loader(); adr=address; cyc=1; we=0;
+      repeat (3) drive_loader();
       value=rdt;
       cyc=0;
     end
@@ -117,14 +140,14 @@ module benchmark_ram_tb;
     $readmemh("i2.hex", i2); $readmemh("i3.hex", i3);
     // Exercise the same port as USER1 on both memories.
     for (i=0; i<2048; i=i+1) begin
-      @(negedge clk); cyc=1; adr=4*i; dat={i3[i],i2[i],i1[i],i0[i]};
+      drive_loader(); cyc=1; adr=4*i; dat={i3[i],i2[i],i1[i],i0[i]};
     end
     $readmemh("d0.hex", d0); $readmemh("d1.hex", d1);
     $readmemh("d2.hex", d2); $readmemh("d3.hex", d3);
     for (i=0; i<1024; i=i+1) begin
-      @(negedge clk); cyc=1; adr=32'h2000+4*i; dat={d3[i],d2[i],d1[i],d0[i]};
+      drive_loader(); cyc=1; adr=32'h2000+4*i; dat={d3[i],d2[i],d1[i],d0[i]};
     end
-    @(negedge clk); cyc=0; hold=0;
+    drive_loader(); cyc=0; hold=0;
     repeat (5) @(negedge clk); rst=0;
     wait(done);
     repeat (5) @(negedge clk);

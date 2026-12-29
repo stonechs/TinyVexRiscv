@@ -36,6 +36,10 @@ module shared_add_tb;
     end
   endtask
   initial begin
+`ifdef ATTO_SERIAL
+    // These vectors bypass Decode, including its registered EBREAK bit.
+    force dut.execute_DO_EBREAK = 1'b0;
+`endif
     force dut.execute_INSTRUCTION=insn;
     force dut.execute_RS1=a;
     force dut.execute_RS2=b;

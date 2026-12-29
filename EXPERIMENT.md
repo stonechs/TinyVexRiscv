@@ -1,3 +1,204 @@
+# Atto V7.1.1 · 两拍执行和下降沿取指
+
+2026-12-28，正式分支 `atto` 从 V7.1.0（`0cbd81f6`）合入 `9905d216`，包含串行执行、DSP 暂存与指令 RAM 下降沿读取。三次实验提交合入一次，版本号递增一次，本地标签 `atto-v7.1.1`。以下仅统计默认配置。历史实验沿用当时的构建目录，正式版输出为 `build/v711_socdsp0_soc/`。
+
+## 正式版本资源对比
+
+Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz，布局 2、布线 2。CPU 的 LUT、FF 和 ALU 取综合 XML 中的 system_cpu 子树。整机取布线报告，MUX 按布线网表的 MUX2_LUT5 和 MUX2_LUT6 实例计数。逻辑数量合计与物理 CLS 分开统计。
+
+| 指标 | V7.1.0 | V7.1.1 | 变化 |
+|---|---:|---:|---:|
+| CPU LUT | 310 | 311 | +1 |
+| CPU MUX（5 / 6） | 184（147 / 37） | 144（117 / 27） | −40 |
+| CPU ALU | 11 | 11 | 0 |
+| CPU LUT+MUX+ALU | 505 | 466 | −39 |
+| CPU FF | 55 | 15 | −40 |
+| 整机 LUT | 503 | 503 | 0 |
+| 整机 MUX（5 / 6） | 242（189 / 53） | 202（159 / 43） | −40 |
+| 整机 ALU | 45 | 45 | 0 |
+| 整机 LUT+MUX+ALU | 790 | 750 | −40 |
+| 整机 FF | 185 | 146 | −39 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
+| MULTALU36X18 宏 / 物理 DSP 块 | 2 / 1 | 2 / 1 | 0 / 0 |
+| 整机 CLS | 418 | 382 | −36 |
+| Fmax MHz | 29.431 | 31.139 | +1.708 |
+| 建立 / 保持余量 ns | 3.060 / 0.411 | 4.923 / 0.558 | +1.863 / +0.147 |
+
+CPU 的 15 个 FF 包括 PC 字地址 11 位、EX 和 MEM 有效位各 1 位、加载标志和结果选择位各 1 位。SoC 在指令 RAM 接口保留 1 位下降沿响应有效标志。两个乘加宏的配置以及 CST、SDC 与基线一致。建立和保持违例端点均为零。
+
+## 性能与验证
+
+| Verilator 短测 | V7.1.0 周期 | V7.1.1 周期 | 退休指令 | 每 MHz | 27 MHz | Fmax | 同频变化 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 345058 | 501763 | 250881 | 1.992973 | 53.81 | 62.06 | −31.23% |
+| Dhrystone 100 次（DMIPS） | 47816 | 72427 | 36213 | 0.785828 | 21.22 | 24.47 | −33.98% |
+
+相对 V7.1.0，EX 与 MEM 不再重叠，两个计数窗口均为每条指令两拍加一拍。得分按频率折算，CoreMark 短测不满足正式计分的 10 秒要求。尚未上板，未推送。
+
+- Icarus 定向回归 21/21 通过，覆盖 EX/MEM 互斥、两拍间隔、访存停顿、写回、PC 回绕、DSP 时钟与使能。两项跑分都逐拍核对指令 RAM 输出和读使能。
+- JTAG 同步 ACK、地址边界、32768 次增址和 HOLD 后结果 RAM 读回均通过。正式生成的 RTL、工程、固件和基准结果与实验版一致，网表和位流仅创建时间有差异。
+- 按 [README](README.md#构建与测试) 构建和打包。两版交付目录各 22 个工程文件和 2 个发布文件的 SHA256 均通过。解压 `dist/V7.1.1/release/AttoV7.1.1.zip` 至 `build/v711_rebuild/`，执行 `gw_sh.exe build_gowin.tcl` 后资源、时序复现，网表和位流仅创建时间不同。重建工程通过 JTAG 同步 ACK 和地址边界测试。
+
+附加 JTAG 验证在工作树根目录运行。
+
+```powershell
+$env:PATH="$env:OSS_CAD_SUITE/bin;$env:OSS_CAD_SUITE/lib;$env:PATH"
+iverilog -g2012 -s loader_increment_tb -o build/v711-inc.vvp src/board/tangnano4k/rtl/jtag_user1_word_loader_ram.v tests/jtag/v5030_loader_increment_tb.v
+vvp build/v711-inc.vvp
+$tb=(Resolve-Path tests/jtag/murax_jtag_status8_tb.v).Path
+$top='jtag_user1_word_loader_sync_tb'
+Push-Location build/v711_socdsp0_soc
+iverilog -g2012 -DSYNTHESIS -DAREA_DSP_REG -DFAZY_NO_BOUNDS -DJTAG_ACK_DURING_DROP -s $top -P "$top.USER2_SCAN_WIDTH=8" -P "$top.USER2_SYS_SYNC=1" -P "$top.RAM_RESULTS=1" -o jtag1.vvp MuraxJtag.v "$env:GOWIN_IDE/simlib/gw1n/prim_sim.v" rtl/jtag_user1_word_loader_ram.v rtl/jtag_user1_word_loader_sync_ip.v $tb
+vvp jtag1.vvp
+Pop-Location
+```
+
+---
+
+# Atto 指令 BSRAM 下降沿取指 · 2026-12-28
+
+实验分支 `exp/atto-v710-iram`，基线 `exp/atto-v710-serial` 的 `655c4191`。仅验证默认配置，未合入、打标签、上板或推送。实验树独立生成所有构建产物。复建时使用 V7.1.0 的构建参数。
+
+## 指令生命周期
+
+目标是让指令 RAM 的 DO 在 EX 至 MEM 写回期间保持不变，删去独立的指令和 PC 反推 FF。每条普通指令仍占 EX 和 MEM 各一拍。
+
+| 边沿 | 硬件动作 |
+|---|---|
+| 进入 EX 的上升沿 | 寄存器堆读取操作数。上半 DSP 的 A 为 0，C 低 29 位接收指令 31 至 7 位及 4 位主操作码 |
+| EX 下降沿 | 关闭取指 CE，BSRAM DO 保持。EX 由 DSP 提供指令 |
+| EX 完成的上升沿 | PC 寄存器更新为顺序或跳转目标，DSP 用运算结果替换指令。记录是否等待加载响应 |
+| MEM 完成的下降沿 | 寄存器堆使用旧 DO 的目的地址、写使能和加载格式写回，同时指令 RAM 读取下一个 PC。沿后 DO 才切换 |
+| 下一上升沿 | 用保留的加载标志决定当前 MEM 退休，下一条指令进入 EX |
+
+EX 命令被拒时保持 PC、操作数和 DSP。等待加载响应时保持 RAM 输出和运算结果，收到响应再写回与取指。加载器在 CPU 保持复位时复用同一下降沿端口。指令 RAM 的四个 SP 和寄存器堆两个 SDPB 的写时钟共用布线网表中的 sys_clk 反相网络。
+
+**FF 变化**。CPU 取消指令 12 位、PC 奇偶 1 位、取指控制 2 位，增加 MEM 加载 1 位。剩余 15 位为字地址 PC 11 位、EX 与 MEM 有效位各 1 位、加载标志 1 位和结果高低选择 1 位。SoC 另有 1 位下降沿取指响应有效标志，故整机共省 13 FF。没有使用寄存器堆空闲地址。两个 MULTALU36X18 仍位于同一个物理 DSP 的 A、B 两半，参数与基线逐项一致。
+
+## 默认配置测量
+
+Tang Nano 4K，Gowin Education 1.9.11.03，27 MHz，布局 2、布线 2。CPU 的 LUT、FF 和 ALU 取综合 XML 的 system_cpu 子树，整机取布线报告，MUX 取布线网表的 MUX2_LUT5 与 MUX2_LUT6，括号内分列。三项合计用于逻辑数量比较，物理占用看 CLS。
+
+| 资源 | 串行基线 | DO 直连 EX | DO 保持至写回，DSP 供 EX | 最终变化 |
+|---|---:|---:|---:|---:|
+| CPU LUT | 312 | 297 | 311 | −1 |
+| CPU MUX | 174（137/37） | 144（117/27） | 144（117/27） | −30 |
+| CPU ALU | 11 | 11 | 11 | 0 |
+| CPU LUT+MUX+ALU | 497 | 452 | 466 | −31 |
+| CPU FF | 29 | 15 | 15 | −14 |
+| 整机 LUT | 504 | 498 | 503 | −1 |
+| 整机 MUX | 232（179/53） | 202（159/43） | 202（159/43） | −30 |
+| 整机 ALU | 45 | 45 | 45 | 0 |
+| 整机 LUT+MUX+ALU | 781 | 745 | 750 | −31 |
+| 整机 FF | 159 | 146 | 146 | −13 |
+| CPU / 整机 BSRAM | 2 / 8 | 2 / 8 | 2 / 8 | 0 / 0 |
+| CLS | 407 | 384 | 382 | −25 |
+| Fmax MHz | 28.922 | 16.869 | 31.139 | +2.217 |
+| 建立 / 保持余量 ns | 2.462 / 0.709 | −11.122 / 0.709 | 4.923 / 0.558 | +2.461 / −0.151 |
+
+在 `build/do1` 中将 DO 直连 EX 后，指令 RAM 到 PC 的组合路径穿过下半 DSP，只剩半个周期，出现 184 个建立违例端点。该方案淘汰。最终设计把原有 DSP 预装载从 17 位扩至 29 位，供 EX 整拍使用，MEM 仍直接取 DO。CST 和 SDC 与基线逐字节一致，未增加多周期或假路径。最终建立、保持违例端点均为零。独立重建 `build/do2` 与 `build/v710_socdsp0_soc` 的生成 RTL 哈希一致，资源与时序报告相同。
+
+## 验证与跑分
+
+| Verilator 短测 | 基线周期 | 当前周期 | 退休指令 | 每 MHz | 27 MHz | Fmax | 同频增幅 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 533376 | 501763 | 250881 | 1.992973 | 53.81 | 62.06 | 6.30% |
+| Dhrystone 100 次（DMIPS） | 77528 | 72427 | 36213 | 0.785828 | 21.22 | 24.47 | 7.04% |
+
+两项计数窗口均为退休指令数的两倍加一拍。跳转在 EX 完成时直接选择下一 PC，无需先读出再冲刷顺序指令。仿真分数按频率折算，CoreMark 短测未满 10 秒。未做带延迟仿真或实板测试。
+
+两项跑分均逐拍检查实际指令 RAM 输出、读使能和 EX/MEM 互斥。另用 Icarus 四态仿真检查 Dhrystone 启动后的前 512 条退休指令，含 126 次跳转，EX 和写回沿的 DO 各匹配 512 次。JTAG 同步 ACK、读写边界、32768 次增址和 HOLD 后结果 RAM 读回通过。加载器激励改为在上升沿后驱动，避开与指令 RAM 下降沿采样竞争。单元测试在 EX 即检查写使能和 JALR 基址，运算结果替换 DSP 中的指令后再核对结果。
+
+Icarus 21/21 项定向回归通过。PC 检查 2996 次，含 51 次保持、96 次跳转、1 次回绕和 48 次加载。访存命令累计等待 8 拍、MEM 等待 5 拍，互斥和两拍间隔断言通过。另通过 208 项延迟加载、8192 项写回控制、107520 项 DSP 时钟及使能、18496 项共享加法及地址检查。
+
+## 复现与归档
+
+在本实验工作树配置[工具链](docs/environment.md) 后执行下列命令。JTAG 增址和 RAM 结果读回沿用下方 V7.1.0 记录的命令。实验未执行发布打包。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.0 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v710_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.0
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+保留最终网表、时序、位流和跑分于 `build/v710_socdsp0_soc/`，定向回归日志为 `build/final-regression.log`，四态探针记录为 `build/v710_socdsp0_soc/bench/probe_do.log`。使用 `git log -1 -- EXPERIMENT.md` 查询归档提交。以下为历史记录。
+
+---
+
+# Atto 串行 EX/MEM 与指令 FF 裁剪 · 2026-12-28
+
+本地实验分支 `exp/atto-v710-serial`，基线 `atto-v7.1.0`（`0cbd81f6`），只构建默认配置。实验工作树独立生成 RTL 和位流，未复制已有 build，未合入或发布。
+
+## 时序与寄存器
+
+| 时钟周期 | EX | MEM | Decode 的动作 |
+|---|---|---|---|
+| 1 | n | 空 | 保持 n+1 |
+| 2 | 空 | n | 若 MEM 完成，下降沿写回，上升沿读下一对源寄存器并接收 n+1 |
+| 3 | n+1 | 空 | 保持 n+2 |
+| 4 | 空 | n+1 | 若 MEM 完成，接收 n+2 |
+
+- EX 有效即阻塞 Decode，删除 EX 的两个源标签与 MEM 目的标签的比较。访存命令未获接收时留在 EX，加载等响应时留在 MEM。跳转冲刷和取指断流仍可能增加周期。
+- 两级共用低位指令和写回控制，省目的标签 5 FF、访存格式 3 FF、待响应标志 1 FF。沿用 V7.1.0 的 PC 奇偶位反推。同步寄存器堆保持 32 个地址，停顿时关闭读使能。
+- 沿用 V7.0.13 的分时复用思路。在 EX 空闲且可接收新指令时，令上半乘加器 A 为零，将指令位 31 至 15 送入 C 的低 17 位。EX 使用上半输出中的这 17 位，离开 EX 时替换为计算结果。停顿时关闭 CE。MEM 只需低位字段。供退休跟踪的高位副本在默认网表中被裁掉。
+- 两个 MULTALU36X18 与 Fazy V5.0.36 基线的参数逐项一致。下半 PIPE_REG 为 0，上半 PIPE_REG 和 CREG 为 1，两者 OUT_REG 均为 0。约束仍为 DSP_R19[3] 的 A、B 两半，共一个物理 DSP。
+- 布线网表的 29 个 CPU FF 包括取指 PC 11、取指控制 2、PC 奇偶 1、指令 12、EX/MEM 有效位 2 和 DSP 结果选择 1。相比 V7.1.0 共省 26 FF（47.3%），相比 V7.0.13 的 34 FF 少 5 个。
+
+## 同配置实测
+
+Gowin Education 1.9.11.03，Tang Nano 4K，27 MHz，布局 2、布线 2。CPU 取综合 XML 中 system_cpu 子树，整机取 PNR。各行均为单次构建，中间方案仅用于比较资源与时序。
+
+| 方案 | CPU LUT/FF/ALU | 整机 LUT/FF/ALU | CLS | Fmax MHz | setup/hold ns |
+|---|---:|---:|---:|---:|---:|
+| V7.1.0 | 310/55/11 | 503/185/45 | 418 | 29.431 | 3.060/0.411 |
+| 仅串行与共享控制 | 294/46/11 | 487/176/45 | 401 | 29.427 | 3.056/0.561 |
+| 再暂存 15 位 | 319/31/11 | 511/161/45 | 402 | 28.873 | 2.404/0.565 |
+| 暂存 17 位，直接门控 A | 321/29/11 | 513/159/45 | 406 | 30.214 | 3.940/0.558 |
+| 暂存 17 位，复用因子选择（保留） | 312/29/11 | 504/159/45 | 407 | 28.922 | 2.462/0.709 |
+
+MUX 取布线网表 MuraxV4.vo 中的 MUX2_LUT5 和 MUX2_LUT6 实例数，括号内按 MUX5/MUX6 分列。CPU 按 murax/system_cpu 子树统计。LUT 和 ALU 沿用上表口径，三项合计用于比较逻辑单元数量，物理占用看 CLS。
+
+| 方案 | CPU MUX | CPU LUT+MUX+ALU | 整机 MUX | 整机 LUT+MUX+ALU |
+|---|---:|---:|---:|---:|
+| V7.1.0 | 184（147/37） | 505 | 242（189/53） | 790 |
+| 仅串行与共享控制 | 174（137/37） | 479 | 232（179/53） | 764 |
+| 再暂存 15 位 | 174（137/37） | 504 | 232（179/53） | 788 |
+| 暂存 17 位，直接门控 A | 174（137/37） | 506 | 232（179/53） | 790 |
+| 暂存 17 位，复用因子选择（保留） | 174（137/37） | 497 | 232（179/53） | 781 |
+
+优先压低 CPU FF，同为 29 FF 时选择少 9 个 CPU LUT 的方案。相对基线 CPU LUT +2、整机 LUT +1、整机 CLS −11、Fmax −0.509 MHz。整机 MUX5/MUX6 从 189/53 降至 179/53。CPU 和整机 BSRAM 仍为 2 和 8。建立、保持违例端点均为 0。
+
+## 仿真与性能
+
+| Verilator 短测 | 基线周期 | 实验周期 | 退休指令 | CPI | 每 MHz | 27 MHz | Fmax |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CoreMark | 345058 | 533376 | 250881 | 2.126 | 1.874850 | 50.62 | 54.22 |
+| Dhrystone 100 次（DMIPS） | 47816 | 77528 | 36213 | 2.141 | 0.734124 | 19.82 | 21.23 |
+
+同频吞吐量分别降低 35.3% 和 38.3%。周期为 RTL 仿真值，得分按频率折算。CoreMark 短测未满足正式计分的 10 秒要求。未做带延迟仿真或上板验证。
+
+Icarus 定向测试 21/21 通过。连续相关与独立普通指令的接收间隔均为两拍，七条指令各退休一次，访存命令共等待 8 拍，MEM 响应等待 5 拍，EX 和 MEM 无重叠。两项跑分计数窗口也启用了互斥断言。PC 检查 2955 次，含 48 次保持、94 次跳转、1 次回绕。DSP 时钟与使能检查 107520 次，编码操作数 3584 次，共享加法与地址 18496 次。JTAG 同步 ACK、地址边界、32768 次增址及 HOLD 后结果 RAM 读回均通过。
+
+直接注入指令的单元测试最初跳过了复位空闲拍，写回测试还缺少有效 PC，导致 DSP 仿真出现未初始化数据。补上空闲拍并在旁路取指的测试中指定 PC 后，8192 项写回检查通过。串行时序测试使用真实级间控制。
+
+## 复现
+
+在实验工作树中按 [环境记录](docs/environment.md) 配置工具，使用基线的版本参数选择构建目录。下方 V7.1.0 记录中另有 JTAG 增址和结果 RAM 读回命令。实验不运行发布打包。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.0 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v710_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.0
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+最终产物保存在本实验树的 `build/v710_socdsp0_soc/`。通过 `git log -1 -- EXPERIMENT.md` 查看实验归档提交。以下为原基线记录。
+
+---
+
 # Atto V7.1.0 · Fazy V5.0.36 新基线
 
 2026-12-28，以 `fazy` 提交 `f7bc1bba676b842472d4b2e4900ce75c3f347475` 为设计来源，取代 `atto` 的 V7.0.13 设计。合入时本地 `fazy` 比远端 `github/fazy` 的 `e92c2c2f` 多两个提交。保留旧历史、标签和本地交付件。本次只验证默认配置。
