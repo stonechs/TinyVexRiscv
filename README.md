@@ -8,6 +8,8 @@ AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pi
 
 ![AsicNano V6.0.23 CPU. ASIC estimates are 1,885 GE for Nangate45 and 1,785 GE for SAED32. The FPGA implementation uses 252 LUTs, 66 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.028133 CoreMark/MHz and 0.697242 DMIPS/MHz.](docs/asic_reports/asic_v6.0.23_resources.svg)
 
+![AsicNano three-stage pipeline showing ID, EX and MEM/WB, the shared adder, result feedback and falling-edge writeback.](docs/asic_reports/asic_v6.0.23_pipeline.en.png)
+
 The gate counts above exclude the register file. The [ASIC comparison](#asic-gate-equivalents) also shows the cost of mapping it to standard cells.
 
 Short RTL simulations project **27.76 CoreMark and 18.83 DMIPS** at 27 MHz.

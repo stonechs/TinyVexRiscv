@@ -8,6 +8,8 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 ![AsicNano V6.0.23 CPU 的 ASIC 等效门数为 Nangate45 1,885 GE、SAED32 1,785 GE。FPGA 使用 252 LUT、66 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.028133 CoreMark/MHz、0.697242 DMIPS/MHz。](docs/asic_reports/asic_v6.0.23_resources.svg)
 
+![AsicNano 三级流水线，展示 ID、EX、MEM/WB、共享加减法器、写回字反馈和下降沿写回。](docs/asic_reports/asic_v6.0.23_pipeline.zh.png)
+
 图中等效门数（GE）不含寄存器堆。[ASIC 对比表](#asic-等效门数)另列寄存器堆展开为标准单元的结果。
 
 27 MHz 下，仿真短测折算为 **27.76 CoreMark、18.83 DMIPS**。
