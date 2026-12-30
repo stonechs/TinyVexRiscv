@@ -17,6 +17,7 @@
 ## 版本报告
 
 - [AsicNano](asic_reports/) · ASIC 版本、面积数据及相关实验
+- [SkyWater 130 nm 面积评估](asic_sky130.md) · V6.0.33 与 V6.0.34 的 CPU、整机及寄存器堆开销
 - [Fazy](fazy_reports/) · Fazy 版本报告和构建数据
 - [V4](v4_reports/) · V4 版本、资源及实验记录
 - [历史版本](legacy_reports/) · V1 至 V3 和早期构建记录

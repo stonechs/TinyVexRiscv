@@ -1,4 +1,4 @@
-"""Map a generated board build to Nangate45 or SAED32 RVT SS, with and without RF."""
+"""Map a board build to Nangate45, SAED32 RVT SS or SKY130 HD, with and without RF."""
 import argparse
 import hashlib
 import json
@@ -21,6 +21,13 @@ LIBRARIES = {
         "sha256": "a2f46b410985e5b9993c45723969cfc9cd171f429ae1156e74bff1c087fef1c1",
         "nand2": "NAND2X1_RVT",
         "min_nand2": "NAND2X0_RVT",
+    },
+    "sky130": {
+        "file": "sky130_fd_sc_hd__tt_025C_1v80.lib",
+        "sha256": "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9",
+        "nand2": "sky130_fd_sc_hd__nand2_1",
+        # OpenROAD sky130hd excludes probe and multi-power-domain cells.
+        "exclude_prefixes": ("sky130_fd_sc_hd__probe", "sky130_fd_sc_hd__lpflow_"),
     },
 }
 CPU = "VexRiscv"
@@ -73,6 +80,12 @@ def stage(build, lib, work, tech):
     shutil.copyfile(Path(__file__).with_suffix(".ys"), work / "map.ys")
     if tech == "saed32":
         saed_abc_view(data, work)
+    if prefixes := LIBRARIES[tech].get("exclude_prefixes"):
+        script = work / "map.ys"
+        mapper = "abc -liberty cells.lib"
+        flags = "".join(f" -dont_use {prefix}*" for prefix in prefixes)
+        text = script.read_text(encoding="utf-8")
+        script.write_text(text.replace(mapper, mapper + flags), encoding="utf-8")
     return hashes
 
 
@@ -84,8 +97,11 @@ def check_rf(work):
         raise ValueError(f"Review the RF area boundary, found {rf['type']} {shape}")
 
 
-def measure(stat, areas, expected, library):
+def measure(stat, areas, flip_flops, expected, library):
     counts = stat["num_cells_by_type"]
+    forbidden = [k for k in counts if k.startswith(library.get("exclude_prefixes", ()))]
+    if forbidden:
+        raise ValueError(f"Excluded library cells still in mapped netlist: {forbidden}")
     # stat includes hierarchy markers and black boxes as well as priced cells.
     extra = {k: n for k, n in counts.items() if k not in areas and k != "$scopeinfo"}
     if extra != expected:
@@ -95,7 +111,7 @@ def measure(stat, areas, expected, library):
     if abs(total - stat["area"]) > 1e-5 or total <= 0:
         raise ValueError(f"Liberty sum {total} disagrees with Yosys area {stat['area']}")
     seq = stat["sequential_area"]
-    ff_area = sum(areas[k] * n for k, n in cells.items() if k.startswith("DFF"))
+    ff_area = sum(areas[k] * n for k, n in cells.items() if k in flip_flops)
     if abs(seq - ff_area) > 1e-5:
         raise ValueError(f"Review sequential cells: FF sum {ff_area}, Yosys area {seq}")
     # Use the smallest NAND2 in each library for all displayed GE values.
@@ -114,6 +130,9 @@ def report(work, hashes, library):
     check_rf(work)
     # Independently verify stat -liberty using the pinned library's cell areas.
     areas = {}
+    # SKY130 has library-prefixed cell names. Use Liberty's ff group for all libraries.
+    flip_flops = set()
+    ff_re = re.compile(r"\s*ff\s*\(")
     cell_re = re.compile(r'\s*cell\s*\(\s*"?(\w+)"?\s*\)')
     area_re = re.compile(r"\s*area\s*:\s*([\d.]+)\s*;")
     name = None
@@ -121,12 +140,16 @@ def report(work, hashes, library):
         for line in stream:
             if match := cell_re.match(line):
                 name = match[1]
+            elif name and ff_re.match(line):
+                flip_flops.add(name)
             elif name and (match := area_re.match(line)):
                 areas[name] = float(match[1])
-                name = None
     nand2 = library["nand2"]
     result = {"liberty_sha256": library["sha256"], "inputs_sha256": hashes,
               "excluded_board_macros": MACROS, "nand2_um2": areas[nand2]}
+    if "exclude_prefixes" in library:
+        result.update(liberty=library["file"], nand2=nand2,
+                      excluded_cell_prefixes=library["exclude_prefixes"])
     if "min_nand2" in library:
         result.update(liberty=library["file"], nand2=nand2, min_nand2=library["min_nand2"],
                       min_nand2_um2=areas[library["min_nand2"]], abc_timing_tables=False)
@@ -138,8 +161,8 @@ def report(work, hashes, library):
             raise ValueError(f"Unexpected hierarchy: {list(modules)}")
         rf = {"$mem_v2": 1} if mode == "logic" else {}
         result[mode] = {
-            "cpu": measure(modules["\\" + CPU], areas, rf, library),
-            "soc": measure(stat["design"], areas, {**rf, **MACROS, CPU: 1}, library),
+            "cpu": measure(modules["\\" + CPU], areas, flip_flops, rf, library),
+            "soc": measure(stat["design"], areas, flip_flops, {**rf, **MACROS, CPU: 1}, library),
         }
     return result
 
@@ -180,8 +203,8 @@ def main():
         print("Area only. ABC used a view without CCS timing tables.")
     for mode in ("logic", "with_rf"):
         for scope, row in result[mode].items():
-            print(f"{mode:8} {scope:3} {row['total_ge']:10.2f} GE "
-                  f"({row['combinational_ge']:.2f} comb, {row['sequential_ge']:.2f} seq)")
+            print(f"{mode:8} {scope:3} {row['total_ge']:10.0f} GE "
+                  f"({row['combinational_ge']:.0f} comb, {row['sequential_ge']:.0f} seq)")
     print("Excluded: 6 SP, GW_JTAG, PLLVR. Logic also excludes the 32x32 RF.")
     print(out / "area.json")
 

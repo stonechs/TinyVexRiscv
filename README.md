@@ -8,7 +8,7 @@
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.34 CPU. ASIC estimates are 1,688 GE for Nangate45 and 1,576 GE for SAED32. The CPU uses 294 LUT4s, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427350 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.34_resources.svg)
+![AsicNano V6.0.34 CPU. ASIC estimates are 1,688 GE for Nangate45, 1,576 GE for SAED32 and 1,750 GE for SKY130 HD. The CPU uses 294 LUT4s, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427350 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.34_resources.svg)
 
 All six shift instructions take at most **17 EX cycles**. Repositioning 15 LUTs and nine FFs reduced CPU occupancy from 188 CLS in V6.0.33 to **181 CLS**, including shared locations. Gate counts exclude the register file.
 
@@ -101,8 +101,10 @@ One CoreMark iteration is too short for an official score. The totals at 25 MHz 
 | Nangate45 | Standard cells | 15,277 | **15,277** |
 | [SAED32 RVT SS](docs/asic_saed32.md) | Excluded | 1,576 | **1,576** |
 | SAED32 RVT SS | Standard cells | 12,057 | **12,057** |
+| [SkyWater SKY130 HD](docs/asic_sky130.md) | Excluded | 1,750 | **1,750** |
+| SkyWater SKY130 HD | Standard cells | 15,630 | **15,630** |
 
-Yosys and ABC mapping results are rounded to whole gate equivalents (GE). One GE corresponds to NAND2_X1 in Nangate45 and NAND2X0_RVT in SAED32. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells.
+Yosys and ABC mapping results are rounded to whole gate equivalents (GE). The respective references for one GE are `NAND2_X1`, `NAND2X0_RVT` and `sky130_fd_sc_hd__nand2_1`. GE ratios across libraries do not predict die area ratios. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells.
 
 ## Earlier ASIC timing estimate (`e55e3af8`)
 
@@ -121,7 +123,7 @@ The CPU preserves only the two address bits of the result register while waiting
 
 ## Build and test
 
-Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build and verify the FPGA design first, then map the same RTL to both libraries. Omitting this flag runs Nangate45 mapping automatically after a successful Gowin build.
+Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build and verify the FPGA design first, then map the same RTL to all three libraries. Omitting this flag runs Nangate45 mapping automatically after a successful Gowin build.
 
 ```powershell
 ./script/asic/build.ps1 -Compact25 -SkipArea
@@ -135,6 +137,7 @@ python -B tests/asic/feedback_guard.py
 python -B tests/asic/lane_feedback_guard.py build/asic_v6034_compact25_soc
 python -B script/asic/nangate45.py build/asic_v6034_compact25_soc
 python -B script/asic/nangate45.py build/asic_v6034_compact25_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v6034_compact25_soc --tech sky130
 ```
 
 The build writes to `build/asic_v6034_compact25_soc` and stops if the place-and-route directory already exists. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.

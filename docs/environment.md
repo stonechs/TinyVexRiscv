@@ -1,5 +1,24 @@
 # 已验证工具链
 
+## 2026-12-30 AsicNano SKY130 HD
+
+使用下方 Nangate45 流程的 Python、Yosys 和 ABC。SkyWater 130 nm 选用 [高密度库](https://skywater-pdk.readthedocs.io/en/main/contents/libraries/sky130_fd_sc_hd/README.html) `sky130_fd_sc_hd`，TT、1.80 V、25 °C。Liberty 取自 [OpenROAD 的 sky130hd 平台](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/e6d1da77a540ea5a06ab35155dd2dccda34c57bf/flow/platforms/sky130hd/config.mk)，文件大小 12,800,135 字节。以下命令首次下载并校验，库文件保存在仓库外。
+
+~~~powershell
+$rev = 'e6d1da77a540ea5a06ab35155dd2dccda34c57bf'
+$file = 'sky130_fd_sc_hd__tt_025C_1v80.lib'
+$dir = Join-Path $env:LOCALAPPDATA 'Vex/sky130'
+$lib = Join-Path $dir $file
+if (!(Test-Path -LiteralPath $lib)) {
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/$rev/flow/platforms/sky130hd/lib/$file" -OutFile $lib
+}
+if ((Get-FileHash -LiteralPath $lib -Algorithm SHA256).Hash -ne 'EC0E1067A35C8BF20B11E58D1E8AC53326067E4DAC84A125CC1B917A3518D0D9') { throw 'Unexpected SKY130 HD library' }
+python -B script/asic/nangate45.py build/asic_v6034_compact25_soc --tech sky130
+~~~
+
+库路径优先级为 `--lib`、`SKY130_LIB`、上述本机缓存。路径可以替换，文件哈希必须相同。输出位于构建目录下的 `sky130/`。具体单元筛选和寄存器堆边界见[评估报告](asic_sky130.md)。
+
 ## 2026-12-28 ASIC 分支 SAED32 RVT SS
 
 使用下列 Nangate45 流程相同的 Python、Yosys 和 ABC。可选的 Synopsys 32/28 nm 教育库为 `saed32rvt_ss0p75v125c.lib`，2012-02-06 修订版，SS、0.75 V、125 °C。库文件不随项目分发。[Synopsys 大学计划](https://www.synopsys.com/academic-research/university.html)提供 Generic Libraries 入口。请按适用许可使用。

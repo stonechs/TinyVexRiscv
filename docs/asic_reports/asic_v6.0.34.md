@@ -65,7 +65,7 @@ w0 的报告频率稍高，但最差建立余量低于基线。选用 x2 后，2
 
 ## ASIC 等效门数
 
-重新运行 Yosys + ABC，两库的输入指纹和面积结果分别与基线一致。按 NAND2_X1 和 NAND2X0_RVT 归一化。单列时排除寄存器堆及其同步读端口，展开时映射为标准单元。两种口径均排除 6 个 SP、GW_JTAG 和 PLLVR。
+2026-12-30 补充 [SkyWater 130 nm 高密度库评估](../asic_sky130.md)。三套库均使用 Yosys + ABC，V6.0.33 和 V6.0.34 的六份输入文件哈希一致。分别以 `NAND2_X1`、`NAND2X0_RVT` 和 `sky130_fd_sc_hd__nand2_1` 归一化。单列时排除寄存器堆及其同步读端口，展开时映射为标准单元。两种口径均排除 6 个 SP、GW_JTAG 和 PLLVR。
 
 | GE，CPU / 整机 | V6.0.33 | V6.0.34 |
 |---|---:|---:|
@@ -73,6 +73,8 @@ w0 的报告频率稍高，但最差建立余量低于基线。选用 x2 后，2
 | Nangate45 展开 RF | 15277 / 16892 | 15277 / 16892 |
 | SAED32/28 RVT SS 单列 RF | 1576 / 3067 | 1576 / 3067 |
 | SAED32/28 RVT SS 展开 RF | 12057 / 13548 | 12057 / 13548 |
+| SKY130 HD TT 单列 RF | 1750 / 3355 | 1750 / 3355 |
+| SKY130 HD TT 展开 RF | 15630 / 17240 | 15630 / 17240 |
 
 ## 实板验证
 
@@ -114,4 +116,5 @@ python -B tests/asic/feedback_guard.py
 python -B tests/asic/lane_feedback_guard.py $d
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
+python -B script/asic/nangate45.py $d --tech sky130
 ~~~

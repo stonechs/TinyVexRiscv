@@ -8,7 +8,7 @@
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.34 CPU 的 ASIC 等效门数为 Nangate45 1,688 GE、SAED32 1,576 GE。FPGA 上 CPU 使用 294 LUT4、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427350 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.34_resources.svg)
+![AsicNano V6.0.34 CPU 的 ASIC 等效门数为 Nangate45 1,688 GE、SAED32 1,576 GE、SKY130 HD 1,750 GE。FPGA 上 CPU 使用 294 LUT4、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427350 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.34_resources.svg)
 
 六种移位指令最多占用 **17 拍 EX**。调整 15 个 LUT 和 9 个 FF 的位置后，CPU 估算占用从 V6.0.33 的 188 CLS 降至 **181 CLS**，包含共享位置。图中等效门数不含寄存器堆。
 
@@ -101,8 +101,10 @@ CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax �
 | Nangate45 | 展开 | 15,277 | **15,277** |
 | [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,576 | **1,576** |
 | SAED32 RVT SS | 展开 | 12,057 | **12,057** |
+| [SkyWater SKY130 HD](docs/asic_sky130.md) | 单列 | 1,750 | **1,750** |
+| SkyWater SKY130 HD | 展开 | 15,630 | **15,630** |
 
-Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。两库分别以 NAND2_X1 和 NAND2X0_RVT 为 1 GE。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
+Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。三套库依次以 `NAND2_X1`、`NAND2X0_RVT`、`sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 不能直接换算为芯片面积比。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
 
 ## 历史版本 ASIC 频率估算（`e55e3af8`）
 
@@ -122,7 +124,7 @@ CPU 仅在 Load 等待响应时保持结果寄存器的低两位。字节和半�
 
 ## 构建与测试
 
-按[环境说明](docs/environment.md)配置工具。先用 `-SkipArea` 完成 FPGA 构建和验证，再对同一份 RTL 分别映射两套库。省略该参数时，构建脚本会在 Gowin 成功后自动运行 Nangate45。
+按[环境说明](docs/environment.md)配置工具。先用 `-SkipArea` 完成 FPGA 构建和验证，再对同一份 RTL 分别映射三套库。省略该参数时，构建脚本会在 Gowin 成功后自动运行 Nangate45。
 
 ```powershell
 ./script/asic/build.ps1 -Compact25 -SkipArea
@@ -136,6 +138,7 @@ python -B tests/asic/feedback_guard.py
 python -B tests/asic/lane_feedback_guard.py build/asic_v6034_compact25_soc
 python -B script/asic/nangate45.py build/asic_v6034_compact25_soc
 python -B script/asic/nangate45.py build/asic_v6034_compact25_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v6034_compact25_soc --tech sky130
 ```
 
 构建输出位于 `build/asic_v6034_compact25_soc`。构建脚本默认使用本机 Java 17、sbt 和 Gowin 工具路径，可通过参数覆盖。已有布线目录时构建脚本会停止，避免覆盖产物。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。

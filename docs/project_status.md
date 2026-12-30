@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano SKY130 HD 面积评估
+
+[新增 SkyWater 130 nm 映射](asic_sky130.md)。V6.0.33 与 V6.0.34 分别使用已验证的 PC13、IRQ 关闭构建运行 Yosys + ABC，CPU / 整机在寄存器堆单列时均为 1,750 / 3,355 GE，展开时均为 15,630 / 17,240 GE。默认 FPGA 构建及 RTL 未改，未做 SKY130 时序签核。
+
 ## 2026-12-30 AsicNano V6.0.34 实板验证
 
 [发布位流实板记录](asic_reports/asic_v6.0.34.md#实板验证)对应 `9df2ee1e`。Tang Nano 4K 仅写 SRAM 并校验。标称 27 MHz 下 CoreMark 和 Dhrystone 各 5 次与 RTL 一致，480 次乘法及 768 次移位比较通过。仅 25 MHz 通过静态时序验收，27 MHz 对照仍有 6 个建立违例。未写 Flash。
