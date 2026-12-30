@@ -33,34 +33,35 @@ module benchmark_ram_tb;
     else if (reset_count != 63) reset_count <= reset_count + 1'b1;
   end
 
-  // A read response uses the previous APB selection and the live counter.
+  // A read response uses the previous MMIO selection and the live counter.
   // Check the word on both CPU clock edges, including a change of device.
-  reg check_apb=0, check_cycles=0;
+  reg check_mmio=0, check_cycles=0;
   reg [31:0] check_gpio=0;
-  integer apb_checks=0;
+  integer mmio_checks=0;
   reg reported=0;
   always @(posedge clk) begin
-    check_apb <= !rst && !hold && dut.system_apbBridge_io_apb_PSEL[0] &&
-                 dut.system_apbBridge_io_apb_PENABLE && !dut.system_apbBridge_io_apb_PWRITE;
-    check_cycles <= dut.system_timer_io_apb_PSEL[0] && dut.system_regIndex == 6;
-    check_gpio <= dut.system_gpioACtrl_io_apb_PSEL[0] ? dut.system_gpioACtrl_io_apb_PRDATA : 0;
-    if (!rst && !hold && check_apb) begin
-      apb_checks <= apb_checks + 1;
-      if (!dut.system_apbCmdBus_rsp_valid || dut.system_dataMaster_rsp_payload_data !==
+    check_mmio <= !rst && !hold && dut.system_mmioValid && !dut.system_dataMaster_cmd_payload_write;
+    check_cycles <= dut.system_timerHit && dut.system_regIndex == 6;
+    check_gpio <= dut.system_gpioHit ? {31'd0,dut.system_gpioACtrl.sample} : 0;
+    if (!rst && !hold && dut.system_mmioValid && !dut.system_dataMaster_cmd_ready)
+      $fatal(1,"Unexpected peripheral wait");
+    if (!rst && !hold && check_mmio) begin
+      mmio_checks <= mmio_checks + 1;
+      if (!dut.system_dataMaster_rsp_valid || dut.system_dataMaster_rsp_payload_data !==
           (check_cycles ? dut.system_timer_io_cycleCount :
            check_gpio))
-        $fatal(1,"APB read mismatch at response");
+        $fatal(1,"MMIO read mismatch at response");
     end
-    if (done && !hold && !reported && apb_checks != 0) begin
-      $display("APB checked reads=%0d",apb_checks);
+    if (done && !hold && !reported && mmio_checks != 0) begin
+      $display("MMIO checked reads=%0d",mmio_checks);
       reported <= 1;
     end
   end
-  always @(negedge clk) if (!rst && !hold && check_apb) begin
-    if (!dut.system_apbCmdBus_rsp_valid || dut.system_dataMaster_rsp_payload_data !==
+  always @(negedge clk) if (!rst && !hold && check_mmio) begin
+    if (!dut.system_dataMaster_rsp_valid || dut.system_dataMaster_rsp_payload_data !==
         (check_cycles ? dut.system_timer_io_cycleCount :
          check_gpio))
-      $fatal(1,"APB read mismatch at RF write edge");
+      $fatal(1,"MMIO read mismatch at RF write edge");
   end
 
 
@@ -100,7 +101,7 @@ module benchmark_ram_tb;
       end
 `endif
     end
-    if ((dut.system_apbBridge_io_apb_PSEL[0] && dut.system_apbBridge_io_apb_PENABLE && !dut.system_apbBridge_io_apb_PWRITE && dut.system_timer_io_apb_PSEL[0]) && dut.system_timer_io_apb_PADDR == 5'h18) begin
+    if (dut.system_timerHit && !dut.system_dataMaster_cmd_payload_write && dut.system_regIndex == 6) begin
 `ifdef ASIC_FIXED_PHASE
       if (active) $display("PHASES ex=%0d mem=%0d refill=%0d",ex_cycles,mem_cycles,refill_cycles);
 `endif

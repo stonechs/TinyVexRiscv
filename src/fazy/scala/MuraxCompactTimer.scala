@@ -2,7 +2,7 @@ package vexriscv.demo
 
 import spinal.core._
 import spinal.lib._
-import spinal.lib.bus.amba3.apb._
+import spinal.lib.bus.simple.PipelinedMemoryBus
 
 // Gowin CUP mode propagates the carry for a one-bit increment.
 private class TimerIncrementBit extends BlackBox {
@@ -12,17 +12,17 @@ private class TimerIncrementBit extends BlackBox {
   val SUM, COUT = out Bool()
 }
 
-// Commands are triggered by an APB write access. PWDATA is ignored.
+// Commands are triggered by a bus write. Write data is ignored.
 // A start command clears the counter and starts it on the next cycle.
 class MuraxCompactTimer(timerBits: Int = 32) extends Component {
   require(Set(20, 24, 32).contains(timerBits))
   val io = new Bundle {
-    val apb = slave(Apb3(addressWidth = 5, dataWidth = 32))
+    val bus = slave(PipelinedMemoryBus(5, 32))
     val cycleCount = out Bits(32 bits)
   }
-  val access = io.apb.PSEL(0) && io.apb.PENABLE
-  val command = access && io.apb.PWRITE
-  val start = command && io.apb.PADDR === U(0x00, 5 bits)
+  val cmd = io.bus.cmd
+  cmd.ready := True
+  val start = cmd.fire && cmd.write && cmd.address === 0
   val running = RegInit(False)
   when(start) { running := True }
   // systemReset is generated and stretched in this same clock domain.
@@ -42,7 +42,8 @@ class MuraxCompactTimer(timerBits: Int = 32) extends Component {
   }
   when(start) { counter := 0 } elsewhen(running) { counter := next }
   io.cycleCount := counter.asBits.resize(32)
-  io.apb.PRDATA := Mux(io.apb.PADDR === U(0x18, 5 bits), counter.asBits.resize(32), B(0, 32 bits))
-  io.apb.PREADY := True
-  io.apb.PSLVERROR := False
+  // Read the live count in the response cycle, as on the old bridge.
+  val read = cmd.fire && !cmd.write
+  io.bus.rsp.valid := RegNext(read) init(False)
+  io.bus.rsp.data := Mux(RegNext(read && cmd.address === 0x18), io.cycleCount, B(0, 32 bits))
 }

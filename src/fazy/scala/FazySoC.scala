@@ -3,7 +3,6 @@ package vexriscv.demo
 
 import spinal.core._
 import spinal.lib._
-import spinal.lib.bus.amba3.apb._
 import spinal.lib.bus.simple.{PipelinedMemoryBus, PipelinedMemoryBusConfig}
 import spinal.lib.com.jtag.Jtag
 import spinal.lib.com.spi.ddr.SpiXdrMaster
@@ -11,7 +10,6 @@ import spinal.lib.io.TriStateArray
 import vexriscv.plugin._
 import vexriscv.{VexRiscv, VexRiscvConfig, plugin}
 import vexriscv.memory.MuraxDataSp4k
-import vexriscv.bus.DirectApbBridge
 
 // Fixed Harvard board configuration, derived from the V4.5.1 SoC.
 case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = false,
@@ -200,47 +198,10 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     // The OR folds into the USER1 scan register input LUT.
     io.loaderRdt := ramBus.rsp.data | instructionRam.io.loaderRead
 
-    val apbBridge = new DirectApbBridge
-    // Pack device and register indices into the address carried through every
-    // bridge pipeline stage. Device selection is independent of register bounds.
-    val apbCmdBus = PipelinedMemoryBus(pipelinedMemoryBusConfig)
-    val bridgeCmd = apbBridge.io.pipelinedMemoryBus.cmd
-    bridgeCmd.valid := apbCmdBus.cmd.valid
-    apbCmdBus.cmd.ready := bridgeCmd.ready
-    bridgeCmd.write := apbCmdBus.cmd.write
-    bridgeCmd.data := apbCmdBus.cmd.data
-    bridgeCmd.mask := apbCmdBus.cmd.mask
-    bridgeCmd.address := (B(0, 24 bits) ## apbCmdBus.cmd.address(30 downto 28).asBits ##
-      apbCmdBus.cmd.address(4 downto 2).asBits ## B(0, 2 bits)).asUInt
-    apbCmdBus.rsp.valid := apbBridge.io.pipelinedMemoryBus.rsp.valid
-    // Only device ID and register index participate in APB decoding.
-    val gpioACtrl = Apb3Gpio(gpioWidth = gpioWidth, withReadSync = true)
-    io.gpioA <> gpioACtrl.io.gpio
     val timer = new MuraxCompactTimer(timerBits)
+    val gpioACtrl = new CompactPmbGpio
+    io.gpioA <> gpioACtrl.io.gpio
     io.debugMailbox := 0
-    val apb = apbBridge.io.apb
-    val deviceId = apb.PADDR(7 downto 5)
-    val regIndex = apb.PADDR(4 downto 2)
-    val gpioHit = apb.PSEL(0) && deviceId === 7
-    val timerHit = apb.PSEL(0) && deviceId === 6
-    val gpioSel = if (boundsCheck) gpioHit && regIndex <= 2 else gpioHit
-    val timerSel = if (boundsCheck) timerHit && (regIndex === 0 || regIndex === 6) else timerHit
-    def connectPeripheral(port: Apb3, selected: Bool): Unit = {
-      port.PADDR := (apb.PADDR(4 downto 0) & U(0x1c, 5 bits)).resized
-      port.PSEL(0) := selected
-      port.PENABLE := apb.PENABLE
-      port.PWRITE := apb.PWRITE
-      port.PWDATA := apb.PWDATA
-    }
-    connectPeripheral(gpioACtrl.io.apb, gpioSel)
-    connectPeripheral(timer.io.apb, timerSel)
-    // The APB bridge holds the request through its access phase.
-    apb.PRDATA := Mux(timerSel, timer.io.apb.PRDATA,
-      Mux(gpioSel, gpioACtrl.io.apb.PRDATA, B(0, 32 bits)))
-    apb.PREADY := Mux(gpioSel, gpioACtrl.io.apb.PREADY, Mux(timerSel, timer.io.apb.PREADY, True))
-    val unmapped = if (boundsCheck) apb.PSEL(0) && !(gpioSel || timerSel) else False
-    apb.PSLVERROR := (gpioSel && gpioACtrl.io.apb.PSLVERROR) ||
-      (timerSel && timer.io.apb.PSLVERROR) || unmapped
 
     val address = dataMaster.cmd.address
     val maskedHits = Bits(2 bits)
@@ -254,40 +215,38 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
       maskedHits(1) := address(31)
     }
 
-    // The selected slave returns its read one clock after acceptance.
-    // The APB bridge holds the request until its access phase. Unmapped
-    // reads retain the same RAM output as the previous decoder.
+    // All CPU slaves accept immediately unless the loader owns the bus.
+    // Preserve the old word-aligned peripheral windows and GPIO aliases.
+    val mmioValid = dataMaster.cmd.valid && maskedHits(1) && !io.loaderHold
+    val deviceId = address(30 downto 28)
+    val regIndex = address(4 downto 2)
+    val gpioHit = mmioValid && deviceId === 7
+    val timerHit = mmioValid && deviceId === 6
+    val gpioSel = if (boundsCheck) gpioHit && regIndex <= 2 else gpioHit
+    val timerSel = if (boundsCheck) timerHit && (regIndex === 0 || regIndex === 6) else timerHit
+    def connectPeripheral(port: PipelinedMemoryBus, selected: Bool): Unit = {
+      port.cmd.valid := selected
+      port.cmd.address := (regIndex @@ U"00").resized
+      port.cmd.write := dataMaster.cmd.write
+      port.cmd.data := dataMaster.cmd.data
+      port.cmd.mask := dataMaster.cmd.mask
+    }
+    connectPeripheral(timer.io.bus, timerSel)
+    connectPeripheral(gpioACtrl.io.bus, gpioSel)
     cpuRamBus.cmd.payload := dataMaster.cmd.payload
-    apbCmdBus.cmd.payload := dataMaster.cmd.payload
-    // RAM, unmapped reads and the APB access phase all return one cycle
-    // after acceptance. A stalled APB setup or a loader transfer cannot fire.
-    val readPending = RegNext(dataMaster.cmd.fire && !dataMaster.cmd.write) init(False)
-    dataMaster.cmd.ready := !io.loaderHold && (!maskedHits(1) || apbCmdBus.cmd.ready)
     cpuRamBus.cmd.valid := dataMaster.cmd.valid && maskedHits(0) && !io.loaderHold
-    apbCmdBus.cmd.valid := dataMaster.cmd.valid && maskedHits(1) && !io.loaderHold
+    dataMaster.cmd.ready := !io.loaderHold
+    val readPending = RegNext(dataMaster.cmd.fire && !dataMaster.cmd.write) init(False)
     dataMaster.rsp.valid := readPending
-    // Bits 31:1 have two possible nonzero sources. LUT4 0xf444 implements
-    // (!apbValid & ramBit) | (tickRead & counterBit). Other APB reads return
-    // zero here. Bit 0 also carries the GPIO sample, so keep its full mux.
-    // readPending already checks fire, direction and loader ownership.
-    // Delay the target alongside it so the next address cannot change
-    // the current response. APB setup cannot produce a valid response.
-    // Two bits distinguish RAM (00), APB zero (10), GPIO one (01)
-    // and the live timer (11). Sample GPIO only in the request cycle.
-    val gpioOne = gpioSel && gpioACtrl.io.apb.PRDATA(0)
-    val timerRead = deviceId === 6 && regIndex === 6
-    val source = RegNext((maskedHits(1) && !gpioOne) ##
-      (maskedHits(1) && (timerRead || gpioOne)))
-    val apbRead = readPending && source.orR
-    val ramRead = !apbRead
-    val tickRead = readPending && source.andR
-    apbCmdBus.rsp.data := Mux(source.andR, timer.io.cycleCount,
-      (source === B"01").asBits.resize(32))
+
+    // Both peripherals drive zero for unselected reads. Keep the RAM/MMIO
+    // tag aligned with the response even if the next command changes address.
+    val mmioRead = readPending && RegNext(maskedHits(1))
     val readWord = Bits(32 bits)
-    readWord(0) := Mux(ramRead, cpuRamBus.rsp.data(0), apbCmdBus.rsp.data(0))
+    readWord(0) := Mux(mmioRead, timer.io.bus.rsp.data(0) | gpioACtrl.io.bus.rsp.data(0), cpuRamBus.rsp.data(0))
     for (i <- 1 until 32) {
       if (narrowRead && i >= timerBits) readWord(i) := cpuRamBus.rsp.data(i)
-      else readWord(i) := Cells.lut(0xf444, apbRead, cpuRamBus.rsp.data(i), tickRead, timer.io.cycleCount(i))
+      else readWord(i) := (!mmioRead && cpuRamBus.rsp.data(i)) || timer.io.bus.rsp.data(i)
     }
     dataMaster.rsp.data := readWord
   }
@@ -298,4 +257,30 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     pc
   }
   io.debugPc := B(0, 16 bits) ## cpuDebugPc
+}
+
+// The original GPIO bank decodes only the low four address bits.
+class CompactPmbGpio extends Component {
+  val io = new Bundle {
+    val bus = slave(PipelinedMemoryBus(4, 32))
+    val gpio = master(TriStateArray(1 bits))
+  }
+  val pins = BufferCC(io.gpio.read)
+  val output = Reg(Bits(1 bits))
+  val enable = Reg(Bits(1 bits)) init(0)
+  io.gpio.write := output
+  io.gpio.writeEnable := enable
+  val cmd = io.bus.cmd
+  cmd.ready := True
+  when(cmd.fire && cmd.write) {
+    switch(cmd.address) {
+      is(4) { output := cmd.data(0 downto 0) }
+      is(8) { enable := cmd.data(0 downto 0) }
+    }
+  }
+  val sample = cmd.address.mux(
+    0 -> pins(0), 4 -> output(0), 8 -> enable(0), default -> False)
+  val read = cmd.fire && !cmd.write
+  io.bus.rsp.valid := RegNext(read) init(False)
+  io.bus.rsp.data := RegNext(read && sample).asBits.resize(32)
 }

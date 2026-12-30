@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano V6.0.36
+
+[Timer 和 GPIO 直连 PipelinedMemoryBus](asic_reports/asic_v6.0.36.md)。参考 Atto V7.1.8 的 `ca6d69c0`，连续 MMIO 命令间隔从 3 拍降到 2 拍，CoreMark 和 Dhrystone 各少 1 拍。CPU / 整机为 308 / 519 LUT、50 / 178 FF、204 / 346 CLS。整机 25.507 MHz，25 MHz 建立、保持通过。已复核 RTL、布线后功能、三套库 GE，未上板。
+
 ## 2026-12-30 AsicNano V6.0.35
 
 [50 FF 方案与验证报告](asic_reports/asic_v6.0.35.md)。合入实验 `7590b085`，默认 PC13、IRQ 关闭构建改用 A+C+B。CPU / 整机为 50 / 178 FF、298 / 525 LUT、200 / 353 CLS。25 MHz 建立和保持均通过，Fmax 为 25.012 MHz。两项 RTL 跑分周期与 V6.0.34 相同。三套库的寄存器堆单列结果均下降，SAED32 寄存器堆展开后增加 136 GE。板级 PLL 仍为 27 MHz，本版未上板。

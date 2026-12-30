@@ -37,12 +37,20 @@ try {
     & "$suite/bin/vvp.exe" "$out/$top.vvp"
     if ($LASTEXITCODE) { throw "$top failed" }
   }
-  # Exercise the registered RAM, GPIO, timer and zero response selection.
-  $top = 'read_response_tb'
-  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_5023 -DFAZY_RF_PORTS -DFAZY_NO_BOUNDS -DFAZY_RAW_STORE -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/interconnect/$top.v"
-  if ($LASTEXITCODE) { throw "$top compilation failed" }
-  & "$suite/bin/vvp.exe" "$out/$top.vvp"
-  if ($LASTEXITCODE) { throw "$top failed" }
+  # Check direct MMIO at both the peripheral and instruction levels.
+  $peripherals = [ordered]@{
+    timer_bus_tb = 'fazy/timer_bus_tb.v'
+    timer_rollover_tb = 'fazy/v5018_timer_rollover_tb.v'
+    bounds_decode_tb = 'fazy/v5020_bounds_decode_tb.v'
+    pmb_cpu_tb = 'fazy/pmb_cpu_tb.v'
+    read_response_tb = 'interconnect/read_response_tb.v'
+  }
+  foreach ($top in $peripherals.Keys) {
+    & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_5023 -DFAZY_RF_PORTS -DFAZY_NO_BOUNDS -DFAZY_RAW_STORE -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/$($peripherals[$top])"
+    if ($LASTEXITCODE) { throw "$top compilation failed" }
+    & "$suite/bin/vvp.exe" "$out/$top.vvp"
+    if ($LASTEXITCODE) { throw "$top failed" }
+  }
   # Check CPU store replication, loader ownership and the single pending ACK.
   $top = 'loader_bus_tb'
   & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -DFAZY_NO_BOUNDS -DFAZY_RAW_STORE -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/fazy/$top.v"

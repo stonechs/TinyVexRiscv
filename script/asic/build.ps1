@@ -33,15 +33,14 @@ if ($Ff50) {
   $Ff50 = $Ff50.ToLowerInvariant()
   $name = "${name}_ff50_$Ff50"
 } elseif (!$Phased27 -and !$Reuse25 -and !$InterruptEnable -and $PcWidth -eq 13) {
-  # Default PC13 build uses the audited 50-FF mapping. Keep the legacy
-  # placement and diagnostic switches on the netlist they were built for.
+  # Default PC13 build uses the audited 50-FF mapping.
   $Ff50 = 'acb'
 }
 $out = "$root/build/$name"
 if ($Reuse25) {
-  $final = $out
-  $out = "${out}_guide27"
-  if ((Test-Path $final) -or (Test-Path $out)) { throw "Reuse25 requires fresh outputs: $out and $final" }
+  # Retain legacy output directory names without applying APB-only pins.
+  Write-Warning 'Using V6.0.36 PMB placement. For the old APB placement use tag asic-v6.0.35.'
+  $Ff50 = 'acb'
 }
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out, "$out/firmware" | Out-Null
@@ -64,7 +63,7 @@ if ($Phased27) {
   $tcl = [IO.File]::ReadAllText("$out/build_gowin.tcl")
   [IO.File]::WriteAllText("$out/build_gowin.tcl",$tcl.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
 }
-# Keep the template's place 2 / route 1 settings for the shared shift datapath.
+# The PMB profile sets its routing options in ff50.py.
 $irq = [int]$InterruptEnable.IsPresent
 Write-Output ("RTL profile: " + $(if ($Ff50) { $Ff50 } else { 'base (legacy)' }))
 $previousProfile = $env:VEX_FF50
@@ -76,27 +75,19 @@ if ($Ff50) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out prepare
   if ($LASTEXITCODE) { throw 'FF50 profile preparation failed' }
 }
-if ($Reuse25) {
-  $extra = @()
-  if ($Compact25) { $extra += '--compact' }
-  & python -B "$PSScriptRoot/reuse25.py" $out $final $Gowin @extra
-  if ($LASTEXITCODE) { throw 'Reuse25 placement or timing check failed' }
-  $out = $final
-} else {
-  Push-Location $out
-  try {
-    & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
-    if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
-    if ($Phased27) {
-      $report = [IO.File]::ReadAllText("$out/impl/pnr/MuraxV4.tr")
-      if ($report -notmatch 'sys_clk\s+27\.000\(MHz\)' -or
-          $report -notmatch '(?m)^<Numbers of Setup Violated Endpoints>:0\s*$' -or
-          $report -notmatch '(?m)^<Numbers of Hold Violated Endpoints>:0\s*$') {
-        throw '27 MHz timing failed or report incomplete. Check impl/pnr/MuraxV4.tr'
-      }
+Push-Location $out
+try {
+  & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
+  if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
+  if ($Phased27) {
+    $report = [IO.File]::ReadAllText("$out/impl/pnr/MuraxV4.tr")
+    if ($report -notmatch 'sys_clk\s+27\.000\(MHz\)' -or
+        $report -notmatch '(?m)^<Numbers of Setup Violated Endpoints>:0\s*$' -or
+        $report -notmatch '(?m)^<Numbers of Hold Violated Endpoints>:0\s*$') {
+      throw '27 MHz timing failed or report incomplete. Check impl/pnr/MuraxV4.tr'
     }
-  } finally { Pop-Location }
-}
+  }
+} finally { Pop-Location }
 if ($Ff50) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out check
   if ($LASTEXITCODE) { throw 'FF50 mapping or timing check failed' }

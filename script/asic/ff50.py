@@ -7,15 +7,24 @@ import subprocess
 import sys
 from pathlib import Path
 
-from reuse25 import HERE, MAPPING, PC, PNR, SDC, TCL
+from reuse25 import CST, HERE, PC, PNR, SDC, TCL
 
+# V6.0.36 direct GPIO/timer bus. Hash the whole mapped design, including
+# the delayed RAM/MMIO tag. The old APB netlists have different endpoints.
 MAPPINGS = {
-    "base": MAPPING,
-    "a": "5b636cb99dbcba595d7bcc7a69a000fb67fa0254119dd4e789f26c197c93bb70",
-    "ac": "f1899ea6ab246f12637d3868b5a29abb82d0a42d390e5053f1ddd5c0e7cc4d15",
-    "acb": "0bd9ca3d5dbfc30bbb231cd5ded5d7c8f7b4ce218a9c94b9a5bdb958667e057a",
+    "base": "94340989f42dda3374020068cf1bfe055747fa061659cffb69123c604b111ac3",
+    "a": "3d244108d534ac0e7f9576ef5d050ae24eb03b5efcfd56121d18a2b3a319045b",
+    "ac": "a3474a9b3bc6eddf279ea8cb22e6082313e11e8c53e364ddad72bc8e36c5de6f",
+    "acb": "4f7c25d29d5cd914be33398095eb1e827b56dcbaf58c618ae72be3e4c5115807",
 }
 CPU = "murax/system_cpu/"
+# Keep the two adjacent RS selector levels and the fill LUT close.
+# EX_valid -> RS selector -> adder -> IRAM remains timed at half a cycle.
+PLACEMENT = {
+    "execute_FazySrc_rs_s0": "R11C12[1][A]",
+    "execute_FazySrc_upperFill_s0": "R11C12[1][B]",
+    "execute_FazySrc_rs_s1": "R11C11[0][B]",
+}
 INDEX = [f"execute_FazyShift_index_{i}_s{3 if i == 4 else 1}" for i in range(5)]
 
 
@@ -26,6 +35,7 @@ def constraints(stage):
         return s
     s = s.split("set_false_path -setup")[0]
     if stage == "acb":
+        s = s.replace("route 1", "route 2")
         counter = ["_zz_execute_TARGET_PENDING_s1"] + [
             f"_zz_execute_FazyShift_count_{i}_s0" for i in range(4)]
         # Only the renamed EX registers. Their first useful sample is
@@ -43,6 +53,11 @@ def constraints(stage):
 def prepare(stage, folder):
     (folder / SDC).write_text(constraints(stage))
     tcl = (folder / TCL).read_text()
+    if stage == "acb":
+        tcl = tcl.replace("route_option 1", "route_option 2")
+        with (folder / CST).open("a") as cst:
+            for name, loc in PLACEMENT.items():
+                cst.write(f'\nINS_LOC "{CPU}{name}" {loc};\n')
     (folder / TCL).write_text(tcl.replace(
         "run all", "set_option -gen_text_timing_rpt 1\nset_option -gen_sdf 1\nrun all"))
 
@@ -60,9 +75,10 @@ def check_index(stage, vo):
         if not block:
             raise RuntimeError(f"Missing index LUT {name}")
         ports = dict(re.findall(r"\.(\w+)\(([^)]+)\)", block[1]))
-        if (ports["I0"], ports["I1"], ports["I2"], ports["F"]) != (
-                count, "execute_arbitration_isValid", "FazyPipeline_phase",
-                f"execute_FazyShift_index[{i}]"):
+        # Gowin swaps the commutative EX and phase inputs on AC bit 4.
+        controls = {ports["I1"], ports["I2"]}
+        if (ports["I0"] != count or ports["F"] != f"execute_FazyShift_index[{i}]" or
+                controls != {"execute_arbitration_isValid", "FazyPipeline_phase"}):
             raise RuntimeError(f"Changed index inputs on {name}")
         for row in range(16):
             bit, ex, phase, invert = [(row >> j) & 1 for j in range(4)]
@@ -96,6 +112,12 @@ def check(stage, folder):
         subprocess.run([sys.executable, "-B", HERE / "cls_audit.py", pnr, audit], check=True)
     with audit.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.reader(f))[1:]
+    if stage == "acb":
+        placed = {item.split()[2]: f"{row[0]}[{item.split()[0]}]"
+                  for row in rows for item in row[4].split(" | ") if item}
+        for name, loc in PLACEMENT.items():
+            if placed.get(CPU + name) != loc:
+                raise RuntimeError(f"Placement changed for {name}")
     cpu = sum(item.split()[1].startswith("DFF") for row in rows
               for item in row[4].split(" | ") if item)
     rpt = (pnr / "MuraxV4.rpt.txt").read_text()
