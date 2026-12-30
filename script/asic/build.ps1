@@ -4,13 +4,18 @@ param(
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
   [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
   [switch]$SkipArea,
-  [ValidateRange(6,32)][int]$PcWidth = 13
+  [ValidateRange(6,32)][int]$PcWidth = 13,
+  [switch]$Phased27
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+if ($Phased27) {
+  if ($InterruptEnable -or $PcWidth -ne 13) { throw 'Phased27 is validated only for PC13 with IRQ disabled' }
+  $suffix = '_27_soc'
+}
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
 $out = "$root/build/$name"
@@ -26,6 +31,15 @@ if (!$InterruptEnable) {
   $text = [IO.File]::ReadAllText($cst) -replace '(?m)^# External interrupt input.*\r?\n','' -replace '(?m)^IO_LOC "irq_pin".*\r?\n','' -replace '(?m)^IO_PORT "irq_pin".*\r?\n',''
   [IO.File]::WriteAllText($cst,$text)
 }
+if ($Phased27) {
+  # Use the same endpoint groups as the 25 MHz experiment. The board
+  # clock is already 27 MHz. Only the two STA clock periods change.
+  $sdc = [IO.File]::ReadAllText("$PSScriptRoot/iram_yrx_25.sdc")
+  $sdc = $sdc.Replace('40.000','37.037').Replace('25 MHz','27 MHz').Replace('place 0','place 2')
+  [IO.File]::WriteAllText("$out/rtl/murax_tangnano4k_jtag.sdc",$sdc)
+  $tcl = [IO.File]::ReadAllText("$out/build_gowin.tcl")
+  [IO.File]::WriteAllText("$out/build_gowin.tcl",$tcl.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
+}
 # Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
@@ -33,6 +47,14 @@ Push-Location $out
 try {
   & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
   if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
+  if ($Phased27) {
+    $report = [IO.File]::ReadAllText("$out/impl/pnr/MuraxV4.tr")
+    if ($report -notmatch 'sys_clk\s+27\.000\(MHz\)' -or
+        $report -notmatch '(?m)^<Numbers of Setup Violated Endpoints>:0\s*$' -or
+        $report -notmatch '(?m)^<Numbers of Hold Violated Endpoints>:0\s*$') {
+      throw '27 MHz timing failed or report incomplete. Check impl/pnr/MuraxV4.tr'
+    }
+  }
 } finally { Pop-Location }
 if (!$SkipArea) {
   & python -B "$root/script/asic/nangate45.py" $out

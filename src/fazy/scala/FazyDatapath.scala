@@ -46,6 +46,7 @@ private object Cells {
 // Retain the stock transaction and stall protocol, and specialize both
 // data paths for the little-endian board. No second writeback mux after MEM.
 class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
+  object LOAD_DATA extends Stageable(Bool)
   object FILL extends Stageable(Bool)
   object SIGN extends Stageable(Bool)
   override def build(cpu: VexRiscv): Unit = {
@@ -63,7 +64,9 @@ class FazyDBus(fullReadMux: Boolean = true) extends DBusSimplePlugin() {
       val mem = input(INSTRUCTION)
       val ordinary = input(REGFILE_WRITE_DATA)
       val slt = LogicOp.less(mem)
-      val load = input(MEMORY_ENABLE)
+      // The falling-edge write samples the held instruction. FETCHED only
+      // masks the next instruction for the MEM stall check, not for data.
+      val load = input(LOAD_DATA)
       val raw = input(MEMORY_READ_DATA)
       val lane = input(MEMORY_ADDRESS_LOW)
       // Select the addressed byte once, then choose between that byte
@@ -279,7 +282,7 @@ class FazyAlu extends IntAluPlugin {
 }
 
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
-// For N > 16, use the multiplier's bit selector to feed the surviving
+// For N >= 16, use the multiplier's bit selector to feed the surviving
 // 32-N bits of RS1 through the opposite end of the accumulator.
 class FazyShift extends LightShifterPlugin {
   object REVERSE extends Stageable(Bool)
@@ -316,26 +319,31 @@ class FazyShift extends LightShifterPlugin {
       // IRAM and the RF read ports hold N for the whole EX operation.
       val inst = input(INSTRUCTION)
       val shift = ctrl =/= ShiftCtrlEnum.DISABLE
-      val reverse = shift && firstAmount(4) && firstAmount(3 downto 0).orR
+      // At N=16 either direction needs 16 steps. Include the tie to
+      // remove the low-nibble reduction from the first EX cycle.
+      val reverse = shift && firstAmount(4)
       insert(REVERSE) := reverse
       val high = op.orR
-      val right = Mux(mul, high, inst(14) ^ reverse)
+      // Direction only steers feedback while a serial op is running.
+      val right = Mux(mul, high, inst(14) ^ firstAmount(4))
       val position = Mux(running, count, U(31, 5 bits))
-      val index = Mux(right, ~position, position)
+      // Only a reverse shift consumes the indexed bit. Its direction is
+      // known from funct3 alone, independent of the shift amount in RS2.
+      val index = Mux(Mux(mul, high, !inst(14)), ~position, position)
       // High products use inverted positions. Index zero is the drain
       // only while running, since the first cycle also selects bit zero.
       val drain = mul && high && running && count.andR
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
       // Reverse shifts preload bit 0 or 31 in TOP_BIT, then run from
-      // count 30 down to N-1. Both numbers are in 16..31. Compare the
+      // count 30 down to N-1. At N=16 the last step is count 15. Compare the
       // low nibble in two pairs without a second arithmetic carry chain.
       def comparePair(init: Int, bit: Int): Bool =
         Cells.lut(init, count(bit), count(bit + 1), firstAmount(bit), firstAmount(bit + 1))
       val lowGe = comparePair(0x8cef, 0)
       val highEq = comparePair(0x8421, 2)
       val highGt = comparePair(0x08ce, 2)
-      val shiftMore = Mux(reverse, highGt || (highEq && lowGe), count =/= 1)
+      val shiftMore = Mux(reverse, count(4) && (highGt || (highEq && lowGe)), count =/= 1)
       val more = Mux(mul, !running || Mux(high, !count.andR, count.orR),
         Mux(running, shiftMore, firstAmount.orR))
       // Let synthesis choose the RS1 bit selector. No writeback signal
@@ -371,13 +379,11 @@ class FazyShift extends LightShifterPlugin {
 // free during PC+4. Reserve 25..30 for the common branch/JAL offset.
 // On the 13-bit board, pair offsets 3..11 with B[14] to B[22].
 private object PcMuxLayout {
-  // Input bit i shifts in bit i+1. Keep the original low-byte pairing
-  // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
-  // On PC13 the shared halfword selector leaves a LUT at each writeback
-  // bit 8..15. Use it for right-shift feedback except at the PC delta mux.
+  // On PC13 use direct accumulator feedback below the PC carry boundary.
+  // This keeps the load response and sign extension off the IRAM address.
   def viaWriteback(width: Int, i: Int): Boolean =
-    (width == 13 && i >= 7 && i <= 14 && i != 12) ||
-      (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
+    if (width == 13) i >= width
+    else (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
       (width <= 16 && (i < 2 || i == 3))
 
   def zeroInputs(width: Int): Map[Int, Int] = {

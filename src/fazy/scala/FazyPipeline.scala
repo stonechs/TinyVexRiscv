@@ -7,7 +7,7 @@ import vexriscv.plugin._
 // Replace the default Pipeline register driver, leaving Stage.input and
 // Stage.output intact for consumers and conditional overrides. This avoids
 // carrying a second copy of control alongside the registered instruction.
-class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
+class FazyPipeline(bus: FazyDBus, src: FazySrc,
                    shift: FazyShift) extends Plugin[VexRiscv] {
   private def drive[T <: Data](stage: Stage, key: Stageable[T], value: Bits): Unit = {
     stage.input(key)
@@ -96,6 +96,7 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       val committed = execute.input(fetch.FETCHED)
       drive(memory, INSTRUCTION, i)
       drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
+      memory.insert(bus.LOAD_DATA) := isLoad
       drive(memory, bus.MEMORY_ENABLE, (isLoad && !committed).asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
 

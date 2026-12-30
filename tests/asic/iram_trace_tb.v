@@ -71,5 +71,33 @@ module iram_trace_tb;
       end
     end
   end
+`ifdef CHECK_FEEDBACK
+  // Model the board's one-cycle readPending tag separately from the
+  // delayed data response used here to stress the CPU.
+  reg boardPending=0;
+  integer rising=0, falling=0, runningCycles=0, readEdges=0;
+  wire nextRead = dut.dBus_cmd_valid && ready && !dut.dBus_cmd_payload_wr;
+  always @(posedge clk) if(!rst) begin
+    if(boardPending != nextRead) begin
+      readEdges=readEdges+1;
+      if(dut.execute_RUNNING || dut.execute_FazyShift_continue)
+        $fatal(1,"readPending toggles during serial feedback");
+    end
+    boardPending <= nextRead;
+  end
+  always @(negedge clk) if(!rst) begin
+    if(iv != (dut.iBus_cmd_valid && iready)) begin
+      if(dut.execute_RUNNING !== 0) $fatal(1,"fetch response toggles during serial feedback");
+      if(iv) falling=falling+1; else rising=rising+1;
+    end
+    if(iv && dut.lastStageRegFileWrite_valid) $fatal(1,"write after fetch changed DO");
+    if(dut.execute_RUNNING) begin
+      runningCycles=runningCycles+1;
+      if(!dut.execute_arbitration_isValid || iv || dut.FazyPipeline_isLoad)
+        $fatal(1,"invalid serial feedback state");
+    end
+  end
+  final $display("GUARD rise=%0d fall=%0d active=%0d readEdges=%0d",rising,falling,runningCycles,readEdges);
+`endif
   initial begin repeat(4) @(negedge clk); #1 rst=0; end
 endmodule

@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano V6.0.31 时序实验
+
+实验分支 `exp/asic6031-fmax` 基于 `c69ff35d`。原 25 MHz 详细表中 10 条负余量路径受串行反馈选择互斥限制，未新增时序例外。相同 27 MHz 分阶段约束下，布局 2、布线 1 的 Fmax 从 19.463 提升至 27.049 MHz，CPU / 整机 CLS 从 199 / 345 变为 201 / 354。布线 2 达 27.191 MHz，两次均无建立和保持违例。回归通过，跑分周期不变。默认板级约束仍未通过，未上板。详见[时序分析](asic_reports/asic6031-fmax.md)。
+
 ## 2026-12-29 AsicNano V6.0.31
 
 合入反向移位方案 C。六种移位指令最多 17 拍 EX，CoreMark Zmmul -O3 为 1.427350/MHz，Dhrystone 为 0.770927 DMIPS/MHz。CPU / 整机 201 / 348 CLS、292 / 517 LUT、52 / 180 FF。功能回归通过。25 MHz 分阶段约束下布局 2、布线 1 的 Fmax 为 19.391 MHz，14 条建立违例，未上板。详见[版本报告](asic_reports/asic_v6.0.31.md)和[实验对比](asic_reports/asic6030-rev.md)。
