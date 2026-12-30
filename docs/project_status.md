@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano V6.0.37 CLS 布局实验
+
+[PC 触发器合并、单 LUT 配对和共享位置调整](../EXPERIMENT.md)基于 `31fb51f7`。本地实验分支 `exp/asic6037-cls190` 保留默认布局作为对照，另用 `script/asic/compact_state6.py` 复现三阶段。CPU / 整机从 204 / 343 降至 186 / 328 CLS，FF 保持 49 / 177。25.917 MHz，25 MHz 建立及保持通过，RTL 跑分、五项布线后功能和三库 GE 已核对，未上板。
+
 ## 2026-12-30 AsicNano V6.0.37
 
 [六位流水状态寄存器](asic_reports/asic_v6.0.37.md)。合入 `56aac9ae`，默认 PC13、IRQ 关闭的板级构建使用 `state6`。MEM 当拍完成，重定向无重试，可变延迟接口保留 `-Ff50 acb`。CPU / 整机为 49 / 177 FF、303 / 516 LUT、204 / 343 CLS。整机 25.747 MHz，25 MHz 建立和保持通过，跑分周期不变。RTL、布线后功能和三库 GE 已复核，未上板。
