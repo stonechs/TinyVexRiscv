@@ -8,7 +8,7 @@
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.34 CPU. ASIC estimates are 1,688 GE for Nangate45 and 1,576 GE for SAED32. The CPU occupies an estimated 181 CLS with 294 LUT4s, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427350 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.34_resources.svg)
+![AsicNano V6.0.34 CPU. ASIC estimates are 1,688 GE for Nangate45 and 1,576 GE for SAED32. The CPU uses 294 LUT4s, 52 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427350 CoreMark/MHz and 0.770927 DMIPS/MHz.](docs/asic_reports/asic_v6.0.34_resources.svg)
 
 All six shift instructions take at most **17 EX cycles**. Repositioning 15 LUTs and nine FFs reduced CPU occupancy from 188 CLS in V6.0.33 to **181 CLS**, including shared locations. Gate counts exclude the register file.
 

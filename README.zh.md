@@ -8,7 +8,7 @@
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.34 CPU 的 ASIC 等效门数为 Nangate45 1,688 GE、SAED32 1,576 GE。FPGA 上 CPU 估算占用 181 CLS，使用 294 LUT4、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427350 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.34_resources.svg)
+![AsicNano V6.0.34 CPU 的 ASIC 等效门数为 Nangate45 1,688 GE、SAED32 1,576 GE。FPGA 上 CPU 使用 294 LUT4、52 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427350 CoreMark/MHz、0.770927 DMIPS/MHz。](docs/asic_reports/asic_v6.0.34_resources.svg)
 
 六种移位指令最多占用 **17 拍 EX**。调整 15 个 LUT 和 9 个 FF 的位置后，CPU 估算占用从 V6.0.33 的 188 CLS 降至 **181 CLS**，包含共享位置。图中等效门数不含寄存器堆。
 
