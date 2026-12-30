@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano V6.0.34
+
+正式分支合入 `d065372c`，CPU / 整机降至 181 / 331 CLS，25 MHz 建立和保持零违例，最差建立余量 +0.466 ns，报告 Fmax 27.635 MHz。跑分与双库 GE 不变。未加入 lane 诊断例外。板级 PLL 为 27 MHz，该频率仍有 6 个建立违例，未上板。[验证报告](asic_reports/asic_v6.0.34.md) · [交付件](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
+
 ## 2026-12-29 AsicNano V6.0.33 时序与 CLS 实验
 
 调整 PC 寄存器与 Load 数据选择等逻辑的位置，CPU / 整机 181 / 331 CLS。25 MHz 下原约束零违例，最差建立余量 +0.466 ns，报告 Fmax 27.635 MHz。27 MHz 按最终位置另跑仍有 6 个建立违例，诊断用 lane 例外未加入构建。回归通过，跑分和两库 GE 不变，未上板。详见[实验报告](asic_reports/asic6033-timing.md)。
