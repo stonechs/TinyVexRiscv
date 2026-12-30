@@ -1,6 +1,6 @@
 # Atto V7.1.7
 
-[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.6](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.6)
+[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. By holding the instruction RAM output and storing decoded fields in DSP registers, the CPU uses just **15 fabric FFs**.
 
@@ -8,7 +8,7 @@ Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution 
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
-Published V7.1.6 assets · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/SHA256SUMS.txt)
+Published V7.1.7 assets · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/SHA256SUMS.txt)
 
 ## Choosing a branch
 
@@ -106,7 +106,7 @@ The default build passed 21 directed tests, including 224 checks that the DSP re
 
 ### Using the packaged project
 
-The packaging command below creates `dist/V7.1.7/release/AttoV7.1.7.zip`. Verify it against `SHA256SUMS.txt`. Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. This build needs neither Scala nor sbt. The included README explains how to load firmware and read the results.
+Download `AttoV7.1.7.zip` from the [V7.1.7 release](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7). Verify it against `SHA256SUMS.txt`. Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. This build needs neither Scala nor sbt. The included README explains how to load firmware and read the results.
 
 ### Building from source
 

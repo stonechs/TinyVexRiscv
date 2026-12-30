@@ -1,6 +1,6 @@
 # Atto V7.1.7
 
-**中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.6](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.6)
+**中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令依次占用执行级（EX）和访存写回级（MEM）各一拍，前一条退出 MEM 时，下一条才能进入 EX。整数加减、乘法和移位共用**一个物理 DSP 块**。指令 RAM 保持当前指令，DSP 内部寄存器暂存译码结果，CPU 只需 **15 个逻辑 FF**。
 
@@ -8,7 +8,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，RTL 仿真短测为 **53.81 CoreMark、21.22 DMIPS**。本版尚未上板验证。
 
-已发布的 V7.1.6 附件 · **[下载完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.zip)** · [FPGA 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/AttoV7.1.6.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.6/SHA256SUMS.txt)
+已发布的 V7.1.7 附件 · **[下载完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.zip)** · [FPGA 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/SHA256SUMS.txt)
 
 ## 选择适合的分支
 
@@ -106,7 +106,7 @@ V7.1.7 让指令 RAM 和 PC 加法器共用 10 个基址 LUT，并重排 DSP 的
 
 ### 使用打包工程
 
-运行下方打包命令生成 `dist/V7.1.7/release/AttoV7.1.7.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
+从 [V7.1.7 发布页](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7) 下载 `AttoV7.1.7.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
 
 ### 从源码构建
 
