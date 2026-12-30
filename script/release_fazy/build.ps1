@@ -52,6 +52,20 @@ if ($BoundsCheck) {
     if ($updated -eq $sourceText) { throw 'Missing board bounds configuration' }
     [IO.File]::WriteAllText($top, $updated)
 }
+# The 13-bit fetch PC skips the two byte-offset bits. Start at slot B
+# after the carry-in, with six ALU slots per column on this device.
+if ($Version -eq '5.0.37' -and $DspOutputReg -and $ExplicitMux2 -and !$InterruptEnable -and
+    !$BoundsCheck -and $SocDsp -eq 0 -and $TimerBits -eq 32) {
+    $pairs = foreach ($bit in 2..12) {
+        $slot = ($bit - 1) % 6
+        $column = 21 + [Math]::Floor(($bit - 1) / 6)
+        $site = 'R8C{0}[{1}][{2}]' -f $column, ($slot -shr 1), 'AB'[$slot % 2]
+        $alu = if ($bit -eq 2) { 'addSubBit' } else { 'addSubBit_' + ($bit - 2) }
+        'INS_LOC "murax/system_cpu/{0}" {1};' -f $alu, $site
+        'INS_LOC "murax/system_cpu/FazyFetch_fetchPc_pcReg_{0}_s0" {1};' -f $bit, $site
+    }
+    Add-Content -LiteralPath $cst -Encoding ascii -Value $pairs
+}
 if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37') {
     # V5.0.34 and later select the load sign in parallel on the shared DSP path.
     # Keep placement 0 for the older inferred-mux datapath.

@@ -58,13 +58,16 @@ if shared_loader:
             if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
-        # The external writeback path uses only level 5.
-        expected = bool(args.explicit_mux2 and (mode or primitive == 'MUX2_LUT5'))
+        # The packed PC uses one dedicated level for every bit above bit 2.
+        level6 = mode and (version != '5037' or irq)
+        expected = bool(args.explicit_mux2 and (level6 or primitive == 'MUX2_LUT5'))
         if (primitive in source) != expected:
             parser.error(f'{rtl} does not match --explicit-mux2 {args.explicit_mux2} for {primitive}')
 defines = ['-DFAZY_RF_PORTS'] + (['-DFAZY_DSP_REG'] if mode else [])
 if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and mode:
     defines.append('-DFAZY_STORE_FACTOR')
+if version == '5037' and mode:
+    defines.append('-DFAZY_UNIT_STORE_FACTOR')
 if not bounds:
     defines.append('-DFAZY_NO_BOUNDS')
 if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):

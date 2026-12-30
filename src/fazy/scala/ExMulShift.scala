@@ -85,8 +85,11 @@ class ExMulShift extends Component {
     val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
-    // One ordinary mux per payload bit frees the factor LUTs for pairing.
-    val middle = Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
+    // cross is an arithmetic right shift by 16, so all ten high
+    // inputs are copies of the sign. Use one LUT3 per payload bit.
+    val middle = Bits(10 bits)
+    for (i <- 0 until 10)
+      middle(i) := Cells.mux(lower.DOUT(53), lower.DOUT(i+1), low)
     upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
