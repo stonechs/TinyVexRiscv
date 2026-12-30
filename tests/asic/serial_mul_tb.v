@@ -109,6 +109,11 @@ module serial_mul_tb;
   always @(negedge clk) if (!reset) begin
     if (dut.execute_FazyShift_running && dut.memory_arbitration_isValid !== 0)
       $fatal(1,"intermediate result entered MEM as valid");
+    // Free-running count bits are only safe when serial EX owns the pipe.
+    if (dut.execute_FazyShift_running && dut.execute_arbitration_isStuckByOthers !== 0)
+      $fatal(1,"external stall during serial iteration");
+    if (dut.execute_FazyShift_running && dut.execute_arbitration_isValid !== 1)
+      $fatal(1,"serial iteration outside EX");
     // The RAM output must not change
     // the decoded instruction during EX or leak into the retiring opcode.
     if (dut.execute_arbitration_isValid && dut.execute_INSTRUCTION !== issued_insn)

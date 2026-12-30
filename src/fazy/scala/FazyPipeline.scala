@@ -35,13 +35,7 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       // Decode the major directly. OP with bit 25 set is either a
       // supported multiply or excluded from normal ALU writeback.
       val running = execute.input(shift.RUNNING)
-      // Only a running multiply/shift needs the extra bit. In the PC
-      // slot it holds a redirect across rejected fetches instead.
-      val topOrRedirect = RegInit(False)
-      execute.insert(shift.TOP_BIT) := topOrRedirect
-      // The target selector is only consumed when EX is empty. During
-      // a serial EX step the same bit can be high without requesting a fetch.
-      execute.insert(fetch.TARGET_PENDING) := topOrRedirect
+      val topOrRedirect = if (!Ff50.packed) RegInit(False) else null
       val memOp = op(3 downto 1) === B"000"
       val intOp = op(3 downto 1) === B"010" && !oddOp
       val jump = op(3 downto 1) === B"101"
@@ -72,18 +66,24 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
         (shiftOp && (fn30 || (!i(14) && !i(25)))))
       val nextSerial = execute.input(shift.CONTINUE)
-      when(execute.arbitration.isValid && !execute.arbitration.isStuckByOthers) {
+      def serialBit(previous: Bool): Bool = {
         val fill = Mux(execute.input(shift.REVERSE), execute.input(shift.MUL_BIT),
-          Mux(running, topOrRedirect, i(14) && fn30 && execute.input(RS1).msb))
-        // The first low-MUL step may put RS1 into the accumulator.
-        // Use the idle top bit to discard it on just the next step.
+          Mux(running, previous, i(14) && fn30 && execute.input(RS1).msb))
         val mulTop = Mux(i(13 downto 12).orR, execute.input(shift.MUL_TOP),
           !running && !execute.input(RS1).msb)
-        // Drop the fill/carry on the final step, before the PC slot.
-        topOrRedirect := nextSerial && Mux(mul, mulTop, fill)
+        Mux(mul, mulTop, fill)
       }
-      when(execute.input(fetch.FETCHED)) { topOrRedirect := False }
-      when(execute.input(fetch.REDIRECT)) { topOrRedirect := True }
+      if (!Ff50.packed) {
+        execute.insert(shift.TOP_BIT) := topOrRedirect
+        execute.insert(fetch.TARGET_PENDING) := topOrRedirect
+        val serialAdvance = execute.arbitration.isValid && !execute.arbitration.isStuckByOthers
+        serialAdvance.setName("when_FazyPipeline_l75")
+        when(serialAdvance) {
+          topOrRedirect := nextSerial && serialBit(topOrRedirect)
+        }
+        when(execute.input(fetch.FETCHED)) { topOrRedirect := False }
+        when(execute.input(fetch.REDIRECT)) { topOrRedirect := True }
+      }
       ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
       val isLoad = memOp && !op(0)
@@ -102,7 +102,20 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
 
       // Loads already select the unmodified adder result, including lane bits.
       val advance = !memory.arbitration.isStuck
-      val result = execute.output(REGFILE_WRITE_DATA)
+      val raw = if (Ff50.packed) execute.output(REGFILE_WRITE_DATA) else null
+      val result = if (Ff50.packed) {
+        // The next iteration discards bit 0 on a right shift and bit 31
+        // on a left shift. Reuse that bit for carry/fill or low-MUL inhibit.
+        // No packing on the final cycle, including shifts by zero.
+        val right = execute.input(shift.RIGHT)
+        val feedback = memory.input(REGFILE_WRITE_DATA)
+        val hold = serialBit(Mux(right, feedback(0), feedback(31)))
+        val word = Bits(32 bits)
+        word := raw
+        when(nextSerial && right) { word(0) := hold }
+        when(nextSerial && !right) { word(31) := hold }
+        word
+      } else execute.output(REGFILE_WRITE_DATA)
       // Only a load waiting for its response can stall MEM. Its writeback
       // comes from the bus, so only the address lane must survive the wait.
       val upper = RegNext(result(31 downto 2))

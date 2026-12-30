@@ -7,7 +7,8 @@ param(
   [ValidateRange(6,32)][int]$PcWidth = 13,
   [switch]$Phased27,
   [switch]$Reuse25,
-  [switch]$Compact25
+  [switch]$Compact25,
+  [ValidateSet("base","a","ac","acb")][string]$Ff50
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -25,6 +26,13 @@ if ($Reuse25) {
 }
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
+if ($Ff50) {
+  if ($Phased27 -or $Reuse25 -or $InterruptEnable -or $PcWidth -ne 13) {
+    throw 'Ff50 requires PC13, IRQ off, without other placement profiles'
+  }
+  $Ff50 = $Ff50.ToLowerInvariant()
+  $name = "ff50_$Ff50"
+}
 $out = "$root/build/$name"
 if ($Reuse25) {
   $final = $out
@@ -54,7 +62,15 @@ if ($Phased27) {
 }
 # Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
-& "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
+$previousProfile = $env:VEX_FF50
+try {
+  $env:VEX_FF50 = if ($Ff50) { $Ff50 } else { 'base' }
+  & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
+} finally { $env:VEX_FF50 = $previousProfile }
+if ($Ff50) {
+  & python -B "$PSScriptRoot/ff50.py" $Ff50 $out prepare
+  if ($LASTEXITCODE) { throw 'FF50 profile preparation failed' }
+}
 if ($Reuse25) {
   $extra = @()
   if ($Compact25) { $extra += '--compact' }
@@ -75,6 +91,10 @@ if ($Reuse25) {
       }
     }
   } finally { Pop-Location }
+}
+if ($Ff50) {
+  & python -B "$PSScriptRoot/ff50.py" $Ff50 $out check
+  if ($LASTEXITCODE) { throw 'FF50 mapping or timing check failed' }
 }
 if (!$SkipArea) {
   & python -B "$root/script/asic/nangate45.py" $out

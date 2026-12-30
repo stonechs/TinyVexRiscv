@@ -181,18 +181,20 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val reverse = input(shift.REVERSE)
       val useA = Mux(pcSlot, jalr, !running && !reverse && Mux(mul, !inst(13 downto 12).orR && !a.msb, !inst(2) && !LogicOp.enabled(inst)))
       val directionLeft = input(shift.DOUBLE)
-      val left = directionLeft && !(mul && input(shift.TOP_BIT))
+      val leftFill = if (Ff50.packed) feedback(31) else input(shift.TOP_BIT)
+      val rightFill = if (Ff50.packed) feedback(0) else input(shift.TOP_BIT)
+      val left = directionLeft && !(mul && leftFill)
       val lhs = Bits(32 bits)
       // Each paired offset uses a different B LUT that outputs zero
       // for PC+4. Unpaired bits use the regular PC_DELTA path.
       for (i <- 0 until 32) {
         // Low MUL inhibits left when TOP_BIT is set. Normal SLL fills zero.
-        val up = if (i == 0) input(shift.TOP_BIT) else feedback(i - 1)
+        val up = if (i == 0) leftFill else feedback(i - 1)
         // A running serial operation holds its instruction and cannot be
         // a load. The writeback LUT then passes the accumulator unchanged.
         // Use the direct accumulator where a writeback LUT would lengthen
         // the carry path to a wide PC. This choice is made at elaboration.
-        val down = if (i == 31) input(shift.TOP_BIT)
+        val down = if (i == 31) rightFill
           else if (PcMuxLayout.viaWriteback(pcWidth, i)) memory.output(REGFILE_WRITE_DATA)(i + 1)
           else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
@@ -281,6 +283,15 @@ class FazyAlu extends IntAluPlugin {
   }
 }
 
+// Select at elaboration time only. Keep the release netlist as the default.
+private object Ff50 {
+  val profile = sys.env.getOrElse("VEX_FF50", "base")
+  require(Set("base", "a", "ac", "acb").contains(profile))
+  val sharedPhase = profile != "base"
+  val freeCount = profile.startsWith("ac")
+  val packed = profile == "acb"
+}
+
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
 // For N >= 16, use the multiplier's bit selector to feed the surviving
 // 32-N bits of RS1 through the opposite end of the accumulator.
@@ -291,6 +302,7 @@ class FazyShift extends LightShifterPlugin {
   object RUNNING extends Stageable(Bool)
   object CONTINUE extends Stageable(Bool)
   object DOUBLE extends Stageable(Bool)
+  object RIGHT extends Stageable(Bool)
   object MUL_SUB extends Stageable(Bool)
   object TOP_BIT extends Stageable(Bool)
   object MUL_TOP extends Stageable(Bool)
@@ -312,8 +324,22 @@ class FazyShift extends LightShifterPlugin {
       val ctrl = input(SHIFT_CTRL)
       val mul = input(IS_MUL)
       val op = input(INSTRUCTION)(13 downto 12)
-      val running = RegInit(False)
-      val count = Reg(UInt(5 bits))
+      // EX valid distinguishes a serial iteration (11) from MEM (01).
+      // Idle (00) and the first EX cycle (10) have phase clear.
+      val phase = RegInit(False)
+      val running = if (Ff50.sharedPhase) {
+        phase.setName("FazyPipeline_phase")
+        // The upstream pipeline installs its default driver after plugins.
+        // Replace only this valid register, keeping all consumers intact.
+        pipeline.addPrePopTask(() => {
+          val valid = pipeline.memory.arbitration.isValid
+          valid.removeAssignments()
+          valid.setAsComb()
+          valid := phase && !arbitration.isValid
+        })
+        arbitration.isValid && phase
+      } else phase.setName("execute_FazyShift_running")
+      val count = if (Ff50.packed) UInt(5 bits) else Reg(UInt(5 bits))
       val firstAmount = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0),
         input(INSTRUCTION)(24 downto 20)).asUInt
       // IRAM and the RF read ports hold N for the whole EX operation.
@@ -351,6 +377,7 @@ class FazyShift extends LightShifterPlugin {
       insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
       insert(DOUBLE) := running && !right
+      if (Ff50.packed) insert(RIGHT) := right
       // Position is 31 on entry, so zero already implies running.
       insert(MUL_SUB) := !position.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
@@ -363,14 +390,39 @@ class FazyShift extends LightShifterPlugin {
       // Both shift funct3 encodings have bit 12 set, so high is true
       // and the full multiply seed is 30 for either reverse direction.
       val seed = Mux(mul || reverse, full ## (full || groups(1)) ## B"110", firstAmount.asBits)
-      when(continue && !arbitration.isStuckByOthers) {
-        count := Mux(running, count - 1, seed.asUInt)
+      // The original profile has a fingerprinted placement. Preserve its
+      // generated names and inline counter input for the release scripts.
+      val nextCount = if (Ff50.freeCount) Mux(running, count - 1, seed.asUInt) else null
+      if (Ff50.freeCount) {
+        // Before the first iteration position is forced to 31. Once
+        // running, MEM is empty and only EBREAK can halt EX externally.
+        // Neither source can stall a shift or multiply on this board.
+        if (Ff50.packed) {
+          // The count is dead on exit from EX. Retain the redirect even
+          // if the MEM instruction retires before fetch is accepted.
+          val fetch = pipeline.service(classOf[FazyFetch])
+          val redirectOrLsb = RegInit(False)
+          val rest = RegNext(nextCount(4 downto 1))
+          count := (rest ## redirectOrLsb).asUInt
+          when(arbitration.isValid) {
+            redirectOrLsb := Mux(continue, nextCount(0), input(fetch.REDIRECT))
+          } elsewhen(input(fetch.FETCHED)) {
+            redirectOrLsb := False
+          }
+          insert(fetch.TARGET_PENDING) := !arbitration.isValid && redirectOrLsb
+        } else count := nextCount
+      } else {
+        val enable = continue && !arbitration.isStuckByOthers
+        enable.setName(if (Ff50.sharedPhase) "when_FazyDatapath_l389" else "when_FazyDatapath_l366")
+        when(enable) { count := Mux(running, count - 1, seed.asUInt) }
       }
       arbitration.haltItself setWhen(continue)
-      when(!arbitration.isStuckByOthers) {
-        running := continue
+      val advance = !arbitration.isStuckByOthers
+      if (!Ff50.sharedPhase) advance.setName("when_FazyDatapath_l370")
+      when(advance) {
+        phase := (if (Ff50.sharedPhase) arbitration.isFiring || continue else continue)
       }
-      when(arbitration.removeIt) { running := False }
+      when(arbitration.removeIt) { phase := False }
     }
   }
 }
