@@ -6,7 +6,8 @@ param(
   [switch]$SkipArea,
   [ValidateRange(6,32)][int]$PcWidth = 13,
   [switch]$Phased27,
-  [switch]$Reuse25
+  [switch]$Reuse25,
+  [switch]$Compact25
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -17,9 +18,10 @@ if ($Phased27) {
   if ($InterruptEnable -or $PcWidth -ne 13) { throw 'Phased27 is validated only for PC13 with IRQ disabled' }
   $suffix = '_27_soc'
 }
+if ($Compact25) { $Reuse25 = $true }
 if ($Reuse25) {
   if ($Phased27 -or $InterruptEnable -or $PcWidth -ne 13) { throw 'Reuse25 requires PC13, IRQ off, without Phased27' }
-  $suffix = '_25_soc'
+  $suffix = if ($Compact25) { '_compact25_soc' } else { '_25_soc' }
 }
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
@@ -54,7 +56,9 @@ if ($Phased27) {
 $irq = [int]$InterruptEnable.IsPresent
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
 if ($Reuse25) {
-  & python -B "$PSScriptRoot/reuse25.py" $out $final $Gowin
+  $extra = @()
+  if ($Compact25) { $extra += '--compact' }
+  & python -B "$PSScriptRoot/reuse25.py" $out $final $Gowin @extra
   if ($LASTEXITCODE) { throw 'Reuse25 placement or timing check failed' }
   $out = $final
 } else {

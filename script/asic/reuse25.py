@@ -75,11 +75,59 @@ def locations(rows):
     return sorted(result)
 
 
+# These moves depend on the PC13 reference placement, including nearby
+# peripheral logic. Apply only after the mapping check in run(). Keep mux
+# pairs, ALU carry chains, the clock model and all exceptions unchanged.
+GUIDE_SHA256 = "ce89e21e52615cac637ab42df6ffb2f8a68be248dc929e604aa9862787a665c8"
+COMPACT = {
+    # Pack PC[5] and offsetFill into two unused B sides.
+    "murax/system_cpu/FazyFetch_base_5_s0": "R13C15[0][B]",
+    "murax/system_cpu/gowinLut_67": "R9C10[0][B]",
+    # Combine the immediate and useA selects with existing CPU LUTs.
+    "murax/system_ramBus_cmd_valid_s1": "R8C21[0][B]",
+    "murax/system_cpu/execute_FazySrc_im_s3": "R8C17[3][A]",
+    "murax/system_ramBus_cmd_valid_s3": "R8C22[1][B]",
+    "murax/system_cpu/execute_FazySrc_useA_s1": "R8C17[2][B]",
+    "murax/gowinLut_9": "R8C23[2][A]",
+    # Co-locate write enable and feedback selection with other CPU logic.
+    "murax/system_takeByte_s4": "R12C22[3][B]",
+    "murax/system_cpu/lastStageRegFileWrite_valid_s6": "R12C19[0][A]",
+    "murax/system_ramBus_cmd_payload_address_8_s0": "R11C25[2][B]",
+    "murax/system_cpu/wideMux_35_S0_s1": "R13C12[2][B]",
+    "murax/system_ramBus_cmd_payload_mask_1_s1": "R8C23[3][B]",
+    # Swap the counter logic and peripheral data LUT in R9C20.
+    "murax/system_cpu/n7415_s1": "R9C20[2][B]",
+    "murax/gowinLut_13": "R9C20[0][A]",
+    # Pair the left select with writeback and relocate the fetch response FF.
+    "murax/system_cpu/execute_FazySrc_left_s0": "R9C14[0][A]",
+    "murax/system_ramBus_cmd_payload_mask_0_s1": "R13C23[3][B]",
+    "murax/system_instructionRspValid_s0": "R7C12[0][B]",
+}
+
+
+def compact_locations(guide):
+    digest = hashlib.sha256("\n".join(guide).encode()).hexdigest()
+    if digest != GUIDE_SHA256:
+        raise RuntimeError("Guide placement changed. Recheck compact locations.")
+    result = []
+    moved = set()
+    for line in guide:
+        name = line.split('"')[1]
+        if name in COMPACT:
+            line = f'INS_LOC "{name}" {COMPACT[name]};'
+            moved.add(name)
+        result.append(line)
+    if moved != COMPACT.keys():
+        raise RuntimeError("Missing compact placement instances")
+    return sorted(result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("guide", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("gowin", type=Path)
+    parser.add_argument("--compact", action="store_true", help="Pack the audited PC13 placement")
     args = parser.parse_args()
     guide, out, gowin = args.guide.resolve(), args.output.resolve(), args.gowin.resolve()
     if out.exists() or (guide / "impl").exists() or out.is_relative_to(guide):
@@ -92,6 +140,8 @@ def main():
     (guide / TCL).write_text(tcl)
     print("27 MHz placement guide only. Do not use the guide bitstream.", flush=True)
     loc = locations(run(guide, gowin, 27))
+    if args.compact:
+        loc = compact_locations(loc)
     out.mkdir()
     for folder in ("rtl", "firmware"):
         shutil.copytree(guide / folder, out / folder)
@@ -105,8 +155,11 @@ def main():
     # Model only the system clock at 25 MHz. The board PLL is unchanged.
     (out / SDC).write_text(sdc.replace("sys_clk -period 37.037", "sys_clk -period 40.000")
                           .replace("models 27 MHz", "models 25 MHz"))
-    if locations(run(out, gowin, 25)) != loc:
-        raise RuntimeError("The 25 MHz run did not preserve the guide's logic placement")
+    rows = run(out, gowin, 25)
+    if locations(rows) != loc:
+        raise RuntimeError("The 25 MHz run did not preserve the requested logic placement")
+    if args.compact and sum(bool(row[4]) for row in rows) > 190:
+        raise RuntimeError("Compact placement missed the 190 CPU CLS target")
     print("PASS 25 MHz phased STA. The board PLL still outputs 27 MHz.")
 
 
