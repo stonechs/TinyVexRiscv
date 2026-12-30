@@ -26,7 +26,7 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 |---|---|---|---|
 | **AsicNano** | 缩小 ASIC 核心面积，或 FPGA 没有空闲 DSP | 2 拍 | EX 与 MEM 交替，复用整数加减法器和写回寄存器 |
 | [area](https://github.com/stonechs/TinyVexRiscv/tree/area) | 优先提高 FPGA 吞吐率 | 1 拍 | MEM 结果就绪后，可直接旁路到下一条指令的 RS1 或 RS2 |
-| [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | 保持每拍发射，同时节省 FPGA 逻辑 | 1 拍 | EX 与 MEM 重叠，遇到读后写相关时等待写回 |
+| [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | 保持每拍发射，同时节省 FPGA 逻辑 | 1 拍 | EX 与 MEM 重叠，遇到写后读（RAW）依赖时等待前一条指令写回 |
 | [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | 优先节省 FPGA 触发器 | 2 拍 | EX 与 MEM 交替，指令 RAM 保持当前指令，DSP 内部寄存器保存译码结果 |
 
 ### FPGA 资源与 Fmax
@@ -58,7 +58,7 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 ### 各分支近期改动
 
 - **area V4.8.62** 调整共享 PC 加法器的进位链，整机 Fmax 从 25.608 提升到 27.007 MHz。27 MHz 下建立余量仅 0.010 ns。
-- **fazy V5.0.36** 的默认版和 IRQ 版共用 DSP 数据通路。表中默认关闭 IRQ。启用 IRQ 后，CPU 使用 333 LUT4、69 FF、11 ALU，整机 Fmax 为 29.365 MHz。
+- **fazy V5.0.36** 的默认版关闭 IRQ，RTL 与 V5.0.35 相同。本次让 IRQ 版也用同一个物理 DSP 块完成整数加减、乘法和移位。与 V5.0.35 的 IRQ 版相比，CPU 的 ALU 从 43 减至 11，FF 从 80 减至 69，LUT4 从 316 增至 333。IRQ 版整机 Fmax 为 29.365 MHz。
 - **atto V7.1.7** 复用 PC 基址并重排 DSP 预装字段。相比 V7.1.6，CPU 少用 1 个 LUT4 和 2 个专用 MUX，仍使用 15 个逻辑 FF。Fmax 从 30.568 提升至 33.452 MHz。两项跑分周期数保持不变。
 
 ## FPGA 资源

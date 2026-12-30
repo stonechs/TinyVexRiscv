@@ -58,7 +58,7 @@ For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, 
 ### Recent changes by branch
 
 - **Area V4.8.62** revised the carry chain in the shared PC adder. Whole-design Fmax rose from 25.608 to 27.007 MHz, with only 0.010 ns of setup slack at 27 MHz.
-- **Fazy V5.0.36** shares the DSP datapath between the default and IRQ builds. The tables use the default build with IRQs disabled. Enabling IRQs brings the CPU to 333 LUT4s, 69 FFs and 11 ALUs, with a whole-design Fmax of 29.365 MHz.
+- **Fazy V5.0.36** keeps the default IRQ-disabled RTL unchanged from V5.0.35. The IRQ build now also shares one physical DSP block across integer addition, subtraction, multiplication and shifts. Compared with the V5.0.35 IRQ build, CPU usage fell from 43 to 11 ALUs and from 80 to 69 FFs, while LUT4s rose from 316 to 333. Whole-design Fmax for the IRQ build is 29.365 MHz.
 - **Atto V7.1.7** reuses the PC base and reorders the DSP preload fields. Compared with V7.1.6, the CPU uses one fewer LUT4 and two fewer dedicated multiplexers, with the same 15 logic FFs. Fmax rose from 30.568 to 33.452 MHz. Benchmark cycle counts stayed the same.
 
 ## FPGA resources
