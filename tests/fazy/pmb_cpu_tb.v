@@ -28,10 +28,18 @@ module pmb_cpu_tb;
       if (!fetched || $time-fetched<30) $fatal(1,"store too early");
       stores=stores+1;
     end
+`ifdef ATTO_ZERO_PRELOAD
+    if (dut.system_cpu.execute_FazyMul_unit.upper.CE !== dut.system_cpu.execute_arbitration_isFiring)
+      $fatal(1,"DSP CE differs from EX firing");
+    if (dut.system_cpu.execute_FazyMul_unit.upper.CE && (!fetched || $time-fetched<30))
+      $fatal(1,"DSP C captured before 1.5T");
+    if (!dut.system_cpu.execute_arbitration_isValid) decodes=decodes+1;
+`else
     if (!dut.system_cpu.execute_arbitration_isValid && dut.system_cpu.execute_FazyMul_unit.advance) begin
       if (dut.system_cpu.execute_FazyMul_unit.bh !== 18'd0) $fatal(1,"A not zero at preload");
       decodes=decodes+1;
     end
+`endif
     if (dut.system_cpu.FazyRegFile_read) rfRead=$time;
     if (dut.system_cpu.execute_arbitration_isFiring) begin
       if (!fetched || $time-fetched<30) $fatal(1,"PC half-cycle");
@@ -116,7 +124,7 @@ module pmb_cpu_tb;
     if (stores!=1 || !decodes || dut.system_cpu.RegFilePlugin_regFile[8] !== 1 ||
         dut.system_cpu.RegFilePlugin_regFile[9] !== 32'h80000000 ||
         dut.system_cpu.RegFilePlugin_regFile[10] !== 32'hffffffff) $fatal(1,"DSP/RAM mismatch");
-    $display("PASS stores=%0d preload=%0d",stores,decodes);
+    $display("PASS stores=%0d idle_checks=%0d",stores,decodes);
 `endif
     $finish;
   end

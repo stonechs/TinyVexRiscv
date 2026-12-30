@@ -1,5 +1,4 @@
-// Compare all primary opcode inputs after the real Decode/EX recoding
-// against the V5.0.21 predicate. Include disabled writes and MEM holds.
+// Check all major opcodes through Decode, EX and MEM, including holds.
 `timescale 1ns/1ps
 module write_valid_tb;
   GSR GSR(1'b1);
@@ -61,9 +60,23 @@ module write_valid_tb;
           hold=0; firing=0; tick();
           ex=dut.execute_INSTRUCTION;
           if (^ex === 1'bx || ex[31:7] !== insn[31:7]) $fatal(1,"bad EX capture");
+`ifdef ATTO_ZERO_PRELOAD
+          // Unsupported major opcodes no longer alias the old compressed
+          // encoding. Check raw transport and EX/MEM agreement for all 32.
+          if (ex !== insn || dut.memory_INSTRUCTION !== insn) $fatal(1,"raw instruction changed");
+          case (ex[6:0])
+            7'h03,7'h13,7'h17,7'h33,7'h37,7'h67,7'h6f: expected=|ex[11:7];
+            7'h23,7'h63,7'h0f,7'h73: expected=0;
+            default: begin
+              expected=dut.execute_REGFILE_WRITE_VALID;
+              if (expected === 1'bx || (rd==0 && expected)) $fatal(1,"undefined write or x0");
+            end
+          endcase
+`else
           expected=ex[6:0]!=7'h73 && (|ex[11:7]) &&
             ((ex[6] && ex[3]) || (ex[12] && ex[4]) || (ex[13] && ex[4]) ||
              ((ex & 32'h50)==32'h10) || ex[3:2]==2'b01 || ((ex & 32'h28)==0));
+`endif
           if (dut.execute_REGFILE_WRITE_VALID !== expected)
             $fatal(1,"bad EX write insn=%h ex=%h expected=%b",insn,ex,expected);
 `ifndef ATTO_HELD_IRAM

@@ -43,8 +43,7 @@ module encoded_rf_tb;
     end
   endtask
 `ifdef ATTO_HELD_IRAM
-  // Unlike the direct EX benches, capture the physical DSP preload, then
-  // hold it across a stalled edge. Make the two candidate slices disagree.
+  // Check the held instruction fields across a stalled EX edge.
   task check_packed(input [6:0] opcode, input [4:0] v, input use_rd);
     reg [31:0] op;
     reg [4:0] expected;
@@ -55,12 +54,10 @@ module encoded_rf_tb;
       stalled=0; decode=op; tick();
       force dut.execute_arbitration_isValid=1;
       stalled=1; tick();
-      if (dut.execute_FazyMul_unit_savedImm !== dut.execute_FazyMul_unit_preload ||
-          dut.execute_SAVED_WORD[28:22] !== op[31:25] ||
-          dut.execute_SAVED_WORD[16:12] !== (op[2] ? op[19:15] : op[24:20]))
-        $fatal(1,"DSP field order or stalled preload mismatch op=%h",op);
+      if (dut.memory_INSTRUCTION !== op)
+        $fatal(1,"MEM instruction mismatch op=%h",op);
       if (dut.execute_LOW_IMM !== expected || dut.execute_INSTRUCTION !== op)
-        $fatal(1,"preload op=%h expected=%h low=%h trace=%h",
+        $fatal(1,"held op=%h expected=%h low=%h trace=%h",
                op,expected,dut.execute_LOW_IMM,dut.execute_INSTRUCTION);
       stalled=0; tick();
     end
@@ -113,7 +110,7 @@ module encoded_rf_tb;
       check_packed(7'h17,i[4:0],0); // AUIPC
       check_packed(7'h37,i[4:0],0); // LUI
     end
-    $display("PASS held DSP immediate fields=%0d",i*7);
+    $display("PASS held immediate fields=%0d",i*7);
 `endif
     $display("PASS physical RF and held encoded operands=%0d",checks);
     $finish;

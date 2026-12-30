@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.11
+
+从 atto-v7.1.10 合入 42c71b0e 的直接译码方案。CPU 318 LUT、80 MUX、11 ALU、13 FF，估算 212 CLS。整机 508 LUT、138 MUX、45 ALU、143 FF、330 CLS。33.088 MHz，27 MHz 建立/保持余量 +6.815/+0.709 ns。默认版 23 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.11/release/，未上板。详见[报告](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.10
 
 从 atto-v7.1.9（8e4afc95）集成 4 位 DSP 预装方案，标签 atto-v7.1.10。CPU 323 LUT、80 MUX、11 ALU、13 FF，合计 414。整机 516 LUT、138 MUX、45 ALU、143 FF，合计 699。整机 343 CLS，27.575 MHz，27 MHz 建立/保持余量 +0.387/+0.710 ns。默认构建自动检查六对多周期约束。23 项定向回归、JTAG、短测及 ZIP 重建通过。交付件在 dist/V7.1.10/release/，未上板。详见[报告](../EXPERIMENT.md)。

@@ -30,15 +30,9 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         saved(28 downto 4) ## opcode
       }
       if (Cells.heldIram.get) {
-        // The DSP holds the compressed opcode. The remaining fields
-        // stay on the instruction RAM output until the RF write.
-        val staged = expand(execute.input(mul.SAVED_WORD))
-        // Keep architectural fields for tracing. The saved word shares
-        // bits 24:20 with 11:7 and uses the second RF address for 19:15.
-        val top = if (Cells.compactLow) staged(31 downto 26) ## staged(25) else staged(31 downto 25)
-        drive(execute, INSTRUCTION, top ## di(24 downto 15) ##
-          staged(14 downto 12) ## di(11 downto 7) ## staged(6 downto 0))
-        drive(memory, INSTRUCTION, expand(Cells.encodeWord(di)))
+        // Both stages consume the same word through the falling RF write.
+        drive(execute, INSTRUCTION, di)
+        drive(memory, INSTRUCTION, di)
       } else {
         val original = expand(RegNextWhen(Cells.encodeWord(di), capture))
         if (Cells.sharedAdd.get) {
@@ -61,7 +55,8 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
           restored(bit) := current(bit) ^ (parity && !current(bit-1 downto 2).orR)
         drive(execute, PC, restored.resize(32))
       }
-      val i = execute.input(INSTRUCTION)
+      // Decode is combinational even when the stage is stalled.
+      val i = if (Cells.heldIram.get) di else execute.input(INSTRUCTION)
       def matches(mask: Long, value: Long) = (i & B(mask,32 bits)) === B(value,32 bits)
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
 
@@ -78,19 +73,13 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
         (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
       ex(mul.IS_MUL, matches(0x02000074,0x02000030))
-      ex(bus.MEMORY_ENABLE, matches(0x58,0))
+      val accessOp = matches(0x58,0)
+      ex(bus.MEMORY_ENABLE, accessOp)
       ex(bus.MEMORY_STORE, i(5))
-      // The reconstructed opcodes split at bit 6. In the high group
-      // only jumps write a link. In the low group bit 4 covers integer
-      // and U-type results. Reuse the bus decode for the remaining loads.
-      def isLoad = execute.input(bus.MEMORY_ENABLE) && !execute.input(bus.MEMORY_STORE)
-      def decodeWriter = Mux(i(6), i(2) || i(3), i(4) || isLoad)
-      ex(REGFILE_WRITE_VALID, i(11 downto 7).orR && decodeWriter)
-      if (Cells.heldIram.get) {
-        val m = memory.input(INSTRUCTION)
-        val writer = Mux(m(6), m(2) || m(3), m(4) || (!m(5) && !m(3)))
-        drive(memory, REGFILE_WRITE_VALID, (m(11 downto 7).orR && writer).asBits)
-      } else drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
+      val isLoad = accessOp && !i(5)
+      val writer = i(11 downto 7).orR && Mux(i(6), i(2) || i(3), i(4) || isLoad)
+      ex(REGFILE_WRITE_VALID, writer)
+      drive(memory, REGFILE_WRITE_VALID, writer.asBits)
 
       val majorOpcode = i(6 downto 0)
       // For OP the old mask already required bit 25 clear, which

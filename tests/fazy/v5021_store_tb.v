@@ -32,9 +32,11 @@ module store_regression;
     force dut.system_cpu.execute_INSTRUCTION=insn;
 `ifdef ATTO_HELD_IRAM
     // This bench injects EX directly. Feed the same instruction through
-    // the real Decode packer, bypassing only the DSP capture edge.
+    // Decode so the held instruction agrees with EX.
     force dut.system_cpu.decode_INSTRUCTION = insn;
+`ifdef ATTO_PRELOAD
     force dut.system_cpu.execute_FazyMul_unit_savedImm = dut.system_cpu.execute_FazyMul_unit_preload;
+`endif
 `endif
     force dut.system_cpu.execute_RS1=base;
     force dut.system_cpu.execute_RS2=operand;

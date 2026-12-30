@@ -1,5 +1,9 @@
 # 架构决策
 
+## 2026-12-30 Atto V7.1.11
+
+取消 DSP 四位预装。Decode 直接使用指令 RAM 保持的原字，EX 与 MEM 共享写使能。上半 DSP 仅在 EX 推进时采样，指令 RAM DO 到 upper/C???* 使用 1.5T，排除 CE 和 CLK。保留 loadPending 跨越下一条取指下降沿。恢复预装或改变取指边沿时必须重新审查该约束。
+
 ## 2026-12-30 Atto V7.1.10 保留四位操作码
 
 选择 exp/atto-v719-ff 的 full。14 位版整机少 4 CLS，但 27 MHz 建立余量只有 +0.014 ns。4 位版 CPU 少 7 LUT，建立余量为 +0.387 ns。指令 RAM 保持当前指令至下降沿写回，DSP 的 C[3:0] 保存压缩操作码。EX 反馈和 MEM 写回共用高低半选择。CPU 的 loadPending 来自 SoC 已有的 readPending。独立 CPU 接可等待总线时须保持此输入直至响应完成。

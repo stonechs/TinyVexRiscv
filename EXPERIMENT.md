@@ -1,3 +1,43 @@
+# Atto V7.1.11 默认版 · 直接译码与 DSP 零预装
+
+2026-12-30，基于 atto-v7.1.10（a958ed35）合入 exp/atto-v7110-zero（42c71b0e），仅测试默认配置。目标是取消最后四位操作码预装，保持两周期串行执行。
+
+## 实现及边界
+
+- 指令 RAM 下降沿读出后，Decode 原字直接送 EX 和 MEM 至写回下降沿，去掉压缩、展开、SAVED_WORD 和 DSP 预装端口。EX 的控制掩码直接取 Decode，两个阶段共用 writer。IS_SLT 保留 ALU 组合逻辑，low 继续共用指令和 RF 数据。访存响应跨过取下一条指令的下降沿，仍使用总线 loadPending。
+- DSP 仅在 EX isFiring 时更新。原 6 对约束之外，仅新增指令 RAM DO 到 upper/C???* 的 setup 2、hold 1。C[0] 起至少四个字符，排除 CE 和 CLK。仿真检查 DSP 捕获距取指至少 1.5T、空闲和停顿时 CE=0 且结果保持。保持原有真实半周期检查。此约束不可套用到有 Decode 预装的版本。
+- 旧回归把未支持的 0x27（STORE-FP）也按压缩别名判写回。新回归对支持的主操作码按指令语义检查，并覆盖 FENCE、SYSTEM 禁写。全部 32 种主操作码检查原字、x0 保护、EX/MEM 一致性及停顿。未实现指令的别名行为不保证兼容。
+
+## 默认版实测
+
+Gowin Education 1.9.11.03，Tang Nano 4K，place 2 / route 2。资源列依次为 LUT / MUX / ALU / 三者合计 / FF。CPU CLS 是占用位置估算（独占 + 共享），整机 CLS 来自布线报告。均为 8 BSRAM 和 2 MULTALU36X18。
+
+| 设计 | CPU | CPU CLS | 整机 | 整机 CLS | MHz | Setup / Hold ns |
+|---|---|---:|---|---:|---:|---:|
+| 基线四位 | 323/80/11/414/13 | 218 (136+82) | 516/138/45/699/143 | 343 | 27.575 | +0.387/+0.710 |
+| 零预装保留压缩，6 对 | 327/80/11/418/13 | 221 (137+84) | 521/138/45/704/143 | 342 | 25.931 | -0.763/+0.709 |
+| 直接译码，6 对 | 318/80/11/409/13 | 219 (131+88) | 508/138/45/691/143 | 337 | 27.007 | +0.005/+0.709 |
+| 直接译码，7 对 | 318/80/11/409/13 | 212 (131+81) | 508/138/45/691/143 | 330 | 33.088 | +6.815/+0.709 |
+
+前两次零预装对照的最差端点均为 upper/C[17]。最后两行使用同一份 RTL，改变约束后重新布局，不能将全部收益归于逻辑精简。最终 C 路径 Setup/Hold +27.249/+24.305 ns，最差 Setup 为 RF DO[1] 到 heldPc[10]。两项短跑 CPI 均为 2，周期与基线相同。CoreMark 501762 周期，1.992977/MHz，27 MHz 折算 53.81。Dhrystone 100 次 72426 周期，0.785839 DMIPS/MHz，27 MHz 折算 21.22 DMIPS。
+
+## 复现与验证
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.11 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7111_socdsp0_soc'
+python -B script/release_fazy/check_serial_timing.py $d
+python -B script/release_fazy/test_dsp.py --version 7.1.11
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.11
+python -B ../fazy_worktree/script/release_fazy/cls_audit.py build/v7110_socdsp0_soc $d
+```
+
+最终版布线、7 对约束检查、23 项定向仿真、JTAG 同步应答和两项短跑均通过。正式交付件在 dist/V7.1.11/release/，ZIP 解压重建通过。对照报告留在实验工作树的 build/zero_encoded、build/direct_six。未上板、未推送。
+
+---
+
 # Atto V7.1.10 默认版 · DSP 四位预装
 
 2026-12-30，从 atto-v7.1.9（8e4afc95）选取 exp/atto-v719-ff 的 full 方案，移除实验开关。默认构建命令见 [README](README.md)。正式版输出 build/v7110_socdsp0_soc，交付目录 dist/V7.1.10/release，标签 atto-v7.1.10。未上板、未推送。

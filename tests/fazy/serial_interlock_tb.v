@@ -33,6 +33,15 @@ module serial_interlock_tb;
     cycles <= cycles+1;
   end
 `endif
+`ifdef ATTO_ZERO_PRELOAD
+  reg [53:0] previous_product;
+  always @(posedge clk) if (!reset && (!dut.execute_arbitration_isValid || dut.execute_arbitration_isStuck)) begin
+    if (dut.execute_FazyMul_unit.upper.CE !== 1'b0) $fatal(1,"DSP updated on idle or stall");
+    previous_product = dut.execute_FazyMul_unit.upper_DOUT;
+    #1;
+    if (dut.execute_FazyMul_unit.upper_DOUT !== previous_product) $fatal(1,"DSP lost held result");
+  end
+`endif
   VexRiscv dut(
 `ifdef ATTO_SHARED_LOAD
     .loadPending(response || delay_count != 0),

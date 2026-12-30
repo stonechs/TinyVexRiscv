@@ -22,9 +22,9 @@ class ExMulShift extends Component {
   val io = new Bundle {
     val logicData, sum, factor = in Bits(32 bits)
     val useLogic, slt, less = in Bool()
-    val execute = if (Cells.sharedAdd.get) in Bool() else null
-    val preload = if (Cells.sharedAdd.get) in(Bits(Cells.preloadWidth bits)) else null
-    val savedImm = if (Cells.sharedAdd.get) out(Bits(Cells.preloadWidth bits)) else null
+    val execute = if (Cells.sharedAdd.get && !Cells.heldIram.get) in Bool() else null
+    val preload = if (Cells.sharedAdd.get && !Cells.heldIram.get) in(Bits(Cells.preloadWidth bits)) else null
+    val savedImm = if (Cells.sharedAdd.get && !Cells.heldIram.get) out(Bits(Cells.preloadWidth bits)) else null
     val addend = if (Cells.sharedAdd.get) in(Bits(33 bits)) else null
     val live = if (Cells.sharedAdd.get) out(Bits(33 bits)) else null
     val fill, sign = in Bool()
@@ -78,8 +78,7 @@ class ExMulShift extends Component {
     m.CE := io.advance
     m.RESET := False
   }
-  // Decode and EX alternate. With A zero, the existing upper pipeline
-  // registers return C unchanged. CE holds both operands on retries.
+  // In the held-IRAM design CE captures only an advancing EX result.
   upper.A := bh
   val product = if (Cells.sharedAdd.get) {
     // Store data also travels on factor. Its address still requires A=1.
@@ -93,7 +92,7 @@ class ExMulShift extends Component {
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
     val middle = if (Cells.heldIram.get && Cells.explicitMux2.get) {
-      // These ten bits only carry EX feedback. Preload uses C[3:0].
+      // These ten bits carry EX feedback.
       val mid = Bits(10 bits)
       for (i <- 0 until 10)
         mid(i) := Mux(low, lower.DOUT(1+i), c(39+i))
@@ -107,23 +106,14 @@ class ExMulShift extends Component {
       }
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
-    val n = Cells.preloadWidth
-    val captured = if (Cells.heldIram.get && Cells.explicitMux2.get)
-      upper.DOUT(23 downto 17) ## upper.DOUT(48 downto 39) ## upper.DOUT(6 downto 0)
-    else upper.DOUT(n-1 downto 0)
-    // Only the selected fields bypass the DSP via held instruction RAM.
-    if (Cells.compactLow) {
-      for (i <- 0 until n)
-        io.savedImm(i) := (if (i >= 4) io.preload(i) else captured(i))
-    } else io.savedImm := captured
-    // In the four-bit design all positions above C[3:0] carry feedback.
-    // The alternate configuration still uses the whole preload bus.
-    val bottom = Bits(n bits)
-    for (i <- 0 until n) {
-      val moved = Cells.heldIram.get && Cells.explicitMux2.get && i >= 7 && i <= 16
-      bottom(i) := (if (moved || (Cells.compactLow && i >= 4)) c(i) else Mux(io.execute, c(i), io.preload(i)))
+    if (Cells.heldIram.get) {
+      upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
+    } else {
+      val n = Cells.preloadWidth
+      io.savedImm := upper.DOUT(n-1 downto 0)
+      val bottom = Mux(io.execute, c(n-1 downto 0), io.preload)
+      upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ## bottom
     }
-    upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ## bottom
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
     lower.A := bl

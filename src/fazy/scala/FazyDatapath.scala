@@ -23,14 +23,14 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
-  // Only the opcode passes through the DSP. Both stages see the same
+  // No instruction bits pass through the DSP. Both stages see the same
   // RAM outputs until the falling-edge register file write.
   def compactLow = heldIram.get && explicitMux2.get
   // Elaboration-local choice shared by the SoC and its CPU subcomponents.
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
   val heldIram = ScopeProperty(false)
-  def preloadWidth = if (heldIram.get) 24 else 17
+  def preloadWidth = 17
   def rfSecondAddress(di: Bits) = Mux(di(2), di(19 downto 15), di(24 downto 20))
   def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
 
@@ -213,9 +213,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val pc = inst(2) && !zero
       val im = !inst(2) && !isRs && !blank
       // B and S use bits 11:7. J and JALR share bits 24:20 with I.
-      val lowImm = if (Cells.heldIram.get)
-        input(pipeline.service(classOf[FazyMul]).SAVED_WORD)(21 downto 17)
-      else Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
+      val lowImm = Mux(inst(5) && !inst(2), inst(11 downto 7), inst(24 downto 20))
       insert(LOW_IMM) := lowImm
       val shamt = insert(SHAMT)
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
@@ -253,11 +251,7 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       for (i <- 11 until 32) {
         if (i < upperStart) b(i) := Cells.select(input(PC)(i), input(RS2)(i), pick, fill)
         else {
-          // Instruction bit i maps to i - 3 after opcode compression.
-          val upper = if (Cells.heldIram.get && i >= 15 && i <= 24)
-            input(pipeline.service(classOf[FazyMul]).SAVED_WORD)(i - 3)
-          else inst(i)
-          b(i) := Cells.select(upper, input(RS2)(i), pick, upperFill)
+          b(i) := Cells.select(inst(i), input(RS2)(i), pick, upperFill)
         }
       }
 
@@ -350,7 +344,6 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
   object LOGIC_DATA extends Stageable(Bits(32 bits))
   object IS_MUL extends Stageable(Bool)
   object SAVED_IMM extends Stageable(Bits(17 bits))
-  object SAVED_WORD extends Stageable(Bits(29 bits))
   object EX_RESULT extends Stageable(Bits(32 bits))
   object READY extends Stageable(Bool)
   override def setup(pipeline: VexRiscv): Unit = {
@@ -401,10 +394,9 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
         val copyByte = if (Cells.sharedAdd.get) False else sb
         val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## copyByte ## False)
-        // With no EX instruction the upper product must be zero, so
-        // the upper C register can hold the next Decode payload.
-        val groups = (active && arbitration.isValid).asBits.resize(8) |<< index(4 downto 2)
-        val passHigh = if (Cells.sharedAdd.get) storeOrMul && arbitration.isValid else storeOrMul
+        // Held IRAM needs no idle-cycle product masking.
+        val groups = (if (Cells.heldIram.get) active else active && arbitration.isValid).asBits.resize(8) |<< index(4 downto 2)
+        val passHigh = if (Cells.sharedAdd.get && !Cells.heldIram.get) storeOrMul && arbitration.isValid else storeOrMul
         def storeColumn(i: Int) = {
           // An index mod 4 leaves two LUT inputs for shift select and
           // the store bit. The same LUT feeds the JTAG write-data mux.
@@ -461,28 +453,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.logicData := input(LOGIC_DATA)
         unit.io.useLogic := input(USE_LOGIC)
         if (Cells.sharedAdd.get) {
-          unit.io.execute := arbitration.isValid
-          if (Cells.heldIram.get) {
-            val di = decode.output(INSTRUCTION)
-            val encoded = Cells.encodeWord(di)
-            // S/B and I/J/U use disjoint low fields. OP gets RS2 from
-            // the RF, so it does not consume this immediate. The RF
-            // address supplies bits 19:15 of both U immediates.
-            val low = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
-            val fields = encoded(28 downto 22) ## low ##
-              Cells.rfSecondAddress(di) ## encoded(11 downto 9) ## encoded(3 downto 0)
-            // Keep the packed interface and its inverse mapping. On Atto
-            // only positions 0..3 use DSP storage. Positions 4..23 pass
-            // through from the instruction RAM held until writeback.
-            val order = (0 until 7) ++ (17 until 24) ++ (7 until 17)
-            val saved = Bits(24 bits)
-            for (i <- order.indices) {
-              unit.io.preload(i) := fields(order(i))
-              saved(order(i)) := unit.io.savedImm(i)
-            }
-            // Restore logical field positions without storing a second copy.
-            insert(SAVED_WORD) := saved(23 downto 4) ## saved(16 downto 12) ## saved(3 downto 0)
-          } else {
+          if (!Cells.heldIram.get) {
+            unit.io.execute := arbitration.isValid
             unit.io.preload := decode.output(INSTRUCTION)(31 downto 15)
             insert(SAVED_IMM) := unit.io.savedImm
           }
@@ -527,7 +499,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         }
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)
-        unit.io.advance := !execute.arbitration.isStuck
+        unit.io.advance := (if (Cells.heldIram.get) arbitration.isFiring else !execute.arbitration.isStuck)
         insert(EX_RESULT) := unit.io.writeData
         insert(READY) := unit.io.readyInMem
       } else {

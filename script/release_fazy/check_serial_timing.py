@@ -14,8 +14,8 @@ for section in report.split("<h4>Timing Path Constraint[")[1:]:
     header, _, body = section.partition("</h4>")
     tables.setdefault(header.split("]: ", 1)[-1], body[:2400])
 
-if len(rules) != 12:
-    raise SystemExit("Expected six setup/hold pairs in atto_serial.sdc")
+if len(rules) != 14:
+    raise SystemExit("Expected seven setup/hold pairs in atto_serial.sdc")
 errors = []
 for mode in ("Setup", "Hold"):
     match = re.search(r"Numbers of " + mode + r" Violated Endpoints</td>\s*<td>(\d+)", report)
@@ -27,6 +27,13 @@ for setup, hold in zip(rules[::2], rules[1::2]):
     if not all(rule in tables for rule in (setup, hold)):
         errors.append("Missing rule: " + key)
         continue
+    # C[0] is at least four characters. Exclude CE and CLK from the
+    # exception and require the generated DSP to have no preload port.
+    if "/upper/C" in key:
+        rtl = (args.design / "MuraxJtag.v").read_text()
+        if "/upper/C???*}" not in key or "savedImm" in rtl or "preload" in rtl or not re.search(
+                r"\.advance\s*\(execute_arbitration_isFiring\s*\)", rtl):
+            errors.append("Unsafe DSP C exception: " + key)
     rows = [re.findall(r"<td>([^<>]*)</td>", tables[rule]) for rule in (setup, hold)]
     if any("No timing paths to report!" in tables[rule] for rule in (setup, hold)):
         errors.append("Missing timing path: " + key)

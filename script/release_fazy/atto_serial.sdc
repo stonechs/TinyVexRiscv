@@ -10,3 +10,5 @@ set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}]
 set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}] -to [get_pins {murax/system_cpu/execute_FazyMul_unit/upper/B*}] -hold -end 1
 set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}] -to [get_pins {murax/system_spRam/gowinSp16*/DI*}] -setup -end 2
 set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}] -to [get_pins {murax/system_spRam/gowinSp16*/DI*}] -hold -end 1
+set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}] -to [get_pins {murax/system_cpu/execute_FazyMul_unit/upper/C???*}] -setup -end 2
+set_multicycle_path -from [get_pins {murax/system_instructionRam/ram_ram_*/DO*}] -to [get_pins {murax/system_cpu/execute_FazyMul_unit/upper/C???*}] -hold -end 1

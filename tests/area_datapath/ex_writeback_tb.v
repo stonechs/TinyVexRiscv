@@ -65,9 +65,11 @@ module ex_writeback_tb;
     force dut.execute_INSTRUCTION = insn;
 `ifdef ATTO_HELD_IRAM
     // This bench injects EX directly. Feed the same instruction through
-    // the real Decode packer, bypassing only the DSP capture edge.
+    // Decode so the held instruction agrees with EX.
     force dut.decode_INSTRUCTION = insn;
+`ifdef ATTO_PRELOAD
     force dut.execute_FazyMul_unit_savedImm = dut.execute_FazyMul_unit_preload;
+`endif
 `endif
     force dut.execute_RS1 = a;
     force dut.execute_RS2 = b;
