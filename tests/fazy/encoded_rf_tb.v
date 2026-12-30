@@ -6,7 +6,11 @@ module encoded_rf_tb;
   reg clk=0, stalled=0;
   reg [31:0] decode, a, b, signimm;
   integer i, k, seed=5033, checks=0;
-  VexRiscv dut(.io_mainClk(clk),.resetCtrl_systemReset(1'b0),
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(1'b0),
+`endif
+    .io_mainClk(clk),.resetCtrl_systemReset(1'b0),
     .resetCtrl_mainClkReset(1'b0),.debug_bus_cmd_valid(1'b0));
   task tick;
     begin #2; clk=1; #2; clk=0; #2; end

@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9'), default='7.1.9')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10'), default='7.1.10')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -19,8 +19,8 @@ parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 build_number = args.version.replace('.', '')
 # Keep Fazy arithmetic coverage but use Atto's non-overlapping pipeline.
-atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9')
-if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9'):
+atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10')
+if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10'):
     args.version = '5.0.36'
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
@@ -52,7 +52,7 @@ if not args.explicit_mux2:
     suffix += '_nomux2'
 build = f'v{build_number}{suffix}_soc'
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
-out = root / 'build' / (build + '_dsp_test')
+out = rtl.parent / 'dsp_test' if args.rtl else root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 held_iram = atto_serial and mode and not irq
 if shared_loader:
@@ -65,7 +65,7 @@ if shared_loader:
         if held_iram and ('exPcParity' in source or 'SAVED_WORD' not in source):
             parser.error(f'{rtl} does not use the held instruction port')
         signals = ('gatedUpper', 'encodedAddend')
-        signals += ('heldPc', 'memLoad') if held_iram else (
+        signals += ('heldPc', 'loadPending' if 'loadPending' in source else 'memLoad') if held_iram else (
             'exPcParity', 'savedImm' if atto_serial else 'encodedMemTag')
         for signal in signals:
             if (signal in source) != shared:
@@ -86,6 +86,12 @@ if atto_serial:
     defines.append('-DATTO_SERIAL')
     if held_iram:
         defines.append('-DATTO_HELD_IRAM')
+        if 'loadPending' in source:
+            defines.append('-DATTO_SHARED_LOAD')
+        if 'writeLow' in source:
+            defines.append('-DATTO_DECODE_LOW')
+            if 'writeLow ? lower_DOUT' in source:
+                defines.append('-DATTO_SHARED_LOW')
     if mode:
         defines.append('-DATTO_PRELOAD')
 serial = args.version == '5.0.30'

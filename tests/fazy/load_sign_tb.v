@@ -7,7 +7,17 @@ module load_sign_tb;
   reg [31:0] insn=32'h13, data=0, word, shifted, expected;
   integer pattern, lane, width, count=0, writes=0;
   always #5 clk=~clk;
+`ifdef ATTO_SHARED_LOAD
+  // Drive the first value on reset so vendor LUT models see the transition.
+  reg acceptedRead;
+  always @(posedge clk)
+    if (reset || response) acceptedRead <= 0;
+    else if (ready && dut.dBus_cmd_valid && !dut.dBus_cmd_payload_wr) acceptedRead <= 1;
+`endif
   VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(acceptedRead),
+`endif
 `ifdef FAZY_IRQ
     .areaInterrupt(1'b0),
 `endif

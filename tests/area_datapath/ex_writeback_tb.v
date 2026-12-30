@@ -7,16 +7,37 @@ module ex_writeback_tb;
   reg [31:0] insn, a, b, held;
   reg signed [63:0] product;
   integer i, seed = 508, n = 0;
-  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(1'b0),
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+               .loadPending(1'b0),
+`endif
+               .io_mainClk(clk), .resetCtrl_systemReset(1'b0),
                .resetCtrl_mainClkReset(1'b0));
 
+`ifdef ATTO_DECODE_LOW
+  // EX injection presents a new instruction even during a forced stall.
+  // Model the separate MEM word held by IRAM, leaving its decode in DUT.
+  reg [31:0] memWord;
+`ifndef ATTO_SHARED_LOW
+  always @(posedge clk) if (!stall) memWord <= insn;
+`endif
+  initial force dut.memory_INSTRUCTION = memWord;
+`endif
   task check(input [31:0] op, input [31:0] expected, input freeze);
     begin
       stall = freeze;
+`ifdef ATTO_SHARED_LOW
+      // A new word reaches the RAM output after the preceding RF write.
+      if (n != 0 && dut.memory_REGFILE_WRITE_DATA !== held)
+        $fatal(1, "MEM changed before next instruction op=%h", op);
+      if (!freeze) memWord = op;
+`endif
       insn = op;
       #2;
+`ifndef ATTO_SHARED_LOW
       if (n != 0 && dut.memory_REGFILE_WRITE_DATA !== held)
         $fatal(1, "MEM changed before rising edge op=%h", op);
+`endif
 `ifdef FAZY_DUAL18
       if (!freeze) begin
         force dut.serialStall=0;

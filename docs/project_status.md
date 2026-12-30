@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.10
+
+从 atto-v7.1.9（8e4afc95）集成 4 位 DSP 预装方案，标签 atto-v7.1.10。CPU 323 LUT、80 MUX、11 ALU、13 FF，合计 414。整机 516 LUT、138 MUX、45 ALU、143 FF，合计 699。整机 343 CLS，27.575 MHz，27 MHz 建立/保持余量 +0.387/+0.710 ns。默认构建自动检查六对多周期约束。23 项定向回归、JTAG、短测及 ZIP 重建通过。交付件在 dist/V7.1.10/release/，未上板。详见[报告](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.9
 
 从 V7.1.8 的 `d8a2b237` 合入 `98ffe7fa`，本地标签 `atto-v7.1.9`。简化 RAM、Timer 和 GPIO 读回选择。CPU 337 LUT、80 MUX、11 ALU、15 FF，合计 428。整机 529 LUT、138 MUX、45 ALU、145 FF，合计 712。整机从 347 降至 343 CLS，Fmax 从 31.294 提高至 32.915 MHz，27 MHz 建立和保持余量 +6.656 / +0.587 ns，无违例。

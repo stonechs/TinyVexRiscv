@@ -262,6 +262,9 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     cpuRamBus.cmd.valid := dataMaster.cmd.valid && maskedHits(0) && !io.loaderHold
     dataMaster.cmd.ready := !io.loaderHold
     val readPending = RegNext(dataMaster.cmd.fire && !dataMaster.cmd.write) init(False)
+    cpu.plugins.collectFirst { case p: FazyPipeline => p }.foreach { p =>
+      if (p.loadPending != null) p.loadPending := readPending
+    }
     dataMaster.rsp.valid := readPending
 
     // Both peripherals drive zero for unselected reads. Keep the RAM/MMIO

@@ -9,6 +9,7 @@ import vexriscv.plugin._
 // carrying a second copy of control alongside the registered instruction.
 class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
                    shift: FazyShift, mul: FazyMul) extends Plugin[VexRiscv] {
+  var loadPending: Bool = null
   private def drive[T <: Data](stage: Stage, key: Stageable[T], value: Bits): Unit = {
     stage.input(key)
     val default = stage.inputsDefault.remove(key.asInstanceOf[Stageable[Data]]).get
@@ -29,12 +30,13 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
         saved(28 downto 4) ## opcode
       }
       if (Cells.heldIram.get) {
-        // Isolate EX from the half-cycle RAM path with the existing DSP
-        // pipeline. The RAM itself retains the MEM fields until RF write.
+        // The DSP holds the compressed opcode. The remaining fields
+        // stay on the instruction RAM output until the RF write.
         val staged = expand(execute.input(mul.SAVED_WORD))
         // Keep architectural fields for tracing. The saved word shares
         // bits 24:20 with 11:7 and uses the second RF address for 19:15.
-        drive(execute, INSTRUCTION, staged(31 downto 25) ## di(24 downto 15) ##
+        val top = if (Cells.compactLow) staged(31 downto 26) ## staged(25) else staged(31 downto 25)
+        drive(execute, INSTRUCTION, top ## di(24 downto 15) ##
           staged(14 downto 12) ## di(11 downto 7) ## staged(6 downto 0))
         drive(memory, INSTRUCTION, expand(Cells.encodeWord(di)))
       } else {
@@ -119,7 +121,11 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // response and lane formatting, so one bit replaces two flags.
       // After the falling edge DO already belongs to the successor. The
       // current load must still govern MEM retirement at the rising edge.
-      val pending = if (Cells.heldIram.get)
+      val pending = if (Cells.compactLow) {
+        // The bus owner holds this from read acceptance through response.
+        loadPending = in(Bool()).setName("loadPending")
+        loadPending
+      } else if (Cells.heldIram.get)
         RegNextWhen(isLoad, !memory.arbitration.isStuck).setName("memLoad")
       else isLoad
       drive(memory, bus.MEMORY_ENABLE, pending.asBits)

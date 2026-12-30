@@ -6,7 +6,11 @@ module dsp_lane_tb;
   reg clk = 0, stall = 0;
   reg [31:0] insn, base, word, shifted, expected, address;
   integer i, lane, width, n = 0, seed = 507;
-  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(1'b0),
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+               .loadPending(1'b1),
+`endif
+               .io_mainClk(clk), .resetCtrl_systemReset(1'b0),
                .resetCtrl_mainClkReset(1'b0), .dBus_rsp_data(word));
 
   task check;

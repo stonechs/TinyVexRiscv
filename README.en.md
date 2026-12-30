@@ -1,10 +1,10 @@
-# Atto V7.1.9
+# Atto V7.1.10
 
 [中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
-Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. By holding the instruction RAM output and storing decoded fields in DSP registers, the CPU uses just **15 fabric FFs**.
+Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. By holding the instruction RAM output and preloading four opcode bits into the DSP, the CPU uses just **13 fabric FFs**.
 
-![Atto V7.1.9 default build. The CPU uses 337 LUTs, 15 FFs, 11 ALUs and 2 DSP macros. The SoC uses 343 CLS and reaches 32.915 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.9_resources.svg)
+![Atto V7.1.10 default build. The CPU uses 323 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 343 CLS and reaches 27.575 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.10_resources.svg)
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
@@ -27,7 +27,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | LUT | FF | ALU | DSP primitives | SoC CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.9](EXPERIMENT.md) | 337 | **15** | **11** | 2 × MULTALU36X18 | **343** | **32.915** |
+| [atto V7.1.10](EXPERIMENT.md) | 323 | **13** | **11** | 2 × MULTALU36X18 | **343** | **27.575** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,7 +36,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.9 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.10 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -51,12 +51,12 @@ The target is `GW1NSR-LV4CQN48PC6/I5` with Gowin Education 1.9.11.03. CPU LUT, F
 
 | Resource | CPU | SoC |
 |---|---:|---:|
-| LUT | 337 | 529 |
+| LUT | 323 | 516 |
 | MUX2_LUT5 / MUX2_LUT6 | 72 / 8 | 114 / 24 |
 | MUX | 80 | 138 |
 | ALU | 11 | 45 |
-| LUT+MUX+ALU | 428 | 712 |
-| FF | 15 | 145 |
+| LUT+MUX+ALU | 414 | 699 |
+| FF | 13 | 143 |
 | BSRAM | 2 | 8 |
 | DSP macros | 2 | 2 |
 | SoC CLS | — | 343 |
@@ -65,16 +65,18 @@ The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU
 
 | SoC | Fmax (MHz) | Setup slack at 27 MHz (ns) | Hold slack (ns) |
 |---|---:|---:|---:|
-| V7.1.8 | 31.294 | 5.082 | 0.709 |
-| **V7.1.9** | **32.915** | **6.656** | **0.587** |
+| V7.1.9 | 32.915 | 6.656 | 0.587 |
+| **V7.1.10** | **27.575** | **0.387** | **0.710** |
 
-V7.1.9 simplifies read data selection for RAM, the timer and GPIO. Compared with V7.1.8, the SoC uses four fewer LUTs and four fewer CLS. Fmax increases by 1.621 MHz. Consecutive peripheral accesses still complete every two cycles.
+V7.1.10 preloads four opcode bits into the DSP. EX and MEM share the result selector, and the CPU uses the existing SoC read-pending flag. Compared with V7.1.9, the CPU saves 14 LUTs and two FFs. The SoC still uses 343 CLS. Fmax falls by 5.340 MHz.
+
+The [timing constraints](script/release_fazy/atto_serial.sdc) retain half-cycle checks for writeback and decode. Six setup/hold pairs cover paths that span 1.5 cycles in the serial pipeline. The default build checks the timing report automatically. Revisit these exceptions if the pipeline interlock, RAM edges or DSP connections change.
 
 ### Two-cycle execution and writeback
 
 | Stage | Current instruction | Next instruction |
 |---|---|---|
-| EX | Executes using 24 bits preloaded into the DSP at decode and the register file outputs. | Fetch waits while instruction RAM holds the current instruction. |
+| EX | Uses four opcode bits preloaded into the DSP, the fields held by instruction RAM and the register file outputs. | Fetch waits while instruction RAM holds the current instruction. |
 | MEM | Writes to the register file on the falling edge using the current instruction fields. | Fetch starts at the new PC on the same falling edge. After decode, the instruction enters EX as its predecessor retires. |
 
 For example, when `ADD x3, x1, x2` is followed by `SUB x4, x3, x5`, the subtract can read the updated `x3` by the time it enters EX. This removes the need for EX–MEM register dependency checks and data forwarding. A pending bus command or load response extends the active stage.
@@ -83,14 +85,14 @@ For example, when `ADD x3, x1, x2` is followed by `SUB x4, x3, x5`, the subtract
 
 These short Verilator runs use the board clock and the Fmax from one routing run to project scores.
 
-| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 32.915 MHz |
+| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 27.575 MHz |
 |---|---:|---:|---:|---:|---:|
-| CoreMark (1 iteration) | 501,762 | 250,881 | 1.992977 | 53.81 | 65.60 |
-| Dhrystone (100 iterations, DMIPS) | 72,426 | 36,213 | 0.785839 | 21.22 | 25.87 |
+| CoreMark (1 iteration) | 501,762 | 250,881 | 1.992977 | 53.81 | 54.96 |
+| Dhrystone (100 iterations, DMIPS) | 72,426 | 36,213 | 0.785839 | 21.22 | 21.67 |
 
-Both benchmarks match the cycle and retired instruction counts of V7.1.8. The short CoreMark run falls below the 10 seconds required for an official score.
+Both benchmarks match the cycle and retired instruction counts of V7.1.9. The short CoreMark run falls below the 10 seconds required for an official score.
 
-The default build passed 23 directed tests, including 224 checks that the DSP retains its preloaded fields. JTAG simulations covered synchronous acknowledgement, status reads and address boundaries. Rebuilding the project ZIP reproduced the routed netlist and bitstream with only the creation timestamps changed.
+The default build passed 23 directed tests, including 224 checks of the held opcode and instruction fields. JTAG simulations covered synchronous acknowledgement, status reads and address boundaries. Rebuilding the project ZIP reproduced the routed netlist and bitstream with only the creation timestamps changed.
 
 ## Default configuration
 
@@ -106,22 +108,22 @@ The default build passed 23 directed tests, including 224 checks that the DSP re
 
 ### Using the packaged project
 
-Use the local `dist/V7.1.9/release/AttoV7.1.9.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Use the local `dist/V7.1.10/release/AttoV7.1.10.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
 
 ### Building from source
 
-Use the `atto-v7.1.9` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
+Use the `atto-v7.1.10` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.9 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v719_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.9
+./script/release_fazy/build.ps1 -Version 7.1.10 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7110_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.10
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.9
+python -B script/release_fazy/package_atto.py --version 7.1.10
 ```
 
-The default build goes to `build/v719_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.9/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
+The default build goes to `build/v7110_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.10/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
 
 ## Source and history
 

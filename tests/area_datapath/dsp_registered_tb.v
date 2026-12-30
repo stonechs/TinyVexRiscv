@@ -6,7 +6,20 @@ module dsp_tb;
  reg useLogic=0,slt=0,less=0,zeroShift=0,mul=0,shift=0,left=0,arithmetic=0;
  reg [1:0] op=0;
  wire [31:0] result; wire ready;
+`ifdef ATTO_DECODE_LOW
+ // Unit-only model of the CPU write select while the DSP is stalled.
+ reg heldLow;
+ always @(posedge clk)
+   if (advance) heldLow <= !slt && !((mul && |op) || (shift && !left && !zeroShift));
+`endif
  ExMulShift dut(
+`ifdef ATTO_DECODE_LOW
+`ifdef ATTO_SHARED_LOW
+    .writeLow(advance ? (!slt && !((mul && |op) || (shift && !left && !zeroShift))) : heldLow),
+`else
+    .writeLow(heldLow),
+`endif
+`endif
 `ifdef ATTO_PRELOAD
     .execute(1'b1), .preload('0),
 `endif
@@ -28,7 +41,11 @@ module dsp_tb;
 `ifndef FAZY_PRE_5017
    .fill(1'b0),.sign(1'b0),
 `endif
-   .op(op),.zeroShift(zeroShift),.mul(mul),.shift(shift),.left(left),.arithmetic(arithmetic),.ordinaryReady(1'b1),.advance(advance),.writeData(result),.readyInMem(ready),.io_mainClk(clk),.resetCtrl_systemReset(1'b0));
+   .op(op),.zeroShift(zeroShift),.mul(mul),.shift(shift),.left(left),.arithmetic(arithmetic),.ordinaryReady(1'b1),.advance(advance),.writeData(result),.readyInMem(ready),
+`ifndef ATTO_DECODE_LOW
+   .resetCtrl_systemReset(1'b0),
+`endif
+   .io_mainClk(clk));
  integer i,j,k,n=0,seed=506;
  reg [31:0] expected,x,y;
  reg signed [63:0] sa,sb,product;

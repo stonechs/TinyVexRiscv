@@ -12,6 +12,38 @@ module pmb_cpu_tb;
     .io_jtag_tck(1'b0), .io_gpioA_read(1'b0), .io_debugMailbox());
 
 
+`ifdef ATTO_SHARED_LOW
+  time fetched=0, rfRead=0;
+  integer stores=0, decodes=0;
+  integer pcChecks=0, timerChecks=0, rfChecks=0;
+  always @(negedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
+    if (dut.system_fetchRamEnable) fetched=$time;
+    if (dut.system_cpu.lastStageRegFileWrite_valid) begin
+      if (!rfRead || $time-rfRead<30) $fatal(1,"RF half-cycle");
+      rfChecks=rfChecks+1;
+    end
+  end
+  always @(posedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
+    if (dut.system_ramBus_cmd_valid && dut.system_ramBus_cmd_payload_write) begin
+      if (!fetched || $time-fetched<30) $fatal(1,"store too early");
+      stores=stores+1;
+    end
+    if (!dut.system_cpu.execute_arbitration_isValid && dut.system_cpu.execute_FazyMul_unit.advance) begin
+      if (dut.system_cpu.execute_FazyMul_unit.bh !== 18'd0) $fatal(1,"A not zero at preload");
+      decodes=decodes+1;
+    end
+    if (dut.system_cpu.FazyRegFile_read) rfRead=$time;
+    if (dut.system_cpu.execute_arbitration_isFiring) begin
+      if (!fetched || $time-fetched<30) $fatal(1,"PC half-cycle");
+      pcChecks=pcChecks+1;
+    end
+    if (dut.system_timer.start) begin
+      if (!fetched || $time-fetched<30) $fatal(1,"Timer half-cycle");
+      timerChecks=timerChecks+1;
+      $display("Timer age=%0d ns",$time-fetched);
+    end
+  end
+`endif
   integer tick=0, last=0, commands=0, starts=0, reads=0;
   reg pending=0;
   reg [31:0] expected;
@@ -22,6 +54,11 @@ module pmb_cpu_tb;
     if (pending && dut.system_dataMaster_rsp_payload_data !== expected)
       $fatal(1,"read %0d expected %h got %h",reads,expected,dut.system_dataMaster_rsp_payload_data);
     pending=0;
+`ifdef ATTO_SHARED_LOW
+    if (dut.system_ramBus_cmd_valid && !dut.system_ramBus_cmd_payload_write) begin
+      pending=1; expected=1;
+    end
+`endif
     if (dut.system_mmioValid) begin
       if (!dut.system_dataMaster_cmd_ready || !dut.system_cpu.execute_arbitration_isFiring)
         $fatal(1,"MMIO stalled in EX");
@@ -59,6 +96,12 @@ module pmb_cpu_tb;
     put(32'h0081a303); // lw x6,8(x3)
     put(32'h0001a223); // sw x0,4(x3)
     put(32'h0041a383); // lw x7,4(x3)
+`ifdef ATTO_SHARED_LOW
+    put(32'h00402023); // sw x4,0(x0)
+    put(32'h00002403); // lw x8,0(x0)
+    put(32'h01f41493); // slli x9,x8,31
+    put(32'h02941533); // mulh x10,x8,x9
+`endif
     put(32'h0000006f); // jal x0,0
     @(posedge clk); #1; cyc=0; hold=0;
     repeat(5) @(negedge clk); rst=0;
@@ -67,6 +110,14 @@ module pmb_cpu_tb;
     if (commands!=9 || starts!=2 || reads!=4 || dut.io_gpioA_write!==0 || dut.io_gpioA_writeEnable!==1)
       $fatal(1,"PMB coverage or GPIO state");
     $display("PASS CPU PMB commands=%0d starts=%0d reads=%0d spacing=2",commands,starts,reads);
+`ifdef ATTO_SHARED_LOW
+    if (!pcChecks || !rfChecks || timerChecks!=2) $fatal(1,"coverage");
+    $display("PASS age >= 1.5T pc=%0d timer=%0d rf=%0d",pcChecks,timerChecks,rfChecks);
+    if (stores!=1 || !decodes || dut.system_cpu.RegFilePlugin_regFile[8] !== 1 ||
+        dut.system_cpu.RegFilePlugin_regFile[9] !== 32'h80000000 ||
+        dut.system_cpu.RegFilePlugin_regFile[10] !== 32'hffffffff) $fatal(1,"DSP/RAM mismatch");
+    $display("PASS stores=%0d preload=%0d",stores,decodes);
+`endif
     $finish;
   end
 endmodule

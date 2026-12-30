@@ -31,6 +31,7 @@ class ExMulShift extends Component {
     val op = in Bits(2 bits)
     val zeroShift = in Bool()
     val mul, shift, left, arithmetic, ordinaryReady, advance = in Bool()
+    val writeLow = if (Cells.compactLow) in Bool() else null
     val writeData = out Bits(32 bits)
     val readyInMem = out Bool()
   }
@@ -57,7 +58,8 @@ class ExMulShift extends Component {
   val bh = B(2 bits, default -> (signedB && b.msb)) ## b(31 downto 16)
   private val lower = new HalfProduct(false)
   private val upper = new HalfProduct(true)
-  val low = !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
+  // The instruction and RF data are held from EX to the falling RF write.
+  val low = if (Cells.compactLow) io.writeLow else !io.slt && !((io.mul && io.op.orR) || (io.shift && !io.left && !io.zeroShift))
   lower.B := x
   // Only U[16:0] contributes to a low result. Bound the unsigned upper
   // product to 38 bits so adding the carry cannot reach U[39].
@@ -91,12 +93,10 @@ class ExMulShift extends Component {
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
     val middle = if (Cells.heldIram.get && Cells.explicitMux2.get) {
-      // Decode stores the packed immediate and RF address. EX chooses
-      // product bits or the sign-extended carry. The factor bus is not
-      // a source for these bits, so no fourth mux input is needed.
+      // These ten bits only carry EX feedback. Preload uses C[3:0].
       val mid = Bits(10 bits)
       for (i <- 0 until 10)
-        mid(i) := Mux(io.execute, Mux(low, lower.DOUT(1+i), c(39+i)), io.preload(7+i))
+        mid(i) := Mux(low, lower.DOUT(1+i), c(39+i))
       mid
     } else if (Cells.explicitMux2.get) {
       val mid = Bits(10 bits)
@@ -108,15 +108,20 @@ class ExMulShift extends Component {
       mid
     } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
     val n = Cells.preloadWidth
-    io.savedImm := (if (Cells.heldIram.get && Cells.explicitMux2.get)
+    val captured = if (Cells.heldIram.get && Cells.explicitMux2.get)
       upper.DOUT(23 downto 17) ## upper.DOUT(48 downto 39) ## upper.DOUT(6 downto 0)
-    else upper.DOUT(n-1 downto 0))
-    // Bits 16:7 already enter at C[48:39] in the packed implementation.
-    // Leave their original C positions connected directly to feedback.
+    else upper.DOUT(n-1 downto 0)
+    // Only the selected fields bypass the DSP via held instruction RAM.
+    if (Cells.compactLow) {
+      for (i <- 0 until n)
+        io.savedImm(i) := (if (i >= 4) io.preload(i) else captured(i))
+    } else io.savedImm := captured
+    // In the four-bit design all positions above C[3:0] carry feedback.
+    // The alternate configuration still uses the whole preload bus.
     val bottom = Bits(n bits)
     for (i <- 0 until n) {
       val moved = Cells.heldIram.get && Cells.explicitMux2.get && i >= 7 && i <= 16
-      bottom(i) := (if (moved) c(i) else Mux(io.execute, c(i), io.preload(i)))
+      bottom(i) := (if (moved || (Cells.compactLow && i >= 4)) c(i) else Mux(io.execute, c(i), io.preload(i)))
     }
     upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto n) ## bottom
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
@@ -127,7 +132,7 @@ class ExMulShift extends Component {
     upper.DOUT(47 downto 0) ## lower.DOUT(15 downto 0)
   }
   // Right shift by zero uses factor 1 and must return the low word.
-  val lowReg = RegNextWhen(low, io.advance)
+  val lowReg = if (Cells.compactLow) io.writeLow else RegNextWhen(low, io.advance)
   // The extension depends only on the load response and the low byte.
   // Keep the address bits independent of these MEM-stage controls.
   val pick = Mux(io.fill, io.sign, lowReg)

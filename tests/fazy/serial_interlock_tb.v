@@ -34,6 +34,9 @@ module serial_interlock_tb;
   end
 `endif
   VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(response || delay_count != 0),
+`endif
 `ifdef FAZY_IRQ
     .areaInterrupt(1'b0),
 `endif

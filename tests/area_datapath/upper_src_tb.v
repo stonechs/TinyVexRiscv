@@ -7,7 +7,11 @@ module upper_src_tb;
   integer k, n, seed;
   GSR GSR(1'b1);
   reg clk=0;
-  VexRiscv dut(.io_mainClk(clk));
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(1'b0),
+`endif
+    .io_mainClk(clk));
 
   task issue(input [31:0] op);
     begin

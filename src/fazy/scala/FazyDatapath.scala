@@ -23,6 +23,9 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  // Only the opcode passes through the DSP. Both stages see the same
+  // RAM outputs until the falling-edge register file write.
+  def compactLow = heldIram.get && explicitMux2.get
   // Elaboration-local choice shared by the SoC and its CPU subcomponents.
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
@@ -468,9 +471,9 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
             val low = Mux(di(5) && !di(2), di(11 downto 7), di(24 downto 20))
             val fields = encoded(28 downto 22) ## low ##
               Cells.rfSecondAddress(di) ## encoded(11 downto 9) ## encoded(3 downto 0)
-            // C[48:39] doubles as feedback in EX. Feed its ten selectors
-            // with inst[31:25] and the low three RF address bits in Decode.
-            // Use the same wiring map in reverse when reading the DSP.
+            // Keep the packed interface and its inverse mapping. On Atto
+            // only positions 0..3 use DSP storage. Positions 4..23 pass
+            // through from the instruction RAM held until writeback.
             val order = (0 until 7) ++ (17 until 24) ++ (7 until 17)
             val saved = Bits(24 bits)
             for (i <- order.indices) {
@@ -511,6 +514,17 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.slt := input(IS_SLT)
         unit.io.less := input(SRC_LESS)
         unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
+        if (Cells.compactLow) {
+          // RAM DO and the RF operands still refer to this instruction
+          // at the falling write edge. Both stages can use this select.
+          val m = memory.input(INSTRUCTION)
+          val alu = m(4) && !m(2) && !m(6)
+          val nonzero = Mux(m(5), input(RS2)(4 downto 0).orR, m(24 downto 20).orR)
+          val right = m(14 downto 12) === B"101" && nonzero
+          // MULH adds one funct3 case to SLT/SLTU and MULHSU/MULHU.
+          val high = !m(14) && (m(13) || (m(12) && m(5) && m(25)))
+          unit.io.writeLow := Cells.lut(0x5757, alu, high, right, False)
+        }
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)
         unit.io.advance := !execute.arbitration.isStuck

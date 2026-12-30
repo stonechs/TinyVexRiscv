@@ -9,7 +9,11 @@ module ff_pc_tb;
   wire iready = seed[1] || seed[5];
   wire dready = seed[3];
   integer cycles, checks = 0, jumps = 0, holds = 0, wraps = 0, loads = 0, pending = 0;
-  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(reset),
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(drsp || pending != 0),
+`endif
+    .io_mainClk(clk), .resetCtrl_systemReset(reset),
     .resetCtrl_mainClkReset(reset), .debug_bus_cmd_valid(1'b0),
 `ifdef FAZY_IRQ
     .areaInterrupt(1'b0),

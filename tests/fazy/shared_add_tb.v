@@ -8,7 +8,11 @@ module shared_add_tb;
   reg [31:0] edgeval [0:7];
   reg [11:0] imm;
   integer i, j, seed=123456, checks=0;
-  VexRiscv dut(.io_mainClk(clk), .resetCtrl_systemReset(1'b0),
+  VexRiscv dut(
+`ifdef ATTO_SHARED_LOAD
+    .loadPending(1'b0),
+`endif
+    .io_mainClk(clk), .resetCtrl_systemReset(1'b0),
     .resetCtrl_mainClkReset(1'b0), .debug_bus_cmd_valid(1'b0));
   task arithmetic(input [31:0] op, input [31:0] expected);
     begin

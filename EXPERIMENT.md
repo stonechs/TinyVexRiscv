@@ -1,3 +1,32 @@
+# Atto V7.1.10 默认版 · DSP 四位预装
+
+2026-12-30，从 atto-v7.1.9（8e4afc95）选取 exp/atto-v719-ff 的 full 方案，移除实验开关。默认构建命令见 [README](README.md)。正式版输出 build/v7110_socdsp0_soc，交付目录 dist/V7.1.10/release，标签 atto-v7.1.10。未上板、未推送。
+
+## 测量
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局与布线均为 2。CPU LUT、FF 和 ALU 取综合报告的 system_cpu，MUX 统计布线网表 MUX2_LUT5/6。整机数据取布线报告。合计为 LUT+MUX+ALU。
+
+| 版本和层级 | LUT | MUX | ALU | 合计 | FF | 整机 CLS | MHz | 27 MHz 建立/保持 ns |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| V7.1.9 CPU |337|80|11|428|15|—|—|—|
+| V7.1.10 CPU |323|80|11|414|13|—|—|—|
+| V7.1.9 整机 |529|138|45|712|145|343|32.915|+6.656/+0.587|
+| V7.1.10 整机 |516|138|45|699|143|343|27.575|+0.387/+0.710|
+
+整机 8 BSRAM，两个 MULTALU36X18 共用一个物理 DSP 块。正式版 RTL、SDC 与实验版 fixed_full 逐字节一致。两版时序约束有变化，上表为各版本自身约束下的结果。新版本建立和保持违规端点均为 0。最差建立路径为指令 RAM DO 到上半 DSP C[46]，仍检查半拍。
+
+## 设计与约束
+
+- DSP 预装从 24 位减为 4 位。24 位接口中的其余 20 位直接取指令 RAM 保持的字段。EX 和 MEM 共用 writeLow。非零右移、高位乘法和比较选择高半。复用 SoC 的 readPending 后，CPU 省去 memLoad 和 lowReg 两个 FF。
+- [默认 SDC 补充规则](script/release_fazy/atto_serial.sdc)保留译码、直接预装和 MEM 读回的半周期检查。RF DO 到 DI 需先通过 EX。IRAM DO 经过下半 DSP 输出到上升沿、到 heldPc D、到上半 DSP A/B 和到数据 RAM DI 均在 EX 才消耗。六组分别采用 setup -end 2、hold -end 1。上半 DSP 的 C 口没有整体放宽。
+- [报告检查](script/release_fazy/check_serial_timing.py)要求六组规则均有路径、首条路径方向正确、无建立或保持违例。已验证缺失路径的负例会被拒绝。工具检查不能替代协议证明。变更 RAM 边沿、加载器接管、EX 互锁或 DSP 输入用途时需重新审查。
+
+## 验证
+
+23 组默认定向仿真及 JTAG 仿真通过。PMB 用例以 20 ns 时钟检查 57 次 PC 更新、2 次 Timer 启动、10 次 RF 写回及 1 次数据 RAM 写入，未出现小于 30 ns 的对应间隔。57 次预装均观察到上半 DSP 的 A 为零。覆盖范围限于测试序列。
+
+Verilator 短测 CoreMark 501762 周期、250881 条，1.992977/MHz；Dhrystone 100 轮 72426 周期、36213 条，0.785839 DMIPS/MHz。周期数均与 V7.1.9 相同。发布附件及工程内 SHA256SUMS 校验通过，解压至 build/7110_zip_rebuild 执行 gw_sh.exe build_gowin.tcl，布线网表与位流均仅创建时间不同。
+
 # Atto V7.1.9 默认版 · 整机 CLS 优化
 
 2026-12-30，从 atto V7.1.8 的 `d8a2b237` 合入 `exp/atto-v718-cls` 的 `98ffe7fa`，正式版标签 `atto-v7.1.9`。从空构建目录复测，基线位流与 V7.1.8仅创建时间不同。目标是在保留 PMB 两拍外设访问、既有功能及 27 MHz 约束的情况下减少整机 CLS。
