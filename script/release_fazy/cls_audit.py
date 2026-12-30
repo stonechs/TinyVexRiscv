@@ -3,6 +3,8 @@
 Usage: python script/release_fazy/cls_audit.py build/baseline build/v5036_socdsp0_soc
 CPU_CLS counts each visible site containing any CPU cell once, including shared
 sites. Only SoC_CLS is a vendor report total. Leave unattributed sites in gap.
+CPU_sum and SoC_sum are unweighted counts of LUT4 + MUX2_LUT5/6 + ALU
+instances from the placed netlist. CPU_all and SoC_all also count LUT1-3.
 """
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -64,7 +66,15 @@ def audit(folder):
             checked.add(name)
     if not checked:
         raise ValueError('No matching STA locations')
+
+    def logic_sum(counts):
+        return sum(counts[k] for k in ('LUT4', 'MUX2_LUT5', 'MUX2_LUT6', 'ALU'))
+
+    def all_sum(counts):
+        return logic_sum(counts) + sum(counts[k] for k in ('LUT1', 'LUT2', 'LUT3'))
+
     count = Counter(k for k, n in cells if n.startswith(CPU))
+    board = Counter(k for k, _ in cells)
     xml = ET.parse(p/'../gwsynthesis/MuraxV4_syn_rsc.xml').find(".//SubModule[@name='system_cpu']")
     report = (p/'MuraxV4.rpt.txt').read_text()
     total = int(re.search(r'CLS\s+\| (\d+)/', report)[1])
@@ -74,16 +84,17 @@ def audit(folder):
     shared = sum(len(x) == 2 for x in sites.values())
     exclusive = sum(x == {True} for x in sites.values())
     paired = sum(lut_counts[site] == 2 for site in cpu_mux_sites)
-    return [exclusive + shared, exclusive, shared,
-            len(sites), total, total-len(sites), len(checked),
+    return [exclusive + shared, logic_sum(count), total, logic_sum(board),
+            all_sum(count), all_sum(board), exclusive, shared, len(sites), total - len(sites), len(checked),
             *[int(xml.get(k).split('(')[0]) for k in ['T_Lut', 'T_Register', 'T_Alu']],
-            count['MUX2_LUT5'], count['MUX2_LUT6'], paired, re.search(r'\((\d+) LUT,',report)[1], freq]
+            count['LUT4'], count['MUX2_LUT5'], count['MUX2_LUT6'], paired,
+            re.search(r'\((\d+) LUT,', report)[1], freq]
 
 
 if __name__ == '__main__':
     if len(sys.argv) == 1:
         sys.exit(__doc__)
-    print('build CPU_CLS exclusive shared visible SoC_CLS gap checked '
-          'CPU_LUT FF ALU MUX5 MUX6 paired_MUX5 SoC_LUT Fmax')
+    print('build CPU_CLS CPU_sum SoC_CLS SoC_sum CPU_all SoC_all exclusive shared visible gap checked '
+          'CPU_LUT FF ALU LUT4 MUX5 MUX6 paired_MUX5 SoC_LUT Fmax')
     for arg in sys.argv[1:]:
         print(Path(arg).name, *audit(Path(arg)))

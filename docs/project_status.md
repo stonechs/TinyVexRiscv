@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Fazy V5.0.36 第二轮 CLS 实验
+
+独立分支 `exp/fazy-cls2` 基于第一轮 `7e0d853d`。默认核 CPU 涉及的 CLS 245 → 241，LUT4 + MUX2_LUT5/6 + ALU 359 → 301，整机 CLS 389 → 387。计入 LUT1 至 LUT3 后 CPU 原语合计 465 → 461。Fmax 29.981 MHz，55 FF、11 ALU 不变。定向测试、JTAG 仿真、连续发射和 5000 拍对比通过，两项跑分周期不变。未合入正式树，未上板。见[第二轮报告](fazy_reports/cls2.md)。
+
 ## 2026-12-30 Fazy V5.0.36 CLS 实验
 
 独立分支 `exp/fazy-cls15` 的默认核完成[布局优化与回归](fazy_reports/cls15.md)。按布线坐标统计，CPU 涉及的 CLS 从 295 降至 245（含共享），独占从 227 降至 210。整机 418 → 389 CLS，Fmax 29.943 MHz。代价为 CPU 增加 54 LUT，整机增加 91 LUT。CPU 保持 55 FF、11 ALU，两项跑分周期相同。未上板，未合入正式树。

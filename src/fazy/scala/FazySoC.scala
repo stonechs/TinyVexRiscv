@@ -177,7 +177,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     val dramAddress = UInt(32 bits)
     for (i <- 0 until 32) {
       if (i >= 2 && i <= 11) {
-        iramAddress(i) := Cells.lut(0xcaca, iBus.cmd.pc(i), io.loaderAdr(i), io.loaderHold, False)
+        iramAddress(i) := Cells.mux(iBus.cmd.pc(i), io.loaderAdr(i), io.loaderHold)
         dramAddress(i) := Cells.wide(cpuRamBus.cmd.address(i), iramAddress(i), io.loaderHold)
       } else {
         iramAddress(i) := Mux(io.loaderHold, io.loaderAdr(i), iBus.cmd.pc(i))
@@ -194,8 +194,8 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
       val high = cpu.service(classOf[FazyMul]).storeSource
       val replicate = !io.loaderHold && !dBus.cmd.size(1)
       for (i <- 0 until 16) {
-        val lo = Cells.lut(0xcaca, cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold, False)
-        val hi = Cells.lut(0xcaca, high(i), io.loaderDat(i + 16), io.loaderHold, False)
+        val lo = Cells.mux(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
+        val hi = Cells.mux(high(i), io.loaderDat(i + 16), io.loaderHold)
         ramBus.cmd.data(i) := lo
         ramBus.cmd.data(i + 16) := Cells.wide(hi, lo, replicate)
       }

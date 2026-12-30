@@ -101,7 +101,7 @@ class ExMulShift extends Component {
   // Keep the address bits independent of these MEM-stage controls.
   val pick = Mux(io.fill, io.sign, lowReg)
   for (i <- 0 until 8)
-    io.writeData(i) := Cells.lut(0xcaca, product(i+32), product(i), lowReg, False)
+    io.writeData(i) := Cells.mux(product(i+32), product(i), lowReg)
   for (i <- 8 until 32)
     io.writeData(i) := Cells.select(product(i+32), product(i), pick, io.fill)
   io.readyInMem := io.ordinaryReady || io.mul || io.shift
