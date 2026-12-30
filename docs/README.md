@@ -2,6 +2,8 @@
 
 ## AsicNano 开发历程
 
+[中文版](AsicNano_development_retrospective.md) · [English retrospective](AsicNano_development_retrospective.en.md)
+
 [从 Murax 到 181 个 CPU CLS](AsicNano_development_retrospective.md) 回顾上游移植、area 与 Fazy 分支，到 AsicNano V6.0.34 的开发过程。文中用逐拍记录、网表和跑分解释架构取舍，附 V6.0.24 至 V6.0.34 的布线对照。
 
 ## AsicNano V6.0.23 处理器与 SoC 设计说明

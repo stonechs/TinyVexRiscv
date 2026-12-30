@@ -1,5 +1,7 @@
 # AsicNano 开发复盘｜从 Murax 到 181 个 CPU CLS
 
+**中文版** · [English](AsicNano_development_retrospective.en.md)
+
 2026-12-29 · 回顾至 [AsicNano V6.0.34](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34) · 发布提交 `9df2ee1e`
 
 删掉 DSP，连乘法指令也先拿掉，CPU 怎么反而多了 69 个触发器？

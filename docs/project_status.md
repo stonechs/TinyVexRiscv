@@ -2,7 +2,7 @@
 
 ## 2026-12-29 AsicNano 开发复盘
 
-新增[从 Murax 到 181 个 CPU CLS](AsicNano_development_retrospective.md)，按 Git 历史、历版报告和 V6.0.34 发布提交 `9df2ee1e` 的布线网表梳理开发过程。保留 25 MHz 验收与 27 MHz 未通过的边界，未改设计或交付件。
+新增[从 Murax 到 181 个 CPU CLS](AsicNano_development_retrospective.md)，按 Git 历史、历版报告和 V6.0.34 发布提交 `9df2ee1e` 的布线网表梳理开发过程。保留 25 MHz 验收与 27 MHz 未通过的边界，未改设计或交付件。 同步提供[英文版](AsicNano_development_retrospective.en.md)，保留全部 13 张表及原始报告链接。
 
 ## 2026-12-29 AsicNano V6.0.34
 
