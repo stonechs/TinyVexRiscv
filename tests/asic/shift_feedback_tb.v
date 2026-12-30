@@ -70,7 +70,7 @@ module shift_feedback_tb;
     repeat (2) @(negedge clk);
     #1 reset = 0;
     repeat (140) @(posedge clk);
-    if (writes != 8 || loads != 2 || bubbles != 96) $fatal(1,"writes=%0d loads=%0d bubbles=%0d",writes,loads,bubbles);
+    if (writes != 8 || loads != 2 || bubbles != 8) $fatal(1,"writes=%0d loads=%0d bubbles=%0d",writes,loads,bubbles);
     $display("PASS shift feedback writes=%0d delayed loads=%0d intermediate steps=%0d",writes,loads,bubbles);
     $finish;
   end

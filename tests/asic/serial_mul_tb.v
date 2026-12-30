@@ -51,12 +51,14 @@ module serial_mul_tb;
       response <= dut.dBus_cmd_payload_address[2] ? y : x;
       wait_left <= 3;
     end else if (wait_left != 0) wait_left <= wait_left - 1;
-    // Derive the expected N+1 EX steps from the issued word and rs2,
+    // Derive the expected EX steps from the issued word and rs2,
     // independently of the shared multiplier/shift continuation signal.
     if (dut.execute_arbitration_isValid && shift_op &&
         !dut.execute_arbitration_isStuckByOthers) begin
-      if (shift_steps == 0)
+      if (shift_steps == 0) begin
         shift_cycles = 1 + (issued_insn[5] ? dut.execute_RS2[4:0] : issued_insn[24:20]);
+        if (shift_cycles > 17) shift_cycles = 34 - shift_cycles;
+      end
       shift_steps = shift_steps + 1;
       if (dut.execute_arbitration_isFiring !== (shift_steps == shift_cycles))
         $fatal(1,"shift %h step=%0d expected=%0d",issued_insn,shift_steps,shift_cycles);

@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano V6.0.31
+
+合入反向移位方案 C。六种移位指令最多 17 拍 EX，CoreMark Zmmul -O3 为 1.427350/MHz，Dhrystone 为 0.770927 DMIPS/MHz。CPU / 整机 201 / 348 CLS、292 / 517 LUT、52 / 180 FF。功能回归通过。25 MHz 分阶段约束下布局 2、布线 1 的 Fmax 为 19.391 MHz，14 条建立违例，未上板。详见[版本报告](asic_reports/asic_v6.0.31.md)和[实验对比](asic_reports/asic6030-rev.md)。
+
 ## 2026-12-29 AsicNano V6.0.30
 
 正式分支合入 `801c4e3b`，简化指令译码和减法控制。25 MHz 分阶段约束、布局 2 布线 1 下，CPU / 整机为 188 / 335 CLS、281 / 510 LUT、52 / 180 FF，Fmax 25.458 MHz，建立和保持均通过。正式版复核 RTL、网表、PC13、布线后 JALR、共享 PC 和延迟 Load。沿用相同 RTL 的完整回归、跑分与 GE。布线 2 有一条建立违例，默认板级 27 MHz 仍未通过，未上板。详见[版本报告](asic_reports/asic_v6.0.30.md)和[实验对比](asic_reports/asic6029-cls.md)。

@@ -1,10 +1,12 @@
 param(
-  [string]$RiscvBin = 'C:/Users/maco/AppData/Roaming/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin'
+  [string]$RiscvBin = 'C:/Users/maco/AppData/Roaming/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin',
+  [string]$Design
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
-$design = "$root/build/asic_v${number}_soc"
+if (!$Design) { $Design = "$root/build/asic_v${number}_soc" }
+$design = (Resolve-Path -LiteralPath $Design).Path
 $out = "$design/shift_test"
 New-Item -ItemType Directory -Force $out | Out-Null
 $source = [IO.File]::ReadAllText("$root/tests/v28_pipeline_shift/exhaustive.S").Replace('li t0, 0xf0030000','li t0, 0x2000')

@@ -17,6 +17,10 @@ module routed_feedback_tb;
   reg signed [63:0] sx, sy;
   reg [63:0] ux, uy;
 
+  function integer duration(input integer n);
+    duration = 1 + (n > 16 ? 32-n : n);
+  endfunction
+
   task pulse;
     begin #20; clk = 1; #20; clk = 0; #20; end
   endtask
@@ -80,9 +84,12 @@ module routed_feedback_tb;
       check(32'h0020f1b3,a&b,1);
       check(32'h0020a1b3,sx<sy,1);
       check(32'h0020b1b3,a<b,1);
-      check(32'h002091b3,a<<b[4:0],1+b[4:0]);
-      check(32'h0020d1b3,a>>b[4:0],1+b[4:0]);
-      check(32'h4020d1b3,$signed(a)>>>b[4:0],1+b[4:0]);
+      check(32'h002091b3,a<<b[4:0],duration(b[4:0]));
+      check(32'h00009193 | (k[4:0] << 20),a<<b[4:0],duration(k[4:0]));
+      check(32'h0020d1b3,a>>b[4:0],duration(b[4:0]));
+      check(32'h0000d193 | (k[4:0] << 20),a>>b[4:0],duration(k[4:0]));
+      check(32'h4020d1b3,$signed(a)>>>b[4:0],duration(b[4:0]));
+      check(32'h4000d193 | (k[4:0] << 20),$signed(a)>>>b[4:0],duration(k[4:0]));
       check(32'h022081b3,ux*uy,a < 128 ? 8 : a < 32768 ? 16 : 32);
       check(32'h022091b3,(sx*sy)>>32,33);
       check(32'h0220a1b3,(sx*uy)>>32,33);

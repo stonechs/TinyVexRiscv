@@ -175,14 +175,16 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       // The accumulator always stores the unshifted sum. The next step
       // reads its neighbour, so the adder only needs one feedback selector.
       val running = input(shift.RUNNING)
-      val useA = Mux(pcSlot, jalr, !running && Mux(mul, !inst(13 downto 12).orR && !a.msb, !inst(2) && !LogicOp.enabled(inst)))
+      val reverse = input(shift.REVERSE)
+      val useA = Mux(pcSlot, jalr, !running && !reverse && Mux(mul, !inst(13 downto 12).orR && !a.msb, !inst(2) && !LogicOp.enabled(inst)))
       val directionLeft = input(shift.DOUBLE)
       val left = directionLeft && !(mul && input(shift.TOP_BIT))
       val lhs = Bits(32 bits)
       // Each paired offset uses a different B LUT that outputs zero
       // for PC+4. Unpaired bits use the regular PC_DELTA path.
       for (i <- 0 until 32) {
-        val up = if (i == 0) False else feedback(i - 1)
+        // Low MUL inhibits left when TOP_BIT is set. Normal SLL fills zero.
+        val up = if (i == 0) input(shift.TOP_BIT) else feedback(i - 1)
         // A running serial operation holds its instruction and cannot be
         // a load. The writeback LUT then passes the accumulator unchanged.
         // Use the direct accumulator where a writeback LUT would lengthen
@@ -211,12 +213,16 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
         } else lhs(i) := Cells.wide(base, down, running && !directionLeft)
       }
       val sub = !pcSlot && Mux(mul, input(shift.MUL_SUB), input(SRC_USE_SUB_LESS))
+      // On entry to a negative reverse SRA, both operands are zero.
+      // Invert B without setting CIN to initialize the word to -1.
+      // Keep PC slots independent of stale or undefined instruction bits.
+      val invert = sub || (!pcSlot && reverse && !running && inst(14) && inst(30) && a.msb)
       val sum = Bits(32 bits)
       val carry = (0 until 32).foldLeft(sub) { (cin, i) =>
         val cell = new AddSubBit()
         cell.I0 := lhs(i)
         cell.I1 := b(i)
-        cell.I3 := !sub
+        cell.I3 := !invert
         cell.CIN := cin
         sum(i) := cell.SUM
         cell.COUT
@@ -273,7 +279,10 @@ class FazyAlu extends IntAluPlugin {
 }
 
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
+// For N > 16, use the multiplier's bit selector to feed the surviving
+// 32-N bits of RS1 through the opposite end of the accumulator.
 class FazyShift extends LightShifterPlugin {
+  object REVERSE extends Stageable(Bool)
   object IS_MUL extends Stageable(Bool)
   object MUL_BIT extends Stageable(Bool)
   object RUNNING extends Stageable(Bool)
@@ -304,28 +313,36 @@ class FazyShift extends LightShifterPlugin {
       val count = Reg(UInt(5 bits))
       val firstAmount = Mux(input(INSTRUCTION)(5), input(RS2)(4 downto 0),
         input(INSTRUCTION)(24 downto 20)).asUInt
+      // IRAM and the RF read ports hold N for the whole EX operation.
+      val inst = input(INSTRUCTION)
+      val shift = ctrl =/= ShiftCtrlEnum.DISABLE
+      val reverse = shift && firstAmount(4) && firstAmount(3 downto 0).orR
+      insert(REVERSE) := reverse
       val high = op.orR
+      val right = Mux(mul, high, inst(14) ^ reverse)
       val position = Mux(running, count, U(31, 5 bits))
-      val index = Mux(high, ~position, position)
+      val index = Mux(right, ~position, position)
       // High products use inverted positions. Index zero is the drain
       // only while running, since the first cycle also selects bit zero.
       val drain = mul && high && running && count.andR
       // MUL always consumes bit 31 before loading its shortened count.
       // RS2[4:0] only controls a register shift, never the length of MUL.
-      // Shifts load N directly, then perform the last step at count 1.
-      // MUL consumes bit 0 on its last cycle. High products start
-      // at index 0 and finish on their second visit, the drain cycle.
-      // While running, test the count directly instead of waiting for
-      // the RS1 index mux. High products invert the count for indexing.
+      // Reverse shifts preload bit 0 or 31 in TOP_BIT, then run from
+      // count 30 down to N-1. Both numbers are in 16..31. Compare the
+      // low nibble in two pairs without a second arithmetic carry chain.
+      def comparePair(init: Int, bit: Int): Bool =
+        Cells.lut(init, count(bit), count(bit + 1), firstAmount(bit), firstAmount(bit + 1))
+      val lowGe = comparePair(0x8cef, 0)
+      val highEq = comparePair(0x8421, 2)
+      val highGt = comparePair(0x08ce, 2)
+      val shiftMore = Mux(reverse, highGt || (highEq && lowGe), count =/= 1)
       val more = Mux(mul, !running || Mux(high, !count.andR, count.orR),
-        Mux(running, count =/= 1, firstAmount.orR))
+        Mux(running, shiftMore, firstAmount.orR))
       // Let synthesis choose the RS1 bit selector. No writeback signal
       // is needed on any input of the multiplier selection tree.
       insert(MUL_BIT) := !drain && input(RS1)(index)
       insert(RUNNING) := running
-      // Once running, funct3[2] alone distinguishes left from right
-      // shift. The top feedback bit carries the right-shift fill.
-      insert(DOUBLE) := running && !Mux(mul, high, input(INSTRUCTION)(14))
+      insert(DOUBLE) := running && !right
       // Position is 31 on entry, so zero already implies running.
       insert(MUL_SUB) := !position.orR && op.xorR
       val step = arbitration.isValid && (mul || ctrl =/= ShiftCtrlEnum.DISABLE)
@@ -335,9 +352,9 @@ class FazyShift extends LightShifterPlugin {
       // High products always take all 32 steps followed by a drain.
       val groups = input(pipeline.service(classOf[FazyAlu]).NONZERO)
       val full = high || input(RS1).msb || groups(2)
-      // The low three seed bits are always 110 for a multiply.
-      // Combine that pattern with the shift source before counting.
-      val seed = Mux(mul, full ## (full || groups(1)) ## B"110", firstAmount.asBits)
+      // Both shift funct3 encodings have bit 12 set, so high is true
+      // and the full multiply seed is 30 for either reverse direction.
+      val seed = Mux(mul || reverse, full ## (full || groups(1)) ## B"110", firstAmount.asBits)
       when(continue && !arbitration.isStuckByOthers) {
         count := Mux(running, count - 1, seed.asUInt)
       }
@@ -352,7 +369,7 @@ class FazyShift extends LightShifterPlugin {
 
 // Elaboration only. B bits above the PC and the two alignment bits are
 // free during PC+4. Reserve 25..30 for the common branch/JAL offset.
-// On the 13-bit board, pair offsets 3..11 with B[16] to B[24].
+// On the 13-bit board, pair offsets 3..11 with B[14] to B[22].
 private object PcMuxLayout {
   // Input bit i shifts in bit i+1. Keep the original low-byte pairing
   // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
@@ -364,7 +381,7 @@ private object PcMuxLayout {
       (width <= 16 && (i < 2 || i == 3))
 
   def zeroInputs(width: Int): Map[Int, Int] = {
-    val free = if (width == 13) 16 to 24
+    val free = if (width == 13) 14 to 22
       else (15 to 24) ++ Seq(14, 13, 12, 31)
     val zeros = free.filter(_ >= width) ++ Seq(0, 1)
     val offsets = (3 to 11).filter(i => i < width &&
