@@ -283,9 +283,9 @@ class FazyAlu extends IntAluPlugin {
   }
 }
 
-// Select at elaboration time only. Keep the release netlist as the default.
+// Select at elaboration time only. Default to the 50-FF datapath.
 private object Ff50 {
-  val profile = sys.env.getOrElse("VEX_FF50", "base")
+  val profile = sys.env.getOrElse("VEX_FF50", "acb")
   require(Set("base", "a", "ac", "acb").contains(profile))
   val sharedPhase = profile != "base"
   val freeCount = profile.startsWith("ac")

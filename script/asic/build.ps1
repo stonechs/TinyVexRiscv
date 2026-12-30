@@ -31,7 +31,11 @@ if ($Ff50) {
     throw 'Ff50 requires PC13, IRQ off, without other placement profiles'
   }
   $Ff50 = $Ff50.ToLowerInvariant()
-  $name = "ff50_$Ff50"
+  $name = "${name}_ff50_$Ff50"
+} elseif (!$Phased27 -and !$Reuse25 -and !$InterruptEnable -and $PcWidth -eq 13) {
+  # Default PC13 build uses the audited 50-FF mapping. Keep the legacy
+  # placement and diagnostic switches on the netlist they were built for.
+  $Ff50 = 'acb'
 }
 $out = "$root/build/$name"
 if ($Reuse25) {
@@ -62,6 +66,7 @@ if ($Phased27) {
 }
 # Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
+Write-Output ("RTL profile: " + $(if ($Ff50) { $Ff50 } else { 'base (legacy)' }))
 $previousProfile = $env:VEX_FF50
 try {
   $env:VEX_FF50 = if ($Ff50) { $Ff50 } else { 'base' }
