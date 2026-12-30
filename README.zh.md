@@ -1,18 +1,18 @@
-# AsicNano V6.0.37
+# AsicNano V6.0.38
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.37.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.38.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
 **V6.0.23 CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [设计与优化复盘](docs/AsicNano_design_and_optimization.md)
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.37 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.37_resources.svg)
+![AsicNano V6.0.38 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.38_resources.svg)
 
-V6.0.37 用一个 **6 位状态寄存器**记录流水阶段、重定向和乘移计数。CPU 从 50 降至 **49 FF**，跑分周期不变。GPIO 和计时器仍直连 PipelinedMemoryBus。图中等效门数不含寄存器堆。
+V6.0.38 重新安排 PC 触发器、单独占用位置的 LUT 和外设逻辑，CPU 从 204 降至 **186 CLS**。六位状态寄存器、49 个 CPU FF 和跑分周期均保持不变。图中等效门数不含寄存器堆。
 
-**[25 MHz 分阶段时序检查](docs/asic_reports/asic_v6.0.37.md)通过**，最差建立余量为 +0.581 ns。板级 PLL 仍输出 27 MHz。V6.0.37 尚未验证 27 MHz 时序，也未上板。
+**[25 MHz 分阶段时序检查](docs/asic_reports/asic_v6.0.38.md)通过**，sys_clk 最差余量为 +0.180 ns，首条详细建立路径余量为 +0.708 ns。板级 PLL 仍输出 27 MHz。V6.0.38 尚未验证 27 MHz 时序，也未上板。
 
 *V6.0.23 流水线示意图*
 
@@ -35,7 +35,7 @@ V6.0.37 用一个 **6 位状态寄存器**记录流水阶段、重定向和乘�
 
 | 分支与版本 | LUT4 | FF | ALU | DSP 原语 | Fmax（MHz） |
 |---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.37](docs/asic_reports/asic_v6.0.37.md) | **303** | 49 | 32 | **0** | 25.747 |
+| [AsicNano V6.0.38](docs/asic_reports/asic_v6.0.38.md) | **303** | 49 | 32 | **0** | 25.917 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
 | [atto V7.1.7](https://github.com/stonechs/TinyVexRiscv/blob/7c49fd9cc8b656450e9dee4b9544a1513b080e63/EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **33.452** |
@@ -48,7 +48,7 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| AsicNano V6.0.37 | 1.427352 | 0.770937 | 38.54 | 20.82 |
+| AsicNano V6.0.38 | 1.427352 | 0.770937 | 38.54 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | atto V7.1.7 | 1.992973 | 0.785828 | 53.81 | 21.22 |
@@ -81,31 +81,32 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 | [V6.0.34](docs/asic_reports/asic_v6.0.34.md) | 181 | 294 | 52 | 32 | 98 | 424 | 27.635 |
 | [V6.0.35](docs/asic_reports/asic_v6.0.35.md) | 200 | 298 | 50 | 32 | 98 | 428 | 25.012 |
 | [V6.0.36](docs/asic_reports/asic_v6.0.36.md) | 204 | 308 | 50 | 32 | 98 | 438 | 25.507 |
-| **[V6.0.37](docs/asic_reports/asic_v6.0.37.md)** | **204** | **303** | **49** | **32** | **98** | **433** | **25.747** |
+| [V6.0.37](docs/asic_reports/asic_v6.0.37.md) | 204 | 303 | 49 | 32 | 98 | 433 | 25.747 |
+| **[V6.0.38](docs/asic_reports/asic_v6.0.38.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **25.917** |
 
 V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic_reports/asic_v6.0.24.md)的基线审计。自 V6.0.24 起采用 [25 MHz 分阶段约束](script/asic/iram_yrx_25.sdc)。
 
-V6.0.37 的 CPU 独占 176 个 CLS，与外设共享 28 个。与 V6.0.36 相比，CPU 少用 5 个 LUT4，整机少用 3 个 CLS。[构建脚本](script/asic/ff50.py)固定 4 个 LUT 的位置。
+CPU 独占 168 个 CLS，与外设共享 18 个。整机从 343 降至 328 CLS。[布局脚本](script/asic/compact_state6.py)使用参考布局固定 749 个逻辑实例的位置，并核对网表、位置和时序约束。
 
 ## 跑分
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | Fmax（25.747 MHz） |
+| 测试 | 周期 | 退休指令 | 每 MHz | 25 MHz | Fmax（25.917 MHz） |
 |---|---:|---:|---:|---:|---:|
-| CoreMark（Zmmul `-O3`） | 700,598 | 250,881 | 1.427352 | 35.68 | 36.75 |
-| Dhrystone（100 次，DMIPS） | 73,826 | 36,213 | 0.770937 | 19.27 | 19.85 |
+| CoreMark（Zmmul `-O3`） | 700,598 | 250,881 | 1.427352 | 35.68 | 36.99 |
+| Dhrystone（100 次，DMIPS） | 73,826 | 36,213 | 0.770937 | 19.27 | 19.98 |
 
 CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax 两列仅按仿真周期折算。仅 25 MHz 通过静态时序验收。
 
 ## ASIC 等效门数
 
-| 标准单元库 | 寄存器堆（RF） | V6.0.36 CPU | V6.0.37 CPU |
+| 标准单元库 | 寄存器堆（RF） | V6.0.37 CPU | V6.0.38 CPU |
 |---|---|---:|---:|
-| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,656 | **1,635** |
-| Nangate45 | 展开 | 15,270 | **15,300** |
-| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,537 | **1,504** |
-| SAED32 RVT SS | 展开 | 12,134 | **11,229** |
-| [SkyWater SKY130 HD](docs/asic_sky130.md) | 单列 | 1,679 | **1,699** |
-| SkyWater SKY130 HD | 展开 | 15,578 | **15,563** |
+| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,635 | **1,635** |
+| Nangate45 | 展开 | 15,300 | **15,300** |
+| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,504 | **1,504** |
+| SAED32 RVT SS | 展开 | 11,229 | **11,229** |
+| [SkyWater SKY130 HD](docs/asic_sky130.md) | 单列 | 1,699 | **1,699** |
+| SkyWater SKY130 HD | 展开 | 15,563 | **15,563** |
 
 Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。三套库依次以 `NAND2_X1`、`NAND2X0_RVT`、`sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 不能直接换算为芯片面积比。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
 
@@ -133,23 +134,23 @@ Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。三套库依次�
 ./script/asic/build.ps1 -SkipArea
 ./script/asic/firmware.ps1 -CoreMarkO3
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6037_soc --coremark-o3
-./script/asic/test_shift.ps1 -Design build/asic_v6037_soc
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design build/asic_v6037_soc
+python -B script/asic/benchmark.py build/asic_v6038_soc --coremark-o3
+./script/asic/test_shift.ps1 -Design build/asic_v6038_soc
+./script/asic/test_pc_width.ps1 -PcWidth 13 -Design build/asic_v6038_soc
 python -B tests/asic/feedback_guard.py
-python -B script/asic/ff50.py state6 build/asic_v6037_soc check
-python -B script/asic/nangate45.py build/asic_v6037_soc
-python -B script/asic/nangate45.py build/asic_v6037_soc --tech saed32
-python -B script/asic/nangate45.py build/asic_v6037_soc --tech sky130
+python -B script/asic/ff50.py state6 build/asic_v6038_soc check
+python -B script/asic/nangate45.py build/asic_v6038_soc
+python -B script/asic/nangate45.py build/asic_v6038_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v6038_soc --tech sky130
 ```
 
-构建输出位于 `build/asic_v6037_soc`。构建脚本默认使用本机 Java 17、sbt 和 Gowin 工具路径，可通过参数覆盖。已有布线目录时构建脚本会停止，避免覆盖产物。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
+默认构建先在 `build/asic_v6038_soc_guide` 生成参考布局，再将紧凑布局写入 `build/asic_v6038_soc`。请使用新的输出目录。仅需参考布局时使用 `-Ff50 state6`。Java 17、sbt 和 Gowin 的路径可用参数覆盖。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
 
-跑分结果写入 `bench/o3_results.json`。默认 PC13、IRQ 关闭构建使用 `state6`，CPU 占 49 FF。`-Compact25` 和 `-Reuse25` 仍选用 V6.0.36 的 50 FF 配置。复现 APB 版本请使用标签 `asic-v6.0.35`。详见[复现步骤](docs/asic_reports/asic_v6.0.37.md#验证与复现)。
+跑分结果写入 `bench/o3_results.json`。默认 PC13、IRQ 关闭构建使用 `state6`，CPU 占 49 FF。`-Compact25` 和 `-Reuse25` 仍选用 V6.0.36 的 50 FF 配置。复现 APB 版本请使用标签 `asic-v6.0.35`。详见[复现步骤](docs/asic_reports/asic_v6.0.38.md#验证与复现)。
 
 ## 源码
 
-[AsicNano V6.0.37 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/asic)
+[AsicNano V6.0.38 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/asic)
 
 AsicNano 从 [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29) 发布后的[源码整理提交 `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3) 分出。两个设计的差异见 [V6.0.0 基线对比](docs/asic_baseline.md)。
 

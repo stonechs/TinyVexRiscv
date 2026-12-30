@@ -26,6 +26,7 @@ if ($Reuse25) {
 }
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
+$packedOut = $null
 if ($Ff50) {
   if ($Phased27 -or $Reuse25 -or $InterruptEnable -or $PcWidth -ne 13) {
     throw 'Ff50 requires PC13, IRQ off, without other placement profiles'
@@ -33,8 +34,12 @@ if ($Ff50) {
   $Ff50 = $Ff50.ToLowerInvariant()
   $name = "${name}_ff50_$Ff50"
 } elseif (!$Phased27 -and !$Reuse25 -and !$InterruptEnable -and $PcWidth -eq 13) {
-  # Default PC13 build uses the fixed-latency six-bit controller.
+  # Keep the final directory stable for firmware, tests and area mapping.
+  # An explicit -Ff50 state6 still builds the unpacked reference only.
   $Ff50 = 'state6'
+  $packedOut = "$root/build/$name"
+  if (Test-Path -LiteralPath $packedOut) { throw "Output already exists: $packedOut" }
+  $name = "${name}_guide"
 }
 $out = "$root/build/$name"
 if ($Reuse25) {
@@ -88,7 +93,12 @@ try {
     }
   }
 } finally { Pop-Location }
-if ($Ff50) {
+if ($packedOut) {
+  # This checks both mappings and the exact reference and final placements.
+  & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --gowin (Get-Command $Gowin).Source
+  if ($LASTEXITCODE) { throw 'Compact state6 build or placement check failed' }
+  $out = $packedOut
+} elseif ($Ff50) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out check
   if ($LASTEXITCODE) { throw 'FF50 mapping or timing check failed' }
 }
