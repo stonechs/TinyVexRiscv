@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36'), default='5.0.36')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37'), default='5.0.37')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -19,7 +19,7 @@ parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
-shared_loader = args.version in ('5.0.33', '5.0.34', '5.0.35', '5.0.36')
+shared_loader = args.version in ('5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37')
 dual_mac = args.version == '5.0.32' or shared_loader
 pipelined_load = args.version == '5.0.31' or dual_mac
 if pipelined_load:
@@ -51,9 +51,9 @@ out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 if shared_loader:
     source = rtl.read_text()
-    if version in ('5034', '5035', '5036'):
+    if version in ('5034', '5035', '5036', '5037'):
         # Reject a stale build before selecting the test cases from its ports.
-        shared = bool(mode and (not irq or version == '5036'))
+        shared = bool(mode and (not irq or version in ('5036', '5037')))
         for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
             if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
@@ -128,7 +128,7 @@ if shared_loader:
         defines.append('-DFAZY_ENCODED_MAC')
         cases.extend([('encoded_rf_tb', 'fazy/encoded_rf_tb.v'),
                       ('shared_add_tb', 'fazy/shared_add_tb.v')])
-if irq and version == '5036':
+if irq and version in ('5036', '5037'):
     cases.extend([('irq_reset_tb', 'fazy/v5027_irq_reset_tb.v'),
                   ('irq_target_tb', 'fazy/irq_target_tb.v')])
 if dual_mac and mode:

@@ -1,12 +1,12 @@
-# Fazy V5.0.36
+# Fazy V5.0.37
 
-**中文** · [English](README.en.md) · [验证报告](docs/fazy_reports/fazy_v5.0.36.md) · [构建数据](docs/fazy_reports/v5036.json) · [IRQ 设计](docs/fazy_reports/irq_default_datapath.md)
+**中文** · [English](README.en.md) · [验证报告](docs/fazy_reports/fazy_v5.0.37.md) · [构建数据](docs/fazy_reports/v5037.json) · [IRQ 设计](docs/fazy_reports/irq_default_datapath.md)
 
-**CPU 与 SoC 设计说明** · [中文版 PDF](docs/Fazy_cpu_design_v5036.pdf) · [English PDF](docs/Fazy_cpu_design_v5036.en.pdf)
+**V5.0.36 CPU 与 SoC 设计说明** · [中文版 PDF](docs/Fazy_cpu_design_v5036.pdf) · [English PDF](docs/Fazy_cpu_design_v5036.en.pdf)
 
 Fazy 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。它把整数加减、乘法和移位放进**一个物理 DSP 块**，让相邻的独立指令每拍都能进入 EX。遇到读后写（RAW）相关时，流水线暂停，等待结果写回寄存器堆。
 
-![Fazy V5.0.36 默认配置。CPU 使用 310 LUT、55 FF、11 ALU、2 个 DSP 宏。整机 418 CLS，Fmax 29.431 MHz。仿真短测为 2.898064 CoreMark/MHz、1.190296 DMIPS/MHz。](docs/fazy_reports/fazy_v5.0.36_resources.svg)
+![Fazy V5.0.37 默认配置。CPU 使用 362 LUT、55 FF、11 ALU、2 个 DSP 宏。整机 387 CLS，Fmax 29.981 MHz。仿真短测为 2.898064 CoreMark/MHz、1.190296 DMIPS/MHz。](docs/fazy_reports/fazy_v5.0.37_resources.svg)
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，默认配置为 **78.25 CoreMark、32.14 DMIPS**。
 
@@ -27,7 +27,7 @@ Fazy 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。它把整数加减�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|
-| [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
+| [fazy V5.0.37](docs/fazy_reports/fazy_v5.0.37.md) | 362 | 55 | **11** | 2 × MULTALU36X18 | 29.981 |
 | [atto V7.0.11](https://github.com/stonechs/TinyVexRiscv/blob/311516d0d2063804a4ecdc734e2d6d2b54938f46/README.md) | 253 | **34** | 13 | 1 × MULTALU36X18 | **30.131** |
 | [AsicNano V6.0.23](https://github.com/stonechs/TinyVexRiscv/blob/4e3ac7b89293cdcd63f1ac29a8b61793a62ad7fd/docs/asic_reports/asic_v6.0.23.md) | **252** | 66 | 32 | **0** | 27.300 |
 | [area V4.8.58](https://github.com/stonechs/TinyVexRiscv/blob/d4126d99753fd359e6672173c34c9a448734fef3/docs/v4_reports/official_v4858.md) | 489 | 102 | 42 | 1 × MULT36X36 | 27.414 |
@@ -36,45 +36,43 @@ Fazy 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。它把整数加减�
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
+| fazy V5.0.37 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | atto V7.0.11 | 1.911684 | 0.766762 | 51.62 | 20.70 |
 | AsicNano V6.0.23 | 1.028133 | 0.697242 | 27.76 | 18.83 |
 | area V4.8.58 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 
-各分支均按 RTL 仿真短测的周期数折算。与 area 相比，fazy 的 CPU 少用 179 个 LUT、47 个 FF 和 31 个 ALU，代价是相关指令需要等待写回。
+各分支均按 RTL 仿真短测的周期数折算。与 area 相比，fazy 的 CPU 少用 127 个 LUT、47 个 FF 和 31 个 ALU，代价是相关指令需要等待写回。
 
 ## FPGA 资源
 
-Fazy V5.0.36 使用 Gowin EDA 1.9.11.03 Education，目标器件为 `GW1NSR-LV4CQN48PC6/I5`。CPU 取综合报告中的 `system_cpu` 子树，整机取布线报告。每个 LUT1 至 LUT4 均计为 1 个 LUT，专用 `MUX2_LUT5` 和 `MUX2_LUT6` 另计。
+Fazy V5.0.37 使用 Gowin EDA 1.9.11.03 Education，目标器件为 `GW1NSR-LV4CQN48PC6/I5`。CPU 取综合报告中的 `system_cpu` 子树，整机取布线报告。每个 LUT1 至 LUT4 均计为 1 个 LUT，专用 `MUX2_LUT5` 和 `MUX2_LUT6` 另计。
 
-| 资源 | 默认 CPU | IRQ CPU | 默认整机 | IRQ 整机 |
-|---|---:|---:|---:|---:|
-| LUT | 310 | 333 | 503 | 530 |
-| FF | 55 | 69 | 185 | 201 |
-| ALU | 11 | 11 | 45 | 45 |
-| DSP 宏 | 2 | 2 | 2 | 2 |
-| BSRAM | 2 | 2 | 8 | 8 |
-| CLS | — | — | 418 | 445 |
+| 资源 | 默认 CPU | 默认整机 |
+|---|---:|---:|
+| LUT | 362 | 591 |
+| FF | 55 | 185 |
+| ALU | 11 | 45 |
+| MUX2_LUT5 / MUX2_LUT6 | 88 / 1 | 114 / 1 |
+| DSP 宏 | 2 | 2 |
+| BSRAM | 2 | 8 |
+| CLS | 241（含共享） | 387 |
 
-| 整机配置 | MUX2_LUT5 / MUX2_LUT6 | Fmax (MHz) | 27 MHz 建立余量 (ns) | 保持余量 (ns) |
-|---|---:|---:|---:|---:|
-| 默认 | 189 / 53 | 29.431 | 3.060 | 0.411 |
-| IRQ | 191 / 53 | 29.365 | 2.984 | 0.708 |
+与 [V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) 相比，CPU 增加 52 个 LUT，涉及的 CLS 从 295 降至 241（−18.31%）。其中 201 个由 CPU 独占，40 个与其他层级共享。整机增加 88 个 LUT，节省 **31 个 CLS**。CPU 的 CLS 根据布线坐标统计，整机 CLS 取厂商报告。详见[布局分析](docs/fazy_reports/cls2.md)。
 
-两版均把两个 `MULTALU36X18` 宏放在同一个 `DSP_R19[3]` 物理块内。默认版 RTL 与 V5.0.35 相同。开启 IRQ 后，取指加法器兼做中断入口和返回地址计算，CPU 增加 **23 LUT 和 14 FF**，ALU 数量不变。新增 FF 用于保存返回字地址（11 位）、同步输入（2 位）和记录中断状态（1 位）。
+两个 `MULTALU36X18` 宏位于同一物理块 `DSP_R19[3]`。整机 Fmax 为 29.981 MHz，27 MHz 下建立和保持余量分别为 3.684 ns 和 0.558 ns。
 
 ## 跑分与验证
 
-Verilator 短测期间 IRQ 输入保持低电平，两版的周期数和退休指令数相同。下表按 27 MHz 和各自单次布线后的 Fmax 折算，不含中断处理开销。
+本版仅验证默认配置。Verilator 短测周期与 V5.0.36 相同，分数按 27 MHz 和单次布线的 Fmax 折算。
 
-| 测试 | 周期 | 退休指令 | RAW 停顿 | 27 MHz | 默认版 Fmax | IRQ 版 Fmax |
-|---|---:|---:|---:|---:|---:|---:|
-| CoreMark （1 次） | 345,058 | 250,881 | 62,563 | 78.25 | 85.29 | 85.10 |
-| Dhrystone （100 次，DMIPS） | 47,816 | 36,213 | 6,501 | 32.14 | 35.03 | 34.95 |
+| 测试 | 周期 | 退休指令 | RAW 停顿 | 27 MHz | 29.981 MHz |
+|---|---:|---:|---:|---:|---:|
+| CoreMark（1 次） | 345,058 | 250,881 | 62,563 | 78.25 | 86.89 |
+| Dhrystone（100 次，DMIPS） | 47,816 | 36,213 | 6,501 | 32.14 | 35.69 |
 
-默认版通过 21 组定向仿真，IRQ 版通过 24 组，覆盖 100 次中断请求和全部 2,048 个返回字地址。默认版还通过了 JTAG 同步应答、状态读取和地址递增检查。
+默认版通过 21 组定向仿真和 JTAG 同步应答、状态读取、地址递增检查。
 
-**V5.0.36 尚未上板。** [V5.0.29 默认版](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29)在 Tang Nano 4K 上测得相同的跑分周期数。CoreMark 短测未达到正式计分要求的 10 秒。
+**V5.0.37 尚未上板。** [V5.0.29 默认版](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29)在 Tang Nano 4K 上测得相同的跑分周期数。CoreMark 短测未达到正式计分要求的 10 秒。
 
 ## 默认配置
 
@@ -88,25 +86,25 @@ Verilator 短测期间 IRQ 输入保持低电平，两版的周期数和退休�
 
 ## 构建与测试
 
-复现本版请使用 [V5.0.36 源码](https://github.com/stonechs/TinyVexRiscv/tree/fazy-v5.0.36)。构建脚本的 `-Version` 参数用于命名输出目录，不会切换源码。按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin EDA 1.9.11.03 Education 和 OSS CAD Suite，在工作树根目录运行 PowerShell。
+复现本版请使用 标签 `fazy-v5.0.37` 对应的源码。构建脚本的 `-Version` 参数用于命名输出目录，不会切换源码。按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin EDA 1.9.11.03 Education 和 OSS CAD Suite，在工作树根目录运行 PowerShell。
 
 ### 默认版
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.36
-python -B script/release_fazy/test_dsp.py --version 5.0.36
-python -B script/release_fazy/benchmark.py build/v5036_socdsp0_soc
+./script/release_fazy/build.ps1 -Version 5.0.37
+python -B script/release_fazy/test_dsp.py --version 5.0.37
+python -B script/release_fazy/benchmark.py build/v5037_socdsp0_soc
 ```
 
-### 可选 IRQ 版
+### 可选 IRQ 版（本版未验证）
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 5.0.36 -InterruptEnable 1
-python -B script/release_fazy/test_dsp.py --version 5.0.36 --interrupt-enable 1
-python -B script/release_fazy/benchmark.py build/v5036_socdsp0_irq_soc
+./script/release_fazy/build.ps1 -Version 5.0.37 -InterruptEnable 1
+python -B script/release_fazy/test_dsp.py --version 5.0.37 --interrupt-enable 1
+python -B script/release_fazy/benchmark.py build/v5037_socdsp0_irq_soc
 ```
 
-两套工程使用独立目录，跑分写入各自的 `bench/results.json`。构建脚本拒绝覆盖已有的 `impl/` 目录。完整的环境变量和 JTAG 测试命令见[复现步骤](docs/fazy_reports/fazy_v5.0.36.md#复现)。
+两套工程使用独立目录，跑分写入各自的 `bench/results.json`。构建脚本拒绝覆盖已有的 `impl/` 目录。完整的环境变量和 JTAG 测试命令见[复现步骤](docs/fazy_reports/fazy_v5.0.37.md#复现)。
 
 默认显式例化 `MUX2_LUT5` 和 `MUX2_LUT6`。如需由综合器推断多路选择器，在构建和定向测试时分别添加 `-ExplicitMux2 0` 和 `--explicit-mux2 0`。本版未复测该选项。
 

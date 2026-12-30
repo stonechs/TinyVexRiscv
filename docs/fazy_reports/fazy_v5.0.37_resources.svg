@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="266" viewBox="0 0 960 266" role="img" aria-labelledby="title desc">
+  <title id="title">Fazy V5.0.37 · Tang Nano 4K · Default configuration</title>
+  <desc id="desc">CPU synthesis: 362 LUTs, 55 FFs, 11 ALUs and two DSP macros in one block. Post-route SoC: 387 CLS and 29.981 MHz Fmax. Short RTL runs: 2.898064 CoreMark/MHz and 1.190296 DMIPS/MHz.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; text-anchor: middle; }
+    .panel { fill: #f6f8fa; stroke: #d1d9e0; }
+    .grid { fill: none; stroke: #d1d9e0; }
+    .group { fill: #465467; font-size: 18px; letter-spacing: 1px; }
+    .label { fill: #24292f; font-size: 22px; }
+    .value { fill: #c71931; font-size: 44px; font-variant-numeric: tabular-nums; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #151b23; stroke: #3d4754; }
+      .grid { stroke: #3d4754; }
+      .group { fill: #c8d1db; }
+      .label { fill: #f0f6fc; }
+      .value { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="958" height="264" rx="14"/>
+  <path class="grid" d="M1 42H959 M1 151H959 M580 1V151 M137 57V136 M274 57V136 M411 57V136 M740 57V136 M480 170V246"/>
+  <g class="group">
+    <text x="290" y="29">CPU · SYNTHESIS</text>
+    <text x="770" y="29">SoC · POST-ROUTE</text>
+  </g>
+  <g class="label">
+    <text x="69" y="80">LUT</text>
+    <text x="206" y="80">FF</text>
+    <text x="343" y="80">ALU</text>
+    <text x="495" y="80">DSP macros</text>
+    <text x="660" y="80">CLS</text>
+    <text x="850" y="80">Fmax (MHz)</text>
+    <text x="240" y="190">CoreMark/MHz</text>
+    <text x="720" y="190">DMIPS/MHz</text>
+  </g>
+  <g class="value">
+    <text x="69" y="130">362</text>
+    <text x="206" y="130">55</text>
+    <text x="343" y="130">11</text>
+    <text x="495" y="130">2</text>
+    <text x="660" y="130">387</text>
+    <text x="850" y="130">29.981</text>
+    <text x="240" y="241">2.898064</text>
+    <text x="720" y="241">1.190296</text>
+  </g>
+</svg>

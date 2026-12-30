@@ -11,6 +11,12 @@ private class GowinLut(table: Int) extends BlackBox {
   val I0, I1, I2, I3 = in Bool()
   val F = out Bool()
 }
+private class GowinLut3(table: Int) extends BlackBox {
+  setDefinitionName("LUT3")
+  addGeneric("INIT", B(table, 8 bits))
+  val I0, I1, I2 = in Bool()
+  val F = out Bool()
+}
 private class AddSubBit(mode: Int = 2) extends BlackBox {
   setDefinitionName("ALU")
   addGeneric("ALU_MODE", mode)
@@ -44,6 +50,17 @@ private object Cells {
     cell.I3 := d
     cell.F
   }
+  def lut3(table: Int, a: Bool, b: Bool, c: Bool): Bool = {
+    val cell = new GowinLut3(table)
+    cell.I0 := a
+    cell.I1 := b
+    cell.I2 := c
+    cell.F
+  }
+  // Preserve a LUT output for the adjacent dedicated mux, without
+  // padding a three-input truth table with an unused fourth input.
+  def mux(a: Bool, b: Bool, sel: Bool): Bool = lut3(0xca, a, b, sel)
+
   // pick selects one of a,b. In fill mode it is the replicated value.
   def select(a: Bool, b: Bool, pick: Bool, fill: Bool): Bool =
     lut(0xf0ca, a, b, pick, fill)
@@ -105,20 +122,19 @@ class FazyDBus extends DBusSimplePlugin() {
           val hiSign = Cells.lut(0xca00, raw(23), raw(31), odd, high && !mem(14))
           insert(SIGN) := loSign || hiSign
         } else insert(SIGN) := !mem(14) && Mux(lb, writeData(7), halfSign)
-        // Pair the DSP result with byte 0, then fold byte 1 and the
-        // selected high byte into the same dedicated LUT6 writeback mux.
-        val otherByte = load && lane.orR
-        for (i <- 0 until 8) {
-          val base = Cells.wide(ordinary(i), raw(i), load)
-          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
-          val other = Cells.wide(highByte, raw(i + 8), !lane(1))
-          writeData(i) := Cells.wide(base, other, otherByte, level = 6)
-        }
+        // Pair each result byte with its own RAM lane. Select a foreign
+        // lane separately so its LUT need not feed two dedicated muxes.
+        val odd = load && lane(0)
+        val high = load && lane(1)
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
-        for (i <- 8 until 16) {
-          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
-          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper)
+        for (i <- 0 until 8) {
+          val base = Cells.wide(ordinary(i), raw(i), load)
+          val hi = Cells.mux(raw(i+16), raw(i+24), lane(0))
+          val lo = Cells.mux(base, raw(i+8), odd)
+          writeData(i) := Cells.wide(lo, hi, high)
+          val next = Cells.wide(raw(i+8), ordinary(i+8), !takeUpper)
+          writeData(i+8) := Mux(takeUpper && lane === 2, raw(i+24), next)
         }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
@@ -201,7 +217,10 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val zero = input(SRC2_FORCE_ZERO)
       // OP and BRANCH consume rs2. I and S immediates share bits 10:5.
       // Jumps and AUIPC use PC, while LUI clears the low PC slice.
-      val isRs = !inst(2) && inst(5) && (inst(6) || inst(4))
+      // With the supported major opcodes, bit 5 selects a register
+      // source unless this is a store or a PC/U-immediate operation.
+      val access = input(pipeline.service(classOf[FazyDBus]).MEMORY_ENABLE)
+      val isRs = !inst(2) && inst(5) && !access
       // The MAC C port must contribute zero for MUL and shifts. Keep the
       // independent five-bit shift amount, then mask the arithmetic RHS.
       val blank = if (Cells.sharedAdd.get) {
@@ -218,15 +237,15 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val shamt = insert(SHAMT)
       // PC is word aligned. Use the dedicated PC mux only for bits 4:2.
       for (i <- 0 until 5) {
-        // For the aligned PC and for LUI, bits 1:0 are both zero.
-        // Fold the mask into the register/immediate LUT on those bits.
-        val clear = if (i < 2) inst(2) else zero
+        // On the shared MAC, PC bits 4:2 enter at encodedAddend and
+        // LUI needs zero. All five low bits can use one clear signal.
+        val clear = if (Cells.sharedAdd.get || i < 2) inst(2) else zero
         val alt = if (Cells.sharedAdd.get) {
           // OP, branch and store have bit 5 set. This same RS2/I mux
-          // supplies shamt, STORE data, and the ordinary arithmetic RHS.
-          val src = Cells.lut(0xcaca, inst(i+20), input(RS2)(i), inst(5), False)
+          // supplies shamt and the ordinary arithmetic RHS.
+          val src = Cells.mux(inst(i+20), input(RS2)(i), inst(5))
           shamt(i) := src
-          val store = inst(5) && !inst(2) && !inst(4) && !inst(6)
+          val store = inst(5) && access
           Cells.lut(0xf888, inst(i+7), store, src, !store && !clear && !blank)
         } else {
           val data = Cells.lut(0x00ca, lowImm(i), input(RS2)(i), isRs, clear || blank)
@@ -375,30 +394,27 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
       // Scala elaboration emits one implementation. Keep stable RTL
       // hierarchy names for the timing reports and clocked testbenches.
       if (dspOutputReg) {
-        // Decode the one-hot shift factor as four bytes of eight bits.
-        // The local LUT5 muxes pass rs2[7:0] when not shifting. On SB,
-        // enable byte 1 as well, so it duplicates byte 0 without a
-        // separate byte-wide store mux. SH, SW and MUL pass rs2 through.
+        // The separate byte-lane implementation also carries store data
+        // on the factor inputs when the DSP is not shared with the ALU.
         val mul = input(IS_MUL)
         val bus = pipeline.service(classOf[FazyDBus])
         val storeOrMul = mul || (input(bus.MEMORY_ENABLE) && input(bus.MEMORY_STORE))
         val sb = storeOrMul && !mul && inst(13 downto 12) === B"00"
         val copyByte = if (Cells.sharedAdd.get) False else sb
         val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## copyByte ## False)
-        val groups = active.asBits.resize(8) |<< index(4 downto 2)
-        def storeColumn(i: Int) = {
-          // An index mod 4 leaves two LUT inputs for shift select and
-          // the store bit. The same LUT feeds the JTAG write-data mux.
-          val table = 0xaa | ((3 << (2*(i%4))) << 8)
-          Cells.lut(table, input(RS2)(i), index(0), index(1), active)
-        }
+        // Eight one-hot rows and four enabled columns. Only the column
+        // decoder needs the shift enable. Each truth table fits a LUT3.
+        val groups = if (Cells.sharedAdd.get) {
+          val bits = Bits(8 bits)
+          for (i <- 0 until 8)
+            bits(i) := Cells.lut3(1 << i, index(2), index(3), index(4))
+          bits
+        } else null
         val inByte: Int => Bool = if (Cells.sharedAdd.get) {
-          // Each pair has the same column while shifting. Stores
-          // already have the low nibble at the shamt selector.
-          val columns = Array.fill(8)(Bool())
-          for (i <- 0 until 4) columns(i) := columns(i+4)
-          for (i <- 4 until 8) columns(i) := storeColumn(i)
-          (i: Int) => columns(i)
+          val columns = Bits(4 bits)
+          for (i <- 0 until 4)
+            columns(i) := Cells.lut3(0x10 << i, index(0), index(1), active)
+          (i: Int) => columns(i % 4)
         } else {
           val bits = Bits(8 bits)
           for (i <- 0 until 8)
@@ -406,8 +422,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           (i: Int) => bits(i)
         }
         val zeroShift = inByte(0) && (if (Cells.sharedAdd.get) groups(0) else lanes(0))
-        // Bit operations select C alone (factor zero). Stores must use
-        // factor one for the address, so only the high half transports data.
+        // Bit operations select C alone (factor zero). For stores only
+        // the lower factor enters the address calculation, and must be one.
         val passLow = if (Cells.sharedAdd.get) mul else storeOrMul
         val one = if (Cells.sharedAdd.get) !input(USE_LOGIC) else !active
         factor(0) := Mux(passLow, input(RS2)(0), one || zeroShift)
@@ -419,15 +435,13 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         }
         insert(STORE_HALF) := (if (Cells.sharedAdd.get) {
           val low = input(RS2)(7 downto 0)
-          // The loader's LUT5 cannot select directly between an RF
-          // BSRAM output and a scan FF. Keep a LUT on the low byte.
-          val driven = Bits(8 bits)
-          for (i <- 0 until 8)
-            driven(i) := (if (i < 4) amount(i) else inByte(i))
-          Mux(sb, low, input(RS2)(15 downto 8)) ## driven
+          // Store data no longer depends on the shift decoder.
+          Mux(sb, low, input(RS2)(15 downto 8)) ## low
         } else factor(15 downto 0))
         storeSource = out(Bits(16 bits)).setName("storeSource")
-        storeSource := factor(31 downto 16)
+        // SW consumes the unmodified high register half. Keep its route
+        // independent of the shift factor and the multiplier.
+        storeSource := input(RS2)(31 downto 16)
         // Both half products advance together on the EX/MEM edge.
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
@@ -455,9 +469,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
                 // These PC bits used to be selected before the logic LUT.
                 // U and link instructions never consume the logic result.
                 val pc = inst(2) && !(inst(5) && !inst(6))
-                val lo = Cells.wide(b(i), input(PC)(i), pc)
-                val hi = Cells.wide(alt, input(PC)(i), pc)
-                c(i) := Cells.wide(lo, hi, invertOrLogic, level = 6)
+                // Both sources are LUT outputs. Pair them before the PC mux.
+                c(i) := Mux(pc, input(PC)(i), Cells.wide(b(i), alt, invertOrLogic))
               } else c(i) := Cells.wide(b(i), alt, invertOrLogic)
             }
             c.setName("encodedAddend")

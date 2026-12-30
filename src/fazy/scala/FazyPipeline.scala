@@ -55,8 +55,10 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
       // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
       ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
-        (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
+      // Common OP/OP-IMM and funct3[1:0] match for both shift bits.
+      val shiftOp = matches(0x3054,0x1010)
+      ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
+        (shiftOp && (i(30) || (!i(25) && !i(14)))))
       ex(mul.IS_MUL, matches(0x02000074,0x02000030))
       ex(bus.MEMORY_ENABLE, matches(0x58,0))
       ex(bus.MEMORY_STORE, i(5))

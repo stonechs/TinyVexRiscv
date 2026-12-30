@@ -33,9 +33,10 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
         val useFirst = Mux(stalled, usesFirst(ex), usesFirst(di))
         val useBase = Mux(stalled, ex(2), di(2))
         for (i <- 0 until 5) {
-          val r1 = Cells.lut(0xcaca, di(15+i), ex(15+i), stalled, False)
-          val r2 = Cells.lut(0xcaca, di(20+i), ex(20+i), stalled, False)
-          first(i) := Cells.wide(r1, False, !useFirst)
+          val r1 = Cells.mux(di(15+i), ex(15+i), stalled)
+          val r2 = Cells.mux(di(20+i), ex(20+i), stalled)
+          // Leave the dedicated LUT pair for the two live tags.
+          first(i) := r1 && useFirst
           second(i) := Cells.wide(r2, r1, useBase)
         }
       } else {

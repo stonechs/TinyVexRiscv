@@ -75,7 +75,7 @@ class ExMulShift extends Component {
   }
   upper.A := bh
   val product = if (Cells.sharedAdd.get) {
-    // Store data also travels on factor. Its address still requires A=1.
+    // For stores, the low factor is one regardless of the high half.
     lower.A := bl
     lower.C := io.addend.resize(54)
     io.live := lower.DOUT(33 downto 1)
@@ -85,17 +85,8 @@ class ExMulShift extends Component {
     val c = cross(53 downto 18) ## Mux(io.slt, io.less, cross(17)) ## cross(16 downto 0)
     // U[53:49] never contributes to a high product. For high-word
     // operations U[48:39] needs the original sign extension instead.
-    val middle = if (Cells.explicitMux2.get) {
-      // Co-locate the C mux with existing factor LUTs. The factor inputs
-      // are only selected on the leg masked by the outer LUT6 mux.
-      val mid = Bits(10 bits)
-      for (i <- 0 until 10) {
-        val hi = Cells.wide(c(39+i), b(2*i+1), low)
-        val lo = Cells.wide(b(2*i+2), lower.DOUT(1+i), low)
-        mid(i) := Cells.wide(hi, lo, low, level = 6)
-      }
-      mid
-    } else Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
+    // One ordinary mux per payload bit frees the factor LUTs for pairing.
+    val middle = Mux(low, lower.DOUT(10 downto 1), c(48 downto 39))
     upper.C := lower.DOUT(15 downto 11) ## middle ## c(38 downto 0)
     upper.DOUT(48 downto 0) ## upper.DOUT(53 downto 39)
   } else {
@@ -110,7 +101,7 @@ class ExMulShift extends Component {
   // Keep the address bits independent of these MEM-stage controls.
   val pick = Mux(io.fill, io.sign, lowReg)
   for (i <- 0 until 8)
-    io.writeData(i) := Cells.lut(0xcaca, product(i+32), product(i), lowReg, False)
+    io.writeData(i) := Cells.mux(product(i+32), product(i), lowReg)
   for (i <- 8 until 32)
     io.writeData(i) := Cells.select(product(i+32), product(i), pick, io.fill)
   io.readyInMem := io.ordinaryReady || io.mul || io.shift

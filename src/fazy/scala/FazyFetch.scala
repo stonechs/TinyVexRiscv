@@ -160,7 +160,12 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
         else Mux(redirect, offset(i), if (i == 2) fetchPc.inc else False)
         cell.I1 := addOffset
-        if (packedFetch && i >= 3) {
+        if (packedFetch && !foldIrq && i >= 4) {
+          // Pair the restored EX PC LUT with the sequential/JALR base.
+          // Retain the two-level path for the first split offset bit.
+          val other = Cells.mux(predictedBase(i), rs(i), redirect && indirect)
+          cell.I0 := Cells.wide(other, execute.input(PC)(i), redirect && !indirect)
+        } else if (packedFetch && i >= 3) {
           // Pair the two existing LUTs (EX PC and gated offset) with
           // dedicated muxes. Only an IRQ selects the offset leg on I0.
           val direct = Cells.wide(predictedBase(i), execute.input(PC)(i), redirect)
