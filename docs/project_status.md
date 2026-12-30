@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano V6.0.34 实板验证
+
+[发布位流实板记录](asic_reports/asic_v6.0.34.md#实板验证)对应 `9df2ee1e`。Tang Nano 4K 仅写 SRAM 并校验。标称 27 MHz 下 CoreMark 和 Dhrystone 各 5 次与 RTL 一致，480 次乘法及 768 次移位比较通过。仅 25 MHz 通过静态时序验收，27 MHz 对照仍有 6 个建立违例。未写 Flash。
+
 ## 2026-12-29 AsicNano 开发复盘
 
 新增[从 Murax 到 181 个 CPU CLS](AsicNano_development_retrospective.md)，按 Git 历史、历版报告和 V6.0.34 发布提交 `9df2ee1e` 的布线网表梳理开发过程。保留 25 MHz 验收与 27 MHz 未通过的边界，未改设计或交付件。 同步提供[英文版](AsicNano_development_retrospective.en.md)，保留全部 13 张表及原始报告链接。

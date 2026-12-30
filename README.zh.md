@@ -12,7 +12,7 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 六种移位指令最多占用 **17 拍 EX**。调整 15 个 LUT 和 9 个 FF 的位置后，CPU 估算占用从 V6.0.33 的 188 CLS 降至 **181 CLS**，包含共享位置。图中等效门数不含寄存器堆。
 
-**[25 MHz 分阶段时序检查](docs/asic_reports/asic_v6.0.34.md)通过**，最差建立余量 +0.466 ns。板级 PLL 仍输出 27 MHz，按该频率重新布线有 6 个建立违例。交付位流仅供实验，未上板验证。
+**[25 MHz 分阶段时序检查](docs/asic_reports/asic_v6.0.34.md)通过**，最差建立余量 +0.466 ns。板级 PLL 仍输出 27 MHz，按该频率重新布线有 6 个建立违例。交付位流在标称 27 MHz 下通过了 [Tang Nano 4K 实板功能验证](docs/asic_reports/asic_v6.0.34.md#实板验证)，仍仅供实验。
 
 *V6.0.23 流水线示意图*
 
@@ -44,7 +44,7 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 
 ### 每 MHz 跑分与 27 MHz 总分
 
-以下为 RTL 仿真短测结果，CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 两列按同一频率折算。AsicNano 仅通过 25 MHz 验收，27 MHz 数字仅供比较，其他三个分支通过了 27 MHz 时序检查。四个版本均未上板验证。
+以下为 RTL 仿真短测结果，CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 两列按同一频率折算。AsicNano 仅通过 25 MHz 验收，27 MHz 数字仅供比较，其他三个分支通过了 27 MHz 时序检查。AsicNano 两项跑分在 Tang Nano 4K 上各运行 5 次，周期均与 RTL 一致。
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
@@ -91,7 +91,7 @@ V6.0.34 的 CPU 独占 165 个 CLS，另与外设共享 16 个。[构建脚本](
 | CoreMark（Zmmul `-O3`） | 700,599 | 250,881 | 1.427350 | 35.68 | 39.44 |
 | Dhrystone（100 次，DMIPS） | 73,827 | 36,213 | 0.770927 | 19.27 | 21.30 |
 
-CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax 两列仅按仿真周期折算。仅 25 MHz 通过验收，不能以报告 Fmax 作为板上工作频率。
+CoreMark 只运行一次迭代，未达到正式计分时长。25 MHz 和 Fmax 两列仅按仿真周期折算。仅 25 MHz 通过静态时序验收。实板使用标称 27 MHz 的 PLL 配置，未独立测频。
 
 ## ASIC 等效门数
 

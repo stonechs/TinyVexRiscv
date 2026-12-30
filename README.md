@@ -12,7 +12,7 @@ AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pi
 
 All six shift instructions take at most **17 EX cycles**. Repositioning 15 LUTs and nine FFs reduced CPU occupancy from 188 CLS in V6.0.33 to **181 CLS**, including shared locations. Gate counts exclude the register file.
 
-**[Phased timing passed at 25 MHz](docs/asic_reports/asic_v6.0.34.md)** with 0.466 ns of worst setup slack. The board PLL still runs at 27 MHz. Rerouting at that frequency produced six setup violations. The experimental bitstream has not been tested on hardware.
+**[Phased timing passed at 25 MHz](docs/asic_reports/asic_v6.0.34.md)** with 0.466 ns of worst setup slack. The board PLL still runs at 27 MHz. Rerouting at that frequency produced six setup violations. The [Tang Nano 4K board test](docs/asic_reports/asic_v6.0.34.md#实板验证) passed at the nominal 27 MHz PLL setting. The bitstream remains experimental.
 
 *V6.0.23 pipeline diagram*
 
@@ -44,7 +44,7 @@ Area, Fazy and Atto each use two `MULTALU36X18` primitives in one physical DSP b
 
 ### Scores per MHz and at 27 MHz
 
-The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations. The 27 MHz columns project all four cores to the same frequency. AsicNano passed timing at 25 MHz only and the other three passed at 27 MHz. None of these four builds has been tested on the board.
+The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations. The 27 MHz columns project all four cores to the same frequency. AsicNano passed timing at 25 MHz only and the other three passed at 27 MHz. On the Tang Nano 4K, AsicNano matched both simulated cycle counts in all five runs of each benchmark.
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
@@ -91,7 +91,7 @@ V6.0.34 occupies 165 exclusive and 16 shared CPU locations. The [build script](s
 | CoreMark (Zmmul `-O3`) | 700,599 | 250,881 | 1.427350 | 35.68 | 39.44 |
 | Dhrystone (100 iterations, DMIPS) | 73,827 | 36,213 | 0.770927 | 19.27 | 21.30 |
 
-One CoreMark iteration is too short for an official score. The totals at 25 MHz and Fmax are projections from simulation. Only 25 MHz passed validation. No board test has been run.
+One CoreMark iteration is too short for an official score. The totals at 25 MHz and Fmax are projections from simulation. Only 25 MHz passed static timing analysis. The board tests used the nominal 27 MHz PLL setting without an independent frequency measurement.
 
 ## ASIC gate equivalents
 
