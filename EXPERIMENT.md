@@ -1,3 +1,51 @@
+# Atto V7.1.8 默认版 · 外设直连 PipelinedMemoryBus
+
+2026-12-30，从 atto V7.1.7 的 fe8d786d 合入 exp/atto-v717-pmb 的 ca6d69c0，正式版标签 atto-v7.1.8。保留 24 位 DSP 暂存、CPU 两周期互锁和软件地址映射。独立实验工作树为 experiments/atto-v717-pmb。
+
+## 接口与行为
+
+- Timer 与单比特 GPIO 直接使用 PipelinedMemoryBus。CPU 访问由 loaderHold 互斥。当前 RAM 和两个外设都可立即接受请求，写在 EX 完成，读由共享 readPending 在 MEM 返回。若增加慢设备，需将相应 ready 和延迟响应接入仲裁。
+- Timer 在 0xe0000000 写入时清零并开始计数，0xe0000018 读取响应拍的实时值。GPIO 输入保留同步器，输出与方向沿用 0xf0000004、0xf0000008。保留原有字对齐、地址别名和写入语义。未选中的外设读数据为零。JTAG、顶层、约束和 CPU 无修改。
+- 连续九条 MMIO 指令覆盖计数器重启、计数读取、GPIO 输出、读回、依赖前一条读取的方向写入。基线使用同一程序，以 APB 命令完成为检查点，间隔 3 拍，重启后读数为 3。新接口间隔 2 拍，读数为 2。软件访问所耗时间随之改变。
+
+## 实测
+
+Gowin Education 1.9.11.03，Tang Nano 4K，布局 2、布线 2，27 MHz。两次构建的顶层、Tcl、CST、SDC 逐字节一致，未增加时序例外。CPU LUT、FF、ALU 取综合 XML 的 system_cpu，MUX 取布线网表 MUX2_LUT5 和 MUX2_LUT6。整机取布线报告，合计为 LUT+MUX+ALU。
+
+| 层级 | LUT | MUX | ALU | 合计 | FF | 整机 CLS | Fmax MHz | Setup / Hold ns |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| CPU 两版 | 339 | 80 | 11 | 430 | 15 | — | — | — |
+| 整机 APB | 537 | 138 | 45 | 720 | 146 | 342 | 33.452 | +7.144 / +0.558 |
+| 整机 PMB | 533 | 138 | 45 | 716 | 145 | 347 | 31.294 | +5.082 / +0.709 |
+
+均使用 8 BSRAM 和同一 DSP 块的两个 MULTALU36X18，无建立或保持违例。新最差路径从 upper/DOUT[1] 到 heldPc[10]。原语数下降，整机 CLS 增加 5。未上板。
+
+| Verilator 短测 | 周期 | 退休指令 | 每 MHz | 27 MHz 折算 | 31.294 MHz 折算 |
+|---|---:|---:|---:|---:|---:|
+| CoreMark | 501762 | 250881 | 1.992977 | 53.81 | 62.37 |
+| Dhrystone 100 次，DMIPS | 72426 | 36213 | 0.785839 | 21.22 | 24.59 |
+
+两项均比 V7.1.7 记录少 1 周期。计分窗口各含一次少等待一拍的计时器访问，不能将连续 MMIO 的加速比例直接用于整段程序。
+
+Icarus 定向仿真 23/23 通过，含 CPU PMB 专项、402 组互连和 470 个响应标签，JTAG 同步 ACK、USER1 地址边界及 USER2 状态通过。
+
+## 复现
+
+在 atto-v7.1.8 的干净工作树运行。正式 RTL 和实验版逐字节相同。交付目录为 dist/V7.1.8，工程与附件 SHA-256 校验通过。解压 ZIP 重建后，布线网表和位流与正式构建仅创建时间不同。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.8 -Gowin (Get-Command gw_sh.exe).Source
+python -B script/release_fazy/test_dsp.py --version 7.1.8
+python -B tests/jtag/test_sync_ack.py build/v718_socdsp0_soc
+python -B script/release_fazy/benchmark.py build/v718_socdsp0_soc
+python -B script/release_fazy/package_atto.py --version 7.1.8
+```
+
+---
+
 # Atto V7.1.7 默认版 · PC 基址与 DSP 预装复用
 
 2026-12-29，在 `experiments/atto-v716-reuse` 从 `atto` 的 `6b889eba3ff3b21577572026e5258295009ed62f` 建立独立分支 `exp/atto-v716-reuse`。目标是在保持两拍执行、默认 DSP 配置和 27 MHz 约束的前提下降低整机 CLS。未改 JTAG，未使用寄存器堆剩余地址。组合版提交 `1116c009` 合入正式分支 `atto`，本地标签 `atto-v7.1.7`。

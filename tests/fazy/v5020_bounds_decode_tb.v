@@ -1,10 +1,8 @@
-// Enumerate the entire reduced address decode. Drive APB separately from
-// the command side so bridge timing cannot hide an unintended device select.
+// Enumerate PMB RAM/MMIO selection, loader exclusion and register windows.
 `timescale 1ns/1ps
 module bounds_decode_tb #(parameter CHECKED=0);
   GSR GSR(.GSRI(1'b1));
   reg [31:0] addr;
-  reg [7:0] offset;
   reg hold;
   reg ram, mmio, gpio, timer;
   integer i, j, k, checks=0;
@@ -19,21 +17,18 @@ module bounds_decode_tb #(parameter CHECKED=0);
       hold=k; addr=(i<<28) | (j<<12); #2;
       ram=!hold && i<8 && (!CHECKED || j==2);
       mmio=!hold && (CHECKED ? i>=13 : i>=8);
-      if({dut.system_cpuRamBus_cmd_valid,dut.system_apbCmdBus_cmd_valid}!=={ram,mmio})
+      if({dut.system_cpuRamBus_cmd_valid,dut.system_mmioValid}!=={ram,mmio})
         $fatal(1,"RAM/MMIO selection addr=%h hold=%b",addr,hold);
       checks=checks+1;
     end
-    force dut.system_apbBridge_io_apb_PSEL=1'b1;
-    force dut.system_apbBridge_io_apb_PADDR=offset;
-    force dut.system_apbBridge_io_apb_PENABLE=1'b0;
+    hold=0;
     for(i=0;i<8;i=i+1) for(j=0;j<8;j=j+1) begin
-      offset=(i<<5) | (j<<2); #2;
+      addr=32'h80000000 | (i<<28) | (j<<2); #2;
       gpio=i==7 && (!CHECKED || j<3);
       timer=i==6 && (!CHECKED || j==0 || j==6);
-      if(dut.system_gpioACtrl_io_apb_PSEL[0]!==gpio ||
-         dut.system_timer_io_apb_PSEL[0]!==timer ||
-         dut.system_apbBridge_io_apb_PSLVERROR!==(CHECKED && !(gpio || timer)))
-        $fatal(1,"APB selection offset=%h",offset);
+      if(dut.system_gpioACtrl.io_bus_cmd_valid!==gpio ||
+         dut.system_timer.io_bus_cmd_valid!==timer)
+        $fatal(1,"PMB selection addr=%h",addr);
       checks=checks+1;
     end
     $display("PASS decoder BoundsCheck=%0d checks=%0d",CHECKED,checks);
