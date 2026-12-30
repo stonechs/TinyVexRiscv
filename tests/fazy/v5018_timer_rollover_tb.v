@@ -7,11 +7,13 @@ module timer_rollover_tb;
  GSR GSR(.GSRI(1'b1));
  reg clk=0,reset=1,sel=0,en=0,wr=0;
  reg [4:0] addr=24;
- wire [31:0] count,rd;
+ wire ready,valid;
+  wire [31:0] count,rd;
  always #5 clk=~clk;
  MuraxCompactTimer dut(.io_mainClk(clk),.resetCtrl_systemReset(reset),
- .io_apb_PADDR(addr),.io_apb_PSEL(sel),.io_apb_PENABLE(en),.io_apb_PWRITE(wr),
- .io_apb_PWDATA(32'd0),.io_apb_PRDATA(rd),.io_cycleCount(count));
+ .io_bus_cmd_payload_address(addr),.io_bus_cmd_valid(sel && en),.io_bus_cmd_payload_write(wr),
+ .io_bus_cmd_payload_data(32'd0),.io_bus_cmd_payload_mask(4'hf),
+    .io_bus_cmd_ready(ready),.io_bus_rsp_valid(valid),.io_bus_rsp_payload_data(rd),.io_cycleCount(count));
  integer i,checks=0;
  reg [31:0] seed,expected;
  task inject(input [31:0] value);
@@ -23,7 +25,8 @@ module timer_rollover_tb;
  task verify(input [31:0] value);
  begin
   @(posedge clk); #1;
-  if(count!==value || rd!==(addr==24 ? value : 32'd0))
+  if(count!==value || ready!==1'b1 || valid!==(!reset && sel && en && !wr) ||
+        (valid && rd!==(addr==24 ? value : 32'd0)))
     $fatal(1,"rollover check=%0d count=%h rd=%h expected=%h",checks,count,rd,value);
   checks=checks+1;
  end endtask

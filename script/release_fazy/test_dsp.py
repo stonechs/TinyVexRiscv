@@ -152,6 +152,9 @@ if irq and version == '5036':
                   ('irq_target_tb', 'fazy/irq_target_tb.v')])
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
+if 'module CompactPmbGpio' in source and not bounds:
+    cases.append(('pmb_cpu_tb', 'fazy/pmb_cpu_tb.v'))
+    cases.append(('bounds_decode_tb', 'fazy/v5020_bounds_decode_tb.v'))
 for top, source in cases:
     image = out / (top + '.vvp')
     subprocess.run([

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Drive the CPU side of the interconnect. Change the request at every
-// available edge and keep APB requests stable during the setup cycle.
+// available edge without a peripheral setup cycle.
 module read_response_tb;
 `ifndef TIMER_BITS
  `define TIMER_BITS 32
@@ -23,19 +23,19 @@ module read_response_tb;
 
 `ifdef FAZY_5023
   // Check the delayed selector against both the address map and the
-  // original bridge response. Include setup, idle and write cycles.
+  // registered read response. Include idle and write cycles.
   integer tags=0;
-  reg apbHit, expectedTag;
+  reg mmioHit, expectedTag;
   always @(posedge clk) if (!rst && !dut.resetCtrl_systemReset) begin
 `ifdef FAZY_NO_BOUNDS
-    apbHit = addr[31];
+    mmioHit = addr[31];
 `else
-    apbHit = addr[31] && addr[30] && (addr[29] || addr[28]);
+    mmioHit = addr[31] && addr[30] && (addr[29] || addr[28]);
 `endif
-    expectedTag = valid && !wr && dut.system_dataMaster_cmd_ready && apbHit;
+    expectedTag = valid && !wr && dut.system_dataMaster_cmd_ready && mmioHit;
     #1;
-    if (dut.system_apbRead !== expectedTag ||
-        dut.system_apbRead !== dut.system_apbCmdBus_rsp_valid)
+    if (dut.system_mmioRead !== expectedTag ||
+        dut.system_dataMaster_rsp_valid !== (valid && !wr && !hold))
       $fatal(1,"response tag mismatch addr=%h step=%d",addr,tags);
     tags=tags+1;
   end
@@ -68,7 +68,7 @@ module read_response_tb;
     force dut.system_cpu_storeSource = highWord;
     force dut.system_cpu_dBus_cmd_payload_size = 2'b10;
 `endif
-    force dut.system_timer_io_cycleCount = TIMER_SAMPLE;
+    force dut.system_timer.counter = TIMER_SAMPLE;
     repeat(6) @(negedge clk);
     rst=0; hold=0;
     repeat(75) @(negedge clk);
@@ -84,28 +84,31 @@ module read_response_tb;
 `else
     beat('h1000,0,0,1,'hfedcba98);
 `endif
-    beat('hf0000004,1,1,0,0);
     beat('hf0000004,1,1,1,0);
-    for(i=0;i<32;i=i+1) begin
-      beat('he0000018,0,0,0,0);
+    for(i=0;i<64;i=i+1) begin
       beat('he0000018,0,0,1,TIMER_SAMPLE);
       beat('h2000,0,0,1,'h12345678);
-      beat('hf0000004,0,0,0,0);
       beat('hf0000004,0,0,1,1);
-      beat('hd0000018,0,0,0,0);
       beat('hd0000018,0,0,1,0);
-      beat('he0000000,0,0,0,0);
       beat('he0000000,0,0,1,0);
       beat('h2004,0,0,1,'hfedcba98);
     end
 `ifdef FAZY_5023
-    // Walk all high nibbles. Keep each request stable through setup.
+    // Read back direction and output aliases, then check unmapped reads.
+    beat('hf0000008,1,1,1,0);
+    beat('hf0000008,0,0,1,1);
+    beat('hf000000c,0,0,1,0);
+`ifdef FAZY_NO_BOUNDS
+    beat('hf0000014,0,0,1,1);
+    beat('hf0000018,0,0,1,1);
+`endif
+    // Walk all high nibbles with no idle cycle between requests.
     for (i=0; i<64; i=i+1) begin
       valid = !i[5];
       wr = i[4];
       addr = {i[3:0], 28'h0002018};
       #2;
-      if (valid && !dut.system_dataMaster_cmd_ready) @(negedge clk);
+      if (!dut.system_dataMaster_cmd_ready) $fatal(1,"unexpected PMB stall");
       @(negedge clk);
     end
     valid=1;
