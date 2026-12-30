@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="258" viewBox="0 0 960 258" role="img" aria-labelledby="title desc">
+  <title id="title">AsicNano V6.0.32 CPU — ASIC gate equivalents, FPGA resources and performance per MHz</title>
+  <desc id="desc">Gate counts exclude the register file. Estimated CPU occupancy is 196 CLS including shared locations. The Tang Nano 4K build uses no FPGA DSP cores. Short RTL simulations yield 1.427350 CoreMark/MHz and 0.770927 DMIPS/MHz.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; text-anchor: middle; font-weight: 700; }
+    .panel { fill: #f6f8fa; stroke: #d1d9e0; }
+    .grid { stroke: #d1d9e0; fill: none; }
+    .label { fill: #24292f; font-size: 25px; }
+    .unit { fill: #465467; font-size: 19px; }
+    .value { fill: #c71931; font-size: 46px; font-variant-numeric: tabular-nums; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #151b23; stroke: #3d4754; }
+      .grid { stroke: #3d4754; }
+      .label { fill: #f0f6fc; }
+      .unit { fill: #c8d1db; }
+      .value { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="958" height="256" rx="14"/>
+  <path class="grid" d="M108 54H936 M108 16V242 M454 16V164 M24 172H936 M532 186V242"/>
+  <g class="label">
+    <text x="54" y="99">CPU</text>
+    <text x="281" y="37">ASIC</text>
+    <text x="697" y="37">FPGA</text>
+    <text x="54" y="223">RTL</text>
+  </g>
+  <g class="unit">
+    <text x="195" y="89">Nangate45 GE</text>
+    <text x="367" y="89">SAED32 GE</text>
+    <text x="505" y="89">CLS</text>
+    <text x="602" y="89">LUT4</text>
+    <text x="697" y="89">FF</text>
+    <text x="783" y="89">ALU</text>
+    <text x="887" y="89">DSP Core</text>
+    <text x="212" y="221">CoreMark/MHz</text>
+    <text x="622" y="221">DMIPS/MHz</text>
+  </g>
+  <g class="value">
+    <text x="195" y="147">1,688</text>
+    <text x="367" y="147">1,576</text>
+    <text x="505" y="147">196</text>
+    <text x="602" y="147">294</text>
+    <text x="697" y="147">52</text>
+    <text x="783" y="147">32</text>
+    <text x="887" y="147">0</text>
+    <text x="409" y="229">1.427350</text>
+    <text x="810" y="229">0.770927</text>
+  </g>
+</svg>

@@ -379,11 +379,13 @@ class FazyShift extends LightShifterPlugin {
 // free during PC+4. Reserve 25..30 for the common branch/JAL offset.
 // On the 13-bit board, pair offsets 3..11 with B[14] to B[22].
 private object PcMuxLayout {
-  // On PC13 use direct accumulator feedback below the PC carry boundary.
-  // This keeps the load response and sign extension off the IRAM address.
+  // Input bit i shifts in bit i+1. Keep the original low-byte pairing
+  // for narrow PCs. For wider PCs bypass writeback bits 1, 2 and 4.
+  // On PC13 the shared halfword selector leaves a LUT at each writeback
+  // bit 8..15. Use it for right-shift feedback except at the PC delta mux.
   def viaWriteback(width: Int, i: Int): Boolean =
-    if (width == 13) i >= width
-    else (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
+    (width == 13 && i >= 7 && i <= 14 && i != 12) ||
+      (i >= 15 && i >= width) || (i >= 4 && i <= 6) ||
       (width <= 16 && (i < 2 || i == 3))
 
   def zeroInputs(width: Int): Map[Int, Int] = {

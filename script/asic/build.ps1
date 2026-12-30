@@ -5,7 +5,8 @@ param(
   [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
   [switch]$SkipArea,
   [ValidateRange(6,32)][int]$PcWidth = 13,
-  [switch]$Phased27
+  [switch]$Phased27,
+  [switch]$Reuse25
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -16,9 +17,18 @@ if ($Phased27) {
   if ($InterruptEnable -or $PcWidth -ne 13) { throw 'Phased27 is validated only for PC13 with IRQ disabled' }
   $suffix = '_27_soc'
 }
+if ($Reuse25) {
+  if ($Phased27 -or $InterruptEnable -or $PcWidth -ne 13) { throw 'Reuse25 requires PC13, IRQ off, without Phased27' }
+  $suffix = '_25_soc'
+}
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
 $out = "$root/build/$name"
+if ($Reuse25) {
+  $final = $out
+  $out = "${out}_guide27"
+  if ((Test-Path $final) -or (Test-Path $out)) { throw "Reuse25 requires fresh outputs: $out and $final" }
+}
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out, "$out/firmware" | Out-Null
 Copy-Item "$root/src/board/tangnano4k/rtl","$root/src/board/tangnano4k/gw_jtag.v","$root/script/release_v4844/MuraxV4.8.44.gprj","$root/script/release_v4844/build_gowin.tcl" -Destination $out -Recurse -Force
@@ -43,19 +53,25 @@ if ($Phased27) {
 # Keep the template's place 2 / route 1 settings for the shared shift datapath.
 $irq = [int]$InterruptEnable.IsPresent
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
-Push-Location $out
-try {
-  & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
-  if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
-  if ($Phased27) {
-    $report = [IO.File]::ReadAllText("$out/impl/pnr/MuraxV4.tr")
-    if ($report -notmatch 'sys_clk\s+27\.000\(MHz\)' -or
-        $report -notmatch '(?m)^<Numbers of Setup Violated Endpoints>:0\s*$' -or
-        $report -notmatch '(?m)^<Numbers of Hold Violated Endpoints>:0\s*$') {
-      throw '27 MHz timing failed or report incomplete. Check impl/pnr/MuraxV4.tr'
+if ($Reuse25) {
+  & python -B "$PSScriptRoot/reuse25.py" $out $final $Gowin
+  if ($LASTEXITCODE) { throw 'Reuse25 placement or timing check failed' }
+  $out = $final
+} else {
+  Push-Location $out
+  try {
+    & $Gowin build_gowin.tcl 2>&1 | Tee-Object -FilePath gowin.log
+    if ($LASTEXITCODE -or !(Select-String gowin.log -Pattern 'Bitstream generation completed' -Quiet) -or !(Test-Path impl/pnr/MuraxV4.fs)) { throw 'Gowin build failed' }
+    if ($Phased27) {
+      $report = [IO.File]::ReadAllText("$out/impl/pnr/MuraxV4.tr")
+      if ($report -notmatch 'sys_clk\s+27\.000\(MHz\)' -or
+          $report -notmatch '(?m)^<Numbers of Setup Violated Endpoints>:0\s*$' -or
+          $report -notmatch '(?m)^<Numbers of Hold Violated Endpoints>:0\s*$') {
+        throw '27 MHz timing failed or report incomplete. Check impl/pnr/MuraxV4.tr'
+      }
     }
-  }
-} finally { Pop-Location }
+  } finally { Pop-Location }
+}
 if (!$SkipArea) {
   & python -B "$root/script/asic/nangate45.py" $out
   if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py build/$name" }
