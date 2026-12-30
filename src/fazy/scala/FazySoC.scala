@@ -266,12 +266,15 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
 
     // Both peripherals drive zero for unselected reads. Keep the RAM/MMIO
     // tag aligned with the response even if the next command changes address.
-    val mmioRead = readPending && RegNext(maskedHits(1))
+    // The upper bits have no GPIO source. Their RAM mask only needs
+    // the delayed address bit since rsp.valid already qualifies the word.
+    val mmioTag = RegNext(maskedHits(1))
+    val mmioRead = readPending && mmioTag
     val readWord = Bits(32 bits)
     readWord(0) := Mux(mmioRead, timer.io.bus.rsp.data(0) | gpioACtrl.io.bus.rsp.data(0), cpuRamBus.rsp.data(0))
     for (i <- 1 until 32) {
       if (narrowRead && i >= timerBits) readWord(i) := cpuRamBus.rsp.data(i)
-      else readWord(i) := (!mmioRead && cpuRamBus.rsp.data(i)) || timer.io.bus.rsp.data(i)
+      else readWord(i) := (!mmioTag && cpuRamBus.rsp.data(i)) || timer.io.bus.rsp.data(i)
     }
     dataMaster.rsp.data := readWord
   }
@@ -307,5 +310,6 @@ class CompactPmbGpio extends Component {
     0 -> pins(0), 4 -> output(0), 8 -> enable(0), default -> False)
   val read = cmd.fire && !cmd.write
   io.bus.rsp.valid := RegNext(read) init(False)
-  io.bus.rsp.data := RegNext(read && sample).asBits.resize(32)
+  // Data is ignored on writes. Only the response valid bit needs write decode.
+  io.bus.rsp.data := RegNext(cmd.valid && sample).asBits.resize(32)
 }

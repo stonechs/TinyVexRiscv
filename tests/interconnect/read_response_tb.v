@@ -94,6 +94,18 @@ module read_response_tb;
       beat('h2004,0,0,1,'hfedcba98);
     end
 `ifdef FAZY_5023
+    // A write can leave nonzero peripheral data on the invalid response.
+    // The next accepted read must never inherit that data.
+    beat('he0000018,1,0,1,0);
+    beat('h2000,0,0,1,'h12345678);
+    beat('hf0000004,1,0,1,0);
+    beat('he0000000,0,0,1,0);
+    beat('hf0000004,1,1,1,0);
+    beat('h2004,0,0,1,'hfedcba98);
+    valid=0;
+    beat('he0000018,0,0,1,0);
+    valid=1;
+    beat('hd0000018,0,0,1,0);
     // Read back direction and output aliases, then check unmapped reads.
     beat('hf0000008,1,1,1,0);
     beat('hf0000008,0,0,1,1);
