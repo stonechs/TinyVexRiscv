@@ -1,3 +1,84 @@
+# Atto V7.1.7 默认版 · DSP C 端中间十位
+
+2026-12-29。从正式 `atto` 的 `7c49fd9cc8b656450e9dee4b9544a1513b080e63` 建立实验树 `experiments/atto-v717-cport`，分支 `exp/atto-v717-cport`，本地空目录构建。未合入、升版、上板或推送。
+
+**建议保留 V7.1.7。** 方案 1 在三个单项中整机 CLS 最低，且 CPU 和整机 LUT 分别比正式版少 2 和 5。代价是整机增加 7 CLS，Fmax 降低 2.296 MHz。按单项结果选它做方案 4。相对重建的上轮 1+2，方案 4 少 5 个 CPU LUT、4 个整机 LUT，整机增加 4 CLS，Fmax 降低 0.360 MHz。
+
+## 实现与选择
+
+只在默认配置修改 ExMulShift 中 upper.C[48:39] 的选择逻辑。Decode 使用 preload[16:7]，EX 低位路径选择 lower.DOUT[10:1]，EX 高位路径选择符号扩展。lower.DOUT 为 54 位有符号数，算术右移 16 位后 c[48:39] 的十位均等于 lower.DOUT[53]。原 DSP 寄存器、使能和重试行为保持不变。
+
+- 1（lut）用两级 LUT4，每级采用 0xcaca，先选低位或符号，再选 EX 或预装。
+- 2（hot）将预装、低位和高位选择预译成独热使能。每位以 0xf888 合并预装和低位两项，再与共用的高位符号项做或。
+- 3（share）先按 execute 选十位数据，再以 execute 且非 low 统一选择符号位，由综合器映射。
+- 4（lut_12）在单项筛选全部通过后按整机 CLS 选方案 1，叠加上轮 `aa389e6d` 的压缩操作码译码和乘移独热行镜像，不开启上轮的分支改动。base_12 仅开启这两项，用于同轮对照。
+
+## 综合和布线
+
+Gowin Education 1.9.11.03，GW1NSR-4C，27 MHz。六组的两个基准固件、SDC、CST 及构建 Tcl 分别一致。均使用 8 BSRAM 和一个物理 DSP 块（2 个 MULTALU36X18），建立、保持均无违例。CPU 取 system_cpu 综合层次与布线网表 MUX，整机 CLS 取 PNR 报告。资源列为 LUT / MUX / ALU / 三项之和 / FF。末列为 CPU 内 ExMulShift 层次的 LUT。
+
+| 组别 | CPU | 整机 | 整机 CLS | Fmax MHz | 建立 / 保持 ns | 乘移 LUT |
+|---|---|---|---:|---:|---|---:|
+| V7.1.7 | 339 / 80 / 11 / 430 / 15 | 537 / 138 / 45 / 720 / 146 | 342 | 33.452 | +7.144 / +0.558 | 86 |
+| 1 显式 LUT4 | 337 / 80 / 11 / 428 / 15 | 532 / 138 / 45 / 715 / 146 | 349 | 31.156 | +4.941 / +0.708 | 85 |
+| 2 独热选择 | 352 / 80 / 11 / 443 / 15 | 552 / 138 / 45 / 735 / 146 | 355 | 30.567 | +4.323 / +0.709 | 91 |
+| 3 共用符号选择 | 358 / 80 / 11 / 449 / 15 | 555 / 138 / 45 / 738 / 146 | 362 | 31.519 | +5.311 / +0.558 | 93 |
+| 上轮 1+2 对照 | 344 / 80 / 11 / 435 / 15 | 538 / 138 / 45 / 721 / 146 | 352 | 31.550 | +5.342 / +0.709 | 89 |
+| 4 显式 LUT4 加上轮 1+2 | 339 / 80 / 11 / 430 / 15 | 534 / 138 / 45 / 717 / 146 | 356 | 31.190 | +4.976 / +0.710 | 84 |
+
+## 从 C 端布线反查
+
+本轮用 cport_audit.py 从 upper 的 C[48:39] 逐位向输入回溯，按布线实例去重。只计 ExMulShift 内的 LUT，遇到 DSP 或层次边界即停止。单个位使用指该 LUT 只被这十位中的一位用到，共用指至少两位可追溯到该 LUT。包含上游控制，也可能被其他逻辑使用。该口径不同于上一轮按网表名称前缀统计的结果。
+
+| 版本 | 单个位使用 | 多位共用 | 合计 |
+|---|---:|---:|---:|
+| 正式版 | 20 | 6 | 26 |
+| 1 | 20 | 5 | 25 |
+| 2 | 20 | 11 | 31 |
+| 3 | 20 | 11 | 31 |
+| 上轮 1+2 | 20 | 6 | 26 |
+| 4 | 20 | 4 | 24 |
+
+在此次两组对照中，显式 LUT4 把十位的数据选择固定为 20 个单独使用的 LUT，原实现也有 20 个。两组样本不足以证明这种写法在任意译码和综合条件下都能避免重复展开。
+
+按 asic_worktree/script/asic/cls_audit.py 的坐标方法识别并排除类型 44 的硬宏。基线和方案 1 各核对 115 个时序实例位置。每个 CLS 中有两个 LUT 或 ALU 的单元从 244 减到 237，只有一个的从 88 增到 97，无 LUT 或 ALU 的从 6 增到 11，未定位保持 4。因此少 5 个整机 LUT 仍多占 7 个整机 CLS。
+
+## 验证
+
+- 六组均通过 cport_tb 的 16384 组选择测试。该测试直接驱动下半 DSP 输出并观察上半 C 引脚，覆盖执行阶段、输出高低位、符号位及十位相同和互补数据。各版同时通过 packed_decode_tb 的 512 组 EX 控制位检查。
+- 三个单项与上轮 1+2 对照均通过 5/5 项筛选，覆盖串行互锁、写回暂停、寄存器堆和立即数预装、乘法边界、乘移因子及访存。
+- 方案 1 与 4 各通过 21/21 项完整定向测试和 JTAG 仿真，Verilator 的 results.json 一致。CoreMark 501763 拍、退休 250881 条、1.992973/MHz，27 MHz 折算 53.81。Dhrystone 100 次 72427 拍、退休 36213 条、0.785828 DMIPS/MHz，27 MHz 折算 21.22 DMIPS。
+- 按各自全局 Fmax 折算，方案 1 为 62.09 CoreMark、24.48 DMIPS，方案 4 为 62.16 CoreMark、24.51 DMIPS。
+
+## 复现
+
+在实验树根目录执行。已有 impl 时构建脚本拒绝覆盖。使用 lut_12 前先以三个单项的时序、功能和整机 CLS 确认选择。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+foreach ($m in 'base','lut','hot','share','base_12','lut_12') {
+    $env:ATTO_CPORT=$m
+    ./script/release_fazy/build.ps1 -Version 7.1.7 -Gowin (Get-Command gw_sh.exe).Source
+    $d="build/cp_$m"
+    $rtl="$d/MuraxJtag.v"
+    python -B script/release_fazy/test_dsp.py --version 7.1.7 --rtl $rtl --only cport_tb packed_decode_tb
+    if ($m -in 'lut','hot','share','base_12') {
+        python -B script/release_fazy/test_dsp.py --version 7.1.7 --rtl $rtl --only serial_interlock_tb ex_writeback_tb encoded_rf_tb quad18_edges_tb factor_lane_tb
+    }
+    if ($m -in 'lut','lut_12') {
+        python -B script/release_fazy/test_dsp.py --version 7.1.7 --rtl $rtl
+        python -B tests/jtag/test_sync_ack.py $d
+        python -B script/release_fazy/benchmark.py $d
+    }
+    python -B script/release_fazy/cport_audit.py "$d/impl/pnr/MuraxV4.vo"
+}
+Remove-Item Env:ATTO_CPORT
+```
+
+---
+
 # Atto V7.1.7 默认版 · PC 基址与 DSP 预装复用
 
 2026-12-29，在 `experiments/atto-v716-reuse` 从 `atto` 的 `6b889eba3ff3b21577572026e5258295009ed62f` 建立独立分支 `exp/atto-v716-reuse`。目标是在保持两拍执行、默认 DSP 配置和 27 MHz 约束的前提下降低整机 CLS。未改 JTAG，未使用寄存器堆剩余地址。组合版提交 `1116c009` 合入正式分支 `atto`，本地标签 `atto-v7.1.7`。

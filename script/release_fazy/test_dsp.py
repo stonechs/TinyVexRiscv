@@ -10,6 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
+parser.add_argument('--only', nargs='+', help='Run selected testbench tops')
 parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7'), default='7.1.7')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
@@ -52,7 +53,7 @@ if not args.explicit_mux2:
     suffix += '_nomux2'
 build = f'v{build_number}{suffix}_soc'
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
-out = root / 'build' / (build + '_dsp_test')
+out = rtl.parent / 'dsp_test' if args.rtl else root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 held_iram = atto_serial and mode and not irq
 if shared_loader:
@@ -152,6 +153,15 @@ if irq and version == '5036':
                   ('irq_target_tb', 'fazy/irq_target_tb.v')])
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))
+if held_iram and args.only and 'cport_tb' in args.only:
+    cases.append(('cport_tb', 'fazy/cport_tb.v'))
+if held_iram and args.only and 'packed_decode_tb' in args.only:
+    cases.append(('packed_decode_tb', 'fazy/packed_decode_tb.v'))
+if args.only:
+    missing = set(args.only) - {top for top, _ in cases}
+    if missing:
+        parser.error(f'Unavailable testbench tops: {sorted(missing)}')
+    cases = [(top, source) for top, source in cases if top in args.only]
 for top, source in cases:
     image = out / (top + '.vvp')
     subprocess.run([

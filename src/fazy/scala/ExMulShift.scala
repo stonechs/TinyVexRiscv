@@ -95,8 +95,31 @@ class ExMulShift extends Component {
       // product bits or the sign-extended carry. The factor bus is not
       // a source for these bits, so no fourth mux input is needed.
       val mid = Bits(10 bits)
-      for (i <- 0 until 10)
-        mid(i) := Mux(io.execute, Mux(low, lower.DOUT(1+i), c(39+i)), io.preload(7+i))
+      // C[48:39] is entirely sign extension of lower.DOUT[53].
+      // Only change the mux network. CE still holds the DSP on retries.
+      Cells.cPortTrial.takeWhile(_ != '_') match {
+        case "lut" =>
+          for (i <- 0 until 10) {
+            val result = Cells.lut(0xcaca, c(39+i), lower.DOUT(1+i), low, False)
+            mid(i) := Cells.lut(0xcaca, io.preload(7+i), result, io.execute, False)
+          }
+        case "hot" =>
+          val takePreload = !io.execute
+          val takeLow = io.execute && low
+          val takeHigh = io.execute && !low
+          val highBit = takeHigh && lower.DOUT(53)
+          for (i <- 0 until 10) {
+            val data = Cells.lut(0xf888, io.preload(7+i), takePreload, lower.DOUT(1+i), takeLow)
+            mid(i) := data || highBit
+          }
+        case "share" =>
+          val useSign = io.execute && !low
+          val data = Mux(io.execute, lower.DOUT(10 downto 1), io.preload(16 downto 7))
+          mid := Mux(useSign, B(10 bits, default -> lower.DOUT(53)), data)
+        case "base" =>
+          for (i <- 0 until 10)
+            mid(i) := Mux(io.execute, Mux(low, lower.DOUT(1+i), c(39+i)), io.preload(7+i))
+      }
       mid
     } else if (Cells.explicitMux2.get) {
       val mid = Bits(10 bits)

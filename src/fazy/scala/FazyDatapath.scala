@@ -23,6 +23,9 @@ private class WideMux(level: Int) extends BlackBox {
   val O = out Bool()
 }
 private object Cells {
+  // The _12 suffix enables the two previously tested EX changes together.
+  val cPortTrial = sys.env.getOrElse("ATTO_CPORT", "base")
+  def decodePair = heldIram.get && cPortTrial.endsWith("_12")
   // Elaboration-local choice shared by the SoC and its CPU subcomponents.
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
@@ -400,7 +403,19 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         val lanes = (active.asBits.resize(4) |<< index(4 downto 3)) | (B"00" ## copyByte ## False)
         // With no EX instruction the upper product must be zero, so
         // the upper C register can hold the next Decode payload.
-        val groups = (active && arbitration.isValid).asBits.resize(8) |<< index(4 downto 2)
+        val groups = if (Cells.decodePair) {
+          // Right shift by 4*q+r needs row ~q when r!=0, or (~q+1) mod 8
+          // when r==0. Mirror the three bits and rotate the one-hot result.
+          // The low two column bits still use the existing store LUTs.
+          val mirror = amount(4 downto 2) ^ Mux(left, U(0,3 bits), U(7,3 bits))
+          val rows = B(1,8 bits) |<< mirror
+          val bump = !left && !amount(1 downto 0).orR
+          val enable = active && arbitration.isValid
+          val selected = Bits(8 bits)
+          for (k <- 0 until 8)
+            selected(k) := enable && Mux(bump, rows((k+7)%8), rows(k))
+          selected
+        } else (active && arbitration.isValid).asBits.resize(8) |<< index(4 downto 2)
         val passHigh = if (Cells.sharedAdd.get) storeOrMul && arbitration.isValid else storeOrMul
         def storeColumn(i: Int) = {
           // An index mod 4 leaves two LUT inputs for shift select and

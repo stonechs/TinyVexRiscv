@@ -23,6 +23,10 @@ if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
 if (!$ExplicitMux2) { $suffix += "_nomux2" }
 $out = "$root/build/v${number}${suffix}_soc"
+if ($env:ATTO_CPORT) {
+    if ($env:ATTO_CPORT -cnotmatch '^(base|lut|hot|share)(_12)?$') { throw 'Invalid ATTO_CPORT' }
+    $out = "$root/build/cp_$env:ATTO_CPORT"
+}
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
 $board = "$root/src/board/tangnano4k"

@@ -65,19 +65,41 @@ class FazyPipeline(bus: DBusSimplePlugin, src: FazySrc,
 
       // These reduced masks depend on the RV32I + multiply decoder and the
       // absence of C, DIV, atomics and user/supervisor modes on this board.
-      ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
-      ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
-      ex(SRC_LESS_UNSIGNED, matches(0x2010,0x2000) || matches(0x5000,0x1000))
-      val sub = matches(0x44,0x40) || matches(0x2014,0x2010) || matches(0x40004034,0x40000030)
-      ex(SRC_USE_SUB_LESS, sub)
-      // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
-      ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
-      ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
-      ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
-        (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
-      ex(mul.IS_MUL, matches(0x02000074,0x02000030))
-      ex(bus.MEMORY_ENABLE, matches(0x58,0))
-      ex(bus.MEMORY_STORE, i(5))
+      if (Cells.decodePair) {
+        // DSP opcode bits are 6,4,2,5^3. Decode before reconstruction.
+        // Each set is indexed by that nibble, including reserved encodings.
+        val op = execute.input(mul.SAVED_WORD)(3 downto 0)
+        def any(ids: Int*) = Cells.lut(ids.map(1 << _).sum, op(0), op(1), op(2), op(3))
+        val integerOp = any(4,5)
+        val regOp = op === 5
+        val store = any(1,5,7,8,9,10,11,12,13,14,15)
+        ex(SRC1_CTRL, (!op(2) && op(1)) ## (!op(3) && op(1)))
+        ex(SRC2_CTRL, (op(1) || op === 1) ## (op(1) || !store))
+        ex(SRC_LESS_UNSIGNED, (!op(2) && i(13)) || (!i(14) && i(12)))
+        ex(SRC_USE_SUB_LESS, (op(3) && !op(1)) || (integerOp && i(13)) ||
+          (regOp && i(30) && !i(14)))
+        ex(src.SRC2_FORCE_ZERO, op === 7)
+        ex(BRANCH_CTRL, any(8,10,11,12,14) ## any(9,11))
+        ex(shift.SHIFT_CTRL, (integerOp && i(14 downto 12) === B"101") ##
+          (integerOp && i(13 downto 12) === B"01" && (i(30) || (!i(25) && !i(14)))))
+        ex(mul.IS_MUL, regOp && i(25))
+        ex(bus.MEMORY_ENABLE, any(0,1))
+        ex(bus.MEMORY_STORE, store)
+      } else {
+        ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
+        ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
+        ex(SRC_LESS_UNSIGNED, matches(0x2010,0x2000) || matches(0x5000,0x1000))
+        val sub = matches(0x44,0x40) || matches(0x2014,0x2010) || matches(0x40004034,0x40000030)
+        ex(SRC_USE_SUB_LESS, sub)
+        // Only LUI needs a zero PC slice. Shifts consume SRC2 as shamt.
+        ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
+        ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
+        ex(shift.SHIFT_CTRL, matches(0x7054,0x5010) ##
+          (matches(0x40003054,0x40001010) || matches(0x02007054,0x1010)))
+        ex(mul.IS_MUL, matches(0x02000074,0x02000030))
+        ex(bus.MEMORY_ENABLE, matches(0x58,0))
+        ex(bus.MEMORY_STORE, i(5))
+      }
       // The reconstructed opcodes split at bit 6. In the high group
       // only jumps write a link. In the low group bit 4 covers integer
       // and U-type results. Reuse the bus decode for the remaining loads.

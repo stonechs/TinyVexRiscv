@@ -72,6 +72,12 @@ module branch_alu_tb;
       check_branch(32'h00208263, a==b);            // beq x1,x2,+4
       check_alu(32'h0020e1b3, a|b);
       check_branch(32'hfe209ee3, a!=b);            // bne x1,x2,-4
+`ifdef ATTO_HELD_IRAM
+      check_branch(32'h0020c263, $signed(a) <  $signed(b)); // BLT
+      check_branch(32'h0020d263, $signed(a) >= $signed(b)); // BGE
+      check_branch(32'h0020e263, a < b);                    // BLTU
+      check_branch(32'h0020f263, a >= b);                   // BGEU
+`endif
       check_alu(32'h0020f1b3, a&b);
       check_alu(32'hfff0c193, ~a);                 // xori x3,x1,-1
       check_alu(32'h8000e193, a|32'hfffff800);
@@ -83,7 +89,11 @@ module branch_alu_tb;
       check_alu(32'hfff0a193, {31'b0, $signed(a) < -32'sd1});    // SLTI
       check_alu(32'hfff0b193, {31'b0, a < 32'hffffffff});        // SLTIU
     end
+`ifdef ATTO_HELD_IRAM
+    $display("PASS branch/ALU decode: 18432 cases");
+`else
     $display("PASS branch/ALU decode: 14336 cases");
+`endif
     $finish;
   end
 endmodule
