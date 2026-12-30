@@ -1,3 +1,51 @@
+# Atto V7.1.9 默认版 · 整机 CLS 优化
+
+2026-12-30，从 atto V7.1.8 的 `d8a2b237` 合入 `exp/atto-v718-cls` 的 `98ffe7fa`，正式版标签 `atto-v7.1.9`。从空构建目录复测，基线位流与 V7.1.8仅创建时间不同。目标是在保留 PMB 两拍外设访问、既有功能及 27 MHz 约束的情况下减少整机 CLS。
+
+## 实现
+
+- 对 RAM 读回的 [31:1]，用寄存后的地址选择位 mmioTag 直接屏蔽 RAM 数据，省去对 readPending 的依赖。bit 0 保留原有 GPIO、Timer 与 RAM 选择逻辑。mmioTag 来自原有寄存器，没有新增 FF。
+- Timer 的计数器地址命中和 GPIO 采样均用 cmd.valid 选择，不再在数据路径上判断写方向。两个从设备固定就绪。读写区分仍在响应有效信号和实际写使能上完成。写入、空闲期间的无效数据允许变化。有读响应时，数据仍对应此前接受的读地址。互连测试增加写后切换地址及空闲拍覆盖。
+- CPU、DSP、总线协议、地址映射和 JTAG 不变。没有增加时序例外。顶层、Tcl、CST 和 SDC 与基线逐字节一致。
+
+## 测量
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局 2、布线 2。CPU 的 LUT、FF、ALU 取综合 XML 的 system_cpu，MUX 按布线网表 MUX2_LUT5 和 MUX2_LUT6 统计，整机取布线报告。合计为 LUT+MUX+ALU。
+
+| 层级 | LUT | MUX | ALU | 合计 | FF | 整机 CLS | Fmax MHz | 27 MHz 建立 / 保持余量 ns |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| CPU 基线 | 339 | 80 | 11 | 430 | 15 | — | — | — |
+| CPU 优化 | 337 | 80 | 11 | 428 | 15 | — | — | — |
+| 整机基线 | 533 | 138 | 45 | 716 | 145 | 347 | 31.294 | +5.082 / +0.709 |
+| 整机优化 | 529 | 138 | 45 | 712 | 145 | 343 | 32.915 | +6.656 / +0.587 |
+
+整机减少 4 CLS（1.15%），Fmax 提高 1.621 MHz。建立及保持违例均为零，8 BSRAM、1 个 DSP 块不变。新最差建立路径为 upper/DOUT[44] 至 heldPc[10]。CPU 源码未改，综合映射后 CPU 子树少 2 LUT。基于 asic 的 cls_audit.py 排除类型 44 的 DSP 后，按布局数据库估算 CPU 独占 / 混用 / 仅外设 / 未定位为 143 / 81 / 118 / 5 → 139 / 88 / 112 / 4。该估算仅用于解释装箱变化。
+
+[39 个试验及基线的布线数据](docs/atto_reports/atto_v7.1.8_cls_scan.csv)。在临时生成 RTL 上筛选，整机 343 至 367 CLS，所有组合满足 27 MHz。仅对优选方案做源码重建及功能回归。raw 为高 31 位直接使用地址标签，tick 和 gpio 分别简化 Timer 和 GPIO 的数据门控。三者单项分别为 347、346、351 CLS，rawtick 为 345 CLS，rawtickgpio 为 343 CLS。另一个 343 CLS 的候选把两个取指地址选择器改为推断逻辑，Fmax 为 32.194 MHz，未采用。筛选版 rawtickgpio 和最终 Scala 重建的位流只差创建时间。
+
+其余标记包括 clear（MMIO 读清 RAM 输出）、early（提前寄存 MMIO 读条件）、bare（所有位改用原地址标签）、sel（标签包含请求有效条件）、shared（共享外设高位译码）、mux（高位显式二选一）、bit（bit 0 改为按位或）、addr 和 data（相应范围的地址或写数据选择器改为推断逻辑，区间左闭右开）。筛选脚本和各候选工程仅在本地 build/scan*.py、build/scan/ 留存。
+
+## 复现和验证
+
+在 atto-v7.1.9 的干净工作树运行。正式版 RTL 与优选实验版逐字节一致。交付目录为 dist/V7.1.9。工程和附件 SHA-256 校验通过，ZIP 解压重建后网表和位流仅创建时间不同。
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Xmx850m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3'
+$env:OSS_CAD_SUITE="$env:LOCALAPPDATA/oss-cad-suite"
+$env:GOWIN_IDE='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE'
+./script/release_fazy/build.ps1 -Version 7.1.9 -Gowin (Get-Command gw_sh.exe).Source
+python -B script/release_fazy/test_dsp.py --version 7.1.9
+python -B tests/jtag/test_sync_ack.py build/v719_socdsp0_soc
+python -B script/release_fazy/benchmark.py build/v719_socdsp0_soc
+python -B script/release_fazy/package_atto.py --version 7.1.9
+```
+
+Verilator 短测结果与 V7.1.8逐字节一致。CoreMark 501762 拍、250881 条、1.992977/MHz，Dhrystone 100 次 72426 拍、36213 条、0.785839 DMIPS/MHz。27 MHz 折算 53.81 CoreMark、21.22 DMIPS，32.915 MHz 折算 65.60、25.87。未上板。
+
+定向仿真 23/23 通过，包含 410 组互连检查、478 个响应标签及连续 9 条 MMIO 指令两拍间隔。JTAG USER2 状态及 USER1 地址边界回归通过。
+
+---
+
 # Atto V7.1.8 默认版 · 外设直连 PipelinedMemoryBus
 
 2026-12-30，从 atto V7.1.7 的 fe8d786d 合入 exp/atto-v717-pmb 的 ca6d69c0，正式版标签 atto-v7.1.8。保留 24 位 DSP 暂存、CPU 两周期互锁和软件地址映射。独立实验工作树为 experiments/atto-v717-pmb。

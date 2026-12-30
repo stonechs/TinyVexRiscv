@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.9
+
+从 V7.1.8 的 `d8a2b237` 合入 `98ffe7fa`，本地标签 `atto-v7.1.9`。简化 RAM、Timer 和 GPIO 读回选择。CPU 337 LUT、80 MUX、11 ALU、15 FF，合计 428。整机 529 LUT、138 MUX、45 ALU、145 FF，合计 712。整机从 347 降至 343 CLS，Fmax 从 31.294 提高至 32.915 MHz，27 MHz 建立和保持余量 +6.656 / +0.587 ns，无违例。
+
+定向仿真 23/23 和 JTAG 仿真通过。CoreMark 501762 拍、Dhrystone 100 次 72426 拍，与 V7.1.8 一致。`dist/V7.1.9/` 已验证 SHA-256 和 ZIP 解压重建。未上板。见[验证报告](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.8
 
 从 V7.1.7 的 `fe8d786d` 合入 `ca6d69c0`，本地标签 `atto-v7.1.8`。Timer 和 GPIO 直连 PipelinedMemoryBus，连续 MMIO 间隔从 3 拍降至 2 拍。CPU 339 LUT、80 MUX、11 ALU、15 FF，合计 430。整机 533 LUT、138 MUX、45 ALU、145 FF，合计 716。整机 347 CLS，31.294 MHz，27 MHz 建立和保持余量 +5.082 / +0.709 ns。

@@ -1,10 +1,10 @@
-# Atto V7.1.8
+# Atto V7.1.9
 
 **中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令依次占用执行级（EX）和访存写回级（MEM）各一拍，前一条退出 MEM 时，下一条才能进入 EX。整数加减、乘法和移位共用**一个物理 DSP 块**。指令 RAM 保持当前指令，DSP 内部寄存器暂存译码结果，CPU 只需 **15 个逻辑 FF**。
 
-![Atto V7.1.8 默认版。CPU 使用 339 LUT、15 FF、11 ALU 和 2 个 DSP 宏。整机 347 CLS，Fmax 31.294 MHz。仿真短测为 1.992977 CoreMark/MHz、0.785839 DMIPS/MHz。](docs/atto_reports/atto_v7.1.8_resources.svg)
+![Atto V7.1.9 默认版。CPU 使用 337 LUT、15 FF、11 ALU 和 2 个 DSP 宏。整机 343 CLS，Fmax 32.915 MHz。仿真短测为 1.992977 CoreMark/MHz、0.785839 DMIPS/MHz。](docs/atto_reports/atto_v7.1.9_resources.svg)
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，RTL 仿真短测为 **53.81 CoreMark、21.22 DMIPS**。本版尚未上板验证。
 
@@ -27,7 +27,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | 整机 CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.8](EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **347** | **31.294** |
+| [atto V7.1.9](EXPERIMENT.md) | 337 | **15** | **11** | 2 × MULTALU36X18 | **343** | **32.915** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,7 +36,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.8 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.9 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -51,24 +51,24 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 | 资源 | CPU | 整机 |
 |---|---:|---:|
-| LUT | 339 | 533 |
+| LUT | 337 | 529 |
 | MUX2_LUT5 / MUX2_LUT6 | 72 / 8 | 114 / 24 |
 | MUX | 80 | 138 |
 | ALU | 11 | 45 |
-| LUT+MUX+ALU | 430 | 716 |
+| LUT+MUX+ALU | 428 | 712 |
 | FF | 15 | 145 |
 | BSRAM | 2 | 8 |
 | DSP 宏 | 2 | 2 |
-| 整机 CLS | — | 347 |
+| 整机 CLS | — | 343 |
 
 两个 `MULTALU36X18` 宏分别占用 `DSP_R19[3]` 的 A、B 两半。LUT+MUX+ALU 是三类原语的数量之和，整机 CLS 统计布局布线后整个 SoC 占用的逻辑单元，包含 CPU 和外围逻辑。
 
 | 整机 | Fmax (MHz) | 27 MHz 建立余量 (ns) | 保持余量 (ns) |
 |---|---:|---:|---:|
-| V7.1.7 | 33.452 | 7.144 | 0.558 |
-| **V7.1.8** | **31.294** | **5.082** | **0.709** |
+| V7.1.8 | 31.294 | 5.082 | 0.709 |
+| **V7.1.9** | **32.915** | **6.656** | **0.587** |
 
-V7.1.8 将定时器和 GPIO 直接接入 PipelinedMemoryBus。连续外设访问的完成间隔从 3 拍缩短到 2 拍。CPU 资源不变，整机少用 4 个 LUT 和 1 个 FF，多占 5 个 CLS，27 MHz 下建立和保持时序均通过。
+V7.1.9 简化了 RAM、定时器和 GPIO 的读数据选择。相比 V7.1.8，整机减少 4 个 LUT 和 4 个 CLS，Fmax 提高 1.621 MHz。连续外设访问仍保持每条指令 2 拍。
 
 ### 两拍执行与写回
 
@@ -83,12 +83,12 @@ V7.1.8 将定时器和 GPIO 直接接入 PipelinedMemoryBus。连续外设访问
 
 以下为 Verilator 短测结果。总分分别按板载时钟和单次布线得到的 Fmax 折算。
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 27 MHz | 31.294 MHz |
+| 测试 | 周期 | 退休指令 | 每 MHz | 27 MHz | 32.915 MHz |
 |---|---:|---:|---:|---:|---:|
-| CoreMark（1 次） | 501,762 | 250,881 | 1.992977 | 53.81 | 62.37 |
-| Dhrystone（100 次，DMIPS） | 72,426 | 36,213 | 0.785839 | 21.22 | 24.59 |
+| CoreMark（1 次） | 501,762 | 250,881 | 1.992977 | 53.81 | 65.60 |
+| Dhrystone（100 次，DMIPS） | 72,426 | 36,213 | 0.785839 | 21.22 | 25.87 |
 
-相比 V7.1.7，两项短测各减少 1 拍，退休指令数不变。CoreMark 短测未达到正式计分要求的 10 秒。
+两项短测的周期数和退休指令数均与 V7.1.8 一致。CoreMark 短测未达到正式计分要求的 10 秒。
 
 默认版通过 23 组定向仿真，包含 224 项 DSP 预装保持检查。JTAG 同步应答、状态读取、地址边界均通过。发布工程包解压重建后，布线网表和位流与正式构建仅创建时间不同。
 
@@ -106,22 +106,22 @@ V7.1.8 将定时器和 GPIO 直接接入 PipelinedMemoryBus。连续外设访问
 
 ### 使用打包工程
 
-使用本地交付件 `dist/V7.1.8/release/AttoV7.1.8.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
+使用本地交付件 `dist/V7.1.9/release/AttoV7.1.9.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
 
 ### 从源码构建
 
-使用标签 `atto-v7.1.8` 的源码，按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin Education 1.9.11.03 和 OSS CAD Suite。在工作树根目录运行 PowerShell。`-Version` 选择构建配置和输出目录，源码版本由 Git 决定。
+使用标签 `atto-v7.1.9` 的源码，按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin Education 1.9.11.03 和 OSS CAD Suite。在工作树根目录运行 PowerShell。`-Version` 选择构建配置和输出目录，源码版本由 Git 决定。
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.8 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v718_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.8
+./script/release_fazy/build.ps1 -Version 7.1.9 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v719_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.9
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.8
+python -B script/release_fazy/package_atto.py --version 7.1.9
 ```
 
-默认输出目录为 `build/v718_socdsp0_soc/`，跑分写入其中的 `bench/results.json`，发布附件生成在 `dist/V7.1.8/release/`。构建脚本会拒绝覆盖已有的 `impl/` 目录，复建请使用新的工作树。
+默认输出目录为 `build/v719_socdsp0_soc/`，跑分写入其中的 `bench/results.json`，发布附件生成在 `dist/V7.1.9/release/`。构建脚本会拒绝覆盖已有的 `impl/` 目录，复建请使用新的工作树。
 
 ## 源码与历史
 

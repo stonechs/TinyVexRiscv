@@ -60,5 +60,6 @@ class MuraxCompactTimer(useDsp: Boolean, timerBits: Int = 32) extends Component 
   // Read the live count in the response cycle, as on the old bridge.
   val read = cmd.fire && !cmd.write
   io.bus.rsp.valid := RegNext(read) init(False)
-  io.bus.rsp.data := Mux(RegNext(read && cmd.address === 0x18), io.cycleCount, B(0, 32 bits))
+  // Writes have no response. Keep the address match off the write decode.
+  io.bus.rsp.data := Mux(RegNext(cmd.valid && cmd.address === 0x18), io.cycleCount, B(0, 32 bits))
 }
