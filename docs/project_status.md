@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano 开发复盘
+
+新增[从 Murax 到 181 个 CPU CLS](AsicNano_development_retrospective.md)，按 Git 历史、历版报告和 V6.0.34 发布提交 `9df2ee1e` 的布线网表梳理开发过程。保留 25 MHz 验收与 27 MHz 未通过的边界，未改设计或交付件。
+
 ## 2026-12-29 AsicNano V6.0.34
 
 正式分支合入 `d065372c`，CPU / 整机降至 181 / 331 CLS，25 MHz 建立和保持零违例，最差建立余量 +0.466 ns，报告 Fmax 27.635 MHz。跑分与双库 GE 不变。未加入 lane 诊断例外。板级 PLL 为 27 MHz，该频率仍有 6 个建立违例，未上板。[验证报告](asic_reports/asic_v6.0.34.md) · [交付件](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
