@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-29 AsicNano V6.0.33 时序与 CLS 实验
+
+调整 PC 寄存器与 Load 数据选择等逻辑的位置，CPU / 整机 181 / 331 CLS。25 MHz 下原约束零违例，最差建立余量 +0.466 ns，报告 Fmax 27.635 MHz。27 MHz 按最终位置另跑仍有 6 个建立违例，诊断用 lane 例外未加入构建。回归通过，跑分和两库 GE 不变，未上板。详见[实验报告](asic_reports/asic6033-timing.md)。
+
 ## 2026-12-29 AsicNano V6.0.33
 
 正式分支合入 `8eb935ea`，使用 `-Compact25` 复现 CPU / 整机 188 / 337 CLS，25 MHz 建立和保持零违例，报告 Fmax 26.354 MHz。回归通过，跑分及两套标准单元库的 GE 不变。板级 PLL 仍为 27 MHz，该频率未通过时序检查，未上板。详见[版本报告](asic_reports/asic_v6.0.33.md)。

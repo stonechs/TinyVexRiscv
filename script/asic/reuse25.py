@@ -60,7 +60,7 @@ def run(folder, gowin, mhz):
     cpu = sum(bool(row[4]) for row in rows)
     total = int(re.search(r"CLS\s*\|\s*(\d+)", (pnr / "MuraxV4.rpt.txt").read_text())[1])
     print(f"CPU / board CLS {cpu} / {total}", flush=True)
-    return rows
+    return rows, total
 
 
 def locations(rows):
@@ -80,9 +80,10 @@ def locations(rows):
 # pairs, ALU carry chains, the clock model and all exceptions unchanged.
 GUIDE_SHA256 = "ce89e21e52615cac637ab42df6ffb2f8a68be248dc929e604aa9862787a665c8"
 COMPACT = {
-    # Pack PC[5] and offsetFill into two unused B sides.
+    # Keep PC[5] beside bit zero and bring offsetFill closer to its inputs.
     "murax/system_cpu/FazyFetch_base_5_s0": "R13C15[0][B]",
-    "murax/system_cpu/gowinLut_67": "R9C10[0][B]",
+    "murax/system_cpu/gowinLut_67": "R8C13[0][B]",
+    "murax/system_cpu/lastStageRegFileWrite_valid_s2": "R9C10[0][B]",
     # Combine the immediate and useA selects with existing CPU LUTs.
     "murax/system_ramBus_cmd_valid_s1": "R8C21[0][B]",
     "murax/system_cpu/execute_FazySrc_im_s3": "R8C17[3][A]",
@@ -102,6 +103,32 @@ COMPACT = {
     "murax/system_cpu/execute_FazySrc_left_s0": "R9C14[0][A]",
     "murax/system_ramBus_cmd_payload_mask_0_s1": "R13C23[3][B]",
     "murax/system_instructionRspValid_s0": "R7C12[0][B]",
+    # Pack two PC pairs alongside existing LUT pairs.
+    "murax/system_cpu/FazyFetch_base_9_s0": "R13C16[1][A]",
+    "murax/system_cpu/FazyFetch_base_10_s0": "R13C16[1][B]",
+    "murax/system_cpu/FazyFetch_base_3_s0": "R12C14[0][A]",
+    "murax/system_cpu/FazyFetch_base_2_s0": "R12C14[0][B]",
+    # Combine single LUT and FF sites without changing clock enables.
+    "murax/system_cpu/execute_FazySrc_rs_s3": "R8C15[2][A]",
+    "murax/system_cpu/FazyFetch_base_4_s0": "R8C15[2][B]",
+    "murax/system_cpu/gowinLut_69": "R8C15[1][A]",
+    "murax/system_cpu/FazyFetch_base_12_s0": "R8C14[2][B]",
+    "murax/system_cpu/execute_FazyAlu_hi_s1": "R13C15[0][B]",
+    "murax/system_cpu/FazyFetch_base_6_s0": "R13C15[0][A]",
+    "murax/system_cpu/n7414_s9": "R13C15[1][B]",
+    "murax/system_cpu/FazyFetch_base_7_s0": "R13C15[1][A]",
+    # Use the freed slot beside left selection for the shift count input.
+    "murax/system_cpu/execute_FazyShift_running_s1": "R8C17[2][A]",
+    "murax/system_cpu/execute_FazyShift_firstAmount_1_s0": "R8C17[1][B]",
+    # Exchange the two complete byte mux groups. Bit 7 drives sign extension.
+    "murax/system_cpu/memory_FazyDBus_second_7_s2": "R8C18[2][A]",
+    "murax/system_cpu/memory_FazyDBus_second_5_s1": "R9C24[2][A]",
+    "murax/gowinLut_30": "R8C18[2][B]",
+    "murax/gowinLut_28": "R9C24[2][B]",
+    "murax/gowinLut_6": "R8C18[3][A]",
+    "murax/gowinLut_4": "R9C24[3][A]",
+    "murax/gowinLut_22": "R8C18[3][B]",
+    "murax/gowinLut_20": "R9C24[3][B]",
 }
 
 
@@ -139,7 +166,8 @@ def main():
         "run all", "set_option -gen_text_timing_rpt 1\nset_option -gen_sdf 1\nset_option -gen_posp 1\nrun all")
     (guide / TCL).write_text(tcl)
     print("27 MHz placement guide only. Do not use the guide bitstream.", flush=True)
-    loc = locations(run(guide, gowin, 27))
+    guide_rows, _ = run(guide, gowin, 27)
+    loc = locations(guide_rows)
     if args.compact:
         loc = compact_locations(loc)
     out.mkdir()
@@ -155,11 +183,11 @@ def main():
     # Model only the system clock at 25 MHz. The board PLL is unchanged.
     (out / SDC).write_text(sdc.replace("sys_clk -period 37.037", "sys_clk -period 40.000")
                           .replace("models 27 MHz", "models 25 MHz"))
-    rows = run(out, gowin, 25)
+    rows, total = run(out, gowin, 25)
     if locations(rows) != loc:
         raise RuntimeError("The 25 MHz run did not preserve the requested logic placement")
-    if args.compact and sum(bool(row[4]) for row in rows) > 190:
-        raise RuntimeError("Compact placement missed the 190 CPU CLS target")
+    if args.compact and (sum(bool(row[4]) for row in rows) > 181 or total > 331):
+        raise RuntimeError("Compact placement missed the 181 CPU / 331 board CLS targets")
     print("PASS 25 MHz phased STA. The board PLL still outputs 27 MHz.")
 
 
