@@ -1,5 +1,13 @@
 # 项目状态
 
+## 2026-12-30 Fazy V5.0.38
+
+合入[第三轮 CLS 实验](fazy_reports/cls3.md)（`cb2995e0`），默认版 11 位 PC 的 ALU 与 FF 全部同槽。CPU 涉及的 CLS 241 → 231，全部 LUT + MUX + ALU 461 → 457，整机 CLS 387 → 377。Fmax 29.600 MHz，CPU 360 LUT、55 FF、11 ALU。正式版 27 MHz 时序、21 项定向仿真、JTAG、256 条连续发射和 5000 拍对比通过，跑分周期不变。仅验证默认配置，未上板。见[版本报告](fazy_reports/fazy_v5.0.38.md)。
+
+## 2026-12-30 Fazy V5.0.37 第三轮 CLS 实验
+
+`exp/fazy-cls3` 从 `7a3a2fb8` 起步，将 11 位 PC 加法器与对应 FF 同槽放置，统一乘移因子使能和取指基址选择，明确 DSP C 口符号来源。默认 CPU CLS（含共享）241 → 231，全部 LUT + MUX + ALU 461 → 457，整机 CLS 387 → 377。Fmax 29.600 MHz，55 FF、11 ALU 保持不变。定向测试、JTAG、连续发射、5000 拍对比和短测通过。仅验证默认配置，未上板、未合入。见[第三轮报告](fazy_reports/cls3.md)。
+
 ## 2026-12-30 Fazy V5.0.37
 
 合入两轮 CLS 优化（`7e0d853d`、`6b59acc6`）。相对 V5.0.36，默认 CPU 涉及的 CLS 295 → 241（含共享），LUT4 + MUX2_LUT5/6 + ALU 424 → 301，整机 CLS 418 → 387。CPU 综合 LUT 增加 52，整机 LUT 增加 88。Fmax 29.981 MHz。正式版通过 27 MHz 时序、21 项定向仿真、两项 JTAG 检查及 5000 拍对比，跑分周期不变。仅验证默认配置，未上板。见[版本报告](fazy_reports/fazy_v5.0.37.md)。

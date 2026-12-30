@@ -422,13 +422,14 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           (i: Int) => bits(i)
         }
         val zeroShift = inByte(0) && (if (Cells.sharedAdd.get) groups(0) else lanes(0))
-        // Bit operations select C alone (factor zero). For stores only
-        // the lower factor enters the address calculation, and must be one.
-        val passLow = if (Cells.sharedAdd.get) mul else storeOrMul
-        val one = if (Cells.sharedAdd.get) !input(USE_LOGIC) else !active
-        factor(0) := Mux(passLow, input(RS2)(0), one || zeroShift)
+        // Store data travels separately on the shared MAC. Only MUL
+        // passes RS2, including the high half. Bitwise ops use C alone.
+        factor(0) := (if (Cells.sharedAdd.get) {
+          // MUL, ordinary arithmetic and a zero shift are mutually exclusive.
+          (mul && input(RS2)(0)) || !input(USE_LOGIC) || zeroShift
+        } else Mux(storeOrMul, input(RS2)(0), !active || zeroShift))
         for (i <- 1 until 32) {
-          val pass = if (i < 16 && Cells.sharedAdd.get) mul
+          val pass = if (Cells.sharedAdd.get) mul
                      else if (i >= 8 && i < 16) storeOrMul && !sb else storeOrMul
           val lane = if (Cells.sharedAdd.get) groups(i/4) else lanes(i/8)
           factor(i) := Cells.lut(0x88f0, inByte(i%8), lane, input(RS2)(i), !pass)

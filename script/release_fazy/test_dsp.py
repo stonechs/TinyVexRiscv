@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37'), default='5.0.37')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37', '5.0.38'), default='5.0.38')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -19,7 +19,7 @@ parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
-shared_loader = args.version in ('5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37')
+shared_loader = args.version in ('5.0.33', '5.0.34', '5.0.35', '5.0.36', '5.0.37', '5.0.38')
 dual_mac = args.version == '5.0.32' or shared_loader
 pipelined_load = args.version == '5.0.31' or dual_mac
 if pipelined_load:
@@ -51,20 +51,23 @@ out = root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
 if shared_loader:
     source = rtl.read_text()
-    if version in ('5034', '5035', '5036', '5037'):
+    if version in ('5034', '5035', '5036', '5037', '5038'):
         # Reject a stale build before selecting the test cases from its ports.
-        shared = bool(mode and (not irq or version in ('5036', '5037')))
+        shared = bool(mode and (not irq or version in ('5036', '5037', '5038')))
         for signal in ('gatedUpper', 'exPcParity', 'encodedMemTag', 'encodedAddend'):
             if (signal in source) != shared:
                 parser.error(f'{rtl} does not match the V5.0.{version[2:]} datapath ({signal})')
     for primitive in ('MUX2_LUT5', 'MUX2_LUT6'):
-        # The external writeback path uses only level 5.
-        expected = bool(args.explicit_mux2 and (mode or primitive == 'MUX2_LUT5'))
+        # The packed PC uses one dedicated level for every bit above bit 2.
+        level6 = mode and (version != '5038' or irq)
+        expected = bool(args.explicit_mux2 and (level6 or primitive == 'MUX2_LUT5'))
         if (primitive in source) != expected:
             parser.error(f'{rtl} does not match --explicit-mux2 {args.explicit_mux2} for {primitive}')
 defines = ['-DFAZY_RF_PORTS'] + (['-DFAZY_DSP_REG'] if mode else [])
 if args.version in ('5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30') and mode:
     defines.append('-DFAZY_STORE_FACTOR')
+if version == '5038' and mode:
+    defines.append('-DFAZY_UNIT_STORE_FACTOR')
 if not bounds:
     defines.append('-DFAZY_NO_BOUNDS')
 if args.version not in ('5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30'):
@@ -128,7 +131,7 @@ if shared_loader:
         defines.append('-DFAZY_ENCODED_MAC')
         cases.extend([('encoded_rf_tb', 'fazy/encoded_rf_tb.v'),
                       ('shared_add_tb', 'fazy/shared_add_tb.v')])
-if irq and version in ('5036', '5037'):
+if irq and version in ('5036', '5037', '5038'):
     cases.extend([('irq_reset_tb', 'fazy/v5027_irq_reset_tb.v'),
                   ('irq_target_tb', 'fazy/irq_target_tb.v')])
 if dual_mac and mode:

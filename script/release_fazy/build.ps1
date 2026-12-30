@@ -1,6 +1,6 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37','5.0.38')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
@@ -36,7 +36,7 @@ if (!$InterruptEnable) {
     $constraint = [IO.File]::ReadAllText($cst) -replace '(?m)^# External interrupt input.*\r?\n', '' -replace '(?m)^IO_LOC "irq_pin".*\r?\n', '' -replace '(?m)^IO_PORT "irq_pin".*\r?\n', ''
     [IO.File]::WriteAllText($cst, $constraint)
 }
-if ($Version -in '5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37' -and $DspOutputReg) {
+if ($Version -in '5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37','5.0.38' -and $DspOutputReg) {
     # Keep both 36x18 macros in one DSP block on Tang Nano 4K.
     $cst = Join-Path $out 'rtl/murax_tangnano4k_jtag.cst'
     Add-Content -LiteralPath $cst -Encoding ascii -Value @(
@@ -52,12 +52,26 @@ if ($BoundsCheck) {
     if ($updated -eq $sourceText) { throw 'Missing board bounds configuration' }
     [IO.File]::WriteAllText($top, $updated)
 }
-if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37') {
+# The 13-bit fetch PC skips the two byte-offset bits. Start at slot B
+# after the carry-in, with six ALU slots per column on this device.
+if ($Version -eq '5.0.38' -and $DspOutputReg -and $ExplicitMux2 -and !$InterruptEnable -and
+    !$BoundsCheck -and $SocDsp -eq 0 -and $TimerBits -eq 32) {
+    $pairs = foreach ($bit in 2..12) {
+        $slot = ($bit - 1) % 6
+        $column = 21 + [Math]::Floor(($bit - 1) / 6)
+        $site = 'R8C{0}[{1}][{2}]' -f $column, ($slot -shr 1), 'AB'[$slot % 2]
+        $alu = if ($bit -eq 2) { 'addSubBit' } else { 'addSubBit_' + ($bit - 2) }
+        'INS_LOC "murax/system_cpu/{0}" {1};' -f $alu, $site
+        'INS_LOC "murax/system_cpu/FazyFetch_fetchPc_pcReg_{0}_s0" {1};' -f $bit, $site
+    }
+    Add-Content -LiteralPath $cst -Encoding ascii -Value $pairs
+}
+if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','5.0.37','5.0.38') {
     # V5.0.34 and later select the load sign in parallel on the shared DSP path.
     # Keep placement 0 for the older inferred-mux datapath.
     $tcl = Join-Path $out 'build_gowin.tcl'
     $options = (Get-Content -LiteralPath $tcl) -replace 'set_option -route_option 1', 'set_option -route_option 2'
-    if (!$ExplicitMux2 -and ($Version -notin '5.0.34','5.0.35','5.0.36','5.0.37' -or $InterruptEnable -or !$DspOutputReg)) {
+    if (!$ExplicitMux2 -and ($Version -notin '5.0.34','5.0.35','5.0.36','5.0.37','5.0.38' -or $InterruptEnable -or !$DspOutputReg)) {
         $options = $options -replace 'set_option -place_option 2', 'set_option -place_option 0'
     }
     $options | Set-Content -LiteralPath $tcl -Encoding ascii
