@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Exercise the real fetch/Decode path, including a held synchronous RAM
-// response. Withhold command acceptance twice on each redirect.
-module shared_pc_tb;
+// response. Only stall-capable profiles reject each redirect twice.
+module shared_pc_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk = 0, reset = 1, response = 0;
   reg [31:0] inst = 0;
@@ -17,6 +17,17 @@ module shared_pc_tb;
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(1'b0),
     .dBus_rsp_error(1'b0), .dBus_rsp_data(32'b0));
 
+  if (FIXED_MEM) begin : check_redirect
+    reg redirect = 0;
+    always @(posedge clk) redirect <= !reset && dut.FazyBranch_jumpInterface_valid;
+    always @(negedge clk) if (!reset) begin
+      if (dut.execute_FazyShift_state === 6'b000001)
+        $fatal(1,"unexpected redirect wait");
+      if (redirect && (dut.execute_FazyShift_state !== 6'b000011 ||
+                       valid !== 1 || ready !== 1 || pc !== expected[retired]))
+        $fatal(1,"missing same-MEM redirect PC %h",pc);
+    end
+  end
   always #5 clk = ~clk;
   always @(posedge clk) if (!reset) begin
     if (dut.execute_arbitration_isValid && (valid || dut.memory_arbitration_isValid ||
@@ -25,7 +36,7 @@ module shared_pc_tb;
       if (valid !== 0) $fatal(1,"prefetched past control instruction");
       held <= held + 1;
     end
-    if (dut.FazyBranch_jumpInterface_valid) delay_left <= 2;
+    if (dut.FazyBranch_jumpInterface_valid) delay_left <= FIXED_MEM ? 0 : 2;
     else if (!ready) delay_left <= delay_left - 1;
   end
   always @(negedge clk) if (!reset) begin
@@ -68,7 +79,7 @@ module shared_pc_tb;
     if (dut.dBus_cmd_valid) begin
       // Of nine control instructions, seven redirect and two fall
       // through. All thirteen other successors are fetched on the MEM falling edge.
-      if (retired != 20 || retries != 14 || mem_fetch != 13 || held != 9 ||
+      if (retired != 20 || retries != (FIXED_MEM ? 0 : 14) || mem_fetch != (FIXED_MEM ? 20 : 13) || held != 9 ||
           dut.RegFilePlugin_regFile[9] !== 32'hfffffffe ||
           dut.RegFilePlugin_regFile[10] !== 32'h7fffffff ||
           dut.dBus_cmd_payload_wr !== 1 || dut.dBus_cmd_payload_data !== 37 ||

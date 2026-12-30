@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // No forced internal signals. Feed the synchronous instruction port and
 // check every EX/MEM cycle, including backpressure and the RF write edge.
-module fixed_phase_tb;
+module fixed_phase_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk=0, reset=1, rsp=0;
   reg [31:0] inst=0;
@@ -49,7 +49,7 @@ module fixed_phase_tb;
         stores <= stores+1;
       end else begin
         loads <= loads+1;
-        rsp_wait <= 4;
+        rsp_wait <= FIXED_MEM ? 1 : 4;
       end
     end
     if (expect_mem) begin
@@ -64,8 +64,8 @@ module fixed_phase_tb;
         if (!dut.memory_arbitration_isFiring || !dut.decode_arbitration_isFiring ||
             !rsp || dut.decode_PC !== 4*(index+1)) $fatal(1,"MEM issue/fetch at index %0d",index);
         if (index==10) begin
-          if (loads!=1 || stores!=1 || waits!=3 || writes!=10) $fatal(1,"bad totals");
-          $display("PASS alternating EX/MEM instructions=11 writes=10 cmd_wait=2 rsp_wait=3");
+          if (loads!=1 || stores!=1 || waits!=(FIXED_MEM ? 0 : 3) || writes!=10) $fatal(1,"bad totals");
+          $display("PASS alternating EX/MEM instructions=11 writes=10 cmd_wait=2 rsp_wait=%0d",waits);
           $finish;
         end
         index <= index+1;

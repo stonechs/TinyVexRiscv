@@ -8,7 +8,7 @@ param(
   [switch]$Phased27,
   [switch]$Reuse25,
   [switch]$Compact25,
-  [ValidateSet("base","a","ac","acb")][string]$Ff50
+  [ValidateSet("base","a","ac","acb","state6")][string]$Ff50
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -33,8 +33,8 @@ if ($Ff50) {
   $Ff50 = $Ff50.ToLowerInvariant()
   $name = "${name}_ff50_$Ff50"
 } elseif (!$Phased27 -and !$Reuse25 -and !$InterruptEnable -and $PcWidth -eq 13) {
-  # Default PC13 build uses the audited 50-FF mapping.
-  $Ff50 = 'acb'
+  # Default PC13 build uses the fixed-latency six-bit controller.
+  $Ff50 = 'state6'
 }
 $out = "$root/build/$name"
 if ($Reuse25) {

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // A synthetic instruction bus exercises the entire PC even on an 8 KiB board.
 // Check full RV32 writeback independently of the truncated next fetch address.
-module pc_width_tb #(parameter integer PC_WIDTH = 13);
+module pc_width_tb #(parameter integer PC_WIDTH = 13, parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk=0, reset=1, ready=1, response=0;
   reg [31:0] inst;
@@ -38,7 +38,7 @@ module pc_width_tb #(parameter integer PC_WIDTH = 13);
       end else begin
         if (rd != 0) $fatal(1,"missing write at %0d",sent);
         if (sent == 6*40) begin
-          if (writes!=200 || retries!=120) $fatal(1,"missing write or retry coverage");
+          if (writes!=200 || retries!=(FIXED_MEM ? 0 : 120)) $fatal(1,"missing write or retry coverage");
           $display("PASS PC%0d instructions=%0d writes=%0d retries=%0d",PC_WIDTH,sent,writes,retries);
           $finish;
         end
@@ -81,7 +81,7 @@ module pc_width_tb #(parameter integer PC_WIDTH = 13);
         endcase
         rd=(sent%6==4) ? 0 : instruction[11:7];
         inst <= instruction;
-        if (instruction[6]) ready <= 0;
+        if (instruction[6]) ready <= FIXED_MEM;
         sent=sent+1;
       end
     end

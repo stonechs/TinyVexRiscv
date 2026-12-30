@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Exercise every signed 13-bit even displacement on both direct paths.
-// Reject each target once, then check the retry against the same address.
-module pc_offset_tb;
+// On stall-capable profiles, also reject each target once and check the retry.
+module pc_offset_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk=0, reset=1, ready=1, response=0;
   reg [31:0] inst=0;
@@ -28,7 +28,7 @@ module pc_offset_tb;
         retries = retries+1;
       end else begin
         if (sent == 8192) begin
-          if (retries != 8192) $fatal(1,"missing blocked targets");
+          if (retries != (FIXED_MEM ? 0 : 8192)) $fatal(1,"missing blocked targets");
           $display("PASS direct targets BEQ=4096 JAL=4096 retries=%0d",retries);
           $finish;
         end
@@ -39,7 +39,7 @@ module pc_offset_tb;
           inst <= {delta[12],delta[10:5],13'b0,delta[4:1],delta[11],7'h63};
         // The 8 KiB word-aligned fetch port discards bits 1:0.
         expected <= (expected + delta) & 13'h1ffc;
-        ready <= 0;
+        ready <= FIXED_MEM;
         sent = sent+1;
       end
     end

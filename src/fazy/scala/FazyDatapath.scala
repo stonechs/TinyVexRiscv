@@ -283,13 +283,14 @@ class FazyAlu extends IntAluPlugin {
   }
 }
 
-// Select at elaboration time only. Default to the 50-FF datapath.
+// Select at elaboration time only. Keep the stall-capable profiles for comparison.
 private object Ff50 {
   val profile = sys.env.getOrElse("VEX_FF50", "acb")
-  require(Set("base", "a", "ac", "acb").contains(profile))
+  require(Set("base", "a", "ac", "acb", "state6").contains(profile))
   val sharedPhase = profile != "base"
-  val freeCount = profile.startsWith("ac")
-  val packed = profile == "acb"
+  val unified = profile == "state6"
+  val freeCount = unified || profile.startsWith("ac")
+  val packed = unified || profile == "acb"
 }
 
 // Serial shifts and Zmmul share the EX hold, counter and writeback word.
@@ -326,8 +327,23 @@ class FazyShift extends LightShifterPlugin {
       val op = input(INSTRUCTION)(13 downto 12)
       // EX valid distinguishes a serial iteration (11) from MEM (01).
       // Idle (00) and the first EX cycle (10) have phase clear.
-      val phase = RegInit(False)
-      val running = if (Ff50.sharedPhase) {
+      val phase = if (Ff50.unified) null else RegInit(False)
+      val state = if (Ff50.unified) Reg(UInt(6 bits)) init(0) else null
+      val running = if (Ff50.unified) {
+        // 000000 idle, 00001R MEM (R = redirect), 000100 EX entry,
+        // 1ccccc serial EX. All 32 counter values are live, including drain.
+        pipeline.addPrePopTask(() => {
+          val ex = pipeline.execute.arbitration.isValid
+          val mem = pipeline.memory.arbitration.isValid
+          ex.removeAssignments()
+          ex.setAsComb()
+          ex := state(5) || state(2)
+          mem.removeAssignments()
+          mem.setAsComb()
+          mem := !state(5) && state(1)
+        })
+        state(5)
+      } else if (Ff50.sharedPhase) {
         phase.setName("FazyPipeline_phase")
         // The upstream pipeline installs its default driver after plugins.
         // Replace only this valid register, keeping all consumers intact.
@@ -393,7 +409,22 @@ class FazyShift extends LightShifterPlugin {
       // The original profile has a fingerprinted placement. Preserve its
       // generated names and inline counter input for the release scripts.
       val nextCount = if (Ff50.freeCount) Mux(running, count - 1, seed.asUInt) else null
-      if (Ff50.freeCount) {
+      if (Ff50.unified) {
+        val fetch = pipeline.service(classOf[FazyFetch])
+        count := state(4 downto 0)
+        insert(fetch.TARGET_PENDING) := !state(5) && state(0)
+        // On this board MEM commits and fetches on the same falling edge.
+        // No redirect survives MEM. EX may still wait for command acceptance.
+        when(!arbitration.isValid) {
+          state := Mux(pipeline.decode.arbitration.isFiring, U(4, 6 bits), U(0, 6 bits))
+        } elsewhen(arbitration.removeIt) {
+          state := 0
+        } elsewhen(continue) {
+          state := (True ## nextCount).asUInt
+        } elsewhen(arbitration.isFiring) {
+          state := (B"00001" ## input(fetch.REDIRECT)).asUInt
+        }
+      } else if (Ff50.freeCount) {
         // Before the first iteration position is forced to 31. Once
         // running, MEM is empty and only EBREAK can halt EX externally.
         // Neither source can stall a shift or multiply on this board.
@@ -417,12 +448,14 @@ class FazyShift extends LightShifterPlugin {
         when(enable) { count := Mux(running, count - 1, seed.asUInt) }
       }
       arbitration.haltItself setWhen(continue)
-      val advance = !arbitration.isStuckByOthers
-      if (!Ff50.sharedPhase) advance.setName("when_FazyDatapath_l370")
-      when(advance) {
-        phase := (if (Ff50.sharedPhase) arbitration.isFiring || continue else continue)
+      if (!Ff50.unified) {
+        val advance = !arbitration.isStuckByOthers
+        advance.setName(if (Ff50.sharedPhase) "execute_FazyShift_advance" else "when_FazyDatapath_l370")
+        when(advance) {
+          phase := (if (Ff50.sharedPhase) arbitration.isFiring || continue else continue)
+        }
+        when(arbitration.removeIt) { phase := False }
       }
-      when(arbitration.removeIt) { phase := False }
     }
   }
 }

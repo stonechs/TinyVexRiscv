@@ -24,15 +24,21 @@ try {
   if ($LASTEXITCODE) { throw 'Shift test failed' }
 } finally { Pop-Location }
 
-# Check every falling-edge write while the CPU sees delayed load responses.
+# Check every falling-edge write using the selected load and fetch protocol.
 $suite = if ($env:OSS_CAD_SUITE) { $env:OSS_CAD_SUITE } else { "$env:LOCALAPPDATA/oss-cad-suite" }
 $ide = if ($env:GOWIN_IDE) { $env:GOWIN_IDE } else { 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE' }
 $previousPath = $env:PATH
 Push-Location $design
 try {
+  # Match the bus model to the generated CPU, even with a custom -Design.
+  $fixedMem = Select-String -Quiet -Path MuraxJtag.v -Pattern 'execute_FazyShift_state'
   $env:PATH = "$suite/bin;$suite/lib;$previousPath"
   foreach ($top in 'shift_feedback_tb','serial_mul_tb','branch_shared_tb','shared_pc_tb','pc_sweep_tb','pc_offset_tb','fixed_phase_tb','delayed_lane_tb','immediate_seed_tb') {
-    & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/$top.v"
+    $latency = @()
+    if ($fixedMem -and $top -notin 'branch_shared_tb','pc_sweep_tb','immediate_seed_tb') {
+      $latency = @('-P', "$top.FIXED_MEM=1")
+    }
+    & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS @latency -s $top -o "$out/$top.vvp" MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/$top.v"
     if ($LASTEXITCODE) { throw "$top compilation failed" }
     & "$suite/bin/vvp.exe" "$out/$top.vvp"
     if ($LASTEXITCODE) { throw "$top failed" }

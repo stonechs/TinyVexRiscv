@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
-// Use real register reads/writes and delayed loads, injecting only Decode.
-module serial_mul_tb;
+// Use real register reads/writes and loads, injecting only Decode.
+module serial_mul_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk = 0, reset = 1;
   localparam [31:0] NOP = 32'h00000013;
@@ -34,6 +34,21 @@ module serial_mul_tb;
     .dBus_cmd_ready(1'b1), .dBus_rsp_ready(wait_left == 1),
     .dBus_rsp_error(1'b0), .dBus_rsp_data(response));
 
+  // A high product reaches every count, including zero and the final
+  // drain at 31. Check the encoded state as well as architectural results.
+  reg [31:0] counts_seen = 0;
+  if (FIXED_MEM) begin : check_unified
+    wire [5:0] state = dut.execute_FazyShift_state;
+    always @(negedge clk) if (!reset) begin
+      if (^state === 1'bx) $fatal(1,"undefined state");
+      if (state[5]) counts_seen[state[4:0]] = 1;
+      else if (state != 0 && state != 2 && state != 4)
+        $fatal(1,"unexpected non-branch state %b",state);
+      if (state == 2 && (!dut.iBus_cmd_valid || !dut.memory_arbitration_isFiring))
+        $fatal(1,"MEM failed to retire and fetch");
+    end
+  end
+
   always @(posedge clk) if (!reset) begin
     // Right steps reuse the writeback data cone, never the RF write port.
     // A delayed load must have retired before these cycles can start.
@@ -49,7 +64,7 @@ module serial_mul_tb;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left > 1) $fatal(1,"bad bus command");
       response <= dut.dBus_cmd_payload_address[2] ? y : x;
-      wait_left <= 3;
+      wait_left <= FIXED_MEM ? 1 : 3;
     end else if (wait_left != 0) wait_left <= wait_left - 1;
     // Derive the expected EX steps from the issued word and rs2,
     // independently of the shared multiplier/shift continuation signal.
@@ -234,6 +249,7 @@ module serial_mul_tb;
       end
     end
     repeat (4) send(NOP,0);
+    if (FIXED_MEM && !(&counts_seen)) $fatal(1,"missing serial states %h",~counts_seen);
     if (shifts != 6*32 + 6 || shift_steps != 0)
       $fatal(1,"incomplete shift duration checks=%0d",shifts);
     if (!right_mul_feedback || !right_shift_feedback)

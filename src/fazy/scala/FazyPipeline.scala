@@ -97,7 +97,10 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       drive(memory, INSTRUCTION, i)
       drive(memory, REGFILE_WRITE_VALID, execute.input(REGFILE_WRITE_VALID).asBits)
       memory.insert(bus.LOAD_DATA) := isLoad
-      drive(memory, bus.MEMORY_ENABLE, (isLoad && !committed).asBits)
+      // PMB always responds in MEM. LOAD_DATA still selects writeback.
+      // Keep the legacy stall expression inline for the audited mapping.
+      val waitForLoad = if (Ff50.unified) False else null
+      drive(memory, bus.MEMORY_ENABLE, (if (Ff50.unified) waitForLoad else isLoad && !committed).asBits)
       drive(memory, bus.MEMORY_STORE, B"0")
 
       // Loads already select the unmodified adder result, including lane bits.

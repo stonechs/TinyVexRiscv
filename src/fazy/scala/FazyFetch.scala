@@ -157,8 +157,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       predictionJumpInterface.payload.removeAssignments() := address
       val request = if (interruptEnable) Mux(irqPending, irqAddress.resize(32), address) else address
       fetchPc.pc.removeAssignments() := request
-      // A rejected fetch can retry after retirement, using the same
-      // branch, offset and old rs1. No EX cycle may overwrite DO.
+      // The unified profile requires fetch acceptance in MEM. Only the
+      // stall-capable profiles retain a rejected redirect after retirement.
       // Reset releases on a rising edge. The first falling edge can
       // already sample PC 0, so the generic boot delay is unnecessary.
       fetchPc.output.valid.removeAssignments() := !fetcherHalt && !ClockDomain.current.isResetActive

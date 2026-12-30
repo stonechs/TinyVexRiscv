@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano V6.0.36 六位状态实验
+
+[统一流水与乘移状态](../EXPERIMENT.md)，基于 `fc83de2f`，只在本地实验分支启用。PC13、IRQ 关闭，MEM 当拍完成，重定向无重试。CPU / 整机为 49 / 177 FF、303 / 516 LUT、204 / 343 CLS，25.747 MHz，25 MHz 建立和保持通过。RTL 跑分周期不变，五项布线后功能及旧配置兼容测试通过。三库 GE 有升有降，未上板。
+
 ## 2026-12-30 AsicNano V6.0.36
 
 [Timer 和 GPIO 直连 PipelinedMemoryBus](asic_reports/asic_v6.0.36.md)。参考 Atto V7.1.8 的 `ca6d69c0`，连续 MMIO 命令间隔从 3 拍降到 2 拍，CoreMark 和 Dhrystone 各少 1 拍。CPU / 整机为 308 / 519 LUT、50 / 178 FF、204 / 346 CLS。整机 25.507 MHz，25 MHz 建立、保持通过。已复核 RTL、布线后功能、三套库 GE，未上板。

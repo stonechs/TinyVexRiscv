@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
-// Only inject Decode. Delay both load responses so the first shift must
-// wait for its operand and the second must preserve an unrelated MEM word.
-module shift_feedback_tb;
+// Only inject Decode. Test dependent and unrelated loads before shifts.
+// Stall-capable profiles must also preserve the MEM word while waiting.
+module shift_feedback_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk = 0, reset = 1;
   reg [31:0] insn;
@@ -40,7 +40,7 @@ module shift_feedback_tb;
     if (dut.dBus_cmd_valid) begin
       if (dut.dBus_cmd_payload_wr || wait_left != 0) $fatal(1,"unexpected D-bus command");
       loads <= loads + 1;
-      wait_left <= 4;
+      wait_left <= FIXED_MEM ? 1 : 4;
     end else if (wait_left != 0) wait_left <= wait_left - 1;
     if (wait_left > 1 && (!dut.memory_arbitration_isStuck ||
         dut.FazyPipeline_advance || dut.execute_FazyShift_running))
@@ -71,7 +71,7 @@ module shift_feedback_tb;
     #1 reset = 0;
     repeat (140) @(posedge clk);
     if (writes != 8 || loads != 2 || bubbles != 8) $fatal(1,"writes=%0d loads=%0d bubbles=%0d",writes,loads,bubbles);
-    $display("PASS shift feedback writes=%0d delayed loads=%0d intermediate steps=%0d",writes,loads,bubbles);
+    $display("PASS shift feedback writes=%0d loads=%0d intermediate steps=%0d",writes,loads,bubbles);
     $finish;
   end
 endmodule

@@ -14,8 +14,10 @@ $ide = if ($env:GOWIN_IDE) { $env:GOWIN_IDE } else { 'C:/Gowin/Gowin_V1.9.11.03_
 $oldPath = $env:PATH
 Push-Location -LiteralPath $Design
 try {
+  # Match the bus model to the generated CPU, even with a custom -Design.
+  $fixedMem = Select-String -Quiet -Path MuraxJtag.v -Pattern 'execute_FazyShift_state'
   $env:PATH = "$suite/bin;$suite/lib;$oldPath"
-  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s pc_width_tb -P "pc_width_tb.PC_WIDTH=$PcWidth" -o pc_width_tb.vvp MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/pc_width_tb.v"
+  & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s pc_width_tb -P "pc_width_tb.FIXED_MEM=$([int]$fixedMem)" -P "pc_width_tb.PC_WIDTH=$PcWidth" -o pc_width_tb.vvp MuraxJtag.v "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/pc_width_tb.v"
   if ($LASTEXITCODE) { throw "PC$PcWidth compilation failed" }
   & "$suite/bin/vvp.exe" pc_width_tb.vvp
   if ($LASTEXITCODE) { throw "PC$PcWidth simulation failed" }

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
-// Drive the synchronous fetch port and return each data word only after
-// several MEM waits. Check all lanes, including legacy unaligned results, and dependent operations.
-module delayed_lane_tb;
+// Check all lanes, legacy unaligned results and dependent operations.
+// Add MEM waits only on the stall-capable profiles.
+module delayed_lane_tb #(parameter FIXED_MEM = 0);
   GSR GSR(1'b1);
   reg clk=0, reset=1, rsp=0;
   reg [31:0] inst=0;
@@ -33,7 +33,7 @@ module delayed_lane_tb;
           dut.dBus_cmd_payload_address !== {20'b0,rom[loads][31:20]})
         $fatal(1,"bad request %0d",loads);
       lane <= rom[loads][21:20];
-      delay_left <= 3 + loads%5;
+      delay_left <= FIXED_MEM ? 1 : 3 + loads%5;
       loads <= loads+1;
     end else if (delay_left>0) delay_left <= delay_left-1;
   end
@@ -79,9 +79,9 @@ module delayed_lane_tb;
     repeat (2) @(negedge clk);
     #1 reset=0;
     repeat (240) @(posedge clk);
-    if (loads!=20 || writes!=n || waits!=80)
+    if (loads!=20 || writes!=n || waits!=(FIXED_MEM ? 0 : 80))
       $fatal(1,"loads=%0d writes=%0d waits=%0d",loads,writes,waits);
-    $display("PASS delayed load lanes loads=%0d writes=%0d waits=%0d",loads,writes,waits);
+    $display("PASS load lanes loads=%0d writes=%0d waits=%0d",loads,writes,waits);
     $finish;
   end
 endmodule
