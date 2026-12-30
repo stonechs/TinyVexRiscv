@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Fazy V5.0.36 CLS 实验
+
+独立分支 `exp/fazy-cls15` 的默认核完成[布局优化与回归](fazy_reports/cls15.md)。按布线坐标统计，CPU 涉及的 CLS 从 295 降至 245（含共享），独占从 227 降至 210。整机 418 → 389 CLS，Fmax 29.943 MHz。代价为 CPU 增加 54 LUT，整机增加 91 LUT。CPU 保持 55 FF、11 ALU，两项跑分周期相同。未上板，未合入正式树。
+
 ## 2026-12-28 Fazy V5.0.36
 
 合入 [IRQ 实验](fazy_reports/irq_default_datapath.md)（`b9a653b2`）。默认核 RTL 与 V5.0.35 一致。IRQ 版沿用默认核共享 DSP 加法、EX PC 压缩和取指 MUX，CPU 333 LUT、11 ALU、69 FF，整机 530 LUT、45 ALU、201 FF、445 CLS，Fmax 29.365 MHz。两套正式构建均满足 27 MHz 时序，未上板。见[版本报告](fazy_reports/fazy_v5.0.36.md)。

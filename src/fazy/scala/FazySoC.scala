@@ -189,15 +189,15 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     if (socDsp == 3) {
       ramBus.cmd.data := WriteSelector(io.loaderHold, io.loaderDat, cpuRamBus.cmd.data)
     } else if (cpu.service(classOf[FazyMul]).dspOutputReg) {
-      // The two LUT5 outputs in a pair also feed the LUT6 selector.
-      // Narrow stores duplicate the low half. Loader words never replicate.
+      // Pack both loader selects in one CLS per bit. Narrow CPU
+      // stores copy the selected low half through its local LUT5 mux.
       val high = cpu.service(classOf[FazyMul]).storeSource
       val replicate = !io.loaderHold && !dBus.cmd.size(1)
       for (i <- 0 until 16) {
-        val lo = Cells.wide(cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold)
-        val hi = Cells.wide(high(i), io.loaderDat(i + 16), io.loaderHold)
+        val lo = Cells.lut(0xcaca, cpuRamBus.cmd.data(i), io.loaderDat(i), io.loaderHold, False)
+        val hi = Cells.lut(0xcaca, high(i), io.loaderDat(i + 16), io.loaderHold, False)
         ramBus.cmd.data(i) := lo
-        ramBus.cmd.data(i + 16) := Cells.wide(hi, lo, replicate, level = 6)
+        ramBus.cmd.data(i + 16) := Cells.wide(hi, lo, replicate)
       }
     } else {
       // Bits 31:8 already pass through a LUT to replicate SB/SH lanes.

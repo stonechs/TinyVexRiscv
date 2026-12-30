@@ -105,20 +105,19 @@ class FazyDBus extends DBusSimplePlugin() {
           val hiSign = Cells.lut(0xca00, raw(23), raw(31), odd, high && !mem(14))
           insert(SIGN) := loSign || hiSign
         } else insert(SIGN) := !mem(14) && Mux(lb, writeData(7), halfSign)
-        // Pair the DSP result with byte 0, then fold byte 1 and the
-        // selected high byte into the same dedicated LUT6 writeback mux.
-        val otherByte = load && lane.orR
-        for (i <- 0 until 8) {
-          val base = Cells.wide(ordinary(i), raw(i), load)
-          val highByte = Cells.wide(raw(i + 16), raw(i + 24), lane(0))
-          val other = Cells.wide(highByte, raw(i + 8), !lane(1))
-          writeData(i) := Cells.wide(base, other, otherByte, level = 6)
-        }
+        // Pair each result byte with its own RAM lane. Select a foreign
+        // lane separately so its LUT need not feed two dedicated muxes.
+        val odd = load && lane(0)
+        val high = load && lane(1)
         val takeUpper = load && !lb
         val takeWord = load && mem(13)
-        for (i <- 8 until 16) {
-          val highByte = Cells.wide(raw(i), raw(i + 16), lane === 2)
-          writeData(i) := Cells.wide(highByte, ordinary(i), !takeUpper)
+        for (i <- 0 until 8) {
+          val base = Cells.wide(ordinary(i), raw(i), load)
+          val hi = Cells.lut(0xcaca, raw(i+16), raw(i+24), lane(0), False)
+          val lo = Cells.lut(0xcaca, base, raw(i+8), odd, False)
+          writeData(i) := Cells.wide(lo, hi, high)
+          val next = Cells.wide(raw(i+8), ordinary(i+8), !takeUpper)
+          writeData(i+8) := Mux(takeUpper && lane === 2, raw(i+24), next)
         }
         for (i <- 16 until 32)
           writeData(i) := Cells.wide(ordinary(i), raw(i), takeWord)
@@ -406,8 +405,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
           (i: Int) => bits(i)
         }
         val zeroShift = inByte(0) && (if (Cells.sharedAdd.get) groups(0) else lanes(0))
-        // Bit operations select C alone (factor zero). Stores must use
-        // factor one for the address, so only the high half transports data.
+        // Bit operations select C alone (factor zero). For stores only
+        // the lower factor enters the address calculation, and must be one.
         val passLow = if (Cells.sharedAdd.get) mul else storeOrMul
         val one = if (Cells.sharedAdd.get) !input(USE_LOGIC) else !active
         factor(0) := Mux(passLow, input(RS2)(0), one || zeroShift)
@@ -419,15 +418,17 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         }
         insert(STORE_HALF) := (if (Cells.sharedAdd.get) {
           val low = input(RS2)(7 downto 0)
-          // The loader's LUT5 cannot select directly between an RF
-          // BSRAM output and a scan FF. Keep a LUT on the low byte.
+          // Reuse the shamt and column LUTs. On stores each of these
+          // already carries the corresponding low byte bit of rs2.
           val driven = Bits(8 bits)
           for (i <- 0 until 8)
             driven(i) := (if (i < 4) amount(i) else inByte(i))
           Mux(sb, low, input(RS2)(15 downto 8)) ## driven
         } else factor(15 downto 0))
         storeSource = out(Bits(16 bits)).setName("storeSource")
-        storeSource := factor(31 downto 16)
+        // SW consumes the unmodified high register half. Keep its route
+        // independent of the shift factor and the multiplier.
+        storeSource := input(RS2)(31 downto 16)
         // Both half products advance together on the EX/MEM edge.
         val unit = new ExMulShift
         unit.setName("execute_FazyMul_unit")
@@ -455,9 +456,8 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
                 // These PC bits used to be selected before the logic LUT.
                 // U and link instructions never consume the logic result.
                 val pc = inst(2) && !(inst(5) && !inst(6))
-                val lo = Cells.wide(b(i), input(PC)(i), pc)
-                val hi = Cells.wide(alt, input(PC)(i), pc)
-                c(i) := Cells.wide(lo, hi, invertOrLogic, level = 6)
+                // Both sources are LUT outputs. Pair them before the PC mux.
+                c(i) := Mux(pc, input(PC)(i), Cells.wide(b(i), alt, invertOrLogic))
               } else c(i) := Cells.wide(b(i), alt, invertOrLogic)
             }
             c.setName("encodedAddend")
