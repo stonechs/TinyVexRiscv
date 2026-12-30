@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.12
+
+从 atto-v7.1.11 合入 438c1dba 的面积优先组合。CPU 308 LUT、80 MUX、11 ALU、13 FF，估算 207 CLS。整机 496 LUT、138 MUX、45 ALU、143 FF、328 CLS。30.507 MHz，27 MHz 建立/保持余量 +4.258/+0.708 ns。默认版 23 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.12/release/，未上板。详见[报告](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.11
 
 从 atto-v7.1.10 合入 42c71b0e 的直接译码方案。CPU 318 LUT、80 MUX、11 ALU、13 FF，估算 212 CLS。整机 508 LUT、138 MUX、45 ALU、143 FF、330 CLS。33.088 MHz，27 MHz 建立/保持余量 +6.815/+0.709 ns。默认版 23 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.11/release/，未上板。详见[报告](../EXPERIMENT.md)。

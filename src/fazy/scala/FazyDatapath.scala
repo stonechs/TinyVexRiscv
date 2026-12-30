@@ -487,15 +487,11 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
         unit.io.less := input(SRC_LESS)
         unit.io.ordinaryReady := input(BYPASSABLE_MEMORY_STAGE)
         if (Cells.compactLow) {
-          // RAM DO and the RF operands still refer to this instruction
-          // at the falling write edge. Both stages can use this select.
-          val m = memory.input(INSTRUCTION)
-          val alu = m(4) && !m(2) && !m(6)
-          val nonzero = Mux(m(5), input(RS2)(4 downto 0).orR, m(24 downto 20).orR)
-          val right = m(14 downto 12) === B"101" && nonzero
-          // MULH adds one funct3 case to SLT/SLTU and MULHSU/MULHU.
-          val high = !m(14) && (m(13) || (m(12) && m(5) && m(25)))
-          unit.io.writeLow := Cells.lut(0x5757, alu, high, right, False)
+          // The held instruction and RF operands keep EX decode valid
+          // through the falling write edge. A zero shift uses the low word.
+          val highProduct = mul && op.orR
+          val right = active && !left && amount.orR
+          unit.io.writeLow := !(input(IS_SLT) || highProduct || right)
         }
         unit.io.fill := memory.input(bus.FILL)
         unit.io.sign := memory.input(bus.SIGN)

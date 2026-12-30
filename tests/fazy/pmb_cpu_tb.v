@@ -14,11 +14,25 @@ module pmb_cpu_tb;
 
 `ifdef ATTO_SHARED_LOW
   time fetched=0, rfRead=0;
+`ifdef ATTO_ZERO_PRELOAD
+  reg [31:0] exWord;
+  reg exLow;
+  always @(posedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset &&
+                             dut.system_cpu.execute_arbitration_isFiring) begin
+    exWord <= dut.system_cpu.execute_INSTRUCTION;
+    exLow <= dut.system_cpu.execute_FazyMul_unit.writeLow;
+  end
+`endif
   integer stores=0, decodes=0;
   integer pcChecks=0, timerChecks=0, rfChecks=0;
   always @(negedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
     if (dut.system_fetchRamEnable) fetched=$time;
     if (dut.system_cpu.lastStageRegFileWrite_valid) begin
+`ifdef ATTO_ZERO_PRELOAD
+      if (dut.system_cpu.memory_INSTRUCTION !== exWord ||
+          dut.system_cpu.execute_FazyMul_unit.writeLow !== exLow || exLow === 1'bx)
+        $fatal(1,"Instruction or word select changed before RF write");
+`endif
       if (!rfRead || $time-rfRead<30) $fatal(1,"RF half-cycle");
       rfChecks=rfChecks+1;
     end

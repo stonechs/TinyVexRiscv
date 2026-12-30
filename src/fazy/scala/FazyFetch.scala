@@ -159,7 +159,8 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val redirect = branch.jumpInterface.valid
       val predictedBase = decode.input(PC)(width-1 downto 0)
       val rs = execute.input(RS2)
-      val jalrCarry = (rs(1) && low(1)) || ((rs(1) || low(1)) && rs(0) && low(0))
+      val disp = low(1 downto 0)
+      val jalrCarry = (rs(1) && disp(1)) || ((rs(1) || disp(1)) && rs(0) && disp(0))
       val sum = UInt(width bits)
       sum(1 downto 0) := 0
       // Use the spare input of the packed JALR mux for IRQ. Feeding the
@@ -173,7 +174,9 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           if (i == 2) Mux(redirect, offset(i), Mux(irqPending, irqJump.payload(3), fetchPc.inc))
           // redirect ? offset : (irqPending & target), one LUT per bit.
           else Cells.lut(0xb888, offset(i), redirect, irqJump.payload(i+1), irqPending)
-        } else if (!Cells.heldIram.get && Cells.sharedAdd.get && (i == 3 || i == 4))
+        } else if (Cells.sharedAdd.get && (i == 3 || i == 4))
+          // Opcode bit 2 selects the J/JALR field instead of the branch
+          // field. With no redirect both enables are clear.
           Cells.lut(0xf888, ex(7+i), redirect && !ex(2), ex(20+i), redirect && ex(2))
         else Mux(redirect, offset(i), if (i == 2) (if (Cells.heldIram.get) True else fetchPc.inc) else False)
         cell.I1 := addOffset

@@ -15,13 +15,14 @@ module ex_writeback_tb;
                .resetCtrl_mainClkReset(1'b0));
 
 `ifdef ATTO_DECODE_LOW
-  // EX injection presents a new instruction even during a forced stall.
-  // Model the separate MEM word held by IRAM, leaving its decode in DUT.
+  // The next request can change during a stall. The RAM output cannot.
   reg [31:0] memWord;
 `ifndef ATTO_SHARED_LOW
   always @(posedge clk) if (!stall) memWord <= insn;
 `endif
+`ifndef ATTO_ZERO_PRELOAD
   initial force dut.memory_INSTRUCTION = memWord;
+`endif
 `endif
   task check(input [31:0] op, input [31:0] expected, input freeze);
     begin
@@ -34,6 +35,12 @@ module ex_writeback_tb;
 `endif
       insn = op;
       #2;
+`ifdef ATTO_ZERO_PRELOAD
+      if (dut.execute_INSTRUCTION !== memWord || dut.memory_INSTRUCTION !== memWord)
+        $fatal(1, "EX/MEM lost held RAM output");
+      if (freeze && dut.execute_FazyMul_unit.upper.CE !== 1'b0)
+        $fatal(1, "DSP advanced while stalled");
+`endif
 `ifndef ATTO_SHARED_LOW
       if (n != 0 && dut.memory_REGFILE_WRITE_DATA !== held)
         $fatal(1, "MEM changed before rising edge op=%h", op);
@@ -62,6 +69,10 @@ module ex_writeback_tb;
     // These vectors bypass Decode, including its registered EBREAK bit.
     force dut.execute_DO_EBREAK = 1'b0;
 `endif
+`ifdef ATTO_ZERO_PRELOAD
+    // Drive the only instruction source. Leave both consumers connected.
+    force dut.decode_INSTRUCTION = memWord;
+`else
     force dut.execute_INSTRUCTION = insn;
 `ifdef ATTO_HELD_IRAM
     // This bench injects EX directly. Feed the same instruction through
@@ -69,6 +80,7 @@ module ex_writeback_tb;
     force dut.decode_INSTRUCTION = insn;
 `ifdef ATTO_PRELOAD
     force dut.execute_FazyMul_unit_savedImm = dut.execute_FazyMul_unit_preload;
+`endif
 `endif
 `endif
     force dut.execute_RS1 = a;
