@@ -12,15 +12,15 @@ def store(path,net):
     Path(path).write_text(json.dumps(net,separators=(',',':')))
 
 class Cut(Symbolic):
-    def __init__(self,stage,mode):
+    def __init__(self,stage,mode,*,out=None,rtl=None):
         b=self.b=Diagram()
         x=self.x=[b.node(i,0,1) for i in range(32)]
         self.nt=b.lut(8,tuple(x[:2]))
         self.ct=b.lut(7,tuple(x[:2]))
         self.inputs={f'b{i}':v if i<16 else b.lut(8,(v,self.nt)) for i,v in enumerate(x)}
-        out=Path('build')/stage
+        out=out or Path('build')/stage
         self.stage=stage
-        if stage=='rtl':self.fields()
+        if stage=='rtl':self.fields(rtl)
         else:self.pins()
         self.outputs=[f'o{i}' for i in range(len(self.o))]
         assert len(self.o)==len(set(self.o))
@@ -41,8 +41,8 @@ class Cut(Symbolic):
     def check(self,y,mode=1):
         if not self.y:return []
         return super().check(y,mode)
-    def fields(self):
-        t=(BASE/'MuraxJtag.v').read_text()
+    def fields(self,rtl=None):
+        t=rtl or (BASE/'MuraxJtag.v').read_text()
         args=lambda k:re.findall(r'c4_\w+',line(t,k))[::-1]
         self.o=args(FIELD)[1:]+args('execute_SHORT_INST')+args('execute_FazySrc_lowImm')
         assert len(self.o)==37 and args(FIELD)[0]==self.o[0]
@@ -52,7 +52,7 @@ class Cut(Symbolic):
             args=re.findall(r'\.I\d\(([^)]+)\)',ports)
             assert len(args)==int(n)
             self.net[w]=([k if k.startswith('c4_') else 'b'+k.split('[')[1][:-1] for k in args],int(f,16))
-        assert len(self.net)==117
+        assert len(self.net)==t.count(" c4m_")>0
     def pins(self):
         self.v,self.pc,self.g,self.u=cone(REF)
         self.o=sorted(self.u)
@@ -101,9 +101,9 @@ def isolated(m,single):
             best=result
     return best
 
-def render(m,net):
-    t=(BASE/'MuraxJtag.v').read_text()
-    keys={f'b{i}':(Z if i<16 else '_zz_execute_NATIVE_6')+f'[{i}]' for i in range(32)}
+def render(m,net,rtl=None,low=Z,high='_zz_execute_NATIVE_6'):
+    t=rtl or (BASE/'MuraxJtag.v').read_text()
+    keys={f'b{i}':(low if i<16 else high)+f'[{i}]' for i in range(32)}
     keys.update(zip(m.outputs,m.o))
     def name(k):return keys.get(k,k)
     def repl(r):
@@ -116,7 +116,7 @@ def render(m,net):
         n=len(args)
         return f"  wire {k};\n  LUT{n} #(.INIT({1<<n}'h{f:x})) c4m_{k[3:]} (.F({k}),{pins});\n"
     t,n=re.subn(r'^  wire (c4_\w+);\n  LUT\d #.*? c4m_.*?;\n',repl,t,flags=re.M)
-    assert n==117 and t.count(' c4m_')==len(net)
+    assert n==len(m.net) and t.count(' c4m_')==len(net)
     return t
 
 if __name__=='__main__':

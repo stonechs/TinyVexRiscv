@@ -1,0 +1,36 @@
+{
+  "plain": {
+    "sha256": "913b15d80308ef0c96dc0ebc0e11e7a463fe5cf781c239c51be4b5d1e0b488e8",
+    "field_luts": 0,
+    "changed": null
+  },
+  "mul": {
+    "sha256": "7344946acbdc7a6a5caf36e14fb567a5060108f902214ec9167e6d8be4815a34",
+    "field_luts": 0,
+    "changed": null
+  },
+  "c4": {
+    "sha256": "c7889ce8cdfce79b03ba139f8abd8541fbdf903ad6025077ce11c93bf5069887",
+    "field_luts": 117,
+    "changed": null
+  },
+  "mul_c4": {
+    "sha256": "79dab0f3feb5493203f220e5428298fe4dffb21b34316fc07b6872c89d82d15b",
+    "field_luts": 117,
+    "changed": null
+  },
+  "d1": {
+    "sha256": "982cfd869c2a0582e9f7ee653d147a972a1c230dc62660d4a07e2ddb35dfa822",
+    "field_luts": 116,
+    "changed": [
+      "inst[5]"
+    ]
+  },
+  "d2": {
+    "sha256": "982cfd869c2a0582e9f7ee653d147a972a1c230dc62660d4a07e2ddb35dfa822",
+    "field_luts": 116,
+    "changed": [
+      "inst[5]"
+    ]
+  }
+}

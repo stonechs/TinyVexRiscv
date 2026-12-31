@@ -12,7 +12,7 @@ EVENTS = ('ID','EX','ITER','MEM','REDIRECT','BOOT')
 EDGE = ('rise','rise','rise','fall','fall','fall')
 
 
-def probe(out, m, inside, roots, users, names):
+def probe(out, m, inside, roots, users, names, *, serial=None, branch=None):
     banks, half, phase = anchors(m)
     ports = m['ports']
     inputs = {k:x['bits'] for k,x in ports.items() if x['direction']=='input'}
@@ -89,6 +89,10 @@ def probe(out, m, inside, roots, users, names):
     for k,bits in [('banks',banks),('half',[half]),('phase',phase),('rsp',rsp),
                    ('other',other),('decoded',roots)]:
         port(comb,k,'input',bits)
+    # Optional invariants always refer to the unperturbed copy. The reference
+    # instruction remains stable from EX through iteration and redirect.
+    iter_guard = ' && a'+tap(serial)[1:] if serial else ''
+    redirect_guard = ' && (|a'+tap(branch)[1:]+')' if branch else ''
     port(comb,'pins','output',raw)
     dump(out/'consumer.json',{'modules':{'Consumer':comb}})
     dump(out/'consumers.json',dict(observations=sinks,other=[names.get(w,str(w)) for w in other],
@@ -111,9 +115,9 @@ def probe(out, m, inside, roots, users, names):
  wire operating={live};
  wire id=rsp && (phase==0 || phase==2 || phase==3);
  wire ex=phase==4;
- wire iter=phase[5];
+ wire iter=phase[5]{iter_guard};
  wire mem=!rsp && phase==2;
- wire redirect=!rsp && phase==3;
+ wire redirect=!rsp && phase==3{redirect_guard};
  wire boot=!rsp && phase==0;
  assign events={{boot,redirect,mem,iter,ex,id}} & {{6{{operating}}}};
  wire rise=|events[2:0];

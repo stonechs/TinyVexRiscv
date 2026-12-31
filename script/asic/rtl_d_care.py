@@ -58,13 +58,13 @@ def immediate(b):
         return b.lut(t,tuple(map(fn,p)))
     return [fn('murax/system_cpu/c4_o'+str(i)) for i in [40,41,42,43,44,*range(17,24)]+[23]*20]
 
-def project(out,mode):
+def project(out,mode,imm_fn=immediate,operand_bits=None):
     names=json.loads((out/'names.json').read_text())
     b=Diagram()
     ob=Observer(out,b,None)
     width=len(names)
-    imm=immediate(b)
-    sources=[list(range(i,i+32)) for i in [12,44,76]]
+    imm=imm_fn(b)
+    sources=operand_bits or [list(range(i,i+32)) for i in [12,44,76]]
     if width==57:
         leaves=json.loads((out/'leaves.json').read_text())
         def idx(prefix,j):

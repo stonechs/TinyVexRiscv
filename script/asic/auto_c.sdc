@@ -1,0 +1,15 @@
+# PC13 state6, CPU owns the IRAM address only in the PC slot.
+create_clock -name input_clk -period 37.037 [get_ports {clk27M}]
+create_clock -name sys_clk -period 62.500 [get_pins {pll_inst/CLKOUT}]
+create_clock -name jtag_tck -period 1000 [get_ports {tck_pad_i}]
+set_false_path -from [get_clocks {sys_clk}] -to [get_clocks {jtag_tck}]
+set_false_path -from [get_clocks {jtag_tck}] -to [get_clocks {sys_clk}]
+set_max_delay -from [get_pins {murax/system_spRam/gowinSp16*/DO*}] -to [get_pins {murax/system_instructionRam/ram_ram_*/AD*}] 34.5
+set_multicycle_path 2 -setup -from [get_pins {murax/system_instructionRam/ram_ram_*/DO* murax/system_cpu/FazyFetch_base_1_s0/Q}] -to [get_pins {murax/system_cpu/FazyPipeline_upper*/* murax/system_cpu/FazyPipeline_lane*/* murax/system_cpu/execute_FazyShift_state_*/D murax/system_cpu/execute_FazyShift_state_*/CE murax/system_gpio*/*/* murax/system_readPending*/* murax/*system_mmioRead*/D murax/system_spRam/gowinSp16*/* murax/system_timer/*/*}]
+set_multicycle_path 1 -hold -from [get_pins {murax/system_instructionRam/ram_ram_*/DO* murax/system_cpu/FazyFetch_base_1_s0/Q}] -to [get_pins {murax/system_cpu/FazyPipeline_upper*/* murax/system_cpu/FazyPipeline_lane*/* murax/system_cpu/execute_FazyShift_state_*/D murax/system_cpu/execute_FazyShift_state_*/CE murax/system_gpio*/*/* murax/system_readPending*/* murax/*system_mmioRead*/D murax/system_spRam/gowinSp16*/* murax/system_timer/*/*}]
+set_multicycle_path 2 -setup -from [get_pins {murax/system_cpu/RegFilePlugin_regFile*/DO*}] -to [get_pins {murax/system_instructionRam/ram_ram_*/AD* murax/system_cpu/FazyFetch_base*/D}]
+set_multicycle_path 1 -hold -from [get_pins {murax/system_cpu/RegFilePlugin_regFile*/DO*}] -to [get_pins {murax/system_instructionRam/ram_ram_*/AD* murax/system_cpu/FazyFetch_base*/D}]
+set_multicycle_path 2 -setup -from [get_pins {murax/system_cpu/FazyFetch_base_11_s0/Q murax/system_cpu/FazyFetch_base_10_s0/Q murax/system_cpu/FazyFetch_base_9_s0/Q murax/system_cpu/FazyFetch_base_8_s0/Q murax/system_cpu/FazyFetch_base_7_s0/Q murax/system_cpu/FazyFetch_base_6_s0/Q murax/system_cpu/FazyFetch_base_5_s0/Q murax/system_cpu/FazyFetch_base_4_s0/Q murax/system_cpu/FazyFetch_base_3_s0/Q murax/system_cpu/FazyFetch_base_2_s0/Q murax/system_cpu/FazyFetch_base_12_s0/Q}] -to [get_pins {murax/system_cpu/execute_FazyShift_state_*/D}]
+set_multicycle_path 1 -hold -from [get_pins {murax/system_cpu/FazyFetch_base_11_s0/Q murax/system_cpu/FazyFetch_base_10_s0/Q murax/system_cpu/FazyFetch_base_9_s0/Q murax/system_cpu/FazyFetch_base_8_s0/Q murax/system_cpu/FazyFetch_base_7_s0/Q murax/system_cpu/FazyFetch_base_6_s0/Q murax/system_cpu/FazyFetch_base_5_s0/Q murax/system_cpu/FazyFetch_base_4_s0/Q murax/system_cpu/FazyFetch_base_3_s0/Q murax/system_cpu/FazyFetch_base_2_s0/Q murax/system_cpu/FazyFetch_base_12_s0/Q}] -to [get_pins {murax/system_cpu/execute_FazyShift_state_*/D}]
+
+set_max_delay -from [get_pins {murax/system_instructionRam/ram_ram_*/DO* murax/system_cpu/FazyFetch_base_1_s0/Q}] -to [get_pins {murax/system_cpu/RegFilePlugin_regFile*/ADB*}] 20.000

@@ -31,13 +31,16 @@ def map_rtl(t,key,change):
         net['new_n161']=(['b15','o2','new_n198','b0'],45100)
     if 's' in key:
         net=shrink(net,roots)
+    return emit(t,net,roots,change,Z,'_zz_execute_NATIVE_6')
+
+def emit(t,net,roots,change,low,high):
     flip={s[1:] for a in roots.values() for s in a if s.startswith('~')}
     assert not any(s in flip for a in roots.values() for s in a)
     body={}
     def name(w):
         if w.startswith('b') and w[1:].isdigit():
             j=int(w[1:])
-            return (Z if j<16 else '_zz_execute_NATIVE_6')+f'[{j}]'
+            return (low if j<16 else high)+f'[{j}]'
         q='c4_'+w
         if w in body:return q
         p,f=net[w]
