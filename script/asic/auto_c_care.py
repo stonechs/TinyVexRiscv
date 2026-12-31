@@ -17,8 +17,7 @@ def instrument(out, rtl, raw, gold=None):
     body = rtl.split('module VexRiscv (')[1].split('endmodule')[0]
     if gold is not None:
         restored=re.sub(r'^  (?:wire c4_\w+;|LUT\d #.*? c4m_.*?;)\n','',rtl,flags=re.M)
-        for k in [FIELD, 'execute_SHORT_INST', 'execute_FazySrc_lowImm',
-                  'FazyPipeline_oddOp', 'FazyPipeline_unsupported']:
+        for k in [FIELD, 'execute_SHORT_INST', 'execute_FazySrc_lowImm']:
             if line(body,k)!=line(gold,k):
                 restored=change(restored,k,line(gold,k))
                 body=change(body,k,'delta ? ('+line(body,k)+') : ('+line(gold,k)+')')

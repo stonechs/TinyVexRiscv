@@ -10,7 +10,7 @@ from pathlib import Path
 from auto_decode import dump
 from auto_c_fields import extract, inputs, bind, declare_first
 from auto_c_care import instrument, masks, NAMES
-from rtl_c import logic, change
+from rtl_c import change
 from rtl_c_lut import emit
 from rtl_d_model import Cut, isolated, render
 
@@ -59,14 +59,11 @@ def optimize(root, out, measure=False):
 
     with ThreadPoolExecutor(max_workers=1) as pool:
         stage('plain',gold)
-        mul=logic(gold,'mul')
-        stage('mul',mul)
         m,fields=extract(root/'ab',out/'fields')
         pins=inputs(gold,m)
         net,roots=bind(out/'fields',fields)
-        stage('c4',emit(gold,net,roots,change,*pins))
-        c4=emit(mul,net,roots,change,*pins)
-        stage('mul_c4',c4)
+        c4=emit(gold,net,roots,change,*pins)
+        stage('c4',c4)
         care=out/'care'
         instrument(care,c4,raw)
         for mode,key in [('single','d1'),('joint','d2')]:
@@ -92,6 +89,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build',type=Path,help='extract_decode.ps1 output')
     parser.add_argument('--out',type=Path)
-    parser.add_argument('--measure',action='store_true',help='Run six ordinary RF25 builds')
+    parser.add_argument('--measure',action='store_true',help='Run four ordinary RF25 builds')
     args=parser.parse_args()
     optimize(args.build,args.out or args.build/'c',args.measure)

@@ -37,10 +37,15 @@ def unpack(b, obj, key='roots'):
 
 
 def inputs(t, m):
-    # Resolve Spinal aliases from the native instruction assignment. The
-    # low input is the full first halfword, not the replicated gating bit.
-    high = line(t,'execute_NATIVE')
+    # The Scala C2 profile names both operands of the decompressor.
+    # Older profiles expose the gated word through an execute-stage alias.
     nets = m['netnames']
+    if 'FazyFetch_nativeWord' in nets:
+        low,high='FazyFetch_firstHalf','FazyFetch_nativeWord'
+        if [len(nets[k]['bits']) for k in (low,high)] != [16,32]:
+            raise ValueError('Unexpected decompressor inputs')
+        return low,high
+    high = line(t,'execute_NATIVE')
     low, = [k for k in re.findall(r'\b\w+\b',line(t,high))
             if k in nets and len(set(nets[k]['bits']))==16 and len(nets[k]['bits'])==16]
     if nets[high]['bits'] != nets['execute_NATIVE']['bits']:

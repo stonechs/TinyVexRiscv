@@ -30,10 +30,12 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
       val fetch = pipeline.service(classOf[FazyFetch])
       drive(execute, PC, execute.input(fetch.SHARED_PC).asBits)
-      // RV32C has no OP with bit 25 set. Decode the M class in parallel
-      // with the compressed fields, including native unsupported encodings.
-      val m = if (fetch.compressed) execute.input(fetch.NATIVE) else di
-      val major = if (fetch.compressed) m(6) ## m(4) ## m(2) ## (m(5) ^ m(3)) else op
+      // C2 shares the expanded instruction and major opcode with the
+      // integer decoder. RV32C never expands to an OP with bit 25 set.
+      // Other RVC profiles retain their parallel native control path.
+      val nativeControl = fetch.compressed && !fetch.expandedMul
+      val m = if (nativeControl) execute.input(fetch.NATIVE) else di
+      val major = if (nativeControl) m(6) ## m(4) ## m(2) ## (m(5) ^ m(3)) else op
       val oddOp = major === B"0101" && m(25)
       val unsupported = m(31 downto 26).orR || m(14)
       // Decode the major directly. OP with bit 25 set is either a
@@ -107,7 +109,7 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
         else i(11 downto 7).orR
       // Preserve the original expression (and thus the generated RTL
       // digest) for the reference layout and the immediate-only build.
-      val keepExpression = fetch.stepName.isEmpty || fetch.stepName == "a"
+      val keepExpression = fetch.stepName.isEmpty || fetch.stepName == "a" || fetch.expandedMul
       val writes = if (direct) {
         val nAlu = !major(3) && major(2) && !oddOp
         shortCtrl(0) || nAlu || major(3 downto 1) === B"101" || isLoad || mul

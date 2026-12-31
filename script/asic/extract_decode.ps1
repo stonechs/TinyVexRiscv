@@ -13,7 +13,7 @@ if (Test-Path -LiteralPath $OutputDirectory) {
     throw "Use a fresh directory for this build: $OutputDirectory"
 }
 $raw = Join-Path $OutputDirectory 'raw'
-$profile = @{VEX_FF50='state6'; VEX_RVC_RF25='0'; VEX_COMPRESSED='1'; VEX_RVC_STEP=''; VEX_IRQ_STAGE=''}
+$profile = @{VEX_FF50='state6'; VEX_RVC_RF25='0'; VEX_COMPRESSED='1'; VEX_RVC_STEP='m'; VEX_IRQ_STAGE=''}
 $previous = @{}
 foreach ($key in @($profile.Keys) + @('VEX_OUT','VEX_BOOT_HEX')) {
     $previous[$key] = [Environment]::GetEnvironmentVariable($key)

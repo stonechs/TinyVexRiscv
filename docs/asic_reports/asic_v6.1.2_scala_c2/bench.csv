@@ -1,0 +1,11 @@
+design,firmware,cycles,retired,multiplies,raw,dspRaw
+original,o3_coremark,700598,250881,9468,0,0
+original,o3_dhrystone_100,73826,36213,0,0,0
+plain,o3_coremark,700598,250881,9468,0,0
+plain,o3_dhrystone_100,73826,36213,0,0,0
+c4,o3_coremark,700598,250881,9468,0,0
+c4,o3_dhrystone_100,73826,36213,0,0,0
+d1,o3_coremark,700598,250881,9468,0,0
+d1,o3_dhrystone_100,73826,36213,0,0,0
+d2,o3_coremark,700598,250881,9468,0,0
+d2,o3_dhrystone_100,73826,36213,0,0,0

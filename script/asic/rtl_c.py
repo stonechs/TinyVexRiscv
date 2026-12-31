@@ -90,9 +90,6 @@ def logic(t,key):
         tail=old[old.index('((! execute_FazySrc_inst[2])'):]
         assert 'useA_2' in tail
         return change(t,k,old[:-len(tail)]+'(!execute_INSTRUCTION[2] && !(execute_FazyAlu_lo || execute_FazyAlu_hi)))))')
-    if key=='mul':
-        t=change(t,'FazyPipeline_oddOp',"(FazyPipeline_op == 4'b0101 && execute_INSTRUCTION[25])")
-        return change(t,'FazyPipeline_unsupported','(|execute_INSTRUCTION[31:26] || execute_INSTRUCTION[14])')
     if key=='upper':
         # Inspect normalized native T directly, H already uses decompressed fields.
         t=change(t,'FazyPipeline_oddOp',"(FazyPipeline_op == 4'b0101 && execute_NATIVE[25])")

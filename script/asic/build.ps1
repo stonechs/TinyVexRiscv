@@ -2,7 +2,7 @@ param(
   [switch]$InterruptEnable,
   [switch]$CompressedEnable,
   [switch]$RvcRf25,
-  [ValidatePattern('^a?b?c?d?$')][string]$RvcStep,
+  [ValidatePattern('^(a?b?c?d?|m)$')][string]$RvcStep,
   [string]$RvcGuide,
   [switch]$ReferenceRoute,
   [ValidateSet('base','a','ab','abc')][string]$IrqStage,

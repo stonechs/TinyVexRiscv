@@ -12,10 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
 from auto_decode import prepare, run
 from auto_c_fields import inputs, extract, bind, declare_first, unpack, Diagram
 from rtl_c_lut import emit
-from rtl_c import change
+from rtl_c import change, solve
 from auto_c_care import check_progress, instrument, NAMES
 from care_ports import line
-from rtl_c import solve, logic
 from symbol_care import count
 
 
@@ -50,7 +49,7 @@ def test(root, out):
     raw=root/'raw'
     gold=(raw/'MuraxJtag.v').read_text()
     manifest=json.loads((out/'manifest.json').read_text())
-    assert list(manifest)==['plain','mul','c4','mul_c4','d1','d2']
+    assert list(manifest)==['plain','c4','d1','d2']
     # Spinal emits LF while Python on Windows emits CRLF.
     assert (out/'plain/MuraxJtag.v').read_text()==gold
     assert manifest['d1']==manifest['d2'] and manifest['d1']['changed']==['inst[5]']
@@ -58,6 +57,8 @@ def test(root, out):
         file=out/key/'MuraxJtag.v'
         assert hashlib.sha256(file.read_bytes()).hexdigest()==row['sha256']
         rtl=file.read_text()
+        for signal in ('FazyPipeline_oddOp','FazyPipeline_unsupported','FazyPipeline_mul'):
+            assert line(rtl,signal)==line(gold,signal),signal
         declared=set()
         for match in re.finditer(r'\b(wire )?(c4_\w+)\b',rtl):
             if match[1]:
@@ -75,6 +76,16 @@ def test(root, out):
     single=certify(care,'single',b)
     joint=certify(care,'joint',b)
     assert all(b.lut(2,pair)==0 for pair in zip(single,joint,strict=True))
+    # The consumer miter may switch only the three field assignments.
+    # Even a logically redundant change to multiplier control must fail.
+    signal='FazyPipeline_oddOp'
+    try:
+        instrument(work/'outside',change(gold,signal,'('+line(gold,signal)+')'),raw,gold)
+    except ValueError as exc:
+        assert 'outside the C-stage cut' in str(exc)
+    else:
+        raise AssertionError('Multiplier rewrite accepted')
+    print('PASS multiplier control is outside the optimization boundary')
     # Reject a live instruction bit fault.
     rtl=(out/'d2/MuraxJtag.v').read_text()
     fault=change(rtl,'execute_FazySrc_lowImm',line(rtl,'execute_FazySrc_lowImm')+" ^ 5'b00001")
@@ -98,9 +109,9 @@ def test(root, out):
     prepare(src,work/'ab')
     m,fields=extract(work/'ab',work/'fields')
     net,roots=bind(work/'fields',fields)
-    variant=emit(logic(rename(gold),'mul'),net,roots,change,*inputs(rename(gold),m))
+    variant=emit(rename(gold),net,roots,change,*inputs(rename(gold),m))
     variant=declare_first(variant)
-    assert variant==rename((out/'mul_c4/MuraxJtag.v').read_text())
+    assert variant==rename((out/'c4/MuraxJtag.v').read_text())
     instrument(work/'rename',variant,work,rename(gold))
     print('PASS regenerated C4 after temporary and instance renaming')
     if (out/'routed.csv').exists():

@@ -54,6 +54,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
   val stepName = if (compressed) sys.env.getOrElse("VEX_RVC_STEP","") else ""
+  val expandedMul = stepName == "m"
   val directImm = stepName.contains("a")
   val directCtrl = stepName.contains("b")
   val compactRf = stepName.contains("c")
@@ -126,6 +127,12 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           (banks(31 downto 16) & B((15 downto 0) -> reverse))
         else first & B((15 downto 0) -> !short)
         val native = high ## nativeLow
+        if (expandedMul) {
+          // The expanded OP decoder no longer consumes NATIVE directly.
+          // Keep stable names for the two combinational decompressor inputs.
+          first.setName("FazyFetch_firstHalf")
+          native.setName("FazyFetch_nativeWord")
+        }
         execute.insert(NATIVE) := native
         val fields = new FazyRvc(first, native, banks, base(1))
         if (directImm) execute.insert(IMM_LOW) := fields.immediate
