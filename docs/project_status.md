@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.2 Espresso 联合化简
+
+2026-12-31，`exp/asic612-espresso` 基于 `7ddcc96d`。[Espresso 73 路联合化简](asic_reports/asic_v6.1.2_espresso.md) 的独立映射最小 243 LUT，未通过 RF25。保留上轮多级网络并替换四个函数后仍是 182 LUT，CPU / 整机 451 / 680 LUT、284 / 435 CLS，译码等效 27.882 MHz，整机 16.104 MHz。距 170 LUT 仍差 12。十份网表 SAT 及 20 项布线仿真通过，参考 RTL 跑分已复测。未调整物理布局策略，未改正式设计或上板。
+
 ## 2026-12-31 AsicNano V6.1.2 全输入域联合化简
 
 2026-12-31，`exp/asic612-symbol` 基于 `0b598560`。[73 输出全输入域化简](asic_reports/asic_v6.1.2_symbol.md) 取消 59 类限制。严格等价 186 LUT，使用已证无关项时 182 LUT 通过 RF25，183 LUT 版 CPU / 整机 452 / 681 LUT、283 / 426 CLS，译码等效 27.512 MHz。最小 180 LUT 未通过 RF25，未达 170。八份网表的 SAT 和 16 项仿真通过，参考 RTL 跑分已复测。未上板，未改正式设计。

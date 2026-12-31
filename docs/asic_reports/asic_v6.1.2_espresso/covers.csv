@@ -1,0 +1,14 @@
+profile,cover,rows,on_cubes,input_literals,output_links,shared_on_cubes
+all,input,8350,3332,35735,3855,388
+all,joint,292,292,1628,715,132
+strict,input,6415,3258,32527,3896,395
+strict,joint,325,325,1943,1235,176
+pins,fast,299,299,1642,688,127
+pins,input,8384,3364,36027,3887,388
+pins,joint,293,293,1632,729,130
+pins,ness,293,293,1632,729,130
+pins,nunwrap,294,294,1632,735,125
+pins,strong,292,292,1632,746,136
+guard,input,8425,3397,36326,3917,390
+guard,joint,305,305,1728,761,143
+guard,quick,312,312,1757,742,142

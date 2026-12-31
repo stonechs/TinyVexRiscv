@@ -1,5 +1,9 @@
 # 已验证工具链
 
+## 2026-12-31 AsicNano V6.1.2 Espresso
+
+实验工作树内的 `build/esp/espresso.exe` 为 [Berkeley Espresso 2.3 移植源码](https://github.com/classabbyamp/espresso-logic/tree/85265139e9598852f9388d293658a1977a829a01) 的 Windows x64 构建。MinGW-w64 GCC 16.2.0，`-std=gnu89 -O2 -fcommon -I.`。用 `script/asic/espresso_build.py` 校验归档 SHA-256，局部适配资源计时和随机接口，使用系统 strdup。未安装至系统 PATH。验证包括 32 输入、73 输出 PLA 的 F/D/R 集合读回、Espresso 默认和 -efast 的逐位 BDD 检查、ABC CEC 与布线后 Yosys SAT。详见[命令和数据](asic_reports/asic_v6.1.2_espresso.md)。
+
 ## 2026-12-30 AsicNano V6.0.41 指令验证
 
 四个测试集的提交与归档 SHA-256 见 [upstream.json](../tests/asic/isa/upstream.json)，由 `python -B tests/asic/isa/fetch.py` 放入本工作树的 `third_party`。使用 Python 3.12.10、xPack riscv-none-elf-gcc 15.2.0-1、OSS CAD Suite 20261118 的 Icarus 和 Yosys 0.71+50，以及 Gowin Education 1.9.11.03 的 GW1N prim_sim.v 和 Programmer。仿真与 SAT 子进程将 OSS CAD Suite 的 bin、lib 依次放到 PATH 首位，避免加载冲突的 DLL。未改变系统 PATH。

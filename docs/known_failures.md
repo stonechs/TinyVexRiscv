@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2026-12-31 AsicNano V6.1.2 译码输出合并
+
+直接将 `pins/joint_shared_resub.blif` 送入 `symbol_route.py` 时，Gowin 把 ABC 的 O39、O55、O63 直连合并，边界只余 70 路。第一次局部重写后 O49 也被合并，只余 69 路。以上结果均弃用。用 `espresso_io.py` 重构独立输出，再检查 73 路、278 个外部负载、锥外连接和下游 SAT。详见[实验报告](asic_reports/asic_v6.1.2_espresso.md)。
+
 ## 2026-12-30 AsicNano V6.0.41 指令测试
 
 默认 PC13 版保留以下两项原始失败。仅 `--profile asicnano-pc13` 对已核对的固件和失败特征应用项目豁免。[验收范围、执行轨迹和复现命令](asic_reports/asic_v6.0.41_isa.md)。

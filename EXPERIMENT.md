@@ -1,5 +1,7 @@
 # AsicNano V6.1.2 压缩指令基线
 
+2026-12-31，`exp/asic612-espresso` 基于 `7ddcc96d`。[Espresso 73 路联合化简](docs/asic_reports/asic_v6.1.2_espresso.md) 的独立映射最小 243 LUT，未通过 RF25。保留上轮多级网络并替换四个函数后仍是 182 LUT，CPU / 整机 451 / 680 LUT、284 / 435 CLS，译码等效 27.882 MHz，整机 16.104 MHz。距 170 LUT 仍差 12。十份网表 SAT 及 20 项布线仿真通过，参考 RTL 跑分已复测。未调整物理布局策略，未改正式设计或上板。
+
 2026-12-31，`exp/asic612-symbol` 基于 `0b598560`。[73 输出全输入域化简](docs/asic_reports/asic_v6.1.2_symbol.md) 取消 59 类限制。严格等价 186 LUT，使用已证无关项时 182 LUT 通过 RF25，183 LUT 版 CPU / 整机 452 / 681 LUT、283 / 426 CLS，译码等效 27.512 MHz。最小 180 LUT 未通过 RF25，未达 170。八份网表的 SAT 和 16 项仿真通过，参考 RTL 跑分已复测。未上板，未改正式设计。
 
 2026-12-31，`exp/asic612-word` 基于 `e925c432`。[73 位译码实验](docs/asic_reports/asic_v6.1.2_word.md) 在交换后消去 PC[1]，按低两位分域。逐位等价 163 + 34 = 197 LUT，CPU / 整机 466 / 695 LUT、295 / 444 CLS，译码等效 25.637 MHz。只放宽 C.J 和 C.JAL 三个位可到 196 LUT。两版独立 SAT 及布线网表仿真通过，参考 RTL 跑分已复测。含交换未达 170 LUT。未上板，未合入正式分支。
