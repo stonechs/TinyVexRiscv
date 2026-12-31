@@ -1,8 +1,36 @@
 # AsicNano V6.1.2 译码优化 C1 至 C4
 
-2026-12-31，实验分支 `exp/asic612-rtl-c`，基于 [RTL 输出及阶段分析](asic_v6.1.2_rtl_ab.md) 的 `b9b9a2e3`。测试对象是相同的 V6.1.2 `ahi_ref` 生成 RTL，PC13、RVC 开、IRQ 关。仅修改实验副本中的 Verilog 表达式及 LUT 映射，没有调整 Scala、约束、器件、引脚、PLL、布局、布线选项或种子。
+2026-12-31，实验分支 `exp/asic612-rtl-c`，基于 [RTL 输出及阶段分析](asic_v6.1.2_rtl_ab.md) 的 `b9b9a2e3`。原 45 组以 V6.1.2 的 `ahi_ref` 为起点，补测 5 组加入未经真值表改写的原版 RTL，PC13、RVC 开、IRQ 关。仅修改实验副本中的 Verilog 表达式及 LUT 映射，没有调整 Scala、约束、器件、引脚、PLL、布局、布线选项或种子。
 
-**本轮通过验收的最小完整译码为 182 LUT，距目标 170 还差 12。** 相对本轮重跑的 204 LUT 基准，`mul-lutifs` 节省 22 个译码 LUT，CPU / 整机节省 16 / 19 LUT。此前[固定 73 输出方案 rfast](asic_v6.1.2_symbol.md) 已经达到 182，CPU / 整机还比本轮少 2 / 3 LUT。本轮的优势是有多种 CLS 和时序取舍，未刷新 LUT 纪录。
+**本轮通过验收的最小完整译码为 182 LUT，距目标 170 还差 12。** 以未使用真值表的 V6.1.2 原版为准，单独引入 C4 真值表节省 14 个译码 LUT，CPU / 整机节省 12 / 24 LUT。再改乘法判断后，累计节省 24 个译码 LUT，CPU / 整机节省 23 / 32 LUT。此前[固定 73 输出方案 rfast](asic_v6.1.2_symbol.md) 已经达到 182，CPU / 整机还比本轮少 2 / 3 LUT。本轮的优势是有多种 CLS 和时序取舍，未刷新 LUT 纪录。
+
+## 无真值表与真值表的直接对照
+
+补测基于 [V6.1.2 原版](asic_v6.1.2_rvc_e.md) 的 `asic-v6.1.2`（`ca3c0dff`）。这里的「无表」指保留 FazyRvc 的字段和布尔表达式，由 Gowin 自动映射。「有表」指 C4 将联合化简得到的真值函数显式映射成多级 LUT4。两者都支持 RVC，都有半字交换，也都使用 FPGA LUT。C2 在这里特指 `mul`，只改变判断乘法所用的字段来源。
+
+以下四组均直接从原版 RTL 生成，未先改 RF25 或 opcode。使用相同的 place 2、route 1、16 MHz 系统约束、20 ns 读地址约束，均未指定 CPU 位置。每个双列数值按 CPU / 整机排列。完整译码含半字交换，扩展译码另计依赖指令和阶段的 LUT。
+
+| V6.1.2 同配置 | 完整 / 扩展译码 LUT | LUT | CLS | MUX | LUT+ALU+MUX | 译码等效 / 整机 MHz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 原版，无表 | 206 / 230 | 476 / 715 | 310 / 452 | 99 / 123 | 607 / 905 | 25.069 / 18.214 |
+| 仅加 C4 真值表 | 192 / 213 | 464 / 691 | 297 / 434 | 99 / 123 | 595 / 881 | 26.937 / 17.126 |
+| 仅改 C2 乘法判断，无表 | 233 / 259 | 511 / 746 | 319 / 466 | 98 / 122 | 641 / 935 | 25.328 / 16.000 |
+| C2 + C4 真值表 | **182 / 207** | **453 / 683** | **287** / 436 | 99 / 123 | **584 / 873** | **27.293** / 16.804 |
+
+四组的 FF 均为 50 / 178，ALU 32 / 67，BSRAM 2 / 8，DSP 0 / 0。10 根寄存器读地址线始终在纯译码内。详见[补测资源和验证记录](asic_v6.1.2_rtl_c/no_table.csv)。
+
+| 如何计算收益 | 完整译码 LUT | CPU / 整机 LUT | CPU / 整机 CLS | 译码等效 / 整机 MHz 变化 |
+| --- | ---: | ---: | ---: | ---: |
+| 原版 → 仅 C4，隔离真值表 | −14 | −12 / −24 | −13 / −18 | +1.868 / −1.088 |
+| 仅 C2 → C2 + C4，保持新乘法判断 | −51 | −58 / −63 | −32 / −30 | +1.965 / +0.804 |
+| 仅 C4 → C2 + C4，隔离后续乘法改动 | −10 | −11 / −8 | −10 / +2 | +0.356 / −0.322 |
+| 原版 → C2 + C4，全部改动 | −24 | −23 / −32 | −23 / −16 | +2.224 / −1.410 |
+
+**按原版乘法判断，真值表单项节省译码 6.8%、CPU 2.5%、整机 3.4% 的 LUT。** 单改 C2 在原版上增加了 35 / 31 个 LUT，因此第二行从一个较大的电路起算。两项效果相互影响，不能把 51 个译码 LUT 当作相对原版的节省。组合方案相对原版少 11.7% 的译码 LUT，整机 Fmax 下降 1.410 MHz。若优先整机 CLS，四组中只做 C4 最小。
+
+**与此前数字的关系。** 原版普通布线的 310 / 452 CLS 与正式版经过位置压紧和 route 2 的 276 / 427 CLS 分开统计。正式版同为 476 / 715 LUT，整机 17.239 MHz。组合方案在普通布线下比正式版多 11 / 9 CLS。没有对组合方案重新做物理优化，不能由同配置下的 CLS 节省推断会低于正式版。
+
+另外复跑了只做过 [RF25 逻辑改动](asic_v6.1.2_rf25.md) 的无表对照，译码 209，CPU / 整机 480 / 717 LUT、299 / 443 CLS。下文的 `base` 是在此之上[再改写 opcode 位 4、5、6](asic_v6.1.2_dc.md) 的 `ahi_ref`，译码 204，CPU / 整机 469 / 702 LUT。由此得到的 22 个译码 LUT 降幅只适用于上一轮起点。直接从原版生成的 C4 及 C2 + C4 资源和时序分别与原实验的 lutifs 和 mul-lutifs 一致。
 
 ## 各步独立测量
 
@@ -10,7 +38,7 @@
 
 | 步骤及变体 | 完整译码 | 扩展 | CPU / 整机 LUT | CPU / 整机 CLS | RF 等效 / 整机 MHz |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| base | 204 | 227 | 469 / 702 | 303 / 437 | 26.801 / 16.068 |
+| base（ahi_ref） | 204 | 227 | 469 / 702 | 303 / 437 | 26.801 / 16.068 |
 | C1 a，RS1 与 RD | 196 (−8) | 250 | 499 / 734 | 318 / 459 | 25.482 / 16.200 |
 | C1 b，RS2 与 RD | 191 (−13) | 253 | 502 / 737 | 319 / 459 | 25.016 / 16.093 |
 | C2 reg，复用 split | 204 (0) | 227 | 469 / 702 | 303 / 437 | 26.801 / 16.068 |
@@ -36,7 +64,7 @@ C2 单独测试逻辑指令 useA、乘法、移位、寄存器操作数选择、
 
 | 方案 | 完整 / 扩展 LUT | CPU / 整机 LUT | CPU / 整机 CLS | LUT+ALU+MUX | RF 裕量 ns | RF 等效 / 整机 MHz |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| base | 204 / 227 | 469 / 702 | 303 / 437 | 600 / 892 | +1.344 | 26.801 / 16.068 |
+| base（ahi_ref） | 204 / 227 | 469 / 702 | 303 / 437 | 600 / 892 | +1.344 | 26.801 / 16.068 |
 | mul-lut | 184 / 212 | 457 / 690 | 285 / 438 | 588 / 880 | +0.391 | 25.498 / 19.132 |
 | mul-luti | 184 / 209 | 455 / 685 | **280** / 429 | 586 / 875 | +2.639 | 28.800 / 18.122 |
 | mul-lutis | 183 / 208 | 454 / 684 | 284 / **426** | 585 / 874 | +1.198 | 26.593 / 19.062 |
@@ -44,7 +72,7 @@ C2 单独测试逻辑指令 useA、乘法、移位、寄存器操作数选择、
 | branch-mul-lutis | 182 / **205** | 456 / 688 | 286 / 434 | 587 / 878 | +0.314 | 25.399 / 17.297 |
 | 历史 rfast | 182 / 未复测 | 451 / 680 | 283 / 434 | 582 / 870 | +1.195 | 26.589 / 16.016 |
 
-本轮 45 组的 CPU / 整机固定为 FF 50 / 178，ALU 32 / 67，MUX 99 / 123，BSRAM 2 / 8，DSP 0 / 0。CPU CLS 包含共享位置，整机 CLS 取工具总数。最小 LUT 版本的 10 根读地址线都留在纯指令边界。其 57 个布线边界输出是自动映射后的跨界连线数，不能与 RTL 的 66 个不同函数或旧边界 73 根直接比较。选择最低 LUT 时保留历史 rfast，若优先 CPU CLS，可评估 mul-luti。只比本轮的后两种映射时，mul-lutis 比 mul-lutifs 多 1 LUT，换来整机少 10 CLS、Fmax 高 2.258 MHz。
+原实验 45 组的 CPU / 整机固定为 FF 50 / 178，ALU 32 / 67，MUX 99 / 123，BSRAM 2 / 8，DSP 0 / 0。CPU CLS 包含共享位置，整机 CLS 取工具总数。最小 LUT 版本的 10 根读地址线都留在纯指令边界。其 57 个布线边界输出是自动映射后的跨界连线数，不能与 RTL 的 66 个不同函数或旧边界 73 根直接比较。选择最低 LUT 时保留历史 rfast，若优先 CPU CLS，可评估 mul-luti。只比本轮的后两种映射时，mul-lutis 比 mul-lutifs 多 1 LUT，换来整机少 10 CLS、Fmax 高 2.258 MHz。
 
 ## 验证
 
@@ -54,7 +82,40 @@ C2 单独测试逻辑指令 useA、乘法、移位、寄存器操作数选择、
 
 [跑分原始计数](asic_v6.1.2_rtl_c/bench.json)来自生成 RTL 的 Verilator 仿真，使用同一固件。base、mul-luti、mul-lutis、mul-lutifs 的 CoreMark Zmmul `-O3` 都为 700,598 周期、250,881 条退休指令、9,468 次乘法、1.427352 CoreMark/MHz。Dhrystone 100 均为 73,826 周期、36,213 条退休指令、0.770937 DMIPS/MHz。按各自整机 Fmax 折算，四组依次为 22.935、25.866、27.208、23.985 CoreMark。候选跑分为控制编译开销，将本地仿真库中的 LUT 原语换成 INIT 索引，LUT1 至 LUT8 每种以 4 个 INIT 掩码穷举输入对照原模型。综合、布线及网表仿真保留原库。没有上板，没有按 27 MHz 报整机分数，也未将 Gowin 原语面积换算为 ASIC GE。
 
-## 复现
+### 补测验证与复现
+
+五份 RTL 均通过 Yosys SAT 对照、时序审计和布线后 IRAM / RVC 仿真。以原版为参考比较 C2、C4 和组合方案，原版和 RF25 再与 ahi_ref 对照。使用相同固件和下文的 Verilator 仿真方法，五组 CoreMark Zmmul `-O3` 均为 700,598 周期、1.427352 CoreMark/MHz，Dhrystone 100 均为 73,826 周期、0.770937 DMIPS/MHz。按原版、仅 C4、仅 C2、C2 + C4 的整机 Fmax 分别折算为 25.998、24.445、22.838、23.985 CoreMark。未上板。
+
+原版输入文件取自 `../asic612-rf25/build/replay_base/MuraxJtag.v`，与 `../asic611-cls/build/compact16/MuraxJtag.v` 逐字节相同。RF25 取自 `../asic612-dc/build/ref/MuraxJtag.v`。在下文原实验复现命令生成 base 后，可在根目录将以下 Python 片段交给 `python -B -` 重跑补测。网表测试及跑分同下文，使用各自的设计目录。
+
+```python
+import sys, shutil
+from pathlib import Path
+sys.path.insert(0, 'script/asic')
+from rtl_c import make, solve, read_gold
+from rvc_dc_route import build
+from phase_stats import report
+base, out = Path('build/recheck/base'), Path('build/recheck_no_table')
+gold = read_gold(base)
+orig = Path('../asic612-rf25/build/replay_base/MuraxJtag.v').read_text()
+rf = Path('../asic612-dc/build/ref/MuraxJtag.v').read_text()
+cases = {'v612': orig, 'rf25': rf}
+for key in ('mul', 'lutifs', 'mul-lutifs'):
+    cases['v612-' + key] = make(orig, key)
+for name, text in cases.items():
+    d = out / name
+    d.mkdir(parents=True)
+    shutil.copytree(base / 'rtl', d / 'rtl')
+    for f in ['build_gowin.tcl', 'MuraxV4.8.44.gprj', 'gw_jtag.v',
+              *[p.name for p in base.glob('MuraxJtag.v*.bin')]]:
+        shutil.copy2(base / f, d / f)
+    (d / 'MuraxJtag.v').write_text(text)
+    solve(gold if name in ('v612', 'rf25') else orig, text, d)
+    build(d)
+report(base, [out])
+```
+
+## 原 45 组复现
 
 在本工作树根目录使用 PowerShell。基准为 [DC 实验](asic_v6.1.2_dc.md) 的普通 ahi_ref 工程，Gowin 1.9.11.03 Education、GW1NSR-LV4CQN48PC6/I5。使用空的输出目录，脚本不覆盖已有测量。以下命令按 C1 至 C4 顺序重跑，最后一组是交叉验证。
 
