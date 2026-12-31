@@ -1,5 +1,7 @@
 # AsicNano V6.1.2 压缩指令基线
 
+2026-12-31，`exp/asic612-symbol` 基于 `0b598560`。[73 输出全输入域化简](docs/asic_reports/asic_v6.1.2_symbol.md) 取消 59 类限制。严格等价 186 LUT，使用已证无关项时 182 LUT 通过 RF25，183 LUT 版 CPU / 整机 452 / 681 LUT、283 / 426 CLS，译码等效 27.512 MHz。最小 180 LUT 未通过 RF25，未达 170。八份网表的 SAT 和 16 项仿真通过，参考 RTL 跑分已复测。未上板，未改正式设计。
+
 2026-12-31，`exp/asic612-word` 基于 `e925c432`。[73 位译码实验](docs/asic_reports/asic_v6.1.2_word.md) 在交换后消去 PC[1]，按低两位分域。逐位等价 163 + 34 = 197 LUT，CPU / 整机 466 / 695 LUT、295 / 444 CLS，译码等效 25.637 MHz。只放宽 C.J 和 C.JAL 三个位可到 196 LUT。两版独立 SAT 及布线网表仿真通过，参考 RTL 跑分已复测。含交换未达 170 LUT。未上板，未合入正式分支。
 
 2026-12-31，`exp/asic612-phase` 基于 `aa5b8eb8`。[分阶段 MUX 实验](docs/asic_reports/asic_v6.1.2_phase.md) 把 ID、EX、MEM 及后级选路纳入真值表。42 个方案含对照，另复建两次。xbcq 纯译码 204 → 170 LUT，含阶段控制 227 → 242 LUT，CPU / 整机 487 / 723 LUT、312 / 448 CLS。三拍形式化、四项仿真及跑分通过。实验豁免 SYSTEM 与 C.EBREAK。整机面积增加，保留原版，未上板。

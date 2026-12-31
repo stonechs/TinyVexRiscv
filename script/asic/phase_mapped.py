@@ -11,7 +11,7 @@ from rvc_dc_proof import yosys
 from phase_table import EVENT
 
 
-def observe(base,out):
+def observe(base,out,full=False):
     out.mkdir(parents=True,exist_ok=False)
     v,pc,g,users=cone(base)
     keys=sorted(users)
@@ -88,6 +88,11 @@ def observe(base,out):
         (mem && write_diff) || (fetch && pc_diff));
     endmodule
     """
+    if full:
+        top=top.replace("h!=16'h9002 && h[6:0]!=7'h73","1'b1")
+        assert "assign bad=(1'b1)" in top
+        (out/'mapped.v').write_text(top)
+        return
     (out/'mapped.v').write_text(top)
     yosys(out,'read_verilog mapped.v; hierarchy -top check; proc; flatten; opt; check -assert; '
           'write_smt2 -stbv mapped.smt2','mapped.log')

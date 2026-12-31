@@ -41,6 +41,9 @@ module compare(input [31:0] banks,input half,input [347:0] other,
     assign fail=bad || |(d & ~allow);
 endmodule
 """
+    if mode=='symbolic':
+        # Entire 73-bit difference vector flows into the original downstream model.
+        miter=miter.replace("bad || |(d & ~allow)","bad")
     mask=sum(1<<i for i in (51,68,72)) if mode=='jump' else 0
     (out/'compare.v').write_text(src+a+b+miter.replace('MASK',format(mask,'x')))
     yosys(out,'read_verilog compare.v; hierarchy -top compare; proc; flatten; opt; check -assert; '
