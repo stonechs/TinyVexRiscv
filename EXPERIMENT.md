@@ -1,13 +1,16 @@
-# AsicNano V6.1.1 压缩指令基线
+# AsicNano V6.1.2 压缩指令基线
 
-2026-12-31，`exp/asic610-rvc`。D 的设计提交为 `09f11f4f`，本次补齐补丁版本号、版本标签和回归入口，硬件设计不变。旧标签 `exp/asic610-rvc-baseline` 保留。
+2026-12-31，`exp/asic610-rvc`。E 从 `exp/asic611-cls` 合入，沿用 D 的 RTL。设计提交记录原始改动，版本标签指向 `VERSION` 已同步的提交。旧标签 `exp/asic610-rvc-baseline` 保留。
 
 | 版本 | 主要改动 | CPU / 整机 CLS | 设计提交 | 本地标签 |
 |---|---|---:|---|---|
 | [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 首版可选 RV32C | 320 / 460 | `1b41ee80` | `asic-v6.1.0` |
 | [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | D，半字选择与译码融合 | 302 / 449 | `09f11f4f` | `asic-v6.1.1` |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | E，物理布局及布线优化 | 276 / 427 | `6e6f6a27` | `asic-v6.1.2` |
 
-均为 PC13、RVC 开启、IRQ 关闭、16 MHz 分阶段约束的布局结果。压缩指令仍默认关闭。以下为首版实验记录。
+均为 PC13、RVC 开启、IRQ 关闭、16 MHz 分阶段约束的布局结果。压缩指令仍默认关闭。无中断时 `./script/asic/build.ps1 -CompressedEnable -SkipArea` 自动生成 D 参考布局并执行 E，最终输出为 `build/asic_v612_rvc_e_soc`。开启中断时仍使用 D 的单独构建流程。板级 PLL 保持 27 MHz，未上板。
+
+以下为首版实验记录。
 
 ## 目标与基线
 

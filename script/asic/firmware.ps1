@@ -14,7 +14,7 @@ $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 if ($CompressedEnable) {
   if ($Rv32i -or $PcWidth -ne 13) { throw 'RVC runs require PC13 and Zmmul' }
-  $widthSuffix = '_rvc_d'
+  $widthSuffix = '_rvc_e'
 } elseif ($ReferenceRoute) { $widthSuffix = '_ref' }
 $design = "$root/build/asic_v${number}${widthSuffix}_soc"
 $arch = if ($CompressedEnable) { 'rv32ic_zmmul' } elseif ($Rv32i) { 'rv32i' } else { 'rv32i_zmmul' }

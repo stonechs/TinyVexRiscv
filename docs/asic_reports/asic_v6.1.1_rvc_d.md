@@ -1,6 +1,6 @@
 # AsicNano V6.1.1 压缩指令基线 D
 
-设计提交 `09f11f4f`，版本标签 `asic-v6.1.1`。版本补录保留原始设计提交和历史构建。
+设计提交 `09f11f4f`，版本标签 `asic-v6.1.1`。复现下文命令请使用该标签。后续版本见 [V6.1.2 方案 E](asic_v6.1.2_rvc_e.md)。
 
 2026-12-31，`exp/asic610-rvc`。用 `-CompressedEnable` 直接启用方案 D，默认仍关闭。对照为[上一版 RVC 基线](asic_v6.1.0_rvc.md) `1b41ee80`，旧标签 `exp/asic610-rvc-baseline` 保留。D 来自 `exp/asic610-opt` 的 `fbe4edd2`。本次仅引入 D 所需的半字选择与译码改动，保留原有 PC 与执行 ALU 的复用方式。
 

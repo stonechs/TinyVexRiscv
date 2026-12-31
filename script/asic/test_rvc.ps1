@@ -8,16 +8,15 @@ $oldPath = $env:PATH
 $prim = "$GowinIde/simlib/gw1n/prim_sim.v"
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
-$prefix = "build/asic_v${number}_rvc_d"
+$prefix = "build/asic_v${number}_rvc"
 Push-Location $root
 try {
   $env:PATH = "$Suite/bin;$Suite/lib;$oldPath"
   foreach ($name in 'rvc_iram_tb','rvc_wrap_tb','irq_state6_tb','routed_iram_tb','routed_rvc_tb') {
     $test = "$root/tests/asic/$name.v"
     $routed = $name.StartsWith('routed_')
-    $dir = if ($routed) { "${prefix}_phase16" }
-           elseif ($name -eq 'irq_state6_tb') { "${prefix}_irq_soc" }
-           else { "${prefix}_soc" }
+    $dir = if ($name -eq 'irq_state6_tb') { "${prefix}_d_irq_soc" }
+           else { "${prefix}_e_soc" }
     [string[]]$files = if ($routed) { @("$dir/impl/pnr/MuraxV4.vo", "$dir/gw_jtag.v") }
              else { @("$dir/MuraxJtag.v") }
     & iverilog -g2012 -DSYNTHESIS -DRVC_TEST -s $name -o "$dir/$name.vvp" @files $prim $test

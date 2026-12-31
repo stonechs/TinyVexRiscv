@@ -1,6 +1,8 @@
 param(
   [switch]$InterruptEnable,
   [switch]$CompressedEnable,
+  [ValidatePattern('^a?b?c?d?$')][string]$RvcStep,
+  [string]$RvcGuide,
   [switch]$ReferenceRoute,
   [ValidateSet('base','a','ab','abc')][string]$IrqStage,
   [string]$Java = (Get-Command java.exe).Source,
@@ -18,6 +20,12 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+if ($RvcStep) {
+  if (!$CompressedEnable) { throw 'RVC steps require -CompressedEnable' }
+  $RvcStep = $RvcStep.ToLowerInvariant()
+  $suffix = "_$RvcStep$suffix"
+}
+if ($RvcGuide -and (!$RvcStep -or $InterruptEnable)) { throw 'Guide requires a non-IRQ RVC step' }
 $irqOut = $null
 $irqProfile = $null
 if ($CompressedEnable -or $ReferenceRoute) {
@@ -67,6 +75,17 @@ if ($CompressedEnable -or $ReferenceRoute) {
   if (Test-Path -LiteralPath $packedOut) { throw "Output already exists: $packedOut" }
   $name = "${name}_guide"
 }
+# The no-IRQ RVC baseline uses the audited D mapping as placement
+# input. Keep IRQ and individual RTL experiments on their own routes.
+$rvcPacked = $CompressedEnable -and !$InterruptEnable -and !$RvcStep
+if ($rvcPacked) {
+  $prefix = "$root/build/asic_v$($version.Replace('.',''))"
+  $rvcPhase = "${prefix}_rvc_d_phase16"
+  $rvcOut = "${prefix}_rvc_e_soc"
+  foreach ($target in $rvcPhase,$rvcOut) {
+    if (Test-Path -LiteralPath $target) { throw "Output already exists: $target" }
+  }
+}
 $out = "$root/build/$name"
 if ($Reuse25) {
   # Retain legacy output directory names without applying APB-only pins.
@@ -101,11 +120,14 @@ $previousProfile = $env:VEX_FF50
 $previousIrq = $env:VEX_IRQ_STAGE
 try {
   $previousCompressed = $env:VEX_COMPRESSED
+  $previousStep = $env:VEX_RVC_STEP
+  $env:VEX_RVC_STEP = $RvcStep
   $env:VEX_COMPRESSED = [int]$CompressedEnable.IsPresent
   $env:VEX_IRQ_STAGE = $irqProfile
   $env:VEX_FF50 = if ($irqProfile) { 'state6' } elseif ($Ff50) { $Ff50 } else { 'base' }
   & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
 } finally {
+  $env:VEX_RVC_STEP = $previousStep
   $env:VEX_COMPRESSED = $previousCompressed
   $env:VEX_FF50 = $previousProfile
   $env:VEX_IRQ_STAGE = $previousIrq
@@ -119,7 +141,10 @@ if ($irqProfile) {
   }
 }
 if ($CompressedEnable -or $ReferenceRoute) {
-  # Equal placement settings without netlist-specific timing exceptions.
+  # Reuse only the audited SDC. Always re-check its endpoints after routing.
+  if ($RvcGuide) {
+    Copy-Item "$RvcGuide/rtl/murax_tangnano4k_jtag.sdc" "$out/rtl/" -Force
+  }
   $tcl = [IO.File]::ReadAllText("$out/build_gowin.tcl")
   [IO.File]::WriteAllText("$out/build_gowin.tcl",$tcl.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
 } elseif ($Ff50) {
@@ -152,6 +177,22 @@ if ($irqOut) {
 } elseif ($Ff50 -and !$CompressedEnable -and !$ReferenceRoute) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out check
   if ($LASTEXITCODE) { throw 'FF50 mapping or timing check failed' }
+}
+if ($RvcGuide) {
+  & python -B "$PSScriptRoot/state6_timing.py" check $out --mhz 16 --pc-rules rvc
+  if ($LASTEXITCODE) { throw 'RVC timing or constraint audit failed' }
+}
+if ($rvcPacked) {
+  $tool = (Get-Command $Gowin).Source
+  & python -B "$PSScriptRoot/route_state6.py" $out $rvcPhase --mhz 16 --pc-rules rvc --gowin $tool
+  if ($LASTEXITCODE) { throw 'RVC D placement or 16 MHz timing audit failed' }
+  & python -B "$PSScriptRoot/cls_audit.py" "$rvcPhase/impl/pnr" "$rvcPhase/cls.csv"
+  if ($LASTEXITCODE) { throw 'RVC D CLS audit failed' }
+  & python -B "$PSScriptRoot/rvc_compact.py" $rvcPhase $rvcOut --gowin $tool
+  if ($LASTEXITCODE) { throw 'RVC E placement or 16 MHz timing audit failed' }
+  $out = $rvcOut
+  Write-Output "RVC E build: $out"
+  Write-Warning 'RVC E timing checked at 16 MHz. Board PLL remains 27 MHz.'
 }
 if (!$SkipArea) {
   & python -B "$root/script/asic/nangate45.py" $out

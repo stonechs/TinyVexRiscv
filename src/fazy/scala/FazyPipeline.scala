@@ -40,7 +40,10 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       // supported multiply or excluded from normal ALU writeback.
       val running = execute.input(shift.RUNNING)
       val topOrRedirect = if (!Ff50.packed) RegInit(False) else null
-      val memOp = op(3 downto 1) === B"000"
+      val direct = fetch.directCtrl
+      val shortCtrl = if (direct) execute.input(fetch.SHORT_CTRL) else null
+      val nativeMem = if (direct) (m(1 downto 0) === 3 && major(3 downto 1) === B"000") else null
+      val memOp = if (direct) nativeMem || shortCtrl(2 downto 1).orR else op(3 downto 1) === B"000"
       val intOp = op(3 downto 1) === B"010" && !oddOp
       val jump = op(3 downto 1) === B"101"
       val mul = oddOp && !unsupported
@@ -63,11 +66,19 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       ex(SRC_USE_SUB_LESS, sub)
       // Only LUI needs a zero PC slice. Shifts mask the adder's B input in FazySrc.
       ex(src.SRC2_FORCE_ZERO, i(2) && i(5) && !i(6))
-      ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
+      if (direct) {
+        val nativeBranch = ((m(6) && m(3)) || m(4 downto 2) === B"001") ##
+          (m(6) && !m(4) && !m(3))
+        ex(BRANCH_CTRL, nativeBranch | shortCtrl(6 downto 5))
+      } else ex(BRANCH_CTRL, ((i(6) && i(3)) || matches(0x1c,4)) ## matches(0x58,0x40))
       // Keep DIV/REM and other unsupported OP encodings out of writeback.
       ex(shift.IS_MUL, mul)
       val shiftOp = intOp && i(13 downto 12) === B"01"
-      ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
+      if (direct) {
+        val nShift = major(3 downto 1) === B"010" && !oddOp && m(13 downto 12) === B"01"
+        val nativeShift = (nShift && m(14)) ## (nShift && (m(30) || (!m(14) && !m(25))))
+        ex(shift.SHIFT_CTRL, nativeShift | shortCtrl(4 downto 3))
+      } else ex(shift.SHIFT_CTRL, (shiftOp && i(14)) ##
         (shiftOp && (fn30 || (!i(14) && !i(25)))))
       val nextSerial = execute.input(shift.CONTINUE)
       def serialBit(previous: Bool): Bool = {
@@ -90,10 +101,21 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       }
       ex(bus.MEMORY_ENABLE, memOp)
       ex(bus.MEMORY_STORE, i(5))
-      val isLoad = memOp && !op(0)
+      val isLoad = if (direct) (nativeMem && !major(0)) || shortCtrl(2) else memOp && !op(0)
       val aluWrite = !op(3) && op(2) && !oddOp
-      val nonzeroRd = i(11 downto 7).orR
-      ex(REGFILE_WRITE_VALID, nonzeroRd && (jump || aluWrite || isLoad || mul))
+      val nonzeroRd = if (fetch.compactRf) execute.input(fetch.RF_FIELDS)(4 downto 0).orR
+        else i(11 downto 7).orR
+      // Preserve the original expression (and thus the generated RTL
+      // digest) for the reference layout and the immediate-only build.
+      val keepExpression = fetch.stepName.isEmpty || fetch.stepName == "a"
+      val writes = if (direct) {
+        val nAlu = !major(3) && major(2) && !oddOp
+        shortCtrl(0) || nAlu || major(3 downto 1) === B"101" || isLoad || mul
+      } else if (keepExpression) null
+        else jump || aluWrite || isLoad || mul
+      if (keepExpression)
+        ex(REGFILE_WRITE_VALID, nonzeroRd && (jump || aluWrite || isLoad || mul))
+      else ex(REGFILE_WRITE_VALID, nonzeroRd && writes)
 
       // Once DO changes, a new load must not stall the preceding MEM
       // between its falling-edge commit and rising-edge retirement.

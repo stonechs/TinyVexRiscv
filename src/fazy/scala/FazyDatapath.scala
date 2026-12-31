@@ -121,7 +121,9 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val feedback = memory.input(REGFILE_WRITE_DATA)
       // All immediate fields stay live on IRAM DO even across a redirect.
       val split = rawInst(5) && !rawInst(2)
-      val lowImm = Mux(split, rawInst(11 downto 7), rawInst(24 downto 20))
+      val fetch = pipeline.service(classOf[FazyFetch])
+      val lowImm = if (fetch.directImm) input(fetch.IMM_LOW)
+        else Mux(split, rawInst(11 downto 7), rawInst(24 downto 20))
       val inst = rawInst(31 downto 25) ## lowImm ## rawInst(19 downto 0)
       val s1 = input(SRC1_CTRL)
       val a = insert(SRC1)
@@ -141,7 +143,6 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       val regOperand = !inst(2) && inst(5) && (inst(6) || inst(4))
       // JALR uses the normal rs1 + I-immediate path in the target
       // slot. Direct branches and JAL use the PC and redirect offset.
-      val fetch = pipeline.service(classOf[FazyFetch])
       val target = input(fetch.TARGET_PENDING)
       val pcSlot = input(fetch.PC_SLOT)
       val pcBase = input(fetch.PC_BASE).resize(32)

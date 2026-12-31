@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.2 压缩指令基线 E
+
+[方案 E](asic_reports/asic_v6.1.2_rvc_e.md) 的设计提交 `6e6f6a27` 已合入本地 `exp/asic610-rvc`，版本标签 `asic-v6.1.2`。无 IRQ 的 `-CompressedEnable` 构建沿用 D 的 RTL，自动执行 16 MHz 约束审计和布局压紧。CPU / 整机从 302 / 449 降至 276 / 427 CLS，Fmax 17.239 MHz。压缩指令默认关闭。保留旧构建，未合入正式 AsicNano 或推送。详见[版本表](../EXPERIMENT.md)。
+
 ## 2026-12-31 AsicNano V6.1.1 压缩指令基线 D
 
 设计提交 `09f11f4f`，本地标签 `asic-v6.1.1`。`exp/asic610-rvc` 已选用[方案 D](asic_reports/asic_v6.1.1_rvc_d.md)。默认关闭压缩，显式开启后直接采用半字选择和译码融合。16 MHz 下 CPU / 整机为 476 / 715 LUT、50 / 178 FF、302 / 449 CLS，最差建立裕量 +0.938 ns。25 MHz 下仍有 56 个建立违例。两项跑分保持原周期，未上板，未合入正式分支。
