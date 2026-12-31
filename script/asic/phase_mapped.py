@@ -11,11 +11,11 @@ from rvc_dc_proof import yosys
 from phase_table import EVENT
 
 
-def observe(base,out,full=False):
+def observe(base,out,full=False,width=73):
     out.mkdir(parents=True,exist_ok=False)
     v,pc,g,users=cone(base)
     keys=sorted(users)
-    assert len(keys)==73
+    assert len(keys)==width and (full or width==73)
     wires=[]
     leaves={'GND':"1'b0",'VCC':"1'b1",'murax/system_instructionRspValid':'rsp',
             'murax/resetCtrl_systemReset':"1'b0",'loader_status[4]':"1'b0",pc:'half'}
@@ -74,7 +74,7 @@ def observe(base,out,full=False):
                     if x!=y: obs[role].append(f'({a} && {b} && ({x}^{y}))')
     for key,terms in obs.items():
         wires.append('wire '+key+'_diff = '+(' || '.join(terms) or "1'b0")+';')
-    top=f"""module check(input [{len(leaves)}:0] other, input [72:0] flips,input [31:0] banks,
+    top=f"""module check(input [{len(leaves)}:0] other, input [{width-1}:0] flips,input [31:0] banks,
     input [5:0] phase,input rsp,half,output bad,output [2:0] eventno);
     wire [15:0] h=half?banks[31:16]:banks[15:0];
     """+'\n'.join(wires)+"""
@@ -91,6 +91,9 @@ def observe(base,out,full=False):
     if full:
         top=top.replace("h!=16'h9002 && h[6:0]!=7'h73","1'b1")
         assert "assign bad=(1'b1)" in top
+        if width!=73:
+            import json
+            (out/'leaves.json').write_text(json.dumps(leaves))
         (out/'mapped.v').write_text(top)
         return
     (out/'mapped.v').write_text(top)

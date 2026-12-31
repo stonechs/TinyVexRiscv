@@ -18,14 +18,16 @@ def prepare(ref,out):
 class Observer:
     def __init__(self,out,b,ref):
         self.b=b
-        *_,roots=extract(ref,b)
-        self.imm=[roots[k] for k in [40,41,42,43,44,17,18,19,20,21,22,23]+[23]*20]
+        if ref is not None:
+            *_,roots=extract(ref,b)
+            self.imm=[roots[k] for k in [40,41,42,43,44,17,18,19,20,21,22,23]+[23]*20]
         self.graph=json.loads((out/'graph.json').read_text())['modules']['check']
         self.ports={p:d['bits'] for p,d in self.graph['ports'].items()}
         self.order=[]
         sources={q for p in self.graph['ports'].values() if p['direction']=='input' for q in p['bits']}
         drv={}
         for cell in self.graph['cells'].values():
+            if cell['type']=='$scopeinfo':continue
             kind=cell['type'][2:-1]
             t={'MUX':0xca,'AND':8,'OR':14,'XOR':6,'NOT':1}[kind]
             pins=cell['connections']
@@ -53,7 +55,7 @@ class Observer:
                 if len(p)>2:j+=4*a[p[2]]
                 a[w]=t>>j&1
             return a[self.ports['bad'][0]]
-        for i in range(73):
+        for i in range(len(self.ports["flips"])):
             if flips&prev&(1<<i) and bad(flips^(1<<i)):flips^=1<<i
         return flips
 
@@ -78,7 +80,9 @@ class Observer:
                     i,l,h=self.b.nodes[n]
                     n=h if word>>i&1 else l
                 return n
-            if phase&32:
+            if hasattr(self,'vary'):
+                ids,imm=self.vary
+            elif phase&32:
                 ids=[54,95,207,201,196,193,188,183,178,173,168,165,161,159,155,151,147,143,
                      139,135,131,129,125,121,117,113,109,105,101,87,53,52]
                 imm=self.imm[1:]+[self.imm[-1]] if flips>>67&1 else [0]+self.imm[:-1]
@@ -111,7 +115,7 @@ class Observer:
         return result
 
 class Solver:
-    def __init__(self,out,b):
+    def __init__(self,out,b,width=73,other=348):
         self.b=b
         self.cache={0:'false',1:'true'}
         self.p=subprocess.Popen(['z3','-in'],env=env(),stdin=subprocess.PIPE,
@@ -119,7 +123,7 @@ class Solver:
         self.send('(set-logic QF_BV)')
         self.send((out/'mapped.smt2').read_text())
         self.send('(declare-fun s () |check_s|)(assert (|check_h| s))(assert (|check_n bad| s))')
-        for k,n in [('phase',6),('rsp',1),('half',1),('other',348),('flips',73),('banks',32)]:
+        for k,n in [('phase',6),('rsp',1),('half',1),('other',other),('flips',width),('banks',32)]:
             term=f'(|check_n {k}| s)'
             if n==1:term=f'(ite {term} #b1 #b0)'
             self.send(f'(define-fun {k} () (_ BitVec {n}) {term})')

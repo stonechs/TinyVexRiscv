@@ -4,24 +4,27 @@ from pathlib import Path
 from rvc_dc_route import cone
 from rvc_dc_proof import yosys
 
-def logic(folder,name):
+def logic(folder,name,outputs=None):
     v,pc,g,u=cone(folder)
+    keys=sorted(u) if outputs is None else outputs
+    assert set(keys)==set(u)
     ids={q:f'w{i}' for i,q in enumerate(g)}
     ids.update({f'system_instructionRam_io_loaderRead[{i}]':f'banks[{i}]' for i in range(32)})
     ids.update({'GND':"1'b0",'VCC':"1'b1",pc:'half'})
-    lines=[f'module {name}(input [31:0] banks,input half,output [72:0] y);',
+    lines=[f'module {name}(input [31:0] banks,input half,output [{len(keys)-1}:0] y);',
            'wire '+','.join(ids[w] for w in g)+';']
     for w in g:
         _,p,t=v.logic[w]
         arg=','.join(ids[q] for q in reversed(p))
         lines.append(f"assign {ids[w]}=({1<<len(p)}'h{t:x} >> "+'{'+arg+'});')
-    for i,w in enumerate(sorted(u)):lines.append(f'assign y[{i}]={ids[w]};')
-    return '\n'.join(lines+['endmodule','']),sorted(u)
+    for i,w in enumerate(keys):lines.append(f'assign y[{i}]={ids[w]};')
+    return '\n'.join(lines+['endmodule','']),keys
 
-def prove(ref,model,out,mode):
+def prove(ref,model,out,mode,width=73,aliases=None):
     a,old=logic(ref,'gold')
-    b,new=logic(out,'revised')
-    assert old==new and len(old)==73
+    expected=[(aliases or {}).get(w,w) for w in old]
+    b,new=logic(out,'revised',expected)
+    assert expected==new and len(old)==width and (mode=='symbolic' or width==73)
     # For the relaxed finalist, restrict differences to exactly three pins
     # and the two identified classes. Prove functional equivalence as well.
     src=model.read_text()
@@ -44,6 +47,7 @@ endmodule
     if mode=='symbolic':
         # Entire 73-bit difference vector flows into the original downstream model.
         miter=miter.replace("bad || |(d & ~allow)","bad")
+    miter=miter.replace('[72:0]',f'[{width-1}:0]').replace("73'hMASK",f"{width}'hMASK")
     mask=sum(1<<i for i in (51,68,72)) if mode=='jump' else 0
     (out/'compare.v').write_text(src+a+b+miter.replace('MASK',format(mask,'x')))
     yosys(out,'read_verilog compare.v; hierarchy -top compare; proc; flatten; opt; check -assert; '
