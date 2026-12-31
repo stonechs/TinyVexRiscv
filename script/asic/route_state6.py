@@ -40,7 +40,7 @@ def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None, irq=
     sdc = generate(base, mhz, pc_rules)
     if irq:
         require(Net((base / PNR / "MuraxV4.vo").read_text()).irq, "Expected IRQ reference")
-    else:
+    elif pc_rules != "rvc":
         placement(base)
     out.mkdir(parents=True)
     for folder in ("rtl", "firmware", "firmware_o3"):
@@ -63,6 +63,8 @@ def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None, irq=
             (out / "gowin.log").read_text(errors="replace"), "Incomplete bitstream")
     if irq:
         require(Net((out / PNR / "MuraxV4.vo").read_text()).irq, "IRQ disappeared during mapping")
+        check(out, mhz, pc_rules)
+    elif pc_rules == "rvc":
         check(out, mhz, pc_rules)
     else:
         verify(base, out, mhz, pc_rules)

@@ -111,13 +111,13 @@ class Net:
             return None, sources
         return walk
 
-    def inspect(self):
+    def inspect(self, rvc=False):
         ff = {n:p for n,(k,p) in self.cells.items() if k.startswith("DFF")}
         pcs = [p for n,p in ff.items() if n.startswith(BASE)]
         ir = [p for n,(k,p) in self.cells.items() if k == "SP" and n.startswith(IR)]
         rf = [p for n,(k,p) in self.cells.items() if k == "SDPB" and n.startswith(RF)]
         inv = {w for w,(_,x,t) in self.logic.items() if x == ["sys_clk"] and t == 1}
-        require(len(pcs)==11 and len(ir)==4 and len(rf)==2, "Expected PC13, IRAM and two RF copies")
+        require(len(pcs)==(12 if rvc else 11) and len(ir)==4 and len(rf)==2, "Expected PC13, IRAM and two RF copies")
         require(all(p["CLK"] in inv for p in pcs+ir) and
                 all(p["CLKA"] in inv and p["CLKB"]=="sys_clk" for p in rf), "Wrong memory/PC edges")
         tags = {p["Q"] for n,p in ff.items() if re.fullmatch(r"murax/(?:_zz_)?system_(?:mmioRead|readPending)(?:_\w+)?", n)}
@@ -141,7 +141,8 @@ class Net:
             require(all(ex(p["CEB"])[0]==0 for p in rf), "RF reads while EX is busy")
             require(all(ex(p["CE"])[0]==0 for p in pcs), "PC updates in EX")
         # In a PC slot no writeback feedback may reach any CPU/loader address.
-        require(not any(tags & live(w)[1] for w in addrs), "PMB tag reaches PC in MEM")
+        if not rvc:  # Only the legacy profile requests a PMB false path.
+            require(not any(tags & live(w)[1] for w in addrs), "PMB tag reaches PC in MEM")
         require(tags <= set().union(*(raw(w)[1] for w in addrs)), "Missing tag paths")
         loader = self.trace({**constants, "loader_status[4]":1})
         for p in ir:
@@ -160,6 +161,11 @@ class Net:
                         f"Decode edge now consumes data in state bit {i}")
             if not self.irq or not v:
                 require(all(decode(p["CEB"])[0]==v for p in rf), "RF issue condition changed")
+        if rvc:
+            # Raw IRAM bit positions are no longer opcode positions. Leave all
+            # opcode-dependent paths timed, including both halfword banks.
+            require(not self.irq, "RVC IRQ requires a separate MRET audit")
+            return [], []
         if self.irq:
             active, = [p["Q"] for n,p in ff.items() if n.startswith(CPU+"irqActive")]
             level, = [p["Q"] for n,p in ff.items() if n.startswith(CPU+"areaInterrupt_buffercc/buffers_1")]
@@ -278,14 +284,14 @@ class Net:
         return sorted(pins[0]), replies, sorted(pins[1])
 
 
-PC_RULES = ("pick", "peripherals", "both", "offsets")
+PC_RULES = ("pick", "peripherals", "both", "offsets", "rvc")
 
 
 def constraints(vo, mhz, pc_rules="both"):
     require(pc_rules in PC_RULES, "Invalid PC rule set")
     require(0 < mhz <= 100, "Invalid clock frequency")
     net = Net(vo)
-    masked, serial = net.inspect()
+    masked, serial = net.inspect(rvc=pc_rules == "rvc")
     lines = [
         "# PC13 state6, CPU owns the IRAM address only in the PC slot.",
         "create_clock -name input_clk -period 37.037 [get_ports {clk27M}]",
@@ -303,7 +309,15 @@ def constraints(vo, mhz, pc_rules="both"):
     delayed = [net.state[i] for i in (0,1,3,4,5)] if net.irq else [STATE+"_*"]
     data = " ".join(name+"/D" for name in delayed)
     enables = " ".join(name+"/CE" for name in delayed)
-    pair(IR+"*/DO*", " ".join([CPU+"FazyPipeline_upper*/*", CPU+"FazyPipeline_lane*/*",
+    # In RVC the falling-edge PC[1] chooses the two RAM halfwords. It
+    # has the same EX sampling edge as DO, but the RF and issue still
+    # have only half a cycle. Select exactly the bit-1 FF, never bit 10/11.
+    window = IR+"*/DO*"
+    if pc_rules == "rvc":
+        select, = [name for name, (kind, p) in net.cells.items()
+                   if kind.startswith("DFF") and re.fullmatch(BASE + r"_1_\w+", name)]
+        window += " " + select + "/Q"
+    pair(window, " ".join([CPU+"FazyPipeline_upper*/*", CPU+"FazyPipeline_lane*/*",
          data, enables, "murax/system_gpio*/*/*", "murax/system_readPending*/*",
          "murax/*system_mmioRead*/D", "murax/system_spRam/gowinSp16*/*", "murax/system_timer/*/*"]))
     pair(RF+"*/DO*", PC)
@@ -311,6 +325,11 @@ def constraints(vo, mhz, pc_rules="both"):
         src = " ".join(net.state[i]+"/Q" for i in range(6))
         lines.append(f"set_false_path -setup -from [get_pins {{{src}}}] "
                      f"-through [get_pins {{{' '.join(masked)}}}] -to [get_pins {{{PC}}}]")
+    if pc_rules == "rvc":
+        upper = " ".join(name + "/Q" for name, (kind, p) in net.cells.items()
+                         if name.startswith(BASE) and name != select and kind.startswith("DFF"))
+        pair(upper, data)
+        return "\n".join(lines)+"\n"
     lines.append("set_false_path -setup -from [get_pins {murax/system_readPending*/Q "
                  "murax/*system_mmioRead*/Q}] -to [get_pins {" + PC + "}]")
     pair(BASE+"*/Q", data)

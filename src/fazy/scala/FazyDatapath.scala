@@ -154,10 +154,11 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
       insert(LOW_IMM) := lowImm
       // The same one-hot register and immediate enables cover every
       // bit below the sign.
-      // An aligned PC contributes nothing on the bottom two bits.
+      val pcLow = if (fetch.compressed) 1 else 2
+      val short = if (fetch.compressed) input(fetch.SHORT_INST) else null
       for (i <- 0 to 10) {
         val alt = Cells.lut(0xf888, rs, input(RS2)(i), im, inst(i+20))
-        b(i) := (if (i < 2) alt else Cells.wide(alt, pcBase(i), pc))
+        b(i) := (if (i < pcLow) alt else Cells.wide(alt, pcBase(i), pc))
       }
       val fill = !(rs || pc)
       val pick = rs || (im && inst(31))
@@ -198,12 +199,15 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
           else if (PcMuxLayout.viaWriteback(pcWidth, i)) memory.output(REGFILE_WRITE_DATA)(i + 1)
           else feedback(i + 1)
         val normal = Cells.lut(0xf888, useA, a(i), left, up)
-        val base = if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
+        val base = if (fetch.compressed && (i == 1 || i == 2)) {
+          val linkBit = if (i == 1) short else !short
+          normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT && linkBit)
+        } else if (i == 2) normal || (!jalr && s1 === Src1CtrlEnum.PC_INCREMENT)
           else if (i >= 12 && i < upperStart) normal || (s1 === Src1CtrlEnum.IMU && inst(i))
           else normal
         // Share the right-shift input mux with the PC increment/offset.
         // For a direct target useA, rs and im are clear. This sets
-        // both low pairs to zero without a second mux. JALR still
+        // the unused low bits to zero without a second mux. JALR still
         // adds the full unaligned operands before final alignment.
         if (zeros.contains(i)) {
           val data = Cells.wide(base, down, running && !directionLeft)
@@ -212,7 +216,7 @@ class FazySrc(pcWidth: Int, shift: FazyShift) extends SrcPlugin(executeInsertion
           val offset = if (i >= 5 && i <= 10) b(i + 20) else input(fetch.PC_OFFSET)(i)
           val delta = Cells.wide(b(zeros(i)), offset, target)
           lhs(i) := Cells.wide(data, delta, pcAdd, 6)
-        } else if (i >= 2 && i < pcWidth) {
+        } else if (i >= pcLow && i < pcWidth) {
           val addrOrDown = Mux(pcAdd, input(fetch.PC_DELTA)(i), down)
           lhs(i) := Cells.wide(base, addrOrDown, pcAdd || (running && !directionLeft))
         } else lhs(i) := Cells.wide(base, down, running && !directionLeft)
@@ -415,7 +419,10 @@ class FazyShift extends LightShifterPlugin {
         insert(fetch.TARGET_PENDING) := !state(5) && state(0)
         // On this board MEM commits and fetches on the same falling edge.
         // No redirect survives MEM. EX may still wait for command acceptance.
-        when(!arbitration.isValid) {
+        // Preserve the generated net names of the fingerprinted PC13 mapping.
+        val idleSlot = !arbitration.isValid
+        idleSlot.setName(if (fetch.compressed) "when_FazyDatapath_l422" else "when_FazyDatapath_l418")
+        when(idleSlot) {
           state := Mux(pipeline.decode.arbitration.isFiring, U(4, 6 bits), U(0, 6 bits))
         } elsewhen(arbitration.removeIt) {
           state := 0

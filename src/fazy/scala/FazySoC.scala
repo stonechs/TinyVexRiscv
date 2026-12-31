@@ -13,7 +13,7 @@ import vexriscv.memory.MuraxDataSp4k
 
 // Fixed Harvard board configuration, derived from the V4.5.1 SoC.
 case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = false,
-                   timerBits: Int = 32) extends Component {
+                   timerBits: Int = 32, compressed: Boolean = false) extends Component {
   import config._
   require(!genXip && !withNativeJtag && onChipRamSize == 8192 && gpioWidth == 1)
 
@@ -122,7 +122,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     // Instruction RAM has its own synchronous port. The loader writes both
     // memories while the CPU is held in reset. CPU stores affect only data RAM.
     require(!bigEndianDBus)
-    val instructionRam = new FazyInstructionRam(onChipRamHexFile)
+    val instructionRam = new FazyInstructionRam(onChipRamHexFile, compressed)
     // Word alignment is a protocol constraint in either configuration.
     val loaderAligned = io.loaderAdr(1 downto 0) === 0
     val loaderAddressValid = if (boundsCheck) io.loaderAdr < U(12288, 32 bits) && loaderAligned

@@ -13,9 +13,9 @@ gcc = shutil.which('riscv-none-elf-gcc') or str(next(Path(os.environ['APPDATA'])
 prefix = gcc.removesuffix('.exe').removesuffix('gcc')
 
 
-def compile_case(src, name):
+def compile_case(src, name, compressed=False):
     elf, binary = (out / (name + ext) for ext in ['.elf', '.bin'])
-    arch = 'rv32i_zmmul' + ('_zifencei' if src.stem == 'fence_i' else '')
+    arch = ('rv32ic_zmmul' if compressed else 'rv32i_zmmul') + ('_zifencei' if src.stem == 'fence_i' else '')
     subprocess.run([gcc, '-march=' + arch, '-mabi=ilp32', '-mno-relax', '-nostdlib',
                     '-Wl,--no-relax', '-T', 'script/release_v46/benchmark_gp.ld',
                     '-I', here, '-I', isa / 'macros/scalar', src, '-o', elf], check=True)

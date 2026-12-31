@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 AsicNano V6.1.0 RVC 实验
+
+仅在 `exp/asic610-rvc` 实现[可选压缩指令和双半字取指](asic_reports/asic_v6.1.0_rvc.md)。关闭时 RTL 与 V6.0.41 默认版 SHA-256 相同。开启后 16 MHz 通过，CPU / 整机 320 / 460 CLS，50 / 178 FF。CoreMark -O3 与 Dhrystone 100 次均保持原周期，指令空间减少 28.33% 和 29.39%。整机 RTL 175 项通过，2 项原有豁免。局部形式化 27 项通过。25 MHz 仍有建立违例，未上板，未合入正式分支。
+
 ## 2026-12-30 AsicNano V6.0.41
 
 [四组指令验证与项目豁免](asic_reports/asic_v6.0.41_isa.md)基于 `67643c1e` 默认 PC13 版。整机 RTL 与实板各 109 个固件通过，`ma_data` 和 `fence_i` 两项按项目范围豁免。严格模式保留两项原始失败。CPU 的 15 项 EX 到 MEM 局部形式化检查通过。ACT4 和 riscv-dv 使用子集，未完成官方认证。已恢复默认 SRAM 位流。

@@ -1,5 +1,7 @@
 param(
   [switch]$InterruptEnable,
+  [switch]$CompressedEnable,
+  [switch]$ReferenceRoute,
   [ValidateSet('base','a','ab','abc')][string]$IrqStage,
   [string]$Java = (Get-Command java.exe).Source,
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
@@ -18,7 +20,13 @@ Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
 $irqOut = $null
 $irqProfile = $null
-if ($IrqStage) {
+if ($CompressedEnable -or $ReferenceRoute) {
+  if ($PcWidth -ne 13 -or $IrqStage -or $Ff50 -or $Phased27 -or $Reuse25 -or $Compact25) {
+    throw 'Reference routing requires PC13 state6 without legacy profiles'
+  }
+  if ($CompressedEnable) { $suffix = "_rvc$suffix" } else { $suffix = "_ref$suffix" }
+  if ($InterruptEnable) { $irqProfile = 'abc' }
+} elseif ($IrqStage) {
   if (!$InterruptEnable -or $PcWidth -ne 13) { throw 'IrqStage requires -InterruptEnable and PC13' }
   $IrqStage = $IrqStage.ToLowerInvariant()
   $suffix = "_irq_${IrqStage}_soc"
@@ -43,7 +51,9 @@ if ($Reuse25) {
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
 $name = "asic_v$($version.Replace('.',''))$widthSuffix$suffix"
 $packedOut = $null
-if ($Ff50) {
+if ($CompressedEnable -or $ReferenceRoute) {
+  $Ff50 = 'state6'
+} elseif ($Ff50) {
   if ($Phased27 -or $Reuse25 -or $InterruptEnable -or $PcWidth -ne 13) {
     throw 'Ff50 requires PC13, IRQ off, without other placement profiles'
   }
@@ -90,10 +100,13 @@ Write-Output ("RTL profile: " + $(if ($irqProfile) { "state6 IRQ $irqProfile" } 
 $previousProfile = $env:VEX_FF50
 $previousIrq = $env:VEX_IRQ_STAGE
 try {
+  $previousCompressed = $env:VEX_COMPRESSED
+  $env:VEX_COMPRESSED = [int]$CompressedEnable.IsPresent
   $env:VEX_IRQ_STAGE = $irqProfile
   $env:VEX_FF50 = if ($irqProfile) { 'state6' } elseif ($Ff50) { $Ff50 } else { 'base' }
   & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
 } finally {
+  $env:VEX_COMPRESSED = $previousCompressed
   $env:VEX_FF50 = $previousProfile
   $env:VEX_IRQ_STAGE = $previousIrq
 }
@@ -105,7 +118,11 @@ if ($irqProfile) {
     throw 'Generated RTL does not match the requested IRQ stage'
   }
 }
-if ($Ff50) {
+if ($CompressedEnable -or $ReferenceRoute) {
+  # Equal placement settings without netlist-specific timing exceptions.
+  $tcl = [IO.File]::ReadAllText("$out/build_gowin.tcl")
+  [IO.File]::WriteAllText("$out/build_gowin.tcl",$tcl.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
+} elseif ($Ff50) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out prepare
   if ($LASTEXITCODE) { throw 'FF50 profile preparation failed' }
 }
@@ -132,7 +149,7 @@ if ($irqOut) {
   & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --timing-mhz 25.62 --gowin (Get-Command $Gowin).Source
   if ($LASTEXITCODE) { throw 'Compact state6 build or placement check failed' }
   $out = $packedOut
-} elseif ($Ff50) {
+} elseif ($Ff50 -and !$CompressedEnable -and !$ReferenceRoute) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out check
   if ($LASTEXITCODE) { throw 'FF50 mapping or timing check failed' }
 }

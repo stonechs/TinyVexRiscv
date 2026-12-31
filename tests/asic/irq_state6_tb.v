@@ -18,6 +18,11 @@ module irq_state6_tb;
   wire leave = dut.system_cpu.irqLeave;
   integer entries=0, returns=0, resumed=0, reads=0, pulses=0;
   reg [31:0] epc;
+`ifdef RVC_TEST
+  localparam SHIFT_PC='h1046, MUL_PC='h104a, JUMP_PC='h104e, MRET_PC=42;
+`else
+  localparam SHIFT_PC='h1044, MUL_PC='h1048, JUMP_PC='h104c, MRET_PC=40;
+`endif
   reg check_vector=0, check_resume=0, sample1=0, sample2=0;
   always @(posedge clk) begin
     if (reset || dut.resetCtrl_systemReset) begin
@@ -37,7 +42,7 @@ module irq_state6_tb;
       end
       if (leave) begin
         if (!dut.system_cpu.irqActive || dut.system_cpu.irqTarget!==epc ||
-            dut.system_cpu.decode_PC!==40) $fatal(1,"MRET/EPC mismatch");
+            dut.system_cpu.decode_PC!==MRET_PC) $fatal(1,"MRET/EPC mismatch");
         returns=returns+1;
         check_resume<=1;
       end
@@ -74,19 +79,31 @@ module irq_state6_tb;
     put(4,32'h03c0106f);     // jal x0,0x1040
     put(32,32'h0001a283);    // lw x5,0(x3)
     put(36,32'h0051a223);    // sw x5,4(x3)
+`ifdef RVC_TEST
+    // Interrupt and return to the high half of a word. All four loop
+    // instructions and MRET straddle the bank boundary.
+    put(40,32'h00730001);     // c.nop + low half of mret
+    put(44,32'h00013020);
+    put('h1040,32'h00930001); // c.nop + addi x1,x0,1
+    put('h1044,32'h91130010);
+    put('h1048,32'h923300f0);
+    put('h104c,32'hf06f0210);
+    put('h1050,32'h0001ff5f);
+`else
     put(40,32'h30200073);    // mret
     put('h1040,32'h00100093); // addi x1,x0,1
     put('h1044,32'h00f09113); // slli x2,x1,15
     put('h1048,32'h02109233); // mulh x4,x1,x1
     put('h104c,32'hff5ff06f); // jal x0,0x1040
+`endif
     @(posedge clk); #1; cyc=0; hold=0;
     repeat(5) @(negedge clk); reset=0;
     // A one-cycle pulse is sampled, but this level IRQ has no event latch.
-    wait(valid && pc=='h1044); #2 pin=1; @(posedge clk); #2 pin=0;
-    wait(valid && pc=='h1048);
+    wait(valid && pc==SHIFT_PC); #2 pin=1; @(posedge clk); #2 pin=0;
+    wait(valid && pc==MUL_PC);
     if (entries!=0 || pulses!=1) $fatal(1,"unexpected pulse behavior");
-    interrupt_at('h1044,'h1048);
-    interrupt_at('h1048,'h104c);
+    interrupt_at(SHIFT_PC,MUL_PC);
+    interrupt_at(MUL_PC,JUMP_PC);
     if (entries!=2 || returns!=2 || reads!=2 || resumed!=2) $fatal(1,"coverage");
     $display("PASS IRQ shift / MULH / high EPC / GPIO / MRET, entries=%0d returns=%0d",entries,returns);
     $finish;

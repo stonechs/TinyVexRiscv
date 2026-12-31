@@ -47,7 +47,7 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       def ex[T <: Data](key: Stageable[T], value: Data): Unit = drive(execute,key,value.asBits)
 
       // These reduced masks depend on the RV32I + Zmmul decoder and the
-      // absence of C, DIV, atomics and user/supervisor modes on this board.
+      // absence of DIV, atomics and user/supervisor modes. RVC is expanded upstream.
       ex(SRC1_CTRL, (!i(4) && i(2)) ## (!i(6) && i(2)))
       ex(SRC2_CTRL, (i(2) || i(6 downto 4) === B"010") ## (i(2) || !i(5)))
       // SLT/SLTI use funct3[0] for unsigned, BLT/BGE use funct3[1].

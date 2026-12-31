@@ -61,34 +61,50 @@ cpu += """
                    (lastStageRegFileWrite_payload_address == prev_rd && actual == prev_result));
 endmodule
 """
-ops = sys.argv[2:] or 'add sub and or xor slt sltu addi andi ori xori slti sltiu lui auipc'.split()
+rvc = 'execute_SHORT_INST' in cpu
+base_ops = 'add sub and or xor slt sltu addi andi ori xori slti sltiu lui auipc'.split()
+c_ops = 'c_add c_addi c_addi16sp c_addi4spn c_li c_lui c_mv c_sub c_and c_or c_xor c_andi'.split()
+ops = sys.argv[2:] or base_ops + (c_ops if rvc else [])
+if rvc:
+    # Present the independently selected window to the reference model.
+    # The DUT must select the right half and preserve it through writeback.
+    cpu = cpu.replace('  wire match_insn, trap;', """
+  wire match_insn, trap;
+  wire [31:0] window = execute_PC[1] ?
+    {iBus_rsp_payload_inst[15:0], iBus_rsp_payload_inst[31:16]} : iBus_rsp_payload_inst;
+  wire [31:0] encoding = window[1:0] == 3 ? window : {16'b0, window[15:0]};
+""").replace('.rvfi_insn(iBus_rsp_payload_inst)', '.rvfi_insn(encoding)')
+    cpu = cpu.replace('prev_inst <= iBus_rsp_payload_inst;', 'prev_inst <= window;')
+    cpu = cpu.replace('held = iBus_rsp_payload_inst == prev_inst', 'held = window == prev_inst')
 results = []
 for op in ops:
     model = cpu.replace('rvfi_insn_OP', 'rvfi_insn_' + op)
-    model = model.replace('SKIP_RS1', str(int(op in ('lui', 'auipc'))))
-    model = model.replace('SKIP_RS2', str(int(op not in 'add sub and or xor slt sltu'.split())))
+    model = model.replace('SKIP_RS1', str(int(op in ('lui', 'auipc', 'c_lui', 'c_li'))))
+    model = model.replace('SKIP_RS2', str(int(op not in 'add sub and or xor slt sltu c_add c_mv c_sub c_and c_or c_xor'.split())))
     (work / 'cpu.v').write_text(model)
     common = ('sat -seq 2 -set resetCtrl_systemReset 0 -set debug_bus_cmd_valid 0 '
               '-set resetCtrl_mainClkReset 0 -set-at 1 start_ex 1 -set-at 2 held 1 -show iBus_rsp_payload_inst '
               '-show operand1 -show operand2 -show actual -show reference_data -show write_en -show correct')
+    fixed_rd = op in ('c_addi16sp', 'c_addi4spn', 'c_sub', 'c_xor', 'c_or', 'c_and', 'c_andi')
+    no_write = '-verify -prove-skip 1 -prove write_en 1' if fixed_rd else '-set-at 2 write_en 0'
     ys = f'''read_verilog -defer "{lib.as_posix()}"
 read_verilog -DRISCV_FORMAL_XLEN=32 -DRISCV_FORMAL_ILEN=32 "{spec.as_posix()}/insn_{op}.v" cpu.v
 hierarchy -check -top VexRiscv
 proc; flatten; opt; memory_map; opt; async2sync; opt_clean
 {common} -set-at 2 write_en 1
-{common} -set-at 2 write_en 0
+{common} {no_write}
 {common} -verify -prove-skip 1 -prove correct 1
 '''
     (work / 'check.ys').write_text(ys)
     p = subprocess.run(['yosys', '-s', 'check.ys'], cwd=work, capture_output=True, text=True)
     log = p.stdout + p.stderr
     (work / f'{op}.log').write_text(log)
-    if (p.returncode or log.count('SAT solving finished - model found:') != 2
-            or 'SAT proof finished - no model found: SUCCESS!' not in log):
+    if (p.returncode or log.count('SAT solving finished - model found:') != (1 if fixed_rd else 2)
+            or log.count('SAT proof finished - no model found: SUCCESS!') != (2 if fixed_rd else 1)):
         print(log[-1800:])
         sys.exit(1)
     digest = hashlib.sha256((spec / f'insn_{op}.v').read_bytes()).hexdigest()
-    results.append([op, digest, 'REACHABLE', 'REACHABLE', 'PASS'])
+    results.append([op, digest, 'REACHABLE', 'IMPOSSIBLE' if fixed_rd else 'REACHABLE', 'PASS'])
     print(op, 'reachable + PASS', flush=True)
 
 # A one-instruction diagnostic must not overwrite the full run's summary.

@@ -22,7 +22,7 @@ private class InstructionBank(image: Array[Int]) extends BlackBox {
 
 }
 
-class FazyInstructionRam(hexFile: String) extends Component {
+class FazyInstructionRam(hexFile: String, compressed: Boolean = false) extends Component {
   val io = new Bundle {
     val cpuAddress, loaderAddress = in UInt(32 bits)
     val cpuEnable, loaderSelect, loaderEnable, loaderWrite, clearOutput = in Bool()
@@ -36,10 +36,15 @@ class FazyInstructionRam(hexFile: String) extends Component {
   })
   val address = Mux(io.loaderSelect, io.loaderAddress, io.cpuAddress)
   val enable = Mux(io.loaderSelect, io.loaderEnable, io.cpuEnable)
+  // A fetch at 4*n+2 needs the high half of n and the low half of n+1.
+  // Loader transfers always address all four lanes of one aligned word.
+  val row = if (compressed) address(12 downto 2) else null
+  val lowRow = if (compressed) row + (!io.loaderSelect && address(1)).asUInt else row
   for (i <- 0 until 4) {
     val bank = new InstructionBank(image.drop(i).grouped(4).map(_.head).toArray)
     bank.setName(s"ram_ram_$i") // Keep the existing SDC address pin pattern.
-    bank.AD := address(12 downto 2).asBits ## B"000"
+    if (compressed) bank.AD := (if (i < 2) lowRow else row).asBits ## B"000"
+    else bank.AD := address(12 downto 2).asBits ## B"000"
     bank.DI := io.loaderData(i*8+7 downto i*8).resize(32)
     bank.BLKSEL := 0
     bank.CLK := !ClockDomain.current.readClockWire // Sample PC and commit RF on the same edge.

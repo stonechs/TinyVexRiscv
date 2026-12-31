@@ -47,7 +47,8 @@ class FazyBranch(debugAlignment: Boolean, width: Int) extends BranchPlugin(
 
 // Dedicated synchronous IRAM: the RAM itself holds the response whenever
 // Decode cannot accept it. This interface is not a variable-latency bus.
-class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = false)
+class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = false,
+                val compressed: Boolean = false)
     extends IBusSimplePlugin(resetVector = 0, cmdForkOnSecondStage = false,
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
@@ -55,6 +56,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
   object FETCHED extends Stageable(Bool)
   object REDIRECT extends Stageable(Bool)
   object TARGET_PENDING extends Stageable(Bool)
+  object SHORT_INST extends Stageable(Bool)
   object PC_SLOT extends Stageable(Bool)
   object PC_BASE extends Stageable(UInt(width bits))
   object SHARED_PC extends Stageable(UInt(32 bits))
@@ -95,10 +97,24 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       execute.insert(FETCHED) := fetched
       response.ready := True
       iBusRsp.output.valid := fetched
-      iBusRsp.output.pc := (base(width-1 downto 2) @@ U"00").resize(32)
-      iBusRsp.output.rsp.inst := iBus.rsp.inst
-      iBusRsp.output.rsp.error := False
-      iBusRsp.output.isRvc := False
+      // The generic buffered RVC fetcher stays disabled. Both banks and
+      // base hold the same window until the falling edge of MEM.
+      if (compressed) {
+        val banks = iBus.rsp.inst
+        val window = Mux(base(1), banks(15 downto 0) ## banks(31 downto 16), banks)
+        val short = window(1 downto 0) =/= 3
+        val expanded = RvcDecompressor(window(15 downto 0), false, false)
+        iBusRsp.output.pc := (base(width-1 downto 1) @@ U"0").resize(32)
+        iBusRsp.output.rsp.inst := Mux(short, expanded, window)
+        iBusRsp.output.isRvc := short
+        execute.insert(SHORT_INST) := short
+      } else {
+        iBusRsp.output.pc := (base(width-1 downto 2) @@ U"00").resize(32)
+        iBusRsp.output.rsp.inst := iBus.rsp.inst
+        iBusRsp.output.rsp.error := False
+        iBusRsp.output.isRvc := False
+      }
+      if (compressed) iBusRsp.output.rsp.error := False
 
       // A redirect flushes Decode now. Compute its target in the empty
       // EX slot next cycle, retaining the old rs1 for JALR rd == rs1.
@@ -111,7 +127,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // The first RF port holds the old rs1 until the next issue.
       val targetBase = Mux(indirect, execute.input(RS1).asUInt, execute.input(PC))
       // Only B and JAL need this offset. JALR uses the normal
-      // I-immediate input and adds rs1 before dropping bits 1:0.
+      // I-immediate input and adds rs1 before aligning the target.
       val offset = {
         val j = ctrl === BranchCtrlEnum.JAL
         // Offset bit 11 is the same saved field's bit 0 for both B and J.
@@ -162,10 +178,14 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       execute.insert(PC_BASE) := base
       execute.insert(SHARED_PC) := base.resize(32)
       execute.insert(PC_OFFSET) := offset.resize(width)
-      execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), B(4, width bits))
+      // The initial base is -4. Ignore the uninitialized DO at reset.
+      val step = if (compressed) Mux(memory.arbitration.isValid && execute.input(SHORT_INST),
+        B(2, width bits), B(4, width bits)) else null
+      execute.insert(PC_DELTA) := Mux(pending, offset.resize(width), if (compressed) step else B(4, width bits))
       execute.insert(branch.BRANCH_CALC) := targetBase
       val sum = execute.input(SRC_ADD).asUInt
-      val address = (sum(width-1 downto 2) @@ U"00").resize(32)
+      val address = if (compressed) (sum(width-1 downto 1) @@ U"0").resize(32)
+        else (sum(width-1 downto 2) @@ U"00").resize(32)
       predictionJumpInterface.payload.removeAssignments() := address
       val request = if (interruptEnable) Mux(irqPending, irqAddress.resize(32), address) else address
       fetchPc.pc.removeAssignments() := request
@@ -175,7 +195,9 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       // already sample PC 0, so the generic boot delay is unnecessary.
       fetchPc.output.valid.removeAssignments() := !fetcherHalt && !ClockDomain.current.isResetActive
       val canIssue = slot && !memory.arbitration.isStuck && !fetched
-      issue.halt setWhen(issue.input.valid && (!canIssue || !iBus.cmd.ready))
+      val blocked = issue.input.valid && (!canIssue || !iBus.cmd.ready)
+      blocked.setName(if (compressed) "when_FazyFetch_l197" else "when_FazyFetch_l178")
+      issue.halt setWhen(blocked)
       iBus.cmd.valid := issue.input.valid && canIssue
       iBus.cmd.pc := request
       falling {
