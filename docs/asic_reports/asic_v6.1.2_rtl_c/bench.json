@@ -1,0 +1,98 @@
+{
+  "base": {
+    "coremark": {
+      "cycles": 700598,
+      "multiplies": 9468,
+      "retired": 250881,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 1.427352062095524,
+      "ex_cycles": 449717,
+      "mem_cycles": 250881,
+      "refill_cycles": 0
+    },
+    "dhrystone_100": {
+      "cycles": 73826,
+      "multiplies": 0,
+      "retired": 36213,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 0.7709370189015717,
+      "ex_cycles": 37613,
+      "mem_cycles": 36213,
+      "refill_cycles": 0
+    }
+  },
+  "mul-luti": {
+    "coremark": {
+      "cycles": 700598,
+      "multiplies": 9468,
+      "retired": 250881,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 1.427352062095524,
+      "ex_cycles": 449717,
+      "mem_cycles": 250881,
+      "refill_cycles": 0
+    },
+    "dhrystone_100": {
+      "cycles": 73826,
+      "multiplies": 0,
+      "retired": 36213,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 0.7709370189015717,
+      "ex_cycles": 37613,
+      "mem_cycles": 36213,
+      "refill_cycles": 0
+    }
+  },
+  "mul-lutis": {
+    "coremark": {
+      "cycles": 700598,
+      "multiplies": 9468,
+      "retired": 250881,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 1.427352062095524,
+      "ex_cycles": 449717,
+      "mem_cycles": 250881,
+      "refill_cycles": 0
+    },
+    "dhrystone_100": {
+      "cycles": 73826,
+      "multiplies": 0,
+      "retired": 36213,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 0.7709370189015717,
+      "ex_cycles": 37613,
+      "mem_cycles": 36213,
+      "refill_cycles": 0
+    }
+  },
+  "mul-lutifs": {
+    "coremark": {
+      "cycles": 700598,
+      "multiplies": 9468,
+      "retired": 250881,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 1.427352062095524,
+      "ex_cycles": 449717,
+      "mem_cycles": 250881,
+      "refill_cycles": 0
+    },
+    "dhrystone_100": {
+      "cycles": 73826,
+      "multiplies": 0,
+      "retired": 36213,
+      "raw_stalls": 0,
+      "mul_or_shift_dependency_raw_stalls": 0,
+      "per_mhz": 0.7709370189015717,
+      "ex_cycles": 37613,
+      "mem_cycles": 36213,
+      "refill_cycles": 0
+    }
+  }
+}
