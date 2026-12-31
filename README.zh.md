@@ -2,7 +2,7 @@
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.41.md) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.41.md) · [指令验证与豁免](#指令验证与豁免) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
 **V6.0.23 CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [设计与优化复盘](docs/AsicNano_design_and_optimization.md)
 
@@ -128,6 +128,24 @@ Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。三套库依次�
 系统使用 13 位 PC、8 KiB 指令 RAM、4 KiB 数据 RAM 和 32 位计时器，支持 JTAG 加载与状态读回。
 
 默认板级配置要求 MEM 在一拍内完成。Load 数据须在下降沿写回前有效，重定向目标必须在同一下降沿被接受，之后不再重试。独立集成时须在下降沿寄存 `iBus.cmd.valid && iBus.cmd.ready`，并将结果送回 `iBus.rsp.valid`。需要延迟读响应或重定向重试时，使用 `-Ff50 acb`。
+
+## 指令验证与豁免
+
+V6.0.41 默认配置（PC13、关闭 IRQ）在整机 RTL 仿真和 Tang Nano 4K 上各运行 111 个固件。两端的固件哈希、状态和用例编号全部一致。项目验收结果为 **109 项通过、2 项豁免**。CPU 的 15 项形式化检查单独统计。
+
+| 测试集 | 本轮范围 | 验证结果 |
+|---|---|---|
+| riscv-tests | 43 个 RV32UI 用例及 4 条 Zmmul 乘法指令 | 两端各 45 项通过、2 项豁免，乘法 4/4 通过 |
+| riscv-arch-test | 提取 25 条指令的 8,396 个 ACT4 向量，用本地参考模型核对 | 两端各 48/48 个固件通过 |
+| riscv-dv | 复用 PyGen 选指令方法，16 个种子覆盖 23 条指令、4,096 次运算 | 两端各 16/16 个固件通过 |
+| riscv-formal | 使用上游指令模型和 Yosys SAT 检查 CPU 从 EX 到 MEM 的写回 | 15/15 条指令通过 |
+
+**两项豁免均保留原始失败记录。** 仅适用于当前 PC13 配置。
+
+- `rv32ui-ma_data` 要求非对齐访存。固件必须将半字按 2 字节、字按 4 字节对齐。当前硬件不会可靠地报告非对齐异常，可能静默读错或写错数据。
+- `rv32ui-fence_i` 要求执行刚写入数据 RAM 的代码。当前指令与数据 RAM 分离，数据 RAM 不可执行，未声明 Zifencei 扩展。普通 `fence` 测试通过。
+
+本轮未运行完整的 ACT4/Sail、UVM 或全核 RVFI 验证，结果不代表 RISC-V 官方认证。[验证报告与复现步骤](docs/asic_reports/asic_v6.0.41_isa.md) · [固件原始结果](docs/asic_reports/asic_v6.0.41_isa.csv) · [形式化结果](docs/asic_reports/asic_v6.0.41_formal.csv)
 
 ## 可选外部中断
 

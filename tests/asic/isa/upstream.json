@@ -1,0 +1,27 @@
+[
+  {
+    "repo": "riscv-software-src/riscv-tests",
+    "commit": "7cd98fb4c6c96ef2b9c98f232a3538d444eb089e",
+    "sha256": "db342ec1dc50f9312e8f0f3f4dedf37b336c7ca3f2f6843097d4d541a533c779"
+  },
+  {
+    "repo": "riscv/riscv-arch-test",
+    "commit": "88f032c7bb5cb7c519414e8dcc4c347067aed5de",
+    "sha256": "36df393678db464d97b484dd0d723c9a052a285400cb51df67cb8849a1701ef1"
+  },
+  {
+    "repo": "chipsalliance/riscv-dv",
+    "commit": "29bc7a389e21bd8b4abdf9ad072b9e51e6a0311f",
+    "sha256": "92c7bb4dd196c633e3517e0a9d0eeb7502eea66e403b246df313023250b5d924"
+  },
+  {
+    "repo": "YosysHQ/riscv-formal",
+    "commit": "c992aa61fdfe0846c5ed90324c596202a1c69b76",
+    "sha256": "327f6b22e782128e05cf285a2fb521ceb8b227f9a7f9ae01477b784edd214ab9"
+  },
+  {
+    "repo": "riscv/riscv-test-env",
+    "commit": "6de71edb142be36319e380ce782c3d1830c65d68",
+    "sha256": "0c379cefa51575b01b1c45a724da9f20e441b89767dde5f79a5aaa4107b4193c"
+  }
+]

@@ -2,6 +2,8 @@
 
 ## 2026-12-30 AsicNano V6.0.41
 
+[四组指令验证与项目豁免](asic_reports/asic_v6.0.41_isa.md)基于 `67643c1e` 默认 PC13 版。整机 RTL 与实板各 109 个固件通过，`ma_data` 和 `fence_i` 两项按项目范围豁免。严格模式保留两项原始失败。CPU 的 15 项 EX 到 MEM 局部形式化检查通过。ACT4 和 riscv-dv 使用子集，未完成官方认证。已恢复默认 SRAM 位流。
+
 [可选外部中断](asic_reports/asic_v6.0.41.md)。默认关闭，25.62 MHz 时序通过。PC13 加 `-InterruptEnable` 后使用六位状态、单 EPC 和共享同步器，CPU / 整机分别为 64 / 192 FF、224 / 371 CLS。21.75 MHz 通过，25 MHz 未通过。中断定向仿真通过，IRQ 拉低时跑分周期不变。PLL 保持 27 MHz。[实板跑分和中断测试](asic_reports/asic_v6.0.41_board.md)完成，两个正式位流共 20 次跑分与 RTL 一致，独立回环位流共验证 5120 次中断。SRAM 已恢复默认版，未写 Flash。
 
 ## 2026-12-30 AsicNano V6.0.40

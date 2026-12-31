@@ -5,3 +5,9 @@ build/**
 *.gprj.user
 __pycache__/
 *.pyc
+
+# Pinned upstream ISA test snapshots restored by tests/asic/isa/fetch.py
+/third_party/riscv-tests/
+/third_party/riscv-arch-test/
+/third_party/riscv-dv/
+/third_party/riscv-formal/

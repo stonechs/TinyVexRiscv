@@ -1,5 +1,17 @@
 # 已验证工具链
 
+## 2026-12-30 AsicNano V6.0.41 指令验证
+
+四个测试集的提交与归档 SHA-256 见 [upstream.json](../tests/asic/isa/upstream.json)，由 `python -B tests/asic/isa/fetch.py` 放入本工作树的 `third_party`。使用 Python 3.12.10、xPack riscv-none-elf-gcc 15.2.0-1、OSS CAD Suite 20261118 的 Icarus 和 Yosys 0.71+50，以及 Gowin Education 1.9.11.03 的 GW1N prim_sim.v 和 Programmer。仿真与 SAT 子进程将 OSS CAD Suite 的 bin、lib 依次放到 PATH 首位，避免加载冲突的 DLL。未改变系统 PATH。
+
+PyGen 选指令方法使用 `build/isa/dvdeps` 内的 bitstring 5.0.0 和 tibs 2.0.2。复现时在工作树根目录执行以下命令。
+
+~~~powershell
+python -m pip install --target build/isa/dvdeps --only-binary=:all: bitstring==5.0.0 tibs==2.0.2
+~~~
+
+上游要求的 pyboolector 3.2.4.20240823.1 没有匹配的本机二进制包，源码包元数据版本为 3.2.4。未安装完整 PyVSC 环境，未运行 UVM 或 Sail。[测试范围和命令](asic_reports/asic_v6.0.41_isa.md)。
+
 ## 2026-12-30 AsicNano SKY130 HD
 
 使用下方 Nangate45 流程的 Python、Yosys 和 ABC。SkyWater 130 nm 选用 [高密度库](https://skywater-pdk.readthedocs.io/en/main/contents/libraries/sky130_fd_sc_hd/README.html) `sky130_fd_sc_hd`，TT、1.80 V、25 °C。Liberty 取自 [OpenROAD 的 sky130hd 平台](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/e6d1da77a540ea5a06ab35155dd2dccda34c57bf/flow/platforms/sky130hd/config.mk)，文件大小 12,800,135 字节。以下命令首次下载并校验，库文件保存在仓库外。

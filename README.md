@@ -2,7 +2,7 @@
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.41.md) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
+[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.41.md) · [ISA tests and waivers](#isa-tests-and-waivers) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
 **V6.0.23 Processor and SoC Design Guide** · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [Design and optimization notes (Chinese)](docs/AsicNano_design_and_optimization.md)
 
@@ -127,6 +127,24 @@ These are pre-layout estimates using Nangate45 (TT, 1.10 V, 25 °C), a standard-
 - The Tang Nano 4K configuration disables IRQs and uses a 13-bit PC, 8 KiB of instruction RAM, 4 KiB of data RAM, a 32-bit timer, and JTAG loading and status readback.
 
 The default board build requires MEM to complete in one cycle. Load data must be valid before falling-edge writeback. The instruction port must accept a redirect on that same edge because the CPU does not retry it. For standalone integration, register `iBus.cmd.valid && iBus.cmd.ready` on the falling edge and return it on `iBus.rsp.valid`. Use `-Ff50 acb` for delayed loads or redirect retries.
+
+## ISA tests and waivers
+
+The default V6.0.41 build (PC13, IRQs off) ran 111 firmware images in full-SoC RTL simulation and on the Tang Nano 4K. Image hashes, status words and test IDs matched for all 111 images. The project recorded **109 passes and 2 waivers** on each target. The 15 CPU formal checks are counted separately.
+
+| Test suite | Scope | Result |
+|---|---|---|
+| riscv-tests | 43 RV32UI cases and the four Zmmul instructions | 45 passed and 2 waived on each target, including 4/4 multiplies passed |
+| riscv-arch-test | 8,396 ACT4 vectors extracted from 25 instructions and checked against a local reference model | 48/48 images passed on each target |
+| riscv-dv | PyGen opcode selection with 16 seeds, 23 instructions and 4,096 operations | 16/16 images passed on each target |
+| riscv-formal | CPU writeback from EX to MEM checked with upstream instruction models and Yosys SAT | 15/15 instructions passed |
+
+**Both waivers retain the original failures.** They apply only to this PC13 configuration.
+
+- `rv32ui-ma_data` requires misaligned memory accesses. Firmware must align halfwords to 2 bytes and words to 4 bytes. Misaligned accesses can silently read or write incorrect data without raising an exception.
+- `rv32ui-fence_i` executes code just written to data RAM. This build has separate instruction and data RAM, cannot execute from data RAM and does not claim Zifencei support. The ordinary `fence` test passed.
+
+This run did not cover the full ACT4/Sail, UVM or whole-core RVFI flows and does not establish RISC-V certification. [Report and reproduction steps (Chinese)](docs/asic_reports/asic_v6.0.41_isa.md) · [Raw firmware results](docs/asic_reports/asic_v6.0.41_isa.csv) · [Formal results](docs/asic_reports/asic_v6.0.41_formal.csv)
 
 ## Optional external interrupt
 
