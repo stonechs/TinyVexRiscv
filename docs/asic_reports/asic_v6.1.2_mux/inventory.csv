@@ -1,0 +1,29 @@
+id,name,LSB,width,source,enable
+33,rdY,7,5,z_6,(z_7 || z_8)
+35,rdA,7,5,z_3,(((((z_10 || z_12) || (z_2 == 5'h0b)) || z_20) || z_21) || z_25)
+36,rdX,7,5,z_5,z_15
+37,rdSW,7,5,z_138,z_9
+38,rdSWSP,7,5,"{z_143,z_144}",z_26
+39,rdB,7,5,z_145,z_19
+150,link,7,1,1'b1,((z_2 == 5'h09) || (z_24 && z[12]))
+41,stack,15,5,z_115,((z_7 || z_21) || z_26)
+43,tiny,15,5,z_5,(((z_8 || z_9) || z_15) || z_19)
+45,useA,15,5,z_3,(((z_10 || z_13) || z_20) || (z_22 && (z[12] || (z_1 ? (! (|iBus_rsp_payload_inst[22 : 18])) : (! (|iBus_rsp_payload_inst[6 : 2]))))))
+49,signedI,20,12,z_84,((z_10 || z_12) || z_17)
+50,spn,20,12,z_85,z_7
+52,addSP,20,12,"{z_86,z_87}",z_13
+54,wordHi,20,12,"{{z_89,z_90},5'h0}",(z_8 || z_9)
+55,lw,20,12,z_91,z_8
+56,lwsp,20,12,"{z_95,z_98}",z_21
+57,swsp,20,12,"{{z_99,z_100},5'h0}",z_26
+59,branch,20,12,"{{{z_58,z_102},z_103},5'h0}",z_19
+61,rs2Y,20,5,z_6,(z_9 || z_16)
+63,rs2B,20,5,z_4,(((z_26 || z_20) || z_18) || z_25)
+112,ebreak,20,1,1'b1,z_23
+64,bit30,30,1,1'b1,((z_18 && z[10]) || ((z_16 && (! z[6])) && (! z[5])))
+66,upper,12,20,z_69,z_14
+68,jump,12,20,z_70,z_11
+0,split,0,5,rd / rs2,(execute_INSTRUCTION[5] && (! execute_INSTRUCTION[2]))
+-1,nativeHi0,16,16,banks[31:16],((! FazyFetch_base[1]) && (&iBus_rsp_payload_inst[1 : 0]))
+-2,nativeHi1,16,16,banks[15:0],(FazyFetch_base[1] && (&iBus_rsp_payload_inst[17 : 16]))
+-3,nativeLo,0,16,z,(! _zz_execute_SHORT_INST_1)
