@@ -141,3 +141,61 @@ set_multicycle_path 1 -setup -from [get_pins {murax/system_cpu/execute_FazyShift
 ```
 
 本地复查仿真使用 `pwsh -File build/test_useA.ps1`，激励保存在 `build/test_useA7.v` 与 `build/test_useA12.v`。诊断产物仅保留在实验目录。未做 SDF 回标或上板测试。27 MHz 继续按未通过处理。
+
+## SDF 重建与 AD3 违例定位
+
+2026-12-30，基线 `122ffa6f`。本节补齐上次未定位的端点。保持两份 27 MHz 原布线，CPU / 整机 186 / 328 CLS，未改变产品 RTL、默认 SDC、CST 或 PLL。目标是核查功能可达性，没有发布新版本。
+
+**两条都是特定于 RF 第二读口 DO[4] 到指令 RAM AD[3] 的功能假路径。** 它们共享起点，是两个不同的取址端点。Gowin 确实对这两个物理端点给出了负余量。不能因此排除整个 useA 网络，也不能仅据此验收 27 MHz。
+
+### 起点和终点
+
+起点均为 `murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0/DO[4]`，即 RS2[4]。上升沿从 CLKB 发出，下降沿采样。两组均使用 18.518 ns 建立关系，到达要求为 18.381 ns。
+
+| 布线 | 主要控制支路 | 取址终点 | 物理位置 | 到达 ns | 建立余量 ns |
+|---|---|---|---|---:|---:|
+| A+B，扇出 9 | left | ram_ram_1/AD[3] | R11C3[0][A] | 19.151 | −0.770 |
+| A+B，扇出 9 | left | ram_ram_0/AD[3] | R11C6[0][A] | 18.501 | −0.121 |
+| A+B+C，扇出 6 | useA | ram_ram_1/AD[3] | R11C3[0][A] | 19.277 | −0.897 |
+| A+B+C，扇出 6 | useA | ram_ram_0/AD[3] | R11C6[0][A] | 18.633 | −0.252 |
+
+原始建立 TNS 分别为 −0.890 和 −1.148 ns，与各行显示值之和均相差 0.001 ns，符合报告舍入精度。另两个地址端点 ram_ram_3、ram_ram_2 的余量分别为 +0.210、+0.876 ns（扇出 9）和 +0.083、+0.749 ns（扇出 6）。
+
+按 [操作数选择](src/fazy/scala/FazyDatapath.scala#L182) 追踪，RS2[4] 参与移位方向判断。两组都经过 left_s2。扇出 9 经 left_s1、left_s0 进入 gowinLut_91/I2，扇出 6 经 useA_s6、useA_s0 进入 gowinLut_91/I0。之后共享 wideMux_35、addSubBit_2/SUM、system_ramBus_cmd_payload_address_2_s0/F。CPU 使用字节地址，32 位指令按字对齐，4 个 8 位 SP 的 AD[3] 对应地址 bit 2。
+
+### 为什么上次没有找到
+
+SDF 的 INTERCONNECT 只列出共享地址 bit 2 的 6 个负载，分别是两个数据 RAM、四个指令 RAM。Gowin 详细 STA 的该网扇出为 10。只按逻辑 RAM 的 AD[3] 匹配无法独立列出额外的 4 个逻辑区检查。两者都使用相同的逻辑端点名，但 SP 的建立时间为 0.043 ns，逻辑区检查为 0.400 ns，最后一段布线延时也不同。仅凭 SDF 无法重建这 4 个检查的最终物理连线。
+
+对两个原始 SDC 分别只追加以下单周期分组。刻意不写 `-to`，让 Gowin 按公共地址节点列出所有剩余端点。该命令没有放宽预算。
+
+```tcl
+set_multicycle_path 1 -setup -from [get_pins {murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0/DO[4]}] -through [get_pins {murax/system_ramBus_cmd_payload_address_2_s0/F}]
+```
+
+两组的 BIN、去生成时间的 VO 与 SDF、建立 TNS 和端点数都与各自原版相同。报告 3.7 节 `Timing Path Constraint[5]` 直接给出上表四个负余量。核对每组原始最差 25 条普通建立路径，用 SDF 最大延时逐段累加与 Gowin 数据路径对照，最大绝对差 0.031 / 0.043 ns。用 SDF 算至公共地址 LUT，再代入 STA 的最后一段物理布线和要求时间，四条负路径分别重建为 −0.783、−0.133、−0.910、−0.265 ns，最大差 0.013 ns。最终结论采用 Gowin 原始精度的分组报告。
+
+### 功能判定和边界
+
+- CPU 执行普通 EX 或乘移迭代时，RS2[4] 可以影响 ALU，但四块指令 RAM 的 CE 均为 0，取指结果保持。
+- 取指槽内，令状态位 5、2 均为 0，其他指令位和数据位保持自由，网表依赖分析证明 RS2[4] 不能影响地址 bit 2。JALR 仍须使用 RS1 和立即数。之前强制改变整个 useA 的仿真有效，不能用本结论覆盖那条真实路径。
+- 加载器接管时，地址来自加载器。两组各检查 loader、state[5]、state[2] 的 8 种组合，均满足 IRAM 禁读或地址独立于 RS2[4]。
+- 在原始布线 VO 上复用真实四块 SP 的启动测试。每组 100 次取指时分别把 RS2[4] 置 0、1，地址 bit 2 不变。另 100 次禁读时在下降沿扰动共享地址 bit 2，IRAM 输出保持。两份仿真均有 48 次 x28 写入检查。仿真为功能级，未做 SDF 回标、异步毛刺或实板验证。
+
+诊断分组不能作为交付约束。共享地址节点还驱动数据 RAM。直接把经过此节点的路径改成两拍会改变布线，且可能放宽数据 RAM 检查。对照 `u9_aux3` 和 `u6_aux3` 分别仍有 2、3 个建立违例，位流及 SDF 均已变化，不能用于证明原布线过时序。正式版和实验默认约束都没有加入这一改法。
+
+### 复现
+
+对原版 `build/rt1_9_ab27` 和 `build/rt1_6_abc27` 各取新目录，只复制 rtl、顶层 Verilog、寄存器堆初始化、工程文件和 build_gowin.tcl。在 rtl/murax_tangnano4k_jtag.sdc 末尾追加上面的分组，分别运行 `gw_sh.exe build_gowin.tcl`。本地对应探针目录为 `build/u9_r4a` 和 `build/u6_r4a`。
+
+```powershell
+python -B tests/asic/iram_ad3_audit.py build/rt1_9_ab27 build/u9_r4a
+python -B tests/asic/iram_ad3_audit.py build/rt1_6_abc27 build/u6_r4a
+```
+
+[审计脚本](tests/asic/iram_ad3_audit.py) 只适用于这两组冻结网表。将第二组探针换为已改变走线的 `build/u6_aux3`，会按预期拒绝。仿真沿用 [test_shift.ps1](script/asic/test_shift.ps1) 中的工具和环境变量，在各原版构建目录下执行，`$root` 指向实验工作树。
+
+```powershell
+& "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s iram_ad3_tb -o ad3.vvp impl/pnr/MuraxV4.vo "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/routed_iram_tb.v" "$root/tests/asic/iram_ad3_tb.v" gw_jtag.v
+& "$suite/bin/vvp.exe" ad3.vvp
+```
