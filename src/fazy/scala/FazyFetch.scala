@@ -127,7 +127,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         else first & B((15 downto 0) -> !short)
         val native = high ## nativeLow
         execute.insert(NATIVE) := native
-        val fields = new FazyRvc(first, native)
+        val fields = new FazyRvc(first, native, banks, base(1))
         if (directImm) execute.insert(IMM_LOW) := fields.immediate
         if (directCtrl) execute.insert(SHORT_CTRL) := fields.control
         if (compactRf) execute.insert(RF_FIELDS) := fields.rfFields

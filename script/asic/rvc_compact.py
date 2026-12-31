@@ -7,8 +7,8 @@ import re
 import shutil
 import subprocess
 import sys
-from reuse25 import CST, PNR, TCL
-from state6_timing import CPU, Net, check
+from reuse25 import CST, PNR, SDC, TCL
+from state6_timing import CPU, RF25, Net, check, require
 
 
 def read_sites(path):
@@ -122,7 +122,39 @@ def compact(cells, radius, mux, pc, peripheral):
     return sum(any(cpu(n) for n in members) for members in sites.values()), sum(bool(x) for x in sites.values())
 
 
-def verify(guide, out, cells, predicted):
+def rf_layout(cells, profile):
+    """Placement refinements for the two V6.1.2 mappings. Preserve every CPU cell."""
+    prefix = CPU + 'FazyFetch_iBusRsp_output_payload_rsp_inst_'
+    if profile in ('bc', 'abc'):
+        # The added decode LUTs take 279 CLS after generic packing. Three
+        # pairs of mixed sites have compatible loader FFs (same CLK/CE/reset).
+        # Keep each FF and its own LUT together, and pair the two CPU LUTs.
+        for left, right in ((13, 8), (15, 7), (2, 5)):
+            a, b = [cells[f'loader/scan_shift_user1_{i}_s1'] for i in (left, right)]
+            dst, = [n for n, (s, p, k) in cells.items() if s == a[0] and n.startswith(CPU)]
+            src = [n for n, (s, p, k) in cells.items() if s == b[0] and n.startswith('loader/')]
+            require(len(src) == 2 and cells[dst][2].startswith('LUT'), 'Changed mixed CLS')
+            for n in src:
+                cells[n] = (a[0], 'B' if a[1] == 'A' else 'A', cells[n][2])
+            cells[dst] = (b[0], b[1], cells[dst][2])
+    # After B+C the critical chain has changed. Use the corresponding
+    # halfword-selection and register-address LUTs of each mapping.
+    moves = {'a': [('7_s17', 'R12C21[1]B'), ('15_s3', 'R12C23[2]A')],
+             'abc': [('28_s4', 'R12C23[0]A'), ('17_s3', 'R12C20[0]B')]}
+    for part, target in moves.get(profile, []):
+        n = prefix + part
+        q, = [m for m, (s, p, k) in cells.items() if s+p == target and k.startswith('LUT')]
+        s, p, k = cells[n]
+        t, r, u = cells[q]
+        require(all(m.startswith(CPU) and typ.startswith('LUT')
+                    for m, (site, _, typ) in cells.items() if site in (s, t)), 'Not a plain CPU pair')
+        cells[n], cells[q] = (t, r, k), (s, p, u)
+    predicted = len({s for n,(s,_,_) in cells.items() if n.startswith(CPU)}), len({v[0] for v in cells.values()})
+    require(predicted == (276, 422), 'Unexpected RF25 placement')
+    return predicted
+
+
+def verify(guide, out, cells, predicted, rf25=False):
     # Placement must not change a primitive, pin connection, LUT table
     # or clock constraint. Check the actual VO, including dedicated MUXes.
     if read_sites(out) != cells:
@@ -136,7 +168,10 @@ def verify(guide, out, cells, predicted):
         rows = list(csv.reader(f))[1:]
     if (sum(bool(row[4]) for row in rows), len(rows)) != predicted:
         raise ValueError("Routed CPU/located CLS differ from plan")
-    check(out, 16, "rvc")
+    if rf25:
+        report = (out / PNR / "MuraxV4.rpt.txt").read_text()
+        require(re.search(r"CLS\s*\|\s*427/", report), "Expected 427 SoC CLS")
+    check(out, 16, "rvc", rf25)
 
 
 def main():
@@ -151,6 +186,8 @@ def main():
     parser.add_argument('--no-peripheral', action='store_true')
     parser.add_argument('--route',type=int,choices=[1,2],default=2)
     parser.add_argument('--gowin',type=Path,default=Path('C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'))
+    parser.add_argument('--rf25', choices=['base','a','bc','abc'],
+                        help='Apply the 20 ns RF budget to the matching original or B+C guide')
     args=parser.parse_args()
     guide,out=args.guide.resolve(),args.out.resolve()
     if out.exists() or out.is_relative_to(guide):
@@ -159,6 +196,8 @@ def main():
     original=read_sites(guide)
     cells=original.copy()
     predicted=compact(cells,args.radius,args.mux,not args.no_pc,not args.no_peripheral)
+    if args.rf25:
+        predicted = rf_layout(cells, args.rf25)
     print('planned CPU / located CLS',predicted,'moved',sum(cells[n]!=v for n,v in original.items()),flush=True)
     out.mkdir()
     for name in ('rtl','firmware'):
@@ -167,6 +206,9 @@ def main():
         shutil.copy2(guide/name,out/name)
     if args.route==2:
         (out/TCL).write_text((out/TCL).read_text().replace('route_option 1','route_option 2'))
+    if args.rf25:
+        with (out/SDC).open('a') as f:
+            f.write('\n' + RF25 + '\n')
     with (out/CST).open('a') as f:
         f.write('\n')
         for n,(s,p,k) in sorted(cells.items()):
@@ -177,7 +219,7 @@ def main():
     if not (out/PNR/'MuraxV4.fs').is_file():
         raise ValueError('Missing bitstream')
     subprocess.run([sys.executable,'-B',Path(__file__).with_name('cls_audit.py'),out/PNR,out/'cls.csv'],check=True)
-    verify(guide, out, cells, predicted)
+    verify(guide, out, cells, predicted, bool(args.rf25))
 
 
 if __name__=='__main__':

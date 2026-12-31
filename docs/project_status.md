@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.2 译码实验
+
+[RF25 对照与复现](asic_reports/asic_v6.1.2_rf25.md)。在 `exp/asic612-rf25` 中使用 `-CompressedEnable -RvcRf25`。CPU / 整机 276 / 427 CLS，20 ns 读地址约束裕量 +3.858 ns，整机 Fmax 18.382 MHz。译码等价、27 项局部形式化、布线网表功能仿真和跑分通过，未上板。
+
 ## 2026-12-31 AsicNano V6.1.2 压缩指令基线 E
 
 [方案 E](asic_reports/asic_v6.1.2_rvc_e.md) 的设计提交 `6e6f6a27` 已合入本地 `exp/asic610-rvc`，版本标签 `asic-v6.1.2`。无 IRQ 的 `-CompressedEnable` 构建沿用 D 的 RTL，自动执行 16 MHz 约束审计和布局压紧。CPU / 整机从 302 / 449 降至 276 / 427 CLS，Fmax 17.239 MHz。压缩指令默认关闭。保留旧构建，未合入正式 AsicNano 或推送。详见[版本表](../EXPERIMENT.md)。

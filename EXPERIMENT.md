@@ -1,5 +1,7 @@
 # AsicNano V6.1.2 压缩指令基线
 
+2026-12-31，基于 `ca3c0dff` 的 [RF25 译码实验](docs/asic_reports/asic_v6.1.2_rf25.md) 位于 `exp/asic612-rf25`。A、B+C 及组合均独立复测。组合版保持 276 / 427 CLS，译码等效 30.975 MHz，整机 18.382 MHz。默认关闭，未合入基线或推送。
+
 2026-12-31，`exp/asic610-rvc`。E 从 `exp/asic611-cls` 合入，沿用 D 的 RTL。设计提交记录原始改动，版本标签指向 `VERSION` 已同步的提交。旧标签 `exp/asic610-rvc-baseline` 保留。
 
 | 版本 | 主要改动 | CPU / 整机 CLS | 设计提交 | 本地标签 |

@@ -363,8 +363,16 @@ def commands(text):
     return [s.strip() for s in text.splitlines() if s.strip() and not s.lstrip().startswith("#")]
 
 
-def check(folder, mhz, pc_rules="both"):
+# Tighten only the falling-edge IRAM/halfword to rising-edge RF address path.
+RF25 = (f"set_max_delay -from [get_pins {{{IR}*/DO* {BASE}_1_s0/Q}}] "
+        f"-to [get_pins {{{RF}*/ADB*}}] 20.000")
+
+
+def check(folder, mhz, pc_rules="both", rf25=False):
     expected = commands(generate(folder, mhz, pc_rules))
+    if rf25:
+        require(pc_rules == "rvc" and mhz == 16, "RF25 requires the 16 MHz RVC profile")
+        expected.append(RF25)
     require(commands((folder / SDC).read_text()) == expected, "SDC no longer matches the mapped logic")
     report = (folder / PNR / "MuraxV4.tr").read_text()
     active = re.findall(r"TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)", report)
@@ -392,6 +400,9 @@ def check(folder, mhz, pc_rules="both"):
         elif " -hold " in rule:
             relation = float(re.search(r"Hold Relationship: ([-\d.]+)", row)[1])
             require(abs(relation+0.5*1000/mhz)<0.005, "Wrong hold relationship: "+rule)
+        if rule == RF25:
+            require("/ADB[" in row and "20.000" in row, "Unexpected RF address report")
+            print(f"RF address WNS {slack:+.3f} ns, half-cycle equivalent {500/(20-slack):.3f} MHz")
         print(rule.split()[0], edges, slack, "ns")
     v = [int(re.search(rf"<Numbers of {kind} Violated Endpoints>:(\d+)", report)[1])
          for kind in ("Setup", "Hold")]

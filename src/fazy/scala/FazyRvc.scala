@@ -5,7 +5,7 @@ import spinal.core._
 // Native and RV32C share the field drivers. Quadrant 3 only drives native.
 // Keep the exact expansion of the upstream RV32 integer profile, including
 // its reserved encodings, so the same instruction can feed IRQ and debug.
-private class FazyRvc(i: Bits, native: Bits) extends Area {
+private class FazyRvc(i: Bits, native: Bits, banks: Bits, half: Bool) extends Area {
     def gate(en: Bool, field: Bits) = field & B((field.getWidth-1 downto 0) -> en)
     val key = i(1 downto 0) ## i(15 downto 13)
     val a = i(11 downto 7)
@@ -29,8 +29,11 @@ private class FazyRvc(i: Bits, native: Bits) extends Area {
     val lwsp = key === 18
     val reg = key === 20
     val brk = reg && i(12 downto 2) === B"10000000000"
-    val jr = reg && !b.orR && !brk
-    val mv = reg && b.orR
+    val fastRead = sys.env.getOrElse("VEX_RVC_RF25", "0") == "1"
+    // Each bank can test its own CR source field before the halfword mux.
+    def noB = Mux(half, !banks(22 downto 18).orR, !banks(6 downto 2).orR)
+    val jr = reg && (if (fastRead) noB else !b.orR) && !brk
+    val mv = reg && (if (fastRead) !noB else b.orR)
     val swsp = key === 22
     val link = key === 9 || (jr && i(12))
     val store = sw || swsp
@@ -45,8 +48,11 @@ private class FazyRvc(i: Bits, native: Bits) extends Area {
       gate(alu, x) | gate(sw, i(11 downto 10) ## i(6) ## B"00") |
       gate(swsp, i(11 downto 9) ## B"00") |
       gate(branch, i(11 downto 10) ## i(4 downto 3) ## i(12)) | link.asBits.resize(5)
+    // C.MV reads x0. C.EBREAK already has a == 0.
+    def useA = if (fastRead) addi || sp || left || (reg && (i(12) || noB))
+               else addi || sp || left || jr || (mv && i(12))
     val rs1 = gate(spn || lwsp || swsp, B"00010") | gate(lw || sw || alu || branch, x) |
-      gate(addi || sp || left || jr || (mv && i(12)), a)
+      gate(useA, a)
     val f3 = (right || andi || (rr && (i(6) || i(5)))) ##
       (load || store || andi || (rr && i(6))) ##
       (left || right || andi || (rr && i(6) && i(5)) || (key === 15))

@@ -1,6 +1,7 @@
 param(
   [switch]$InterruptEnable,
   [switch]$CompressedEnable,
+  [switch]$RvcRf25,
   [ValidatePattern('^a?b?c?d?$')][string]$RvcStep,
   [string]$RvcGuide,
   [switch]$ReferenceRoute,
@@ -20,6 +21,12 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+if ($RvcRf25) {
+  if (!$CompressedEnable -or $InterruptEnable -or $RvcStep -or $ReferenceRoute) {
+    throw 'RvcRf25 requires the compressed PC13 build without IRQ or other experiments'
+  }
+  $suffix = "_rf25$suffix"
+}
 if ($RvcStep) {
   if (!$CompressedEnable) { throw 'RVC steps require -CompressedEnable' }
   $RvcStep = $RvcStep.ToLowerInvariant()
@@ -80,6 +87,7 @@ if ($CompressedEnable -or $ReferenceRoute) {
 $rvcPacked = $CompressedEnable -and !$InterruptEnable -and !$RvcStep
 if ($rvcPacked) {
   $prefix = "$root/build/asic_v$($version.Replace('.',''))"
+  if ($RvcRf25) { $prefix += "_rf25" }
   $rvcPhase = "${prefix}_rvc_d_phase16"
   $rvcOut = "${prefix}_rvc_e_soc"
   foreach ($target in $rvcPhase,$rvcOut) {
@@ -121,6 +129,8 @@ $previousIrq = $env:VEX_IRQ_STAGE
 try {
   $previousCompressed = $env:VEX_COMPRESSED
   $previousStep = $env:VEX_RVC_STEP
+  $previousRf25 = $env:VEX_RVC_RF25
+  $env:VEX_RVC_RF25 = [int]$RvcRf25.IsPresent
   $env:VEX_RVC_STEP = $RvcStep
   $env:VEX_COMPRESSED = [int]$CompressedEnable.IsPresent
   $env:VEX_IRQ_STAGE = $irqProfile
@@ -128,6 +138,7 @@ try {
   & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
 } finally {
   $env:VEX_RVC_STEP = $previousStep
+  $env:VEX_RVC_RF25 = $previousRf25
   $env:VEX_COMPRESSED = $previousCompressed
   $env:VEX_FF50 = $previousProfile
   $env:VEX_IRQ_STAGE = $previousIrq
@@ -188,7 +199,9 @@ if ($rvcPacked) {
   if ($LASTEXITCODE) { throw 'RVC D placement or 16 MHz timing audit failed' }
   & python -B "$PSScriptRoot/cls_audit.py" "$rvcPhase/impl/pnr" "$rvcPhase/cls.csv"
   if ($LASTEXITCODE) { throw 'RVC D CLS audit failed' }
-  & python -B "$PSScriptRoot/rvc_compact.py" $rvcPhase $rvcOut --gowin $tool
+  $profile = @()
+  if ($RvcRf25) { $profile = @('--rf25','abc') }
+  & python -B "$PSScriptRoot/rvc_compact.py" $rvcPhase $rvcOut --gowin $tool @profile
   if ($LASTEXITCODE) { throw 'RVC E placement or 16 MHz timing audit failed' }
   $out = $rvcOut
   Write-Output "RVC E build: $out"
