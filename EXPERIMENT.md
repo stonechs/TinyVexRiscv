@@ -85,3 +85,59 @@ python -B script/asic/route_state6.py $out build/recheck27fan6 --mhz 27 --pc-rul
 ```
 
 本地记录保留在 `build/asic_v6039_soc`、`build/verifybest`、`build/verify27`、`build/rt1_9_ab27`、`build/rt1_6_abc27` 的 `impl/pnr/MuraxV4.tr`。实验提交可用 `git log -1 --oneline -- script/asic/state6_timing.py` 查询。
+
+## 追加核查两组 27 MHz 报告中的 useA
+
+2026-12-30，以本实验分支 `c7ae83a8` 的 A+B（route_maxfan 9）及 A+B+C（route_maxfan 6）为输入。仅在实验构建目录追加诊断约束和仿真激励，没有修改 RTL 或默认 SDC。CPU / 整机仍为 186 / 328 CLS。
+
+**不能把两个违例认定为两条经过 useA 的假路径。** Gowin 的端点汇总、网络最差余量和具体路径是三种不同的统计。两份布线分别有两个建立违例。扇出参数为 9 时，useA 的最差余量与 sys_clk 最差余量还有 0.038 ns 的差别。参数为 6 时两者相同，也没有给出第二个端点的身份。两份报告均未列出这两个负余量端点的完整起终点。不能由 TNS 相减倒推出路径。
+
+| 27 MHz 原始报告 | A+B，扇出 9 | A+B+C，扇出 6 |
+|---|---:|---:|
+| sys_clk 最差余量，ns | −0.770 | −0.897 |
+| useA 网络最差余量，ns | −0.732 | −0.897 |
+| 建立 TNS，ns | −0.890 | −1.148 |
+| 建立 / 保持违例 | 2 / 0 | 2 / 0 |
+
+### 同布线逐组检查
+
+在每组原 SDC 后单独追加 `set_multicycle_path 1 -setup` 分组，只对原来按单周期检查的路径使用，检查 Gowin 例外表中实际的 Setup Relationship。这里 1 保留原来的沿关系。各列分别比对自己的原始二进制位流和从 `(DELAYFILE` 开始的 SDF 正文。下表分组匹配，原 TNS 和违例数也未改变。排除所有改变走线的对照。表中是每组报告的首条建立余量，单位 ns。
+
+| 分组 | 预算 | 扇出 9 | 扇出 6 |
+|---|---:|---:|---:|
+| 状态 Q 经 useA/I0 到 PC D 或 IRAM AD | 18.518 | +1.896 | +2.091 |
+| 状态 Q 经 useA/I1 到同一目的组 | 18.518 | +2.055 | +1.874 |
+| 全部状态 Q 到同一目的组，含其他支路 | 18.518 | +0.034 | +0.074 |
+| IRAM DO 经 useA 到 PC D 或 IRAM AD | 37.037 | +12.442 | +12.289 |
+| RF DO 经 useA 到状态 D | 37.037 | +9.240 | +9.450 |
+| 状态 Q 经 useA 到状态 D | 37.037 | +12.969 | +13.343 |
+| 状态 Q 或 RF DO 经 useA 到流水、数据 RAM 和外设组 | 37.037 | +13.759 | +13.704 |
+
+I2 没有状态 Q 到取址端的报告路径。I3 已由 V6.0.39 的 EX 门控例外处理。原有 IRAM DO 到 EX 组和 RF DO 到取址组沿用 1.5 周期，原报告中两组最差建立余量分别为 +15.856 / +16.420 ns 和 +31.912 / +31.543 ns。这些数覆盖整组。没有把 1.5 周期例外改写成单周期。
+
+状态 Q 到取址的最慢详细路径经过取指使能、rs、im、pick 和进位链到 IRAM AD[12]。扇出 9 对应状态位 5，扇出 6 对应状态位 2。两条都没有经过 useA。汇总中的负余量在上述逐组路径中没有复现，原因尚未证实。即使诊断性地对扇出 6 的整个 useA/F 到取址组忽略建立检查，保持位流和 SDF 不变，原 TNS 仍为 −1.148 ns，仍有两个建立违例。该诊断例外不进入设计。
+
+### 哪些路径在功能上可达
+
+[操作数选择](src/fazy/scala/FazyDatapath.scala#L182)在 PC 槽用 useA 选 JALR 的 RS1。[状态机](src/fazy/scala/FazyDatapath.scala#L331)用状态位 5 标识串行执行，用位 2 标识 EX 入口。在 JALR 的 EX 到 MEM 转换中，状态 000100 → 000011，位 0 上升、位 2 下降。useA 所在 LUT 的 INIT 为 0x8F88。实测其 I3..I0 从 0000 变成 0011，在 I3、I2 均为 0 时，输出是 I0 与 I1 的逻辑与。这两个输入都参与真实的 JALR 地址计算。
+
+以 [routed_pc_tb.v](tests/asic/routed_pc_tb.v) 为基础，分别设置 `ori x5,x0,63` 或 `ori x5,x0,2047`，接 `jalr x5,1(x5)`。在两个原始 VO 上做 Icarus 功能仿真。沿用测试平台模拟同步 IRAM 输出，观察实际 IRAM 的 CE、AD 和 RF 写入。取址前分别短暂强制拉低 useA 或仅拉低 gowinLut_91 的输出，采样下降沿前释放并验证地址恢复。两例链接写回值均为 8。
+
+| 布线与目标端 | 正常 MEM 取址 | 仅清 ALU 左输入 bit 2 | 清 useA |
+|---|---:|---:|---:|
+| 扇出 9，IRAM AD[7] | 0x0040 | 0x003C | 0x0000 |
+| 扇出 6，IRAM AD[12] | 0x0800 | 0x07FC | 0x0000 |
+
+因此 useA 经 gowinLut_91、wideMux_35 和 addSubBit_2 传到高位地址的进位影响真实存在。功能仿真证明数据可传播，没有测量实际传播时间，也没有证明两个汇总负余量属于这两条路径。
+
+在串行乘移指令退出时，位 5 到 useA/I1 的取址支路可以单独区分。保持指令的主操作码为 0x13 或 0x33。在 PC 槽令位 5 和位 2 为 0，将 useA 视为任意输入，用 `state6_timing.Net.trace` 检查 11 个 PC D 和四个 RAM 的 56 个 AD 引脚，两类操作码下均无一个依赖 useA。相同条件下 0x67 仍有 55 个可能依赖的引脚。该结论局限于指令保持且没有重定向的串行退出，不适用于位 2 触发的 JALR，也不适用于所有位 5 的路径。扇出 9 的位 5 经 I1 路径余量为 +2.055 ns，无法解释汇总负余量。
+
+### 复查入口
+
+原始目录为 `build/rt1_9_ab27` 和 `build/rt1_6_abc27`。追加分组的目录前缀分别为 `build/u9_` 和 `build/u6_`，后缀依次为 `inputs`、`filepc`、`fileiaddr`、`filerfD`、`filestateD`、`fileregs`。每份 `impl/pnr/MuraxV4.tr` 的 3.7 节列出分组，3.8 节列出实际激活的 SDC。以下为该网表的 I0 分组示例，I1 对照只更换输入脚。
+
+```tcl
+set_multicycle_path 1 -setup -from [get_pins {murax/system_cpu/execute_FazyShift_state_*/Q}] -through [get_pins {murax/system_cpu/execute_FazySrc_useA_s0/I0}] -to [get_pins {murax/system_instructionRam/ram_ram_*/AD* murax/system_cpu/FazyFetch_base*/D}]
+```
+
+本地复查仿真使用 `pwsh -File build/test_useA.ps1`，激励保存在 `build/test_useA7.v` 与 `build/test_useA12.v`。诊断产物仅保留在实验目录。未做 SDF 回标或上板测试。27 MHz 继续按未通过处理。
