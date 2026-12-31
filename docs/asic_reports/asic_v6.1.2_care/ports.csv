@@ -1,0 +1,74 @@
+port,bits,consumers,source,active
+ra,5,FazyRegFile_first,decode_INSTRUCTION[19 : 15],needA
+rb,5,FazyRegFile_second,decode_INSTRUCTION[24 : 20],needB
+rd,5,lastStageRegFileWrite_payload_address,memory_INSTRUCTION[11 : 7],wr
+low,5,execute_FazySrc_lowImm,(execute_FazySrc_split ? execute_INSTRUCTION[11 : 7] : execute_INSTRUCTION[24 : 20]),imm || direct || upper
+branch,3,execute_FazyBranch_f,execute_INSTRUCTION[14 : 12],cond
+size,2,dBus_cmd_payload_size,execute_INSTRUCTION[13 : 12],mem
+mulfn,2,execute_FazyShift_op,execute_INSTRUCTION[13 : 12],mul || shift
+signedmul,1,execute_FazySrc_signedMul,(execute_FazySrc_inst[13 : 12] == 2'b01),mul
+store,1,execute_MEMORY_STORE,_zz_execute_MEMORY_STORE[0],mem
+lessU,1,execute_SRC_LESS_UNSIGNED,_zz_execute_SRC_LESS_UNSIGNED[0],memory_FazyDBus_slt || (cond && (x[14] || x[13]))
+sub,1,execute_SRC_USE_SUB_LESS,_zz_execute_SRC_USE_SUB_LESS[0],!mul && (wr || mem || cond || shift)
+zeroB,1,execute_SRC2_FORCE_ZERO,_zz_execute_SRC2_FORCE_ZERO[0],x[2] && wr
+load,1,memory_LOAD_DATA,FazyPipeline_isLoad,wr || shift || mul
+slt,1,memory_FazyDBus_slt,((((memory_INSTRUCTION[4] && (! memory_INSTRUCTION[2])) && (! memory_INSTRUCTION[14])) && memory_INSTRUCTION[13]) && (! (memory_INSTRUCTION[5] && memory_INSTRUCTION[25]))),wr || shift || mul
+lo,1,execute_FazyAlu_lo,(execute_FazyAlu_logicGroup && (execute_INSTRUCTION[12] == execute_INSTRUCTION[13])),wr || mul || shift
+hi,1,execute_FazyAlu_hi,(execute_FazyAlu_logicGroup && execute_INSTRUCTION[13]),wr || mul || shift
+src,2,execute_SRC1_CTRL,_zz_execute_SRC1_CTRL,wr || mem || cond || shift || mul || direct || indirect
+reg,1,execute_FazySrc_regOperand,(((! execute_FazySrc_inst[2]) && execute_FazySrc_inst[5]) && (execute_FazySrc_inst[6] || execute_FazySrc_inst[4])),wr || mem || cond || shift || mul
+ctrl,2,execute_BRANCH_CTRL,_zz_execute_BRANCH_CTRL,1'b1
+write,1,execute_REGFILE_WRITE_VALID,_zz_execute_REGFILE_WRITE_VALID[0],1'b1
+memory,1,execute_MEMORY_ENABLE,_zz_execute_MEMORY_ENABLE[0],1'b1
+multiply,1,execute_IS_MUL,_zz_execute_IS_MUL[0],1'b1
+short,1,execute_SHORT_INST,_zz_execute_SHORT_INST_1,1'b1
+breakpoint,1,decode_IS_EBREAK,_zz_decode_IS_MUL[24],1'b1
+shift,2,execute_SHIFT_CTRL,_zz_execute_SHIFT_CTRL,1'b1
+delta,13,execute_PC_OFFSET,FazyFetch_offset[12:0],direct
+pcstep,13,FazyFetch_step,((memory_arbitration_isValid && execute_SHORT_INST) ? 13'h0002 : 13'h0004),1'b1
+shamt,5,execute_FazyShift_firstAmount,execute_INSTRUCTION[24 : 20],shift && !x[5]
+byReg,1,execute_FazyShift_firstAmount,execute_INSTRUCTION[5],shift
+right,1,execute_FazyShift_right execute_FazyShift_index,execute_INSTRUCTION[14],shift
+arith,1,execute_FazySrc_invert,execute_FazySrc_inst[30],shift
+shiftSign,1,execute_FazySrc_invert,execute_FazySrc_inst[14],shift
+fillDir,1,_zz_FazyPipeline_result,execute_INSTRUCTION[14],shift
+fillArith,1,_zz_FazyPipeline_result,FazyPipeline_fn30,shift
+fillMul,2,_zz_FazyPipeline_result,execute_INSTRUCTION[13 : 12],mul
+useMul,2,execute_FazySrc_useA,execute_FazySrc_inst[13 : 12],mul
+loadSign,1,memory_FazyDBus_sign,memory_INSTRUCTION[14],ld && wr && !x[13]
+loadHalf,1,memory_FazyDBus_selectUpper,memory_INSTRUCTION[12],ld && wr && !x[13]
+loadByte,2,memory_FazyDBus_lb,memory_INSTRUCTION[13 : 12],ld && wr
+loadWord,1,memory_FazyDBus_fill memory_FazyDBus_pick,memory_INSTRUCTION[13],ld && wr
+immSign,1,execute_FazySrc_pick,execute_FazySrc_inst[31],imm
+delta2,13,execute_PC_DELTA,_zz_execute_PC_DELTA,direct
+u12,1,wideMux_64_I0,execute_FazySrc_inst[12],upper
+u13,1,gowinLut_70_I0,execute_FazySrc_inst[13],upper
+u14,1,gowinLut_71_I0,execute_FazySrc_inst[14],upper
+u15,1,gowinLut_72_I0,execute_FazySrc_inst[15],upper
+u16,1,gowinLut_73_I0,execute_FazySrc_inst[16],upper
+u17,1,gowinLut_74_I0,execute_FazySrc_inst[17],upper
+u18,1,gowinLut_75_I0,execute_FazySrc_inst[18],upper
+u19,1,gowinLut_76_I0,execute_FazySrc_inst[19],upper
+u20,1,gowinLut_77_I0,execute_FazySrc_inst[20],upper
+u21,1,gowinLut_78_I0,execute_FazySrc_inst[21],upper
+u22,1,gowinLut_79_I0,execute_FazySrc_inst[22],upper
+u23,1,gowinLut_80_I0,execute_FazySrc_inst[23],upper
+u24,1,gowinLut_81_I0,execute_FazySrc_inst[24],upper
+u25,1,gowinLut_82_I0,execute_FazySrc_inst[25],upper || direct
+u26,1,gowinLut_83_I0,execute_FazySrc_inst[26],upper || direct
+u27,1,gowinLut_84_I0,execute_FazySrc_inst[27],upper || direct
+u28,1,gowinLut_85_I0,execute_FazySrc_inst[28],upper || direct
+u29,1,gowinLut_86_I0,execute_FazySrc_inst[29],upper || direct
+u30,1,gowinLut_87_I0,execute_FazySrc_inst[30],upper || direct
+u31,1,gowinLut_88_I0,execute_FazySrc_inst[31],upper
+im20,1,gowinLut_56_I3,execute_FazySrc_inst[20],imm
+im21,1,gowinLut_57_I3,execute_FazySrc_inst[21],imm
+im22,1,gowinLut_58_I3,execute_FazySrc_inst[22],imm
+im23,1,gowinLut_59_I3,execute_FazySrc_inst[23],imm
+im24,1,gowinLut_60_I3,execute_FazySrc_inst[24],imm
+im25,1,gowinLut_61_I3,execute_FazySrc_inst[25],imm
+im26,1,gowinLut_62_I3,execute_FazySrc_inst[26],imm
+im27,1,gowinLut_63_I3,execute_FazySrc_inst[27],imm
+im28,1,gowinLut_64_I3,execute_FazySrc_inst[28],imm
+im29,1,gowinLut_65_I3,execute_FazySrc_inst[29],imm
+im30,1,gowinLut_66_I3,execute_FazySrc_inst[30],imm
