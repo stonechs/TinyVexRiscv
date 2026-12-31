@@ -1,3 +1,9 @@
+# AsicNano V6.0.41 中断实验
+
+2026-12-30，从 `AsicNano` 的 `fe371a13` 创建 `exp/asic6040-irqabc`。六位状态、单 EPC 和共享输入同步器分别节省整机 3、11、2 个 FF。CPU / 整机从旧中断版的 78 / 208 FF 降至 64 / 192 FF。正式入口保持中断默认关闭。开启后按 21.75 MHz 验证，25 MHz 未通过。完整资源、时序、GE、跑分、验证范围及复现命令见[版本报告](docs/asic_reports/asic_v6.0.41.md)。
+
+---
+
 # Mailbox 全部裁剪与 RAM 结果读取
 
 基于 `exp/v46-mailbox-timer` 的 `e8f09c5a`，实验分支为 `exp/v46-ram-results`。

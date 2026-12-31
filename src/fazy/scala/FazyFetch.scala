@@ -61,6 +61,12 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
   object PC_OFFSET extends Stageable(Bits(width bits))
   object PC_DELTA extends Stageable(Bits(width bits))
   var irqInput: Bool = null
+  private val irqStage = if (interruptEnable) sys.env.getOrElse("VEX_IRQ_STAGE", "") else ""
+  require(Set("", "a", "ab", "abc").contains(irqStage))
+  private val singleEpc = irqStage.startsWith("ab")
+  require(irqStage.isEmpty || (width == 13 && Ff50.unified), "IRQ stages require PC13 state6")
+  val shareIrqLevel = irqStage == "abc"
+  var irqSample: Bool = null
   // Legacy debugger TCK is tied low on this board. Leave injection
   // permanently unavailable, without elaborating its five-state controller.
   // The physical USER1 loader and USER2 status port are independent.
@@ -74,6 +80,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
     import pipeline._
     import pipeline.config._
     if (interruptEnable) irqInput = pipeline.rework { in(Bool()).setName("areaInterrupt") }
+    if (shareIrqLevel) irqSample = pipeline.rework { out(Bool()).setName("areaInterruptSample") }
     val irqJump = if (interruptEnable) createJumpInterface(pipeline.decode, priority = 0) else null
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
@@ -114,30 +121,35 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           low(4 downto 1) ## False
       }
       val irqPending = if (interruptEnable) RegInit(False) else False
-      val irqAddress = if (interruptEnable) Reg(UInt(width bits)) else null
+      val irqAddress = if (!interruptEnable) null else if (singleEpc) UInt(width bits) else Reg(UInt(width bits))
       if (interruptEnable) {
         // Accept at the Decode boundary. Older EX redirects take priority.
         // The interrupted instruction is removed before entering EX.
         val irqLevel = BufferCC(irqInput, init = False)
+        if (shareIrqLevel) irqSample := irqLevel
         val inInterrupt = RegInit(False).setName("irqActive")
-        // Outside the handler the register holds the fixed vector. On entry
-        // capture the interrupted PC, on MRET restore the vector for re-entry.
+        // The saved PC is live from entry through the return fetch.
         val irqEpc = Reg(UInt(width bits)).setName("irqTarget")
         val slot = decode.arbitration.isValid && !decode.arbitration.isStuck &&
           !decode.arbitration.isFlushed && !branch.jumpInterface.valid
         val take = (slot && !inInterrupt && irqLevel).setName("irqTake")
         val leave = (slot && inInterrupt && decode.input(INSTRUCTION) === B(0x30200073L, 32 bits)).setName("irqLeave")
         irqJump.valid := take || leave
-        irqJump.payload := irqEpc.resize(32)
+        irqJump.payload := (if (singleEpc) Mux(take, U(0x20, 32 bits), irqEpc.resize(32)) else irqEpc.resize(32))
         when(take) {
           irqEpc := decode.input(PC)(width-1 downto 0)
           inInterrupt := True
         }
         when(leave) { inInterrupt := False }
-        // The board stretches reset across several rising edges.
-        when(ClockDomain.current.isResetActive || leave) { irqEpc := 0x20 }
+        if (singleEpc) {
+          // The next falling edge sees the *new* active bit. On MRET
+          // keep EPC intact until IRAM has accepted the return fetch.
+          irqAddress := Mux(inInterrupt, U(0x20, width bits), irqEpc)
+        } else {
+          when(ClockDomain.current.isResetActive || leave) { irqEpc := 0x20 }
+          when(irqJump.valid) { irqAddress := irqEpc }
+        }
         when(fetched) { irqPending := irqJump.valid }
-        when(irqJump.valid) { irqAddress := irqEpc }
         decode.arbitration.removeIt setWhen(irqJump.valid)
       }
 

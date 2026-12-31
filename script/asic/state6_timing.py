@@ -1,4 +1,4 @@
-"""Generate and audit phase exceptions for the IRQ-off state6 pipeline.
+"""Generate and audit phase exceptions for the state6 pipeline.
 
 Use a mapped reference for pin discovery. Regenerate from the actual routed
 netlist before accepting a report. No placement digest or LUT ordinal here.
@@ -82,6 +82,8 @@ class Net:
                 self.state[i] = name
         require(set(self.state) == set(range(6)), "Expected six state FFs")
         self.q = [self.cells[self.state[i]][1]["Q"] for i in range(6)]
+        self.irq = any(n.startswith(CPU+"irqActive") and k.startswith("DFF")
+                       for n,(k,p) in self.cells.items())
 
     def trace(self, fixed):
         # Results are (constant or None, possible sources). Distinct unknown
@@ -145,16 +147,33 @@ class Net:
         for p in ir:
             for w in bits(p["AD"]):
                 require(all(x.startswith("loader_adr[") for x in loader(w)[1]), "Loader shares CPU address")
-        # On the decode edge only response-valid can launch EX. Neither the
-        # just-loaded PC nor the instruction can change that decision.
+        # With IRQ, take and MRET cancel issue at the decode edge. Keep
+        # state[2], RF enables and all IRQ registers on the half-cycle path.
         valid, = [p["Q"] for n,p in ff.items() if n.startswith("murax/system_instructionRspValid")]
         for v in (0, 1):
             decode = self.trace({**slot, valid:v})
             for i in range(6):
                 p = ff[self.state[i]]
+                if self.irq and i == 2 and v:
+                    continue
                 require(decode(p["CE"])[0]==1 and decode(p["D"])[0]==(v if i==2 else 0),
                         f"Decode edge now consumes data in state bit {i}")
-            require(all(decode(p["CEB"])[0]==v for p in rf), "RF issue condition changed")
+            if not self.irq or not v:
+                require(all(decode(p["CEB"])[0]==v for p in rf), "RF issue condition changed")
+        if self.irq:
+            active, = [p["Q"] for n,p in ff.items() if n.startswith(CPU+"irqActive")]
+            level, = [p["Q"] for n,p in ff.items() if n.startswith(CPU+"areaInterrupt_buffercc/buffers_1")]
+            word = [f"system_instructionRam_io_loaderRead[{i}]" for i in range(32)]
+            require(set(word) <= {w for p in ir for w in bits(p["DO"])}, "IRQ instruction inputs missing")
+            p = ff[self.state[2]]
+            for inside, request, inst, issue in [(0,0,None,1), (0,1,None,0), (1,None,0x30200073,0)] + [
+                    (1,None,0x30200073 ^ (1<<i),1) for i in range(32)]:
+                fixed = {**slot, valid:1, active:inside, level:request}
+                if inst is not None:
+                    fixed.update({w:(inst>>i)&1 for i,w in enumerate(word)})
+                dec = self.trace(fixed)
+                require(dec(p["CE"])[0]==1 and dec(p["D"])[0]==issue and
+                        all(dec(port["CEB"])[0]==issue for port in rf), "IRQ decode/issue mismatch")
         # Only unobservable data inputs of CPU LUTs in the PC cone. The
         # controlling input and the EX->PC transition must stay timed.
         cone = set()
@@ -281,8 +300,11 @@ def constraints(vo, mhz, pc_rules="both"):
         for mode in ("2 -setup", "1 -hold"):
             lines.append(f"set_multicycle_path {mode} -from [get_pins {{{src}}}] -to [get_pins {{{dst}}}]")
     # Keep RF address/enable and instruction response -> issue at T/2.
+    delayed = [net.state[i] for i in (0,1,3,4,5)] if net.irq else [STATE+"_*"]
+    data = " ".join(name+"/D" for name in delayed)
+    enables = " ".join(name+"/CE" for name in delayed)
     pair(IR+"*/DO*", " ".join([CPU+"FazyPipeline_upper*/*", CPU+"FazyPipeline_lane*/*",
-         STATE+"_*/D", STATE+"_*/CE", "murax/system_gpio*/*/*", "murax/system_readPending*/*",
+         data, enables, "murax/system_gpio*/*/*", "murax/system_readPending*/*",
          "murax/*system_mmioRead*/D", "murax/system_spRam/gowinSp16*/*", "murax/system_timer/*/*"]))
     pair(RF+"*/DO*", PC)
     if masked:
@@ -291,7 +313,7 @@ def constraints(vo, mhz, pc_rules="both"):
                      f"-through [get_pins {{{' '.join(masked)}}}] -to [get_pins {{{PC}}}]")
     lines.append("set_false_path -setup -from [get_pins {murax/system_readPending*/Q "
                  "murax/*system_mmioRead*/Q}] -to [get_pins {" + PC + "}]")
-    pair(BASE+"*/Q", STATE+"_*/D")
+    pair(BASE+"*/Q", data)
     if serial:
         lines.append("set_false_path -setup -from [get_pins {" + STATE + "_*/Q}] "
                      f"-through [get_pins {{{' '.join(serial)}}}] -to [get_pins {{{PC}}}]")

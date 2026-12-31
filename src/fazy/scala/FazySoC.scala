@@ -199,8 +199,13 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     io.loaderRdt := ramBus.rsp.data | instructionRam.io.loaderRead
 
     val timer = new MuraxCompactTimer(timerBits)
-    val gpioACtrl = new CompactPmbGpio
-    io.gpioA <> gpioACtrl.io.gpio
+    val gpioACtrl = new CompactPmbGpio(fetch.shareIrqLevel)
+    // Both consumers observe the same second-stage sample, including at reset.
+    if (fetch.shareIrqLevel) {
+      gpioACtrl.io.gpio.read(0) := fetch.irqSample
+      io.gpioA.write := gpioACtrl.io.gpio.write
+      io.gpioA.writeEnable := gpioACtrl.io.gpio.writeEnable
+    } else io.gpioA <> gpioACtrl.io.gpio
     io.debugMailbox := 0
 
     val address = dataMaster.cmd.address
@@ -260,12 +265,12 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
 }
 
 // The original GPIO bank decodes only the low four address bits.
-class CompactPmbGpio extends Component {
+class CompactPmbGpio(synchronousInput: Boolean = false) extends Component {
   val io = new Bundle {
     val bus = slave(PipelinedMemoryBus(4, 32))
     val gpio = master(TriStateArray(1 bits))
   }
-  val pins = BufferCC(io.gpio.read)
+  val pins = if (synchronousInput) io.gpio.read else BufferCC(io.gpio.read)
   val output = Reg(Bits(1 bits))
   val enable = Reg(Bits(1 bits)) init(0)
   io.gpio.write := output

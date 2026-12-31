@@ -1,5 +1,6 @@
 param(
   [switch]$InterruptEnable,
+  [ValidateSet('base','a','ab','abc')][string]$IrqStage,
   [string]$Java = (Get-Command java.exe).Source,
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
   [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
@@ -15,6 +16,21 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+$irqOut = $null
+$irqProfile = $null
+if ($IrqStage) {
+  if (!$InterruptEnable -or $PcWidth -ne 13) { throw 'IrqStage requires -InterruptEnable and PC13' }
+  $IrqStage = $IrqStage.ToLowerInvariant()
+  $suffix = "_irq_${IrqStage}_soc"
+  if ($IrqStage -ne 'base') { $irqProfile = $IrqStage }
+} elseif ($InterruptEnable -and $PcWidth -eq 13) {
+  # Keep the public IRQ output path stable. First discover the mapped pins,
+  # then rebuild with the audited half-cycle IRQ and MRET paths.
+  $irqProfile = 'abc'
+  $irqOut = "$root/build/asic_v$($version.Replace('.',''))$suffix"
+  if (Test-Path -LiteralPath $irqOut) { throw "Output already exists: $irqOut" }
+  $suffix += '_guide'
+}
 if ($Phased27) {
   if ($InterruptEnable -or $PcWidth -ne 13) { throw 'Phased27 is validated only for PC13 with IRQ disabled' }
   $suffix = '_27_soc'
@@ -70,12 +86,25 @@ if ($Phased27) {
 }
 # The PMB profile sets its routing options in ff50.py.
 $irq = [int]$InterruptEnable.IsPresent
-Write-Output ("RTL profile: " + $(if ($Ff50) { $Ff50 } else { 'base (legacy)' }))
+Write-Output ("RTL profile: " + $(if ($irqProfile) { "state6 IRQ $irqProfile" } elseif ($Ff50) { $Ff50 } else { 'base (legacy)' }))
 $previousProfile = $env:VEX_FF50
+$previousIrq = $env:VEX_IRQ_STAGE
 try {
-  $env:VEX_FF50 = if ($Ff50) { $Ff50 } else { 'base' }
+  $env:VEX_IRQ_STAGE = $irqProfile
+  $env:VEX_FF50 = if ($irqProfile) { 'state6' } elseif ($Ff50) { $Ff50 } else { 'base' }
   & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -PcWidth $PcWidth -InterruptEnable $irq
-} finally { $env:VEX_FF50 = $previousProfile }
+} finally {
+  $env:VEX_FF50 = $previousProfile
+  $env:VEX_IRQ_STAGE = $previousIrq
+}
+if ($irqProfile) {
+  $rtl = [IO.File]::ReadAllText("$out/MuraxJtag.v")
+  if ($rtl -notmatch 'execute_FazyShift_state' -or
+      ($rtl -match 'FazyFetch_irqAddress <=') -ne ($irqProfile -eq 'a') -or
+      ($rtl -match 'areaInterruptSample') -ne ($irqProfile -eq 'abc')) {
+    throw 'Generated RTL does not match the requested IRQ stage'
+  }
+}
 if ($Ff50) {
   & python -B "$PSScriptRoot/ff50.py" $Ff50 $out prepare
   if ($LASTEXITCODE) { throw 'FF50 profile preparation failed' }
@@ -93,7 +122,12 @@ try {
     }
   }
 } finally { Pop-Location }
-if ($packedOut) {
+if ($irqOut) {
+  & python -B "$PSScriptRoot/route_state6.py" $out $irqOut --irq --mhz 21.75 --gowin (Get-Command $Gowin).Source
+  if ($LASTEXITCODE) { throw 'IRQ state6 build or 21.75 MHz timing check failed' }
+  $out = $irqOut
+  Write-Warning 'PC13 IRQ STA is for 21.75 MHz. Board PLL remains 27 MHz. Supply an ISR at 0x20 before asserting IRQ.'
+} elseif ($packedOut) {
   # This checks both mappings and the exact reference and final placements.
   & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --timing-mhz 25.62 --gowin (Get-Command $Gowin).Source
   if ($LASTEXITCODE) { throw 'Compact state6 build or placement check failed' }

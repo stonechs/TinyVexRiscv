@@ -1,4 +1,4 @@
-"""Re-route a frozen compact build with regenerated state6 timing constraints."""
+"""Re-route a frozen compact build or a state6 IRQ experiment with audited timing."""
 import argparse
 import csv
 from pathlib import Path
@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from reuse25 import CST, HERE, PNR, SDC, TCL
-from state6_timing import PC_RULES, check, generate, require
+from state6_timing import PC_RULES, Net, check, generate, require
 
 
 def placement(folder):
@@ -34,11 +34,14 @@ def verify(base, out, mhz, pc_rules="both"):
     check(out, mhz, pc_rules)
 
 
-def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None):
+def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None, irq=False):
     if out.exists() or out.is_relative_to(base):
         raise FileExistsError("Choose a new directory outside the reference build")
     sdc = generate(base, mhz, pc_rules)
-    placement(base)
+    if irq:
+        require(Net((base / PNR / "MuraxV4.vo").read_text()).irq, "Expected IRQ reference")
+    else:
+        placement(base)
     out.mkdir(parents=True)
     for folder in ("rtl", "firmware", "firmware_o3"):
         if (base / folder).is_dir():
@@ -46,6 +49,8 @@ def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None):
     for f in ["MuraxV4.8.44.gprj", "gw_jtag.v", "MuraxJtag.v", *base.glob("MuraxJtag.v*.bin")]:
         shutil.copy2(base / f, out)
     tcl = (base / TCL).read_text()
+    if irq:
+        tcl = tcl.replace("run all", "set_option -gen_text_timing_rpt 1\nrun all")
     require(tcl.count("set_option -route_option 1") == 1, "Expected V6.0.38 route 1 input")
     options = f"route_option {route}"
     if route_maxfan is not None:
@@ -56,7 +61,11 @@ def build(base, out, mhz, gowin, route, pc_rules="both", route_maxfan=None):
         subprocess.run([gowin, str(TCL)], cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True)
     require((out / PNR / "MuraxV4.fs").is_file() and "Bitstream generation completed" in
             (out / "gowin.log").read_text(errors="replace"), "Incomplete bitstream")
-    verify(base, out, mhz, pc_rules)
+    if irq:
+        require(Net((out / PNR / "MuraxV4.vo").read_text()).irq, "IRQ disappeared during mapping")
+        check(out, mhz, pc_rules)
+    else:
+        verify(base, out, mhz, pc_rules)
 
 
 if __name__ == "__main__":
@@ -64,6 +73,7 @@ if __name__ == "__main__":
     parser.add_argument("base", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--mhz", type=float, default=25)
+    parser.add_argument("--irq", action="store_true", help="Use the IRQ reference without the IRQ-off placement lock")
     parser.add_argument("--route", type=int, choices=[1,2], default=1)
     parser.add_argument("--pc-rules", choices=PC_RULES, default="both")
     parser.add_argument("--route-maxfan", type=int, choices=range(5, 16))
@@ -71,4 +81,4 @@ if __name__ == "__main__":
                         default=Path("C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe"))
     args = parser.parse_args()
     build(args.base.resolve(), args.output.resolve(), args.mhz, args.gowin.resolve(strict=True),
-          args.route, args.pc_rules, args.route_maxfan)
+          args.route, args.pc_rules, args.route_maxfan, args.irq)
