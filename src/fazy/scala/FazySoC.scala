@@ -150,14 +150,12 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, socDsp: Int, boundsCheck: 
     instructionRam.io.loaderSelect := io.loaderHold
     instructionRam.io.loaderData := io.loaderDat
     instructionRam.io.loaderWrite := io.loaderWe
-    val instructionRspValid = if (Cells.heldIram.get) {
-      val fetch = new ClockingArea(ClockDomain.current.copy(
-          config = ClockDomain.current.config.copy(clockEdge = FALLING))) {
-        val valid = RegNext(iBus.cmd.fire) init(False)
-      }
-      fetch.valid
-    } else RegNext(iBus.cmd.fire) init(False)
-    iBus.rsp.valid := instructionRspValid
+    // The fixed-latency IRAM reads on the falling edge. In the serial
+    // core the request is stable until the next rising edge: EX blocks
+    // fetch, MEM waits on registered readPending and loaderHold is synchronous.
+    // Only the RAM data, not the response qualifier, crosses the half cycle.
+    if (Cells.heldIram.get) iBus.rsp.valid := fetchRamEnable
+    else iBus.rsp.valid := RegNext(iBus.cmd.fire) init(False)
     // The fetch unit clips every redirect, including traps, to pcWidth.
     // At most 13 bits address only the 8 KiB IRAM. Its output is ignored
     // until the first accepted request and held across Decode stalls.

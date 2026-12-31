@@ -1,3 +1,46 @@
+# Atto V7.1.13 默认版 · 取消取指响应 FF
+
+2026-12-30，从 atto-v7.1.12（18440458）合入 exp/atto-v7112-rsp 的直接连接方案（77c7922e）。本地交付目录 dist/V7.1.13/release/。
+
+## 结果
+
+直接用 fetchRamEnable 驱动 iBus.rsp.valid。CPU 布线网表仍有 11 个 heldPc FF 和 execute_arbitration_isValid、memory_arbitration_isValid 两个 DFFC。整机删除原先的 _zz_iBus_rsp_valid_s0。未改时钟、DSP、BSRAM、7 对多周期约束或流水寄存器。正式版节省 1 个整机 FF，整机增加 4 个 CLS。未上板、未推送。
+
+Gowin Education 1.9.11.03，Tang Nano 4K，布局 2、布线 2。CPU LUT/FF/ALU 取综合 XML 的 system_cpu，MUX 取布线网表 MUX2_LUT5/6。CPU CLS 估算为独占加共享，整机 CLS 取布线报告。三类逻辑合计为 LUT+MUX+ALU。
+
+| 写法 | CPU LUT/MUX/ALU/合计 | CPU CLS | 整机 LUT/MUX/ALU/合计 | 整机 CLS | 整机 FF | MHz | Setup / Hold ns |
+|---|---|---|---|---:|---:|---:|---:|
+| 基线 | 308/80/11/399 | 207 (124+83) | 496/138/45/679 | 328 | 143 | 30.507 | 4.258/0.708 |
+| 直接连接 | 317/80/11/408 | 217 (130+87) | 507/138/45/690 | 332 | 142 | 34.166 | 7.768/0.594 |
+| gate | 314/80/11/405 | 216 (129+87) | 500/138/45/683 | 335 | 142 | 27.907 | 1.204/0.565 |
+| split | 314/80/11/405 | 216 (129+87) | 500/138/45/683 | 335 | 142 | 31.771 | 5.562/0.565 |
+| local | 317/80/11/408 | 217 (130+87) | 507/138/45/690 | 332 | 142 | 34.166 | 7.768/0.594 |
+
+gate 用显式 LUT 对请求和加载器保持信号门控，同时驱动 RAM 使能和响应。split 仅在响应侧显式门控。local 在 CPU 内将请求与加载器空闲条件相与。三项仅做布线对照，输出在实验工作树 build/try_*，未保留试验开关。所有方案 CPU 13 FF、整机 8 BSRAM、两个 MULTALU36X18。直接连接最差建立路径为 RF DO[3] 到 heldPc[10]，上升沿到上升沿。单次布线的频率提升不能推断为消除 FF 的必然收益。
+
+## 边沿与测试
+
+只针对默认板级固定延迟指令 RAM。取指在下降沿，下一上升沿采纳。EX 占用时禁止取指，MEM 等待条件由 readPending 决定，系统复位和实际加载器 serv_hold 在上升沿更新。响应有效在两个采样沿之间依赖请求不变。异步接管、可变延迟指令总线或修改停顿逻辑时需重新检查。不能从本实验推断任意时刻响应波形相同。
+
+新增 iram_valid_tb 在下降沿记录实际取指，在上升沿对比响应有效、指令数据及 EX 接受或保持，并在不同执行阶段接管和释放加载器 12 次。初版断言漏掉已在 EX 的访存命令因加载器接管而停顿，基线和实验同时触发，已按保持规则修正。两版均通过，306 次请求，48 个加载器阻塞采样，46 次到达跳转目标，52 次取到加载指令。
+
+CPU 端另测等待三拍，V7.1.12 和 V7.1.13 在响应到达前都保持 PC 且不进入 EX。cmd.ready 持续为高时同一地址被接受 3 次，首次请求后拉低则只接受 1 次。测试只送回一次响应。可变延迟存储器仍须提供真实返回有效位并防止重复接受请求。
+
+直接连接版 24 项仿真、JTAG、时序检查和短测通过。CoreMark 501762 周期、250881 条，1.992977/MHz，27 MHz 折算 53.81，Fmax 折算 68.09。Dhrystone 100 次 72426 周期、36213 条，0.785839 DMIPS/MHz，27 MHz 折算 21.22 DMIPS，Fmax 折算 26.85 DMIPS。CPI 均为 2。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.13 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7113_socdsp0_soc'
+python -B script/release_fazy/check_serial_timing.py $d
+python -B script/release_fazy/test_dsp.py --version 7.1.13
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+python -B script/release_fazy/package_atto.py --version 7.1.13
+python -B ../fazy_worktree/script/release_fazy/cls_audit.py build/v7112_socdsp0_soc $d
+```
+
+---
+
 # Atto V7.1.12 默认版 · 复用写回译码与 PC 偏移选择
 
 2026-12-30，基于 atto-v7.1.11（8d910565）合入 exp/atto-v7111-cls 的面积优先组合 PZ（438c1dba）。仅默认配置。保留零预装、两周期、寄存器堆和 7 对多周期约束。交付目录 dist/V7.1.12/release/，未上板、未推送。
