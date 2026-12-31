@@ -53,6 +53,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
+  object NATIVE extends Stageable(Bits(32 bits))
   object FETCHED extends Stageable(Bool)
   object REDIRECT extends Stageable(Bool)
   object TARGET_PENDING extends Stageable(Bool)
@@ -103,9 +104,17 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         val banks = iBus.rsp.inst
         val window = Mux(base(1), banks(15 downto 0) ## banks(31 downto 16), banks)
         val short = window(1 downto 0) =/= 3
-        val expanded = RvcDecompressor(window(15 downto 0), false, false)
         iBusRsp.output.pc := (base(width-1 downto 1) @@ U"0").resize(32)
-        iBusRsp.output.rsp.inst := Mux(short, expanded, window)
+        // Only the first halfword needs a full swap before decoding.
+        // Select the other halfword only for native 32-bit instructions.
+        val first = window(15 downto 0)
+        val forward = !base(1) && banks(1 downto 0).andR
+        val reverse = base(1) && banks(17 downto 16).andR
+        val high = (banks(31 downto 16) & B((15 downto 0) -> forward)) |
+                   (banks(15 downto 0) & B((15 downto 0) -> reverse))
+        val native = high ## (first & B((15 downto 0) -> !short))
+        execute.insert(NATIVE) := native
+        iBusRsp.output.rsp.inst := FazyRvc(first, native)
         iBusRsp.output.isRvc := short
         execute.insert(SHORT_INST) := short
       } else {

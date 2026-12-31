@@ -30,8 +30,12 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
       val op = di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
       val fetch = pipeline.service(classOf[FazyFetch])
       drive(execute, PC, execute.input(fetch.SHARED_PC).asBits)
-      val oddOp = op === B"0101" && di(25)
-      val unsupported = di(31 downto 26).orR || di(14)
+      // RV32C has no OP with bit 25 set. Decode the M class in parallel
+      // with the compressed fields, including native unsupported encodings.
+      val m = if (fetch.compressed) execute.input(fetch.NATIVE) else di
+      val major = if (fetch.compressed) m(6) ## m(4) ## m(2) ## (m(5) ^ m(3)) else op
+      val oddOp = major === B"0101" && m(25)
+      val unsupported = m(31 downto 26).orR || m(14)
       // Decode the major directly. OP with bit 25 set is either a
       // supported multiply or excluded from normal ALU writeback.
       val running = execute.input(shift.RUNNING)
@@ -115,8 +119,10 @@ class FazyPipeline(bus: FazyDBus, src: FazySrc,
         val hold = serialBit(Mux(right, feedback(0), feedback(31)))
         val word = Bits(32 bits)
         word := raw
-        when(nextSerial && right) { word(0) := hold }
-        when(nextSerial && !right) { word(31) := hold }
+        // Keep generated names stable for both measured layouts.
+        val serialLine = if (fetch.compressed) 122 else 118
+        when((nextSerial && right).setName(s"when_FazyPipeline_l$serialLine")) { word(0) := hold }
+        when((nextSerial && !right).setName(s"when_FazyPipeline_l${serialLine+1}")) { word(31) := hold }
         word
       } else execute.output(REGFILE_WRITE_DATA)
       // Only a load waiting for its response can stall MEM. Its writeback

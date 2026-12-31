@@ -1,5 +1,9 @@
 # AsicNano V6.1.0 压缩指令实验
 
+## 2026-12-31 选用 D 作为压缩指令基线
+
+按用户选择从 `fbe4edd2` 提取[方案 D](docs/asic_reports/asic_v6.1.0_rvc_d.md)，沿用 V6.1.0 和现有压缩开关。开启后的 RTL 与实验 D 完全相同，原始配置的 RTL 也保持不变。以 16 MHz 验收，CPU / 整机各减少 31 / 27 LUT、18 / 11 CLS。上一版保留在 `exp/asic610-rvc-baseline`，下文为历史记录。
+
 ## 目标与基线
 
 2026-12-30 从 `D:/2026work/Vex/asic_worktree` 的 `AsicNano` 提交 `ffa5bd8a0f68577dc631a4e43c30adcd0e18ac13` 创建长期实验分支 `exp/asic610-rvc`，起始时间为本地 23:17。目标是验证在没有额外取指拍和跨字缓存的情况下支持 RV32IC + Zmmul，测量压缩前后资源和吞吐量。

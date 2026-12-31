@@ -199,7 +199,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
     io.loaderRdt := ramBus.rsp.data | instructionRam.io.loaderRead
 
     val timer = new MuraxCompactTimer(timerBits)
-    val gpioACtrl = new CompactPmbGpio(fetch.shareIrqLevel)
+    val gpioACtrl = new CompactPmbGpio(fetch.shareIrqLevel, compressed)
     // Both consumers observe the same second-stage sample, including at reset.
     if (fetch.shareIrqLevel) {
       gpioACtrl.io.gpio.read(0) := fetch.irqSample
@@ -265,7 +265,7 @@ case class FazySoC(config: MuraxConfig, pcWidth: Int, boundsCheck: Boolean = fal
 }
 
 // The original GPIO bank decodes only the low four address bits.
-class CompactPmbGpio(synchronousInput: Boolean = false) extends Component {
+class CompactPmbGpio(synchronousInput: Boolean = false, compressed: Boolean = false) extends Component {
   val io = new Bundle {
     val bus = slave(PipelinedMemoryBus(4, 32))
     val gpio = master(TriStateArray(1 bits))
@@ -277,7 +277,9 @@ class CompactPmbGpio(synchronousInput: Boolean = false) extends Component {
   io.gpio.writeEnable := enable
   val cmd = io.bus.cmd
   cmd.ready := True
-  when(cmd.fire && cmd.write) {
+  // Preserve the generated GPIO net name in both measured layouts.
+  val writeName = if (compressed) "when_FazySoC_l281" else "when_FazySoC_l280"
+  when((cmd.fire && cmd.write).setName(writeName)) {
     switch(cmd.address) {
       is(4) { output := cmd.data(0 downto 0) }
       is(8) { enable := cmd.data(0 downto 0) }

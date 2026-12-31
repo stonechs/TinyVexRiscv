@@ -13,9 +13,9 @@ try {
   foreach ($name in 'rvc_iram_tb','rvc_wrap_tb','irq_state6_tb','routed_iram_tb','routed_rvc_tb') {
     $test = "$root/tests/asic/$name.v"
     $routed = $name.StartsWith('routed_')
-    $dir = if ($routed) { 'build/rvc_phase16' }
-           elseif ($name -eq 'irq_state6_tb') { 'build/asic_v610_rvc_irq_soc' }
-           else { 'build/asic_v610_rvc_soc' }
+    $dir = if ($routed) { 'build/rvc_d_phase16' }
+           elseif ($name -eq 'irq_state6_tb') { 'build/asic_v610_rvc_d_irq_soc' }
+           else { 'build/asic_v610_rvc_d_soc' }
     [string[]]$files = if ($routed) { @("$dir/impl/pnr/MuraxV4.vo", "$dir/gw_jtag.v") }
              else { @("$dir/MuraxJtag.v") }
     & iverilog -g2012 -DSYNTHESIS -DRVC_TEST -s $name -o "$dir/$name.vvp" @files $prim $test

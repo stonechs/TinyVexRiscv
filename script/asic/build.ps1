@@ -24,7 +24,7 @@ if ($CompressedEnable -or $ReferenceRoute) {
   if ($PcWidth -ne 13 -or $IrqStage -or $Ff50 -or $Phased27 -or $Reuse25 -or $Compact25) {
     throw 'Reference routing requires PC13 state6 without legacy profiles'
   }
-  if ($CompressedEnable) { $suffix = "_rvc$suffix" } else { $suffix = "_ref$suffix" }
+  if ($CompressedEnable) { $suffix = "_rvc_d$suffix" } else { $suffix = "_ref$suffix" }
   if ($InterruptEnable) { $irqProfile = 'abc' }
 } elseif ($IrqStage) {
   if (!$InterruptEnable -or $PcWidth -ne 13) { throw 'IrqStage requires -InterruptEnable and PC13' }
