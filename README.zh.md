@@ -12,7 +12,7 @@ AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采�
 
 V6.0.41 默认关闭中断，CPU 保持 **186 CLS、49 FF**。开启外部中断后，CPU 使用 64 FF，比 V6.0.40 中断版少 14 个。图中数据对应默认配置，等效门数不含寄存器堆。
 
-**[默认配置通过 25.62 MHz 时序检查](docs/asic_reports/asic_v6.0.41.md)**，中断版通过 21.75 MHz。板级 PLL 仍输出 27 MHz，两种配置均未通过 27 MHz 时序验收。未上板验证。
+**[默认配置通过 25.62 MHz 时序检查](docs/asic_reports/asic_v6.0.41.md)**，中断版通过 21.75 MHz。板级 PLL 仍输出 27 MHz，两种配置均未通过 27 MHz 时序验收。[实板跑分及中断回环测试通过](docs/asic_reports/asic_v6.0.41_board.md)。
 
 *V6.0.23 流水线示意图*
 

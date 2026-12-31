@@ -2,7 +2,7 @@
 
 ## 2026-12-30 AsicNano V6.0.41
 
-[可选外部中断](asic_reports/asic_v6.0.41.md)。默认关闭，25.62 MHz 时序通过。PC13 加 `-InterruptEnable` 后使用六位状态、单 EPC 和共享同步器，CPU / 整机分别为 64 / 192 FF、224 / 371 CLS。21.75 MHz 通过，25 MHz 未通过。中断定向仿真通过，IRQ 拉低时跑分周期不变。PLL 保持 27 MHz，未上板。
+[可选外部中断](asic_reports/asic_v6.0.41.md)。默认关闭，25.62 MHz 时序通过。PC13 加 `-InterruptEnable` 后使用六位状态、单 EPC 和共享同步器，CPU / 整机分别为 64 / 192 FF、224 / 371 CLS。21.75 MHz 通过，25 MHz 未通过。中断定向仿真通过，IRQ 拉低时跑分周期不变。PLL 保持 27 MHz。[实板跑分和中断测试](asic_reports/asic_v6.0.41_board.md)完成，两个正式位流共 20 次跑分与 RTL 一致，独立回环位流共验证 5120 次中断。SRAM 已恢复默认版，未写 Flash。
 
 ## 2026-12-30 AsicNano V6.0.40
 

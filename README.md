@@ -12,7 +12,7 @@ AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pi
 
 V6.0.41 keeps interrupts off by default at **186 CPU CLS and 49 FFs**. Enabling the external interrupt uses 64 CPU FFs, down 14 from the V6.0.40 IRQ build. The figures above describe the default configuration and exclude the register file from gate counts.
 
-**[The default build passes STA at 25.62 MHz](docs/asic_reports/asic_v6.0.41.md)**. The IRQ build passes at 21.75 MHz. The board PLL remains at 27 MHz. Neither configuration has passed 27 MHz timing. V6.0.41 has not been tested on hardware.
+**[The default build passes STA at 25.62 MHz](docs/asic_reports/asic_v6.0.41.md)**. The IRQ build passes at 21.75 MHz. The board PLL remains at 27 MHz. Neither configuration has passed 27 MHz timing. [Board benchmarks and an internal IRQ loopback test passed](docs/asic_reports/asic_v6.0.41_board.md).
 
 *V6.0.23 pipeline diagram*
 
