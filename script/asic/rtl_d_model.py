@@ -12,7 +12,7 @@ def store(path,net):
     Path(path).write_text(json.dumps(net,separators=(',',':')))
 
 class Cut(Symbolic):
-    def __init__(self,stage,mode,*,out=None,rtl=None):
+    def __init__(self,stage,mode,*,out=None,rtl=None,ref=REF):
         b=self.b=Diagram()
         x=self.x=[b.node(i,0,1) for i in range(32)]
         self.nt=b.lut(8,tuple(x[:2]))
@@ -21,7 +21,7 @@ class Cut(Symbolic):
         out=out or Path('build')/stage
         self.stage=stage
         if stage=='rtl':self.fields(rtl)
-        else:self.pins()
+        else:self.pins(ref)
         self.outputs=[f'o{i}' for i in range(len(self.o))]
         assert len(self.o)==len(set(self.o))
         self.names={v:f'o{i}' for i,v in enumerate(self.o)}
@@ -53,24 +53,13 @@ class Cut(Symbolic):
             assert len(args)==int(n)
             self.net[w]=([k if k.startswith('c4_') else 'b'+k.split('[')[1][:-1] for k in args],int(f,16))
         assert len(self.net)==t.count(" c4m_")>0
-    def pins(self):
-        self.v,self.pc,self.g,self.u=cone(REF)
+    def pins(self,ref):
+        from auto_d_cut import bind
+        self.ref=ref
+        self.v,self.pc,self.g,self.u=cone(ref)
         self.o=sorted(self.u)
-        assert len(self.o)==57 and len(self.g)==181
         self.rf=[i for i,w in enumerate(self.o) if any('/ADB' in k for k in self.u[w])]
-        self.keys={}
-        for w in self.g:
-            match=re.search(r'/_zz_execute_(?:NATIVE_6|SHORT_INST)\[(\d+)\]$',w)
-            if match:self.keys[w]='b'+match[1]
-        assert set(self.keys.values())==set(self.inputs)
-        self.net={}
-        for w,n in self.g.items():
-            if w in self.keys or re.search('_zz_execute_NATIVE_6_18_s[12]$',n):continue
-            _,args,f=self.v.logic[w]
-            self.net[w]=([self.keys.get(k,k) for k in args],f)
-        assert len(self.net)==147
-        self.unchanged=set(self.g)-set(self.net)
-        self.net={w:self.net[w] for w in sorted(self.net)}
+        bind(self)
     def prune(self,net):
         v,d,y=self.evaluate(net)
         return {w:f for w,f in net.items() if w in v}

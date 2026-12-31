@@ -20,7 +20,7 @@ def merge(m,net,extra,reverse,rf_limit=99):
             for w in order[::reverse]:
                 if w in m.outputs:continue
                 for q in order:
-                    if q in up[w] or w in up[q] or not care[q] or q=='o69':continue
+                    if q in up[w] or w in up[q] or not care[q] or (q=='o69' and not hasattr(m, 'unchanged')):continue
                     same=b.lut(8,(care[w],care[q]))
                     for inv in (0,1):
                         alt=b.lut(1,(vals[w],)) if inv else vals[w]
@@ -50,10 +50,10 @@ def merge(m,net,extra,reverse,rf_limit=99):
                 except AssertionError:continue
                 if max(d[f'o{i}'] for i in m.rf)>rf_limit:continue
                 net={r:n for r,n in trial.items() if r in v}
-                print('share',w,q,inv,len(net)+33,flush=True)
+                print('share',w,q,inv,'nodes',len(net),flush=True)
                 break
         else:
-            print('saturated',tests,len(net)+33,m.check(y,1))
+            print('saturated',tests,'nodes',len(net),m.check(y,1))
             return net
 
 if __name__=='__main__':

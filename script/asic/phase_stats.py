@@ -65,12 +65,13 @@ def stats(d):
             c['LUT']+c['ALU']+c['MUX'],all_lut+alu+w['MUX'],slack,round(500/(20-slack),3),
             re.findall(r'([\d.]+)\(MHz\)',h)[1],status]
 
+HEADER='name pure outputs phase_luts phase_outputs pure_rf cpu_lut lut cpu_cls cls cpu_ff ff cpu_alu alu cpu_mux mux cpu_ram ram cpu_dsp dsp cpu_sum soc_sum slack rf_mhz fmax audit'.split()
+
 def report(base,dirs):
-    header='name pure outputs phase_luts phase_outputs pure_rf cpu_lut lut cpu_cls cls cpu_ff ff cpu_alu alu cpu_mux mux cpu_ram ram cpu_dsp dsp cpu_sum soc_sum slack rf_mhz fmax audit'.split()
     for root in dirs:
         with (root/'routed.csv').open('w',newline='') as f:
             writer=csv.writer(f)
-            writer.writerow(header)
+            writer.writerow(HEADER)
             for p in sorted(root.glob('*/cls.csv')):
                 d=p.parent
                 for x in [SDC,SDC.with_suffix('.cst'),'build_gowin.tcl','MuraxV4.8.44.gprj']:

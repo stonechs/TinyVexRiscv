@@ -16,7 +16,7 @@ def mapped(m,net,dest):
     reverse={v:k for k,v in (m.names|m.keys).items()}
     def lit(w):
         return '\\'+re.sub(r'(\[\d+\])$',r' \1',w)+' ' if '/' in w else w
-    text=(REF/PNR/'MuraxV4.vo').read_text()
+    text=(m.ref/PNR/'MuraxV4.vo').read_text()
     shared=aliases(m,net)
     seen=set()
     names={m.g[wire]:wire for wire in m.g if wire not in m.unchanged}
@@ -40,11 +40,11 @@ def mapped(m,net,dest):
         assert text.count(lit(old))==1
     dest.write_text(text)
 
-def verify(m,d,net):
+def verify(m,d,net,model=Path('build/mapped/mapped.v'),*,strict=True):
     v,pc,g,u=cone(d)
     shared=aliases(m,net)
     names=[shared.get(w,w) for w in m.o]
-    assert pc==m.pc and len(g)==len(net)+34-len(shared),(len(g),len(net))
+    assert pc==m.pc and len(g)==len(net)+len(m.unchanged)-len(shared),(len(g),len(net))
     assert sorted(u)==sorted(set(names))
     for w in u:
         assert sorted(u[w])==sorted(p for k,q in zip(m.o,names) if q==w for p in m.u[k])
@@ -74,7 +74,7 @@ def verify(m,d,net):
         return m.b.lut(t,tuple(fn(q,h) for q in p))
     for h in (0,1):
         assert [fn(w,h) for w in names]==m.evaluate(net)[2]
-    prove(REF,Path('build/mapped/mapped.v'),d,'symbolic',57,shared)
+    prove(m.ref,model,d,'symbolic',len(m.o),shared)
     (d/'phase.log').write_bytes((d/'sat.log').read_bytes())
     row=stats(d)
     row[0]=d.parent.name
@@ -82,7 +82,8 @@ def verify(m,d,net):
     print(*row,flush=True)
     with (d.parent/'metrics.csv').open('w',newline='') as f:
         csv.writer(f).writerow(row)
-    check(d,16,'rvc',True)
+    if strict:check(d,16,'rvc',True)
+    return row
 
 def route(key):
     m=Cut('mapped','exact' if key in ('control','d3') else 'joint')

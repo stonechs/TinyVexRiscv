@@ -1,0 +1,57 @@
+{
+  "control": {
+    "luts": 181,
+    "changed": [],
+    "aliases": {}
+  },
+  "d3": {
+    "luts": 180,
+    "changed": [],
+    "aliases": {}
+  },
+  "d4": {
+    "luts": 176,
+    "changed": [
+      36,
+      38,
+      41,
+      51
+    ],
+    "aliases": {}
+  },
+  "d5": {
+    "luts": 175,
+    "changed": [
+      36,
+      38,
+      41,
+      51
+    ],
+    "aliases": {}
+  },
+  "d6sat": {
+    "luts": 175,
+    "changed": [
+      36,
+      38,
+      41,
+      51
+    ],
+    "aliases": {}
+  },
+  "d6": {
+    "luts": 170,
+    "changed": [
+      36,
+      38,
+      39,
+      41,
+      51,
+      53,
+      56
+    ],
+    "aliases": {
+      "murax/system_cpu/execute_FazySrc_rs_4": "murax/system_cpu/execute_FazySrc_useA_7"
+    }
+  }
+}

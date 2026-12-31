@@ -26,8 +26,9 @@ def share(m,key,net):
     raise ValueError('Expected driver pair missing')
 
 
-def rf_alternatives(m,net):
+def rf_candidates(m,net):
     v,d,y=m.evaluate(net)
+    aliases={w for w,(pins,t) in net.items() if len(pins)==1 and t==2}
     rf=set('o'+str(i) for i in m.rf)
     for q in sorted(net,key=d.get,reverse=True):
         if q in rf:rf.update(net[q][0])
@@ -35,7 +36,7 @@ def rf_alternatives(m,net):
     for q in sorted(net,key=lambda k:(-d[k],k)):
         if q not in rf or d[q]<=1:continue
         c=m.sensitivity(net,y,q)
-        pool=sorted((r for r in v if d[r]<d[q] and r!='o39'),key=lambda r:(d[r],r))
+        pool=sorted((r for r in v if d[r]<d[q] and r not in aliases),key=lambda r:(d[r],r))
         found=set()
         def walk(skip):
             alt=refit(m.b,v[q],c,[r for r in pool if r not in skip],v,300)
@@ -54,8 +55,12 @@ def rf_alternatives(m,net):
             if len(skip)<2:
                 for r in alt[0]:walk(skip|{r})
         walk(set())
+    return sorted(fits,key=lambda s:s[0])
+
+
+def rf_alternatives(m,net):
     seen=set()
-    for j,(score,tmp) in enumerate(sorted(fits,key=lambda s:s[0])):
+    for j,(score,tmp) in enumerate(rf_candidates(m,net)):
         if score[-1] in seen:continue
         seen.add(score[-1])
         print('rf',j,score,tmp[score[-1]])

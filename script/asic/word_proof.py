@@ -1,5 +1,5 @@
 """Independent Yosys SAT check of the post-route 73-net vector and its external effects."""
-import sys
+import re, sys
 from pathlib import Path
 from rvc_dc_route import cone
 from rvc_dc_proof import yosys
@@ -45,6 +45,8 @@ module compare(input [31:0] banks,input half,input [347:0] other,
 endmodule
 """
     if mode=='symbolic':
+        msb=re.search(r'module check\(input \[(\d+):0\] other',src)
+        if msb:miter=miter.replace('[347:0]',f'[{msb[1]}:0]')
         # Entire 73-bit difference vector flows into the original downstream model.
         miter=miter.replace("bad || |(d & ~allow)","bad")
     miter=miter.replace('[72:0]',f'[{width-1}:0]').replace("73'hMASK",f"{width}'hMASK")

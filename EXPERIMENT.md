@@ -1,5 +1,7 @@
 # AsicNano V6.1.2 压缩指令基线
 
+2026-12-31，`exp/asic612-auto-d` 基于 `9c6a45cb`。[D3 至 D6 自动联合化简](docs/asic_reports/asic_v6.1.2_auto_d.md) 在 Scala C2 和自动 D2 之后按布尔函数提取交换边界。D3、D4、D5、D6 实测 180、176、175、170 个译码 LUT。最终 CPU / 整机为 441 / 671 LUT、275 / 425 CLS，读地址等效 25.610 MHz，整机 18.420 MHz。固定普通布线，保留 57 个逻辑输出和 276 处连接。未调整布局或合入正式分支。
+
 2026-12-31，`exp/asic612-scala-c2` 基于 `87eb6f5e`。[C2 乘法译码迁入 Scala](docs/asic_reports/asic_v6.1.2_scala_c2.md)。独立 `-RvcStep m` 和自动化构建使用相同的展开指令译码。真值表仅负责三个字段，禁止修改乘法控制。默认压缩基线 RTL 与迁移前逐字节一致。无表 C2、C4、D1、D2 分别为 233、182、181、181 个译码 LUT。形式化、四组 RTL 和网表功能仿真、两项跑分通过。RF25 对照按 16 MHz 验收，独立入口的板级 27 MHz 未通过。
 
 2026-12-31，`exp/asic612-auto-c` 基于 `919e24c0`。[自动译码 C 阶段](docs/asic_reports/asic_v6.1.2_auto_c.md) 从原始 RTL 生成 C4、D1、D2 中间 RTL。完整译码由无表 206 降至 181 LUT，CPU / 整机为 452 / 682 LUT、286 / 432 CLS，读地址等效 25.102 MHz，整机 17.637 MHz。六组常规布线、消费端等价、独立联合掩码复核、RTL 与网表仿真、CoreMark -O3 和 Dhrystone100 通过。未做物理布局优化，未合入正式分支。

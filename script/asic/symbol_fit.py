@@ -150,7 +150,7 @@ def search(m,net,direction,extra,limit):
                 except AssertionError:continue
                 vals,depth,y=new
                 net={k:sub for k,sub in trial.items() if k in vals}
-                print('removed',w,len(net)+33,len(b.nodes),flush=True)
+                print('removed',w,'nodes',len(net),len(b.nodes),flush=True)
             if b.lut.cache_info().currsize>220000:b.lut.cache_clear()
         if len(net)==start:break
     return net

@@ -91,9 +91,8 @@ def observe(base,out,full=False,width=73):
     if full:
         top=top.replace("h!=16'h9002 && h[6:0]!=7'h73","1'b1")
         assert "assign bad=(1'b1)" in top
-        if width!=73:
-            import json
-            (out/'leaves.json').write_text(json.dumps(leaves))
+        import json
+        (out/'leaves.json').write_text(json.dumps(leaves))
         (out/'mapped.v').write_text(top)
         return
     (out/'mapped.v').write_text(top)

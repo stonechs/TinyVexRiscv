@@ -10,13 +10,14 @@ ROOT=Path('../asic612-rtl-c/build/notable')
 BASE=ROOT/'v612-mul-lutifs'
 REF=Path('build/rtl_runs/d1')
 
-def prepare(stage,out):
+def prepare(stage,out,ref=REF):
     if stage=='mapped':
-        observe(REF,out,True,57)
+        names=sorted(cone(ref)[3])
+        observe(ref,out,True,len(names))
         v=(out/'mapped.v').read_text()
         # Conservative: include arbitrary iteration counts, both EX response values.
         v=v.replace('wire ex=!rsp && (phase==4 || phase[5]);','wire ex=(phase==4 || phase[5]);')
-        names=sorted(cone(REF)[3])
+        assert 'wire ex=(phase==4 || phase[5]);' in v
     else:
         out.mkdir(parents=True,exist_ok=False)
         v=(BASE/'phase.v').read_text()
@@ -65,7 +66,8 @@ def project(out,mode,imm_fn=immediate,operand_bits=None):
     width=len(names)
     imm=imm_fn(b)
     sources=operand_bits or [list(range(i,i+32)) for i in [12,44,76]]
-    if width==57:
+    mapped=(out/'leaves.json').is_file()
+    if mapped and operand_bits is None:
         leaves=json.loads((out/'leaves.json').read_text())
         def idx(prefix,j):
             k,=[v for w,v in leaves.items() if w.endswith(prefix+f'[{j}]')]
@@ -89,11 +91,11 @@ def project(out,mode,imm_fn=immediate,operand_bits=None):
             if loops>=4 and loops%6:
                 attempt=(loops-4)%7
                 ix=attempt//2%3
-                if width==57 and phase&32:
+                if mapped and phase&32:
                     ix=2
                     bits=([0]+imm[:-1]) if (loops//2)%2 else (imm[1:]+imm[-1:])
                 else:
-                    ix=0 if width==57 and attempt<4 else ix
+                    ix=0 if mapped and attempt<4 else ix
                     bits=imm
                 ob.vary=(sources[ix],bits)
                 d=ob.project(other,phase,rsp,half,flips,word,1 if attempt%2==0 else -1)

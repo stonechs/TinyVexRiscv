@@ -3,12 +3,13 @@ from rtl_d_care import Diagram,Solver,Path,json,csv,count
 from rtl_d_model import Cut
 
 
-def check(stage,width,other):
-    out=Path('build')/stage
+def check(stage,width,other,*,out=None):
+    out=out or Path('build')/stage
     b=Diagram()
     tables=[]
     for key in ('single','joint'):
         obj=json.loads((out/(key+'.json')).read_text())
+        assert obj['names']==json.loads((out/'names.json').read_text())
         ids=[0,1]
         for i,l,h in obj['nodes'][2:]:ids.append(b.node(i,ids[l],ids[h]))
         roots=[ids[x] for x in obj['care']]
