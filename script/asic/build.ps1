@@ -95,7 +95,7 @@ try {
 } finally { Pop-Location }
 if ($packedOut) {
   # This checks both mappings and the exact reference and final placements.
-  & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --gowin (Get-Command $Gowin).Source
+  & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --timing-mhz 25.62 --gowin (Get-Command $Gowin).Source
   if ($LASTEXITCODE) { throw 'Compact state6 build or placement check failed' }
   $out = $packedOut
 } elseif ($Ff50) {
@@ -104,5 +104,5 @@ if ($packedOut) {
 }
 if (!$SkipArea) {
   & python -B "$root/script/asic/nangate45.py" $out
-  if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py build/$name" }
+  if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }
 }

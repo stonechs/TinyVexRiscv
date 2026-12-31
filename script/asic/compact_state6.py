@@ -1,4 +1,4 @@
-"""Repack the audited 25 MHz PC13 state6 build, keeping RTL and SDC unchanged."""
+"""Repack the audited PC13 state6 guide, optionally regenerating phase constraints."""
 import argparse
 import csv
 import hashlib
@@ -8,6 +8,8 @@ import shutil
 import subprocess
 
 import ff50
+import state6_timing
+from route_state6 import placement
 from reuse25 import CST, PNR, SDC, TCL
 
 # GW1NSR-4C, Gowin Education 1.9.11.03. Dedicated MUXes follow their LUTs.
@@ -60,10 +62,19 @@ C = {
 }
 
 
-def audit(folder):
+def check_guide(folder):
     if (folder / SDC).read_text() != ff50.constraints("state6"):
         raise RuntimeError("Unexpected state6 timing constraints")
     ff50.check("state6", folder)
+
+
+def audit(folder, timing_mhz=None):
+    if timing_mhz is not None:
+        state6_timing.check(folder, timing_mhz)
+        placement(folder)  # Generate the physical audit independently of STA.
+    else:
+        check_guide(folder)
+
     with (folder / "cls.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.reader(stream))[1:]
     pins = {}
@@ -81,7 +92,9 @@ def audit(folder):
     return pins, (cpu, board)
 
 
-def build(guide, out, gowin, stage):
+def build(guide, out, gowin, stage, timing_mhz=None):
+    if timing_mhz is not None and stage != "C":
+        raise ValueError("Regenerated timing requires the complete compact layout")
     if out.exists() or out.is_relative_to(guide):
         raise FileExistsError("Use a fresh output directory outside the guide")
     pins, totals = audit(guide)
@@ -110,16 +123,18 @@ def build(guide, out, gowin, stage):
         cst = cst.replace(line, "")
     lines = sorted(f'INS_LOC "{n}" {p};' for n, p in pins.items())
     (out / CST).write_text(cst.rstrip() + "\n" + "\n".join(lines) + "\n")
+    if timing_mhz is not None:
+        (out / SDC).write_text(state6_timing.generate(guide, timing_mhz))
     with (out / "gowin.log").open("w") as log:
         subprocess.run([gowin, str(TCL)], cwd=out, stdout=log,
                        stderr=subprocess.STDOUT, check=True)
     if not (out / PNR / "MuraxV4.fs").is_file() or "Bitstream generation completed" not in (
             out / "gowin.log").read_text(errors="replace"):
         raise RuntimeError("Incomplete bitstream")
-    placed, totals = audit(out)
+    placed, totals = audit(out, timing_mhz)
     if placed != pins or totals != TARGET[stage]:
         raise RuntimeError(f"Stage {stage} placement or utilization mismatch")
-    print(f"PASS stage {stage}, {len(placed)} fixed cells at 25 MHz")
+    print(f"PASS stage {stage}, {len(placed)} fixed cells at {timing_mhz or 25} MHz")
 
 
 if __name__ == "__main__":
@@ -127,7 +142,8 @@ if __name__ == "__main__":
     parser.add_argument("guide", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--stage", choices=TARGET, default="C")
+    parser.add_argument("--timing-mhz", type=float, help="Regenerate stage C timing from the guide")
     parser.add_argument("--gowin", type=Path,
                         default=Path("C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe"))
     args = parser.parse_args()
-    build(args.guide.resolve(), args.output.resolve(), args.gowin.resolve(strict=True), args.stage)
+    build(args.guide.resolve(), args.output.resolve(), args.gowin.resolve(strict=True), args.stage, args.timing_mhz)
