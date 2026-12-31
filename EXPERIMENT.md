@@ -1,24 +1,9 @@
-# AsicNano V6.1.0 压缩指令实验
+# AsicNano 压缩指令 CPU 280 CLS 实验
 
-## 2026-12-31 选用 D 作为压缩指令基线
-
-按用户选择从 `fbe4edd2` 提取[方案 D](docs/asic_reports/asic_v6.1.0_rvc_d.md)，沿用 V6.1.0 和现有压缩开关。开启后的 RTL 与实验 D 完全相同，原始配置的 RTL 也保持不变。以 16 MHz 验收，CPU / 整机各减少 31 / 27 LUT、18 / 11 CLS。上一版保留在 `exp/asic610-rvc-baseline`，下文为历史记录。
-
-## 目标与基线
-
-2026-12-30 从 `D:/2026work/Vex/asic_worktree` 的 `AsicNano` 提交 `ffa5bd8a0f68577dc631a4e43c30adcd0e18ac13` 创建长期实验分支 `exp/asic610-rvc`，起始时间为本地 23:17。目标是验证在没有额外取指拍和跨字缓存的情况下支持 RV32IC + Zmmul，测量压缩前后资源和吞吐量。
-
-## 变更和验证
-
-实现独立半字寻址、组合解压、半字 PC、链接地址和中断返回。保留 V6.0.41 的默认配置。更新构建、固件、STA 和回归入口。详见[实现、测量、命令和限制](docs/asic_reports/asic_v6.1.0_rvc.md)。
-
-| 实测 | 关闭 RVC | 开启 RVC |
-|---|---:|---:|
-| 同一原始约束下 CPU / 整机 CLS | 210 / 351 | 325 / 463 |
-| CPU / 整机 FF | 49 / 177 | 50 / 178 |
-| CoreMark -O3 代码字节 | 8012 | 5742 |
-| CoreMark / Dhrystone 周期 | 700598 / 73826 | 700598 / 73826 |
-
-## 结论和保留范围
-
-RVC 版 16 MHz STA、RTL 和两项布线功能仿真通过。25 MHz 探测存在 57 个建立违例。未上板。四组指令验证保留两个历史豁免，未发现新增失败。未开展第三阶段优化。构建产物留在本工作树的 `build/`。实验仅归档到本地实验分支，提交可通过 `git log -1 -- EXPERIMENT.md` 查询。
+- 启动时间为 2026-12-31 00:30:56 -05:00。工作树为 `experiments/asic611-cls`，分支为 `exp/asic611-cls`，主仓库为 `D:\2026work\Vex\asic_worktree`。
+- 起点为 `exp/asic610-rvc` 的 `09f11f4f52df8eb40527ecc305a5523c140599bc`。VERSION 保持 6.1.0。
+- 目标是在 RVC 开启、PC13、IRQ 关闭、16 MHz 约束下把 CPU 从 302 压到 280 CLS，保持功能和每 MHz 跑分。
+- A 低位立即数、B 控制信号、C 寄存器地址、D 半字选择各自加大了面积，仅保留为可选对照。推荐 E，只调整原版布局与布线。
+- CPU / 整机从 302 / 449 降为 276 / 427 CLS。报告 Fmax 从 16.495 提升至 17.239 MHz，16 MHz 建立和保持检查通过。未验证 27 MHz 板级时钟。
+- [分步测量、复现命令与回归记录](docs/asic_reports/asic_v6.1.0_rvc_cls280.md)包含资源、跑分、ISA 豁免、形式化、网表仿真与三库 GE。保留本地 `build/e3r`、独立复跑 `build/compact16`、`build/tester` 和各步骤输出。
+- 本轮保存在实验分支。不同 RTL 需重新生成并审计布局。未合入正式分支，未推送。

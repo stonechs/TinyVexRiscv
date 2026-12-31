@@ -22,8 +22,10 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val di = decode.input(INSTRUCTION)
       // Both addresses connect directly to the synchronous read ports.
       // Hold rs1 through the target cycle even when JALR writes rs1.
-      val first = di(19 downto 15)
-      val second = di(24 downto 20)
+      val fetch = cpu.service(classOf[FazyFetch])
+      val addresses = if (fetch.compactRf) execute.input(fetch.RF_FIELDS) else null
+      val first = if (fetch.compactRf) addresses(9 downto 5) else di(19 downto 15)
+      val second = if (fetch.compactRf) addresses(14 downto 10) else di(24 downto 20)
       execute.insert(RS1) := rf.readSync(first.asUInt, enable = read)
       execute.insert(RS2) := rf.readSync(second.asUInt, enable = read)
 
@@ -32,7 +34,8 @@ class FazyRegFile extends RegFilePlugin(vexriscv.plugin.SYNC, zeroBoot = true, x
       val cd = ClockDomain.current
       val write = new ClockingArea(cd.copy(config = cd.config.copy(clockEdge = FALLING))) {
         val port = rf.writePort.setName("lastStageRegFileWrite")
-        port.address := memory.output(INSTRUCTION)(11 downto 7).asUInt
+        port.address := (if (fetch.compactRf) addresses(4 downto 0)
+          else memory.output(INSTRUCTION)(11 downto 7)).asUInt
         // FazyPipeline decodes rd and the write enable (excluding x0)
         // from IRAM DO, which changes only after this edge.
         port.valid := memory.arbitration.isFiring && memory.output(REGFILE_WRITE_VALID)

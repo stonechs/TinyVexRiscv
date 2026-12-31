@@ -53,6 +53,13 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       cmdForkPersistence = false, prediction = STATIC, injectorStage = false,
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
+  val stepName = if (compressed) sys.env.getOrElse("VEX_RVC_STEP","") else ""
+  val directImm = stepName.contains("a")
+  val directCtrl = stepName.contains("b")
+  val compactRf = stepName.contains("c")
+  object RF_FIELDS extends Stageable(Bits(15 bits))
+  object SHORT_CTRL extends Stageable(Bits(7 bits))
+  object IMM_LOW extends Stageable(Bits(5 bits))
   object NATIVE extends Stageable(Bits(32 bits))
   object FETCHED extends Stageable(Bool)
   object REDIRECT extends Stageable(Bool)
@@ -112,9 +119,19 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         val reverse = base(1) && banks(17 downto 16).andR
         val high = (banks(31 downto 16) & B((15 downto 0) -> forward)) |
                    (banks(15 downto 0) & B((15 downto 0) -> reverse))
-        val native = high ## (first & B((15 downto 0) -> !short))
+        // Reuse the high-halfword enables for the low half. This
+        // combines the bank swap and native qualification in one LUT.
+        val nativeLow = if (stepName.contains("d"))
+          (banks(15 downto 0) & B((15 downto 0) -> forward)) |
+          (banks(31 downto 16) & B((15 downto 0) -> reverse))
+        else first & B((15 downto 0) -> !short)
+        val native = high ## nativeLow
         execute.insert(NATIVE) := native
-        iBusRsp.output.rsp.inst := FazyRvc(first, native)
+        val fields = new FazyRvc(first, native)
+        if (directImm) execute.insert(IMM_LOW) := fields.immediate
+        if (directCtrl) execute.insert(SHORT_CTRL) := fields.control
+        if (compactRf) execute.insert(RF_FIELDS) := fields.rfFields
+        iBusRsp.output.rsp.inst := fields.expanded
         iBusRsp.output.isRvc := short
         execute.insert(SHORT_INST) := short
       } else {

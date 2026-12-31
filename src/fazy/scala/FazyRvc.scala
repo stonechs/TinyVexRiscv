@@ -5,8 +5,7 @@ import spinal.core._
 // Native and RV32C share the field drivers. Quadrant 3 only drives native.
 // Keep the exact expansion of the upstream RV32 integer profile, including
 // its reserved encodings, so the same instruction can feed IRQ and debug.
-private object FazyRvc {
-  def apply(i: Bits, native: Bits): Bits = {
+private class FazyRvc(i: Bits, native: Bits) extends Area {
     def gate(en: Bool, field: Bits) = field & B((field.getWidth-1 downto 0) -> en)
     val key = i(1 downto 0) ## i(15 downto 13)
     val a = i(11 downto 7)
@@ -66,6 +65,35 @@ private object FazyRvc {
     val upper = gate(lui, B((14 downto 0) -> sign) ## b) |
       gate(jump, sign ## i(8) ## i(10 downto 9) ## i(6) ## i(7) ## i(2) ##
         i(11) ## i(5 downto 3) ## B((8 downto 0) -> sign))
-    native | ((upper | (high ## rs1 ## f3)) ## rd ## opcode)
-  }
+    // JAL/JALR/B encode 10/11/01. Keep the original all-zero
+    // expansion of reserved quadrants on its legacy load path.
+    val control = (jump || jr) ## (branch || jr) ## right ## (left || (right && i(10))) ##
+      (load || (!valid && i(1 downto 0) =/= 3)) ## store ##
+      (imm || op || lui || jump || jr || load)
+    // Actual RF addresses have no scattered immediate bits. Unused
+    // source ports may read another register, but zero operands (LI,
+    // MV and BEQZ/BNEZ) must still select x0. An illegal zero expansion
+    // retains x0 for both the source and the destination.
+    val tiny = lw || sw || alu || branch
+    val stack = spn || lwsp || swsp
+    val readA = gate(tiny, x) | gate(stack, B"00010") |
+      gate(addi || sp || left || jr || (reg && i(12)), a)
+    val readB = gate(sw || rr, y) | gate(swsp || mv, b)
+    val dest = gate(spn || lw, y) | gate(addi || li || (key === 11) || left || lwsp || mv, a) |
+      gate(alu, x) | link.asBits.resize(5)
+    val rfFields = (native(24 downto 15) ## native(11 downto 7)) | (readB ## readA ## dest)
+    val expanded = native | ((upper | (high ## rs1 ## f3)) ## rd ## opcode)
+
+    // Low immediate bits go straight to the operand and PC selectors.
+    // SW and LW share the same scaled offset. The split native fields
+    // are selected independently of the compressed register indices.
+    val nativeLow = Mux(native(5) && !native(2), native(11 downto 7), native(24 downto 20))
+    val immediate = nativeLow | gate(lw || sw, i(11 downto 10) ## i(6) ## B"00") |
+      gate(swsp, i(11 downto 9) ## B"00") |
+      gate(branch, i(11 downto 10) ## i(4 downto 3) ## sign) |
+      gate(spn, i(11) ## i(5) ## i(6) ## B"00") |
+      gate(sp, i(6) ## B"0000") | gate(lwsp, i(6 downto 4) ## B"00") |
+      gate(addi || li || andi || left || right, b) |
+      gate(lui, B((4 downto 0) -> sign)) |
+      gate(jump, i(11) ## i(5 downto 3) ## sign)
 }
