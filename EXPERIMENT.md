@@ -1,5 +1,7 @@
 # AsicNano V6.1.2 压缩指令基线
 
+2026-12-31，`exp/asic612-auto-ab` 基于 `f2996e29`。[Scala RTL 译码自动提取 A、B](docs/asic_reports/asic_v6.1.2_auto_ab.md) 可用 `./script/asic/extract_decode.ps1` 构建。自动提取 72 路输出、68 个不同函数、252 处直接连接、35 组消费端及六阶段有效条件。等价、联合掩码、改名与新增消费端测试、混合 RVC 回归、两项跑分及 Gowin 纯综合通过。CPU / 整机综合为 474 / 711 LUT。未执行布局布线或合入正式分支。
+
 2026-12-31，`exp/asic612-rtl-d` 基于 `6886f91f`。[译码 D1 至 D6](docs/asic_reports/asic_v6.1.2_rtl_d.md) 在 37 个 RTL 字段和 57 路网表输出上提取联合无关项。d6rf5 完整译码 170 LUT，CPU / 整机 441 / 671 LUT、275 / 425 CLS，读地址等效 25.610 MHz，整机 18.420 MHz。相比无表原版少 36 个译码 LUT。16 组阶段等价与 32 项网表仿真通过，三个时序负对照另列。仅实验网表，未做物理优化，未合入正式版。
 
 2026-12-31，`exp/asic612-rtl-c` 基于 `b9b9a2e3`。[C1 至 C4 译码实验](docs/asic_reports/asic_v6.1.2_rtl_c.md) 在 V6.1.2 的 ahi_ref 上分别测试寄存器地址分时、EX 互斥、立即数与操作数共享、LUT4 多级分解。组合项 mul-lutifs 将译码 204 降至 182 LUT，CPU / 整机 453 / 683 LUT，RF 等效 27.293 MHz，整机 16.804 MHz。未达到 170 LUT，未超过原 73 输出方案的面积成绩。仅在实验工作树测量，不调整布局或正式版本。

@@ -1,0 +1,1702 @@
+{
+  "source_sha256": "264e54845b07abb5bbd0d6eb4f2fb1314bc63a6710e8fc3fadbd082f3e0aac3d",
+  "inputs": [
+    "banks[31:0]",
+    "half"
+  ],
+  "cells": 729,
+  "outputs": [
+    {
+      "index": 0,
+      "name": "$original.v:3952$reduce_xor$361_Y",
+      "sinks": [
+        [
+          "$original.v:3952$logic_and$362",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 1,
+      "name": "$original.v:3965$logic_not$370_Y",
+      "sinks": [
+        [
+          "$original.v:3965$logic_and$372",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 2,
+      "name": "$original.v:4734$logic_not$605_Y",
+      "sinks": [
+        [
+          "$original.v:4871$logic_and$637",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 3,
+      "name": "$original.v:4904$logic_and$647_Y",
+      "sinks": [
+        [
+          "$original.v:4904$logic_or$648",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 4,
+      "name": "$original.v:5086$logic_and$697_Y",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1554",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 5,
+      "name": "$original.v:5087$logic_and$703_Y",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1553",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 6,
+      "name": "$original.v:5157$eq$710_Y",
+      "sinks": [
+        [
+          "$original.v:5157$logic_or$711",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 7,
+      "name": "$original.v:5200$logic_and$728_Y",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1550",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 8,
+      "name": "$original.v:5200$logic_not$718_Y",
+      "sinks": [
+        [
+          "$original.v:5200$logic_and$720",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 9,
+      "name": "$original.v:5244$eq$739_Y",
+      "sinks": [
+        [
+          "$original.v:5249$logic_and$749",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 10,
+      "name": "$original.v:5308$logic_and$776_Y",
+      "sinks": [
+        [
+          "$original.v:5308$logic_or$777",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 11,
+      "name": "$original.v:5528$ternary$873_Y",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1887",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1888",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1889",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1890",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1891",
+          "S",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 12,
+      "name": "$original.v:5529$logic_and$876_Y",
+      "sinks": [
+        [
+          "$original.v:5529$logic_and$877",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 13,
+      "name": "$original.v:5544$logic_or$895_Y",
+      "sinks": [
+        [
+          "$original.v:5544$logic_and$896",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 14,
+      "name": "$original.v:5554$eq$914_Y",
+      "sinks": [
+        [
+          "$original.v:5554$logic_and$915",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 15,
+      "name": "$original.v:5554$logic_or$913_Y",
+      "sinks": [
+        [
+          "$original.v:5554$logic_or$916",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 16,
+      "name": "$original.v:5583$logic_and$976_Y",
+      "sinks": [
+        [
+          "$original.v:5583$logic_and$977",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 17,
+      "name": "FazyFetch_indirect",
+      "sinks": [
+        [
+          "$original.v:5083$logic_and$688",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 18,
+      "name": "FazyFetch_offset[12]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1917",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 19,
+      "name": "FazyFetch_offset[5]",
+      "sinks": [
+        [
+          "gowinLut_61",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_82",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 20,
+      "name": "FazyFetch_offset[6]",
+      "sinks": [
+        [
+          "gowinLut_62",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_83",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 21,
+      "name": "FazyFetch_offset[7]",
+      "sinks": [
+        [
+          "gowinLut_63",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_84",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 22,
+      "name": "FazyFetch_offset[8]",
+      "sinks": [
+        [
+          "gowinLut_64",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_85",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 23,
+      "name": "FazyFetch_offset[9]",
+      "sinks": [
+        [
+          "gowinLut_65",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_86",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 24,
+      "name": "FazyPipeline_di[10]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1574",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 25,
+      "name": "FazyPipeline_di[11]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1575",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 26,
+      "name": "FazyPipeline_di[12]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:106:simplemap_bitop$1568",
+          "B",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:106:simplemap_bitop$1570",
+          "B",
+          0
+        ],
+        [
+          "",
+          "dBus_cmd_payload_size",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 27,
+      "name": "FazyPipeline_di[13]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1561",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1606",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1607",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1608",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1609",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1610",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1611",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1612",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1613",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1614",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1615",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1616",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1617",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1618",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1619",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1620",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1621",
+          "S",
+          0
+        ],
+        [
+          "$original.v:4903$logic_or$645",
+          "A",
+          0
+        ],
+        [
+          "gowinLut_70",
+          "I0",
+          0
+        ],
+        [
+          "",
+          "dBus_cmd_payload_size",
+          1
+        ]
+      ]
+    },
+    {
+      "index": 28,
+      "name": "FazyPipeline_di[14]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:106:simplemap_bitop$2040",
+          "A",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1548",
+          "S",
+          0
+        ],
+        [
+          "$original.v:5387$logic_and$827",
+          "B",
+          0
+        ],
+        [
+          "gowinLut_71",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 29,
+      "name": "FazyPipeline_di[15]",
+      "sinks": [
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          0
+        ],
+        [
+          "gowinLut_72",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 30,
+      "name": "FazyPipeline_di[16]",
+      "sinks": [
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          1
+        ],
+        [
+          "gowinLut_73",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 31,
+      "name": "FazyPipeline_di[17]",
+      "sinks": [
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          2
+        ],
+        [
+          "gowinLut_74",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 32,
+      "name": "FazyPipeline_di[18]",
+      "sinks": [
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          3
+        ],
+        [
+          "gowinLut_75",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 33,
+      "name": "FazyPipeline_di[19]",
+      "sinks": [
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          4
+        ],
+        [
+          "gowinLut_76",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 34,
+      "name": "FazyPipeline_di[20]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2028",
+          "A",
+          0
+        ],
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          5
+        ]
+      ]
+    },
+    {
+      "index": 35,
+      "name": "FazyPipeline_di[21]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2029",
+          "A",
+          0
+        ],
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          6
+        ]
+      ]
+    },
+    {
+      "index": 36,
+      "name": "FazyPipeline_di[22]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2030",
+          "A",
+          0
+        ],
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          7
+        ]
+      ]
+    },
+    {
+      "index": 37,
+      "name": "FazyPipeline_di[23]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2031",
+          "A",
+          0
+        ],
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          8
+        ]
+      ]
+    },
+    {
+      "index": 38,
+      "name": "FazyPipeline_di[24]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2032",
+          "A",
+          0
+        ],
+        [
+          "RegFilePlugin_regFile",
+          "RD_ADDR",
+          9
+        ]
+      ]
+    },
+    {
+      "index": 39,
+      "name": "FazyPipeline_di[31]",
+      "sinks": [
+        [
+          "$original.v:5156$logic_and$708",
+          "B",
+          0
+        ],
+        [
+          "gowinLut_88",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 40,
+      "name": "FazyPipeline_di[5]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2028",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2029",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2030",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2031",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2032",
+          "S",
+          0
+        ],
+        [
+          "",
+          "dBus_cmd_payload_wr",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 41,
+      "name": "FazyPipeline_di[7]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1571",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 42,
+      "name": "FazyPipeline_di[8]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1572",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 43,
+      "name": "FazyPipeline_di[9]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1573",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 44,
+      "name": "FazyPipeline_fn30",
+      "sinks": [
+        [
+          "$original.v:5387$logic_and$828",
+          "B",
+          0
+        ],
+        [
+          "gowinLut_66",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_87",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 45,
+      "name": "FazyPipeline_memOp",
+      "sinks": [
+        [
+          "$original.v:4697$logic_and$589",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 46,
+      "name": "FazyPipeline_sub",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1576",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 47,
+      "name": "_zz_execute_FazyDBus_formalMask[0]",
+      "sinks": [
+        [
+          "$original.v:4712$sshl$597",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 48,
+      "name": "_zz_execute_FazyDBus_formalMask[1]",
+      "sinks": [
+        [
+          "$original.v:4712$sshl$597",
+          "A",
+          1
+        ]
+      ]
+    },
+    {
+      "index": 49,
+      "name": "_zz_execute_FazyDBus_formalMask[2]",
+      "sinks": [
+        [
+          "$original.v:4712$sshl$597",
+          "A",
+          2
+        ]
+      ]
+    },
+    {
+      "index": 50,
+      "name": "_zz_execute_FazyDBus_formalMask[3]",
+      "sinks": [
+        [
+          "$original.v:4712$sshl$597",
+          "A",
+          3
+        ]
+      ]
+    },
+    {
+      "index": 51,
+      "name": "_zz_execute_NATIVE_4",
+      "sinks": [
+        [
+          "$original.v:5249$logic_and$751",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 52,
+      "name": "decode_IS_EBREAK",
+      "sinks": [
+        [
+          "$original.v:3919$logic_and$346",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 53,
+      "name": "execute_FazyAlu_hi",
+      "sinks": [
+        [
+          "gowinLut_24",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_25",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_26",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_27",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_28",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_29",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_30",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_31",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_32",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_33",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_34",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_35",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_36",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_37",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_38",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_39",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_40",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_41",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_42",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_43",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_44",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_45",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_46",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_47",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_48",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_49",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_50",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_51",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_52",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_53",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_54",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_55",
+          "I3",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 54,
+      "name": "execute_FazyAlu_lo",
+      "sinks": [
+        [
+          "gowinLut_24",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_25",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_26",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_27",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_28",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_29",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_30",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_31",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_32",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_33",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_34",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_35",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_36",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_37",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_38",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_39",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_40",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_41",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_42",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_43",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_44",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_45",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_46",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_47",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_48",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_49",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_50",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_51",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_52",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_53",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_54",
+          "I2",
+          0
+        ],
+        [
+          "gowinLut_55",
+          "I2",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 55,
+      "name": "execute_FazyShift_high",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1631",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1637",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2042",
+          "B",
+          0
+        ],
+        [
+          "$original.v:5546$logic_or$898",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 56,
+      "name": "execute_FazyShift_shift",
+      "sinks": [
+        [
+          "$original.v:5079$logic_or$682",
+          "A",
+          0
+        ],
+        [
+          "$original.v:5524$logic_and$867",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 57,
+      "name": "execute_FazySrc_regOperand",
+      "sinks": [
+        [
+          "$original.v:5085$logic_and$692",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 58,
+      "name": "execute_FazySrc_signedMul",
+      "sinks": [
+        [
+          "$original.v:3933$logic_and$353",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 59,
+      "name": "execute_IS_MUL",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1550",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1576",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1577",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1587",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$2042",
+          "S",
+          0
+        ],
+        [
+          "$original.v:5079$logic_and$681",
+          "A",
+          0
+        ],
+        [
+          "$original.v:5203$logic_and$732",
+          "A",
+          0
+        ],
+        [
+          "$original.v:5547$logic_or$900",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 60,
+      "name": "execute_LOW_IMM[0]",
+      "sinks": [
+        [
+          "gowinLut_56",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_77",
+          "I0",
+          0
+        ],
+        [
+          "wideMux_62",
+          "I1",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 61,
+      "name": "execute_LOW_IMM[1]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1906",
+          "B",
+          0
+        ],
+        [
+          "gowinLut_57",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_78",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 62,
+      "name": "execute_LOW_IMM[2]",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1907",
+          "B",
+          0
+        ],
+        [
+          "gowinLut_58",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_79",
+          "I0",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 63,
+      "name": "execute_LOW_IMM[3]",
+      "sinks": [
+        [
+          "gowinLut_59",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_80",
+          "I0",
+          0
+        ],
+        [
+          "wideMux_38",
+          "I1",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 64,
+      "name": "execute_LOW_IMM[4]",
+      "sinks": [
+        [
+          "gowinLut_60",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_81",
+          "I0",
+          0
+        ],
+        [
+          "wideMux_41",
+          "I1",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 65,
+      "name": "execute_SHORT_INST",
+      "sinks": [
+        [
+          "$original.v:4675$logic_and$564",
+          "B",
+          0
+        ],
+        [
+          "$original.v:5244$logic_and$741",
+          "B",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 66,
+      "name": "memory_FazyDBus_ext",
+      "sinks": [
+        [
+          "gowinLut",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_1",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_2",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_3",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_4",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_5",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_6",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_7",
+          "I3",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 67,
+      "name": "memory_FazyDBus_fill",
+      "sinks": [
+        [
+          "gowinLut_10",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_11",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_12",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_13",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_14",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_15",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_16",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_17",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_18",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_19",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_20",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_21",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_22",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_23",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_8",
+          "I3",
+          0
+        ],
+        [
+          "gowinLut_9",
+          "I3",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 68,
+      "name": "memory_FazyDBus_lb",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1586",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1622",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1623",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1624",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1625",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1626",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1627",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1628",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1629",
+          "S",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 69,
+      "name": "memory_FazyDBus_slt",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1569",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1579",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1580",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1581",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1582",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1583",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1584",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1585",
+          "S",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 70,
+      "name": "memory_LOAD_DATA",
+      "sinks": [
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1588",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1589",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1590",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1591",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1592",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1593",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1594",
+          "S",
+          0
+        ],
+        [
+          "$auto$simplemap.cc:298:simplemap_mux$1595",
+          "S",
+          0
+        ],
+        [
+          "$original.v:4903$logic_and$646",
+          "A",
+          0
+        ]
+      ]
+    },
+    {
+      "index": 71,
+      "name": "memory_REGFILE_WRITE_VALID",
+      "sinks": [
+        [
+          "$original.v:4970$logic_and$659",
+          "B",
+          0
+        ]
+      ]
+    }
+  ]
+}

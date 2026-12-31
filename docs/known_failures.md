@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-31 V6.1.2 自动提取译码 A、B
+
+- Gowin EX0345。Yosys 生成的 `.ALU_MODE(32'd2)` 在 Gowin Education 1.9.11.03 无法综合。auto_decode.py 在 CPU 等价检查前将 32 位十进制 ALU_MODE 还原成无宽度整数。原版与中间 RTL 分别执行 `python -B tests/asic/auto_decode_syn.py build/final` 已通过。中间版 EX1998 的 8 个无驱动别名在 split.json 无输入负载和输出引用，EX3826 的 parallel_case 经 assertpmux 和 SAT 验证互斥。
+- 初版分割后，仿真台读取的 execute_INSTRUCTION 丢失。保留其观测别名，6 个内部位经独立 trace 端口提供，未改变 72 路功能边界。原样 rvc_wrap_tb 及 benchmark_ram_tb 已通过。
+- Icarus 四态测试若使用针对 Verilator 的快速 LUT 直接索引副本，原版 rvc_wrap_tb 也可能在首条 PC 看到 X。使用 Gowin 原厂 prim_sim.v 后通过。旧 iram_trace_tb 的随机等待条件与本次固定 PMB、双半字取指环境不同，原版单独试验出现 X 且未过覆盖门槛。该项保留为未通过的辅助试验，未修改或降低其阈值。有效回归见[验证记录](asic_reports/asic_v6.1.2_auto_ab.md)。
+
 ## 2026-12-31 AsicNano V6.1.2 译码输出合并
 
 直接将 `pins/joint_shared_resub.blif` 送入 `symbol_route.py` 时，Gowin 把 ABC 的 O39、O55、O63 直连合并，边界只余 70 路。第一次局部重写后 O49 也被合并，只余 69 路。以上结果均弃用。用 `espresso_io.py` 重构独立输出，再检查 73 路、278 个外部负载、锥外连接和下游 SAT。详见[实验报告](asic_reports/asic_v6.1.2_espresso.md)。
