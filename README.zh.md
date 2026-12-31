@@ -1,4 +1,10 @@
-# AsicNano V6.0.41
+# AsicNano V6.1.1
+
+[压缩指令基线 D](docs/asic_reports/asic_v6.1.1_rvc_d.md) · [版本记录](EXPERIMENT.md)
+
+使用 `-CompressedEnable` 开启 RV32C。关闭中断时，16 MHz 分阶段布局占用 302 个 CPU CLS、449 个整机 CLS。默认配置仍关闭压缩指令。
+
+## V6.0.41 参考配置
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 

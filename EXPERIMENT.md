@@ -1,8 +1,13 @@
-# AsicNano V6.1.0 压缩指令实验
+# AsicNano V6.1.1 压缩指令基线
 
-## 2026-12-31 选用 D 作为压缩指令基线
+2026-12-31，`exp/asic610-rvc`。D 的设计提交为 `09f11f4f`，本次补齐补丁版本号、版本标签和回归入口，硬件设计不变。旧标签 `exp/asic610-rvc-baseline` 保留。
 
-按用户选择从 `fbe4edd2` 提取[方案 D](docs/asic_reports/asic_v6.1.0_rvc_d.md)，沿用 V6.1.0 和现有压缩开关。开启后的 RTL 与实验 D 完全相同，原始配置的 RTL 也保持不变。以 16 MHz 验收，CPU / 整机各减少 31 / 27 LUT、18 / 11 CLS。上一版保留在 `exp/asic610-rvc-baseline`，下文为历史记录。
+| 版本 | 主要改动 | CPU / 整机 CLS | 设计提交 | 本地标签 |
+|---|---|---:|---|---|
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 首版可选 RV32C | 320 / 460 | `1b41ee80` | `asic-v6.1.0` |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | D，半字选择与译码融合 | 302 / 449 | `09f11f4f` | `asic-v6.1.1` |
+
+均为 PC13、RVC 开启、IRQ 关闭、16 MHz 分阶段约束的布局结果。压缩指令仍默认关闭。以下为首版实验记录。
 
 ## 目标与基线
 

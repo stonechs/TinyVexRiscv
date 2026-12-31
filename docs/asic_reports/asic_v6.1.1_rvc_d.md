@@ -1,4 +1,6 @@
-# AsicNano V6.1.0 压缩指令基线 D
+# AsicNano V6.1.1 压缩指令基线 D
+
+设计提交 `09f11f4f`，版本标签 `asic-v6.1.1`。版本补录保留原始设计提交和历史构建。
 
 2026-12-31，`exp/asic610-rvc`。用 `-CompressedEnable` 直接启用方案 D，默认仍关闭。对照为[上一版 RVC 基线](asic_v6.1.0_rvc.md) `1b41ee80`，旧标签 `exp/asic610-rvc-baseline` 保留。D 来自 `exp/asic610-opt` 的 `fbe4edd2`。本次仅引入 D 所需的半字选择与译码改动，保留原有 PC 与执行 ALU 的复用方式。
 
@@ -67,9 +69,9 @@ Verilator 用相同的 `isa_tb.v` 一次运行 177 份镜像，175 通过。沿�
 ```powershell
 ./script/asic/build.ps1 -CompressedEnable -SkipArea
 ./script/asic/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
-$d = 'build/asic_v610_rvc_d_soc'
-python -B script/asic/route_state6.py $d build/rvc_d_phase16 --pc-rules rvc --mhz 16
-python -B script/asic/cls_audit.py build/rvc_d_phase16/impl/pnr build/rvc_d_phase16/cls.csv
+$d = 'build/asic_v611_rvc_d_soc'
+python -B script/asic/route_state6.py $d build/asic_v611_rvc_d_phase16 --pc-rules rvc --mhz 16
+python -B script/asic/cls_audit.py build/asic_v611_rvc_d_phase16/impl/pnr build/asic_v611_rvc_d_phase16/cls.csv
 ./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
 python -B script/asic/benchmark.py $d --coremark-o3
 foreach ($lib in 'nangate45','saed32','sky130') {
@@ -83,5 +85,5 @@ foreach ($s in 'directed','act','dv','c-act','c-dv','rvc') {
 python -B tests/asic/isa/check_rvc.py
 ./script/asic/test_rvc.ps1
 # Negative timing probe, expected to return 1.
-python -B script/asic/route_state6.py $d build/rvc_d_phase25 --pc-rules rvc --mhz 25
+python -B script/asic/route_state6.py $d build/asic_v611_rvc_d_phase25 --pc-rules rvc --mhz 25
 ```

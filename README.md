@@ -1,4 +1,10 @@
-# AsicNano V6.0.41
+# AsicNano V6.1.1
+
+[RV32C baseline D](docs/asic_reports/asic_v6.1.1_rvc_d.md) · [Version history](EXPERIMENT.md)
+
+Enable RV32C with `-CompressedEnable`. With interrupts disabled, the 16 MHz build uses 302 CPU CLS and 449 total CLS. The default configuration keeps RV32C disabled.
+
+## V6.0.41 reference configuration
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
