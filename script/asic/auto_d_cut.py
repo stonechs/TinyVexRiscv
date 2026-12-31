@@ -1,11 +1,12 @@
 """Bind a mapped D2 decoder to its post-swap inputs by Boolean function."""
 from functools import lru_cache
 import json
+import hashlib
 import shutil
 
 from rtl_d_care import prepare, project, cone
 from state6_timing import BASE, STATE, CPU, bits
-from rtl_d_check import check
+from rtl_d_check import check, prove_mask, Diagram
 
 
 def operands(ref, out):
@@ -22,7 +23,7 @@ def operands(ref, out):
     return [[int(leaves[w][6:-1]) for w in bus] for bus in buses]
 
 
-def analyze(ref, out, cache=None):
+def analyze(ref, out, cache=None, *, seed=None):
     # The immediate only accelerates witness generalization. Derive it from
     # this run's post-swap BDD, never from physical LUT or net identifiers.
     from auto_c_fields import unpack
@@ -31,6 +32,17 @@ def analyze(ref, out, cache=None):
         f=unpack(b,fields)
         return f[33:38]+f[25:32]+[f[31]]*20
     prepare('mapped',out,ref)
+    ports=json.loads((out/'graph.json').read_text())['modules']['check']['ports']
+    width,other=len(ports['flips']['bits']),len(ports['other']['bits'])
+    if seed and hashlib.sha256((out/'mapped.v').read_text().encode()).hexdigest()==seed['sha256']:
+        # Output order is encoded by the flip indices in the fresh observer.
+        # Never trust a stored don't-care without rechecking its whole vector.
+        b=Diagram()
+        prove_mask(out,b,width,other,'joint',unpack(b,seed,'care'))
+        names=json.loads((out/'names.json').read_text())
+        (out/'joint.json').write_text(json.dumps(dict(seed,names=names)))
+        print('D6 joint mask proved against current consumer model',flush=True)
+        return
     if cache is None:
         project(out,'single,joint',immediate,operands(ref,out))
     else:
@@ -39,8 +51,7 @@ def analyze(ref, out, cache=None):
                 raise ValueError('Incompatible care cache: '+name)
         for name in ('single.json','single.csv','joint.json','joint.csv'):
             shutil.copyfile(cache/name,out/name)
-    ports=json.loads((out/'graph.json').read_text())['modules']['check']['ports']
-    check('mapped',len(ports['flips']['bits']),len(ports['other']['bits']),out=out)
+    check('mapped',width,other,out=out)
 
 
 def bind(m):

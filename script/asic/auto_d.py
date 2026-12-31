@@ -82,6 +82,10 @@ endmodule
 def measure(ref, out, key, net):
     folder = out / 'runs' / key
     run(ref, folder, folder.with_suffix('.v'))
+    return verify_route(ref, out, key, net, folder)
+
+
+def verify_route(ref, out, key, net, folder):
     audit(folder, ref)
     mode = 'exact' if key in ('control', 'd3') else 'joint'
     m = Cut('mapped', mode, ref=ref, out=out/'care')
@@ -97,14 +101,14 @@ def validate_d2(ref):
         raise ValueError('Missing D2 consumer proof')
 
 
-def pipeline(ref, out, measure_all=False, cache=None):
+def pipeline(ref, out, measure_all=False, cache=None, *, seed=None):
     if not __debug__:
         raise RuntimeError('Python assertions required')
     validate_d2(ref)
     runs = out / 'runs'
     runs.mkdir(parents=True)
     care = out / 'care'
-    analyze(ref, care, cache)
+    analyze(ref, care, cache, seed=seed)
     manifest = {}
     jobs = []
 

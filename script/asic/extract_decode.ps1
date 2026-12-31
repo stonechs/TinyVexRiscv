@@ -1,5 +1,6 @@
 # Generate the PC13 state6 RVC profile and stop before FPGA synthesis.
 param(
+    [switch]$GenerateOnly,
     [string]$OutputDirectory = 'build/auto_decode',
     [string]$Java = (Get-Command java.exe).Source,
     [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar'
@@ -28,5 +29,6 @@ try {
         [Environment]::SetEnvironmentVariable($key,$previous[$key])
     }
 }
+if ($GenerateOnly) { return }
 & python -B "$PSScriptRoot/auto_decode.py" "$raw/MuraxJtag.v" "$OutputDirectory/ab"
 if ($LASTEXITCODE) { throw "Decoder extraction failed. See $OutputDirectory/ab" }

@@ -1,0 +1,65 @@
+"""Verify the standalone RVC release, including a clean rebuild from the ZIP."""
+import argparse
+import hashlib
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from zipfile import ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+from package_rvc import BUILD, DIST, PREFIX, ROOT, assets, checksums
+from rvc_dc_route import GOWIN, PNR
+from rvc_care import env
+
+
+def normalized(vo):
+    return re.sub(r'^//Created Time:.*$', '', vo.read_text(), flags=re.M)
+
+
+def check(dist, gowin, prim):
+    folders = assets(BUILD)
+    archives = {key:dist/f'{PREFIX}-{key}.zip' for key in folders}
+    assert checksums({p.name:p.read_bytes() for p in archives.values()}) == (dist/'SHA256SUMS.txt').read_bytes()
+    work = Path(tempfile.mkdtemp(prefix='test_d6_', dir=ROOT/'build'))
+    print('Checking', work, flush=True)
+    for key, files in folders.items():
+        with ZipFile(archives[key]) as archive:
+            assert sorted(archive.namelist()) == sorted([*files,'SHA256SUMS.txt'])
+            assert archive.read('SHA256SUMS.txt') == checksums(files)
+            for name,data in files.items():
+                assert archive.read(name) == data, name
+            archive.extractall(work/key)
+    src,board = work/'Verilog',work/'Gowin'
+    for name in ('D6.v','gw_jtag.v'):
+        assert (board/name).read_bytes() == (src/name).read_bytes()
+    for name in ('C2','C4','d2'):
+        # Initialization paths are relative to the RTL directory.
+        rtl = src/name/'MuraxJtag.v'
+        for image in re.findall(r'\$readmem[bh]\("([^"]+)"',rtl.read_text()):
+            assert (rtl.parent/image).is_file()
+        subprocess.run(['iverilog','-g2012','-DSYNTHESIS','-s','rvc_wrap_tb','-o','test.vvp',
+                        rtl,prim,ROOT/'tests/asic/rvc_wrap_tb.v'],cwd=rtl.parent,env=env(),check=True)
+        sim = subprocess.check_output(['vvp','test.vvp'],cwd=rtl.parent,env=env(),text=True)
+        assert 'PASS' in sim,sim
+        print(name,sim.splitlines()[0],flush=True)
+    for path in src.rglob('*_decoder.v'):
+        subprocess.run(['iverilog','-g2012','-tnull','-s','decoder',path],env=env(),check=True)
+    with (board/'rebuild.log').open('w') as f:
+        subprocess.run([gowin,'build_gowin.tcl'],cwd=board,stdout=f,stderr=subprocess.STDOUT,check=True)
+    assert (board/PNR/'MuraxV4.fs').stat().st_size
+    vo = normalized(board/PNR/'MuraxV4.vo')
+    assert vo == normalized(BUILD/PNR/'MuraxV4.vo')
+    print('PASS release rebuild, normalized VO SHA256',hashlib.sha256(vo.encode()).hexdigest())
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Python assertions required')
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--dist', type=Path, default=DIST)
+    p.add_argument('--gowin', type=Path, default=Path(GOWIN))
+    args = p.parse_args()
+    gw = args.gowin.resolve()
+    check(args.dist,gw,gw.parents[1]/'simlib/gw1n/prim_sim.v')

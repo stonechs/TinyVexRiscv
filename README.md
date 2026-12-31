@@ -1,8 +1,10 @@
-# AsicNano V6.1.2
+# AsicNano V6.1.3
 
-[RV32C baseline E](docs/asic_reports/asic_v6.1.2_rvc_e.md) · [Version history](EXPERIMENT.md)
+[Intermediate Verilog](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.3/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.3.md)
 
-Enable RV32C with `-CompressedEnable`. With interrupts disabled, the 16 MHz build uses 276 CPU CLS and 427 total CLS. The final project is in `build/asic_v612_rvc_e_soc`. The default configuration keeps RV32C disabled.
+RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 D6 build with interrupts disabled. The decoder uses **170 LUTs**. The CPU / SoC use **441 / 671 LUTs** and 275 / 425 CLS. The output directory is `build/asic_v613_rvc_d6_soc`. Add `-RvcLegacyE` to reproduce the previous E flow. IRQ builds keep their separate implementation.
+
+**Timing** was checked at 16 MHz. SoC Fmax is 18.420 MHz. The board PLL still runs at 27 MHz, which this build has not met. The Verilog archive includes the standalone decoder, stage snapshots and the exact `D6.v` used by Gowin.
 
 ## V6.0.41 reference configuration
 

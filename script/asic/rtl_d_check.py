@@ -3,6 +3,18 @@ from rtl_d_care import Diagram,Solver,Path,json,csv,count
 from rtl_d_model import Cut
 
 
+def prove_mask(out,b,width,other,key,roots):
+    assert len(roots)==width
+    z=Solver(out,b,width,other)
+    if key=='single':
+        # At most one output can change. The all-zero vector must also be safe.
+        z.send(f'(assert (= (bvand flips (bvsub flips (_ bv1 {width}))) (_ bv0 {width})))')
+    for i,root in enumerate(roots):
+        z.send(f'(assert (=> (= ((_ extract {i} {i}) flips) #b1) (not {z.expr(root)})))')
+    assert z.query('true') is None
+    z.close()
+
+
 def check(stage,width,other,*,out=None):
     out=out or Path('build')/stage
     b=Diagram()
@@ -20,14 +32,7 @@ def check(stage,width,other,*,out=None):
             assert row['name']==obj['names'][i] and int(row['index'])==i
             assert int(row['dc_words'])==2**32-count(b,root)
         tables.append(roots)
-        z=Solver(out,b,width,other)
-        if key=='single':
-            # At most one output can change. The all-zero vector must also be safe.
-            z.send(f'(assert (= (bvand flips (bvsub flips (_ bv1 {width}))) (_ bv0 {width})))')
-        for i,root in enumerate(roots):
-            z.send(f'(assert (=> (= ((_ extract {i} {i}) flips) #b1) (not {z.expr(root)})))')
-        assert z.query('true') is None
-        z.close()
+        prove_mask(out,b,width,other,key,roots)
         print(stage,key,'UNSAT',sum(int(row['dc_words']) for row in rows),flush=True)
     assert all(b.lut(2,(x,y))==0 for x,y in zip(*tables))
 

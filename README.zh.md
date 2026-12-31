@@ -1,8 +1,10 @@
-# AsicNano V6.1.2
+# AsicNano V6.1.3
 
-[压缩指令基线 E](docs/asic_reports/asic_v6.1.2_rvc_e.md) · [版本记录](EXPERIMENT.md)
+[中间 Verilog](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.3/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.3.md)
 
-使用 `-CompressedEnable` 开启 RV32C。关闭中断时，16 MHz 分阶段布局占用 276 个 CPU CLS、427 个整机 CLS，最终工程在 `build/asic_v612_rvc_e_soc`。默认配置仍关闭压缩指令。
+执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C，PC13 无中断配置默认采用 D6。完整译码 **170 LUT**，CPU / 整机 **441 / 671 LUT**、275 / 425 CLS。输出目录为 `build/asic_v613_rvc_d6_soc`。加 `-RvcLegacyE` 可复建旧 E 方案。中断版沿用独立实现，不加压缩开关时仍关闭 RV32C。
+
+**时序按 16 MHz 验收，整机 Fmax 为 18.420 MHz。** 板载 PLL 仍为 27 MHz，当前设计未达到该频率。Verilog 包含独立译码模块、各阶段中间文件和实际送入 Gowin 的 `D6.v`。
 
 ## V6.0.41 参考配置
 

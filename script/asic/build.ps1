@@ -2,6 +2,7 @@ param(
   [switch]$InterruptEnable,
   [switch]$CompressedEnable,
   [switch]$RvcRf25,
+  [switch]$RvcLegacyE,
   [ValidatePattern('^(a?b?c?d?|m)$')][string]$RvcStep,
   [string]$RvcGuide,
   [switch]$ReferenceRoute,
@@ -21,6 +22,9 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
+if ($RvcLegacyE -and (!$CompressedEnable -or $InterruptEnable -or $RvcStep -or $RvcRf25 -or $ReferenceRoute)) {
+  throw 'RvcLegacyE requires -CompressedEnable without IRQ or other profiles'
+}
 if ($RvcRf25) {
   if (!$CompressedEnable -or $InterruptEnable -or $RvcStep -or $ReferenceRoute) {
     throw 'RvcRf25 requires the compressed PC13 build without IRQ or other experiments'
@@ -82,8 +86,31 @@ if ($CompressedEnable -or $ReferenceRoute) {
   if (Test-Path -LiteralPath $packedOut) { throw "Output already exists: $packedOut" }
   $name = "${name}_guide"
 }
-# The no-IRQ RVC baseline uses the audited D mapping as placement
-# input. Keep IRQ and individual RTL experiments on their own routes.
+# Only the no-IRQ PC13 profile has a D6 consumer and timing proof.
+$rvcD6 = $CompressedEnable -and !$InterruptEnable -and !$RvcStep -and !$RvcRf25 -and !$RvcLegacyE -and !$ReferenceRoute
+if ($rvcD6) {
+  $out = "$root/build/asic_v$($version.Replace('.',''))_rvc_d6_soc"
+  $work = "${out}_work"
+  foreach ($target in $work,$out) {
+    if (Test-Path -LiteralPath $target) { throw "Output already exists: $target" }
+  }
+  $tool = (Get-Command $Gowin).Source
+  Write-Output 'RVC D6: PC13, state6, Scala C2, automatic joint decoder optimization'
+  & "$PSScriptRoot/extract_decode.ps1" -OutputDirectory $work -Java $Java -Launcher $Launcher -GenerateOnly
+  & python -B -u "$PSScriptRoot/rvc_d6.py" $work $out --gowin $tool
+  if ($LASTEXITCODE) { throw 'RVC D6 optimization, equivalence or timing check failed' }
+  New-Item -ItemType Directory "$out/firmware" | Out-Null
+  Copy-Item "$root/src/firmware/fazy/boot.hex" "$out/firmware/"
+  Write-Output "RVC D6 build: $out"
+  Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
+  if (!$SkipArea) {
+    Write-Output 'ASIC area uses hierarchical Scala C2 RTL. D6 is a Gowin mapping.'
+    & python -B "$PSScriptRoot/nangate45.py" $out
+    if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }
+  }
+  return
+}
+# Retain the legacy E and RF25 routes for explicit comparisons.
 $rvcPacked = $CompressedEnable -and !$InterruptEnable -and !$RvcStep
 if ($rvcPacked) {
   $prefix = "$root/build/asic_v$($version.Replace('.',''))"
