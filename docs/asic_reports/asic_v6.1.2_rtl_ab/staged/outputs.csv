@@ -1,0 +1,92 @@
+bit,function,pair,polarity,kind,expression,aliases,pins,depends_on,ID,EX,ITER,MEM,REDIRECT,BOOT,SHIFT_MORE,SHIFT_LAST,MUL_MORE,MUL_LAST
+D00,F00,P00,+,combined,! execute_FazyShift_drain,,1,0 1 2 3 4 5 6 12 13 14 25 26 27 28 29 30 31 32 33 34 35 36 37,X,1,01,X,X,X,1,X,1,01
+D01,F01,P01,+,instruction,! execute_SRC_LESS_UNSIGNED,,1,0 1 2 4 5 6 7 8 9 10 11 12 13 14 15,X,01,01,X,X,X,X,X,X,01
+D02,F02,P02,+,instruction,dBus_cmd_payload_size == 2'b00,,1,0 1 2 3 6 7 8 9 10 11 12 13 14 15,X,01,X,X,X,X,X,X,X,X
+D03,F03,P03,+,instruction,! memory_INSTRUCTION[14],,1,0 1 4 5 6 7 8 9 10 11 12 13 14 15,X,X,X,01,X,X,X,X,X,X
+D04,F04,P04,+,instruction,memory_LOAD_DATA && memory_INSTRUCTION[12],,1,0 1 2 3 4 5 6 12,X,X,0,01,0,X,0,0,0,0
+D05,F05,P05,+,instruction,(((execute_INSTRUCTION[4] && (! execute_INSTRUCTION[2])) && (! execute_INSTRUCTION[14])) && execute_INSTRUCTION[13]) && (! (execute_INSTRUCTION[5] && execute_INSTRUCTION[25])),,1,0 1 2 4 5 13 14 25,X,01,01,X,X,X,0,0,0,01
+D06,F06,P06,+,combined,(! execute_PC_SLOT) && execute_FazySrc_regOperand,,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 34 37,X,01,01,0,0,0,X,X,01,01
+D07,F07,P07,+,combined,execute_FazySrc_im && execute_FazySrc_inst[31],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 30 31 32 34 37,X,01,0,0,01,0,0,0,0,0
+D08,F08,P08,+,instruction,execute_SRC1_CTRL == Src1CtrlEnum_IMU,,1,0 1 2 4 6 7 8 9 10 11 13 14 15,X,01,0,X,X,X,0,0,0,0
+D09,F09,P09,+,instruction,(! execute_FazySrc_inst[2]) && (! (((_zz_execute_FazySrc_useA && _zz_execute_FazySrc_useA_1) && execute_FazySrc_inst[14]) && (execute_FazySrc_inst[13] || (! _zz_execute_FazySrc_useA_2)))),,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,X,01,X,X,X,X,X,X,X,X
+D10,F10,P10,+,state,! execute_RUNNING,,1,37,X,1,0,X,X,X,0,0,0,0
+D11,F02,P02,+,instruction,! (|execute_FazySrc_inst[13 : 12]),,1,0 1 2 3 6 7 8 9 10 11 12 13 14 15,X,01,X,X,X,X,X,X,X,X
+D12,F11,P11,+,combined,((! execute_FazySrc_jalr) && (execute_SRC1_CTRL == Src1CtrlEnum_PC_INCREMENT)) && execute_SHORT_INST,,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 32 37,X,01,0,X,0,X,0,0,0,0
+D13,F12,P12,+,combined,((! execute_FazySrc_jalr) && (execute_SRC1_CTRL == Src1CtrlEnum_PC_INCREMENT)) && (! execute_SHORT_INST),,1,0 1 2 3 4 6 32 37,X,01,0,X,0,X,0,0,0,0
+D14,F13,P13,+,instruction,(execute_SRC1_CTRL == Src1CtrlEnum_IMU) && execute_FazySrc_inst[12],,1,0 1 2 4 6 7 8 9 10 11 12 13 14 15,X,01,0,X,0,X,0,0,0,0
+D15,F10,P10,+,state,! execute_RUNNING,,1,37,X,1,0,X,X,X,0,0,X,X
+D16,F14,P14,+,state,execute_FazyShift_count != 5'h01,,1,32 33 34 35 36,X,X,01,X,X,X,1,0,X,X
+D17,F15,P15,+,combined,(! execute_FazyShift_running) || (execute_FazyShift_high ? (! (&execute_FazyShift_count)) : (|execute_FazyShift_count)),,1,0 1 2 3 6 7 8 9 10 11 12 13 14 15 32 33 34 35 36 37,X,1,01,X,X,X,X,X,1,0
+D18,F16,P16,+,instruction,execute_BRANCH_CTRL == BranchCtrlEnum_B,,1,0 1 2 3 4 6 14 15,X,01,0,X,X,X,X,0,X,0
+D19,F17,P17,+,instruction,(execute_BRANCH_CTRL == BranchCtrlEnum_JAL) || (execute_BRANCH_CTRL == BranchCtrlEnum_JALR),,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,X,01,0,X,X,X,X,0,X,0
+D20,F18,P18,+,instruction,execute_INSTRUCTION[14] && FazyPipeline_fn30,,1,0 1 4 7 8 9 10 11 12 13 14 15 30,X,01,X,X,X,X,X,X,X,X
+D21,F10,P10,+,state,! execute_RUNNING,,1,37,X,1,0,X,X,X,X,X,0,X
+D22,F19,P02,-,instruction,|execute_INSTRUCTION[13 : 12],,1,0 1 2 3 6 7 8 9 10 11 12 13 14 15,X,01,01,X,X,X,X,X,01,X
+D23,F20,P19,+,state,_zz_execute_FazyShift_nextCount[0],,1,32,X,X,01,X,X,X,01,X,01,X
+D24,F21,P20,+,state,_zz_execute_FazyShift_nextCount[1],,1,32 33,X,X,01,X,X,X,01,X,01,X
+D25,F22,P21,+,state,_zz_execute_FazyShift_nextCount[2],,1,32 33 34,X,X,01,X,X,X,01,X,01,X
+D26,F23,P22,+,state,_zz_execute_FazyShift_nextCount[3],,1,32 33 34 35,X,X,01,X,X,X,01,X,01,X
+D27,F24,P23,+,state,_zz_execute_FazyShift_nextCount[4],,1,32 33 34 35 36,X,X,01,X,X,X,01,X,01,X
+D28,F25,P24,+,combined,dBus_cmd_valid,,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 34 37,X,01,0,X,X,X,0,0,0,0
+D29,F26,P25,+,state,decode_arbitration_haltItself,,1,34 37,0,X,X,X,X,X,X,X,X,X
+D30,F27,P26,+,instruction,execute_FazyAlu_hi,,32,0 1 2 4 6 10 11 13 14 15,X,01,0,X,X,X,0,0,0,0
+D31,F28,P27,+,instruction,execute_FazyAlu_lo,,32,0 1 2 4 5 10 11 12 13 14 15,X,01,0,X,X,X,0,0,0,0
+D32,F19,P02,-,instruction,execute_FazyShift_high,,2,0 1 2 3 6 7 8 9 10 11 12 13 14 15,X,01,01,X,X,X,X,X,01,01
+D33,F29,P28,+,combined,execute_FazyShift_index[0],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 32 37,X,01,01,X,X,X,01,X,01,0
+D34,F30,P29,+,combined,execute_FazyShift_index[1],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 33 37,X,01,01,X,X,X,01,X,01,0
+D35,F31,P30,+,combined,execute_FazyShift_index[2],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 34 37,X,01,01,X,X,X,01,X,01,0
+D36,F32,P31,+,combined,execute_FazyShift_index[3],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 35 37,X,01,01,X,X,X,01,X,01,0
+D37,F33,P32,+,combined,execute_FazyShift_index[4],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 36 37,X,01,01,X,X,X,01,X,01,0
+D38,F34,P33,+,instruction,execute_FazyShift_shift,,1,0 1 2 3 4 5 6 11 12 13 14 15 25 30,X,01,1,X,X,X,1,1,X,X
+D39,F35,P34,+,combined,execute_FazyShift_step,,1,0 1 2 3 4 5 6 11 12 13 14 15 25 26 27 28 29 30 31 34 37,0,01,1,X,X,X,1,X,1,X
+D40,F36,P35,+,combined,execute_FazySrc_im,,11,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 30 32 34 37,X,01,01,X,1,X,0,0,01,01
+D41,F37,P36,+,combined,execute_FazySrc_jalr,,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 32 37,X,X,X,R,1,R,X,X,X,X
+D42,F38,P37,+,combined,execute_FazySrc_pc,,11,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 32 34 37,X,01,0,1,01,1,0,0,0,0
+D43,F39,P38,+,combined,execute_FazySrc_pcAdd,,17,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 32 34 37,X,0,0,1,01,1,0,0,0,0
+D44,F34,P33,+,instruction,execute_FazySrc_shifting,,1,0 1 2 3 4 5 6 11 12 13 14 15 25 30,X,01,01,X,X,X,1,1,0,0
+D45,F40,P39,+,instruction,execute_FazySrc_signedMul,,1,0 1 2 3 7 8 9 10 11 12 13 14 15,X,01,01,X,X,X,X,X,01,X
+D46,F41,P40,+,combined,execute_FazySrc_sub,,3,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 32 33 34 35 36 37,X,01,01,0,0,0,X,X,01,0
+D47,F42,P41,+,instruction,execute_INSTRUCTION[10],execute_INSTRUCTION[10] lastStageRegFileWrite_payload_address[3],1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,X,X,X,01,01,X,X,X,X,X
+D48,F43,P42,+,instruction,execute_INSTRUCTION[11],execute_INSTRUCTION[11] lastStageRegFileWrite_payload_address[4],1,0 1 2 3 4 5 6 11 13 14 15,X,X,X,01,01,X,X,X,X,X
+D49,F44,P43,+,instruction,execute_INSTRUCTION[12],dBus_cmd_payload_size[0] execute_INSTRUCTION[12],3,0 1 2 5 6 7 8 9 10 11 12 13 14 15,X,01,X,X,X,X,X,X,X,X
+D50,F45,P44,+,instruction,execute_INSTRUCTION[13],dBus_cmd_payload_size[1] execute_INSTRUCTION[13],5,0 1 3 6 7 8 9 10 11 12 13 14 15,X,01,X,01,X,X,X,X,X,X
+D51,F46,P03,-,instruction,execute_INSTRUCTION[14],execute_INSTRUCTION[14],4,0 1 4 5 6 7 8 9 10 11 12 13 14 15,X,01,01,X,X,X,01,01,X,X
+D52,F47,P45,+,instruction,execute_INSTRUCTION[15],FazyRegFile_first[0] execute_INSTRUCTION[15],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,01,01,X,X,X,X,X,X,X,X
+D53,F48,P46,+,instruction,execute_INSTRUCTION[16],FazyRegFile_first[1] execute_INSTRUCTION[16],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16,01,01,X,X,X,X,X,X,X,X
+D54,F49,P47,+,instruction,execute_INSTRUCTION[17],FazyRegFile_first[2] execute_INSTRUCTION[17],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 17,01,01,X,X,X,X,X,X,X,X
+D55,F50,P48,+,instruction,execute_INSTRUCTION[18],FazyRegFile_first[3] execute_INSTRUCTION[18],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 18,01,01,X,X,X,X,X,X,X,X
+D56,F51,P49,+,instruction,execute_INSTRUCTION[19],FazyRegFile_first[4] execute_INSTRUCTION[19],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 19,01,01,X,X,X,X,X,X,X,X
+D57,F52,P50,+,instruction,execute_INSTRUCTION[20],FazyRegFile_second[0] execute_INSTRUCTION[20],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 20,01,01,01,X,X,X,0,1,X,X
+D58,F53,P51,+,instruction,execute_INSTRUCTION[21],FazyRegFile_second[1] execute_INSTRUCTION[21],2,0 1 3 7 8 9 10 11 12 13 14 15 21,01,01,01,X,X,X,0,1,X,X
+D59,F54,P52,+,instruction,execute_INSTRUCTION[22],FazyRegFile_second[2] execute_INSTRUCTION[22],2,0 1 4 6 7 8 9 10 11 12 13 14 15 22,01,01,01,X,X,X,0,1,X,X
+D60,F55,P53,+,instruction,execute_INSTRUCTION[23],FazyRegFile_second[3] execute_INSTRUCTION[23],2,0 1 5 7 8 9 10 11 12 13 14 15 23,01,01,01,X,X,X,0,1,X,X
+D61,F56,P54,+,instruction,execute_INSTRUCTION[24],FazyRegFile_second[4] execute_INSTRUCTION[24],2,0 1 6 7 8 9 10 11 12 13 14 15 24,01,01,01,X,X,X,01,01,X,X
+D62,F57,P55,+,instruction,execute_INSTRUCTION[31],execute_INSTRUCTION[31],1,0 1 10 11 12 13 14 15 31,X,01,X,X,X,X,X,X,X,X
+D63,F58,P56,+,instruction,execute_INSTRUCTION[7],execute_INSTRUCTION[7] lastStageRegFileWrite_payload_address[0],1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,X,X,X,01,01,X,X,X,X,X
+D64,F59,P57,+,instruction,execute_INSTRUCTION[8],execute_INSTRUCTION[8] lastStageRegFileWrite_payload_address[1],1,0 1 2 3 4 5 6 8 13 14 15,X,X,X,01,01,X,X,X,X,X
+D65,F60,P58,+,instruction,execute_INSTRUCTION[9],execute_INSTRUCTION[9] lastStageRegFileWrite_payload_address[2],1,0 1 2 3 4 5 6 9 13 14 15,X,X,X,01,01,X,X,X,X,X
+D66,F61,P59,+,instruction,execute_IS_MUL,,7,0 1 2 3 4 5 6 14 25 26 27 28 29 30 31,X,01,01,X,X,X,0,0,1,1
+D67,F62,P60,+,instruction,execute_MEMORY_STORE,execute_INSTRUCTION[5],2,0 1 5 7 8 9 10 11 13 14 15,X,01,01,X,X,X,01,01,X,X
+D68,F63,P61,+,combined,execute_PC_DELTA[12],,1,0 1 2 3 4 6 10 11 12 13 14 15 31 32 37,X,X,X,0,01,0,X,X,X,X
+D69,F64,P62,+,combined,execute_PC_DELTA[1],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 21 32 33 37,X,X,X,01,01,0,X,X,X,X
+D70,F65,P63,+,combined,execute_PC_DELTA[2],,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 22 32 33 37,X,X,X,01,01,1,X,X,X,X
+D71,F66,P64,+,instruction,execute_PC_OFFSET[10],execute_INSTRUCTION[30] execute_PC_OFFSET[10],3,0 1 5 6 8 10 11 12 13 14 15 30,X,01,0,X,01,X,X,X,0,0
+D72,F67,P65,+,instruction,execute_PC_OFFSET[11],execute_LOW_IMM[0] execute_PC_OFFSET[11],3,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 20,X,01,01,X,01,X,X,X,01,01
+D73,F68,P66,+,instruction,execute_PC_OFFSET[1],execute_LOW_IMM[1] execute_PC_OFFSET[1],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 21,X,01,01,X,01,X,X,X,01,01
+D74,F69,P67,+,instruction,execute_PC_OFFSET[2],execute_LOW_IMM[2] execute_PC_OFFSET[2],2,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 22,X,01,01,X,01,X,X,X,01,01
+D75,F70,P68,+,instruction,execute_PC_OFFSET[3],execute_LOW_IMM[3] execute_PC_OFFSET[3],3,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 23,X,01,01,X,01,X,X,X,01,01
+D76,F71,P69,+,instruction,execute_PC_OFFSET[4],execute_LOW_IMM[4] execute_PC_OFFSET[4],3,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 24,X,01,01,X,01,X,X,X,01,01
+D77,F72,P70,+,instruction,execute_PC_OFFSET[5],execute_INSTRUCTION[25] execute_PC_OFFSET[5],2,0 1 2 7 8 9 10 11 12 13 14 15 25,X,01,1,X,01,X,X,X,1,1
+D78,F73,P71,+,instruction,execute_PC_OFFSET[6],execute_INSTRUCTION[26] execute_PC_OFFSET[6],2,0 1 2 5 7 8 9 10 11 12 13 14 15 26,X,01,0,X,01,X,X,X,0,0
+D79,F74,P72,+,instruction,execute_PC_OFFSET[7],execute_INSTRUCTION[27] execute_PC_OFFSET[7],2,0 1 3 6 7 8 9 10 11 12 13 14 15 27,X,01,0,X,01,X,X,X,0,0
+D80,F75,P73,+,instruction,execute_PC_OFFSET[8],execute_INSTRUCTION[28] execute_PC_OFFSET[8],2,0 1 4 7 8 9 10 11 12 13 14 15 28,X,01,0,X,01,X,X,X,0,0
+D81,F76,P74,+,instruction,execute_PC_OFFSET[9],execute_INSTRUCTION[29] execute_PC_OFFSET[9],2,0 1 10 11 12 13 14 15 29,X,01,0,X,01,X,X,X,0,0
+D82,F77,P75,+,state,execute_TARGET_PENDING,,9,32 37,X,X,X,0,1,0,X,X,X,X
+D83,F26,P25,+,state,execute_arbitration_isValid,,8,34 37,0,1,1,0,0,0,1,1,1,1
+D84,F78,P76,+,state,iBus_cmd_fire,,1,34 37 38,X,X,X,1,1,1,X,X,X,X
+D85,F79,P77,+,combined,lastStageRegFileWrite_valid,,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25 26 27 28 29 30 31 33 37,X,X,X,01,01,X,X,X,X,X
+D86,F80,P78,+,instruction,memory_FazyDBus_ext,,8,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25,X,X,01,01,0,X,0,0,01,01
+D87,F81,P79,+,instruction,memory_FazyDBus_fill,,16,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 25,X,X,01,01,0,X,0,0,01,01
+D88,F02,P02,+,instruction,memory_FazyDBus_lb,,1,0 1 2 3 6 7 8 9 10 11 12 13 14 15,X,X,X,01,X,X,X,X,X,X
+D89,F05,P05,+,instruction,memory_FazyDBus_slt,,1,0 1 2 4 5 13 14 25,X,X,01,01,0,X,0,0,01,01
+D90,F82,P80,+,instruction,memory_LOAD_DATA,,9,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,X,X,0,01,0,X,0,0,0,0

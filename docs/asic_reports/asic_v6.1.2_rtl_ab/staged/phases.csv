@@ -1,0 +1,11 @@
+stage,live,distinct,with_inversion,instruction,combined,state,both_values,downstream
+ID,13,12,12,10,1,1,10,1
+EX,65,60,59,41,17,2,58,14
+ITER,64,59,59,34,17,8,38,15
+MEM,26,26,26,13,10,3,16,10
+REDIRECT,38,38,38,22,13,3,23,8
+BOOT,12,12,12,0,9,3,0,7
+SHIFT_MORE,43,40,40,18,14,8,13,14
+SHIFT_LAST,33,30,30,20,7,3,3,15
+MUL_MORE,51,48,48,24,17,7,24,13
+MUL_LAST,45,44,44,26,16,2,14,14
