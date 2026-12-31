@@ -55,12 +55,10 @@ object GenerateFazy {
         case value => throw new IllegalArgumentException(s"BoundsCheck must be 0 or 1, got $value")
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
-      // IRQ removes the interrupted Decode word before it can enter EX.
-      // Keep the original buffered fetch for interrupt injection.
       val shared = dspOutputReg && width == 13 && !debugAlignment
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {
-          Cells.heldIram(shared && !interruptEnable) {
+          Cells.heldIram(shared) {
             FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
           }
         }

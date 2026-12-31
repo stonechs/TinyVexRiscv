@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.15
+
+从 atto-v7.1.14 合入 A+C（5d6d7b84）。默认关闭中断，默认版整机 327 CLS、33.320 MHz。外部中断版 CPU 27 FF、整机 156 FF、361 CLS、32.054 MHz。两版均保持 DSP 零预装、两拍执行。默认交付件 dist/V7.1.15/release/ 已核对清单并通过 ZIP 重建，未上板。详见[验证记录](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.14
 
 从 atto-v7.1.13 合入 415ab48e 的 SR 组合。CPU 312 LUT、80 MUX、11 ALU、13 FF，估算 208 CLS。整机 499 LUT、138 MUX、45 ALU、142 FF、327 CLS。33.320 MHz，27 MHz 建立/保持余量 +7.025/+0.587 ns。默认版 24 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.14/release/，未上板。详见[报告](../EXPERIMENT.md)。

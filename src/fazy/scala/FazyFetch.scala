@@ -51,6 +51,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       pendingMax = 2, relaxPredictorAddress = false) {
   require(width >= 6 && width <= 32)
   var irqInput: Bool = null
+  var irqSample: Bool = null
   // Physical IRAM port only. The architectural PC remains heldPc.
   var ramBase: Bits = null
   // Legacy debugger TCK is tied low on this board. Leave injection
@@ -66,6 +67,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
     import pipeline._
     import pipeline.config._
     if (interruptEnable) irqInput = pipeline.rework { in(Bool()).setName("areaInterrupt") }
+    if (interruptEnable) irqSample = pipeline.rework { out(Bool()).setName("areaInterruptSample") }
     val irqJump = if (interruptEnable) createJumpInterface(pipeline.decode, priority = 0) else null
     pipeline plug new FetchArea(pipeline) {
       val issue = iBusRsp.stages.head
@@ -123,12 +125,13 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           low(4 downto 1) ##
           (indirect && low(0))
       }
-      val foldIrq = interruptEnable && packedFetch
+      val foldIrq = interruptEnable && packedFetch && !Cells.heldIram.get
       val irqPending = if (foldIrq) Bool().setName("irqPending") else null
       if (interruptEnable) {
         // Accept at the Decode boundary. Older EX redirects take priority.
         // The interrupted instruction is removed before entering EX.
         val irqLevel = BufferCC(irqInput, init = False)
+        irqSample := irqLevel
         val inInterrupt = RegInit(False).setName("irqActive")
         // Outside the handler the register holds the fixed vector. On entry
         // capture the interrupted PC, on MRET restore the vector for re-entry.
@@ -205,13 +208,21 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         cell.COUT
       }
       if (Cells.heldIram.get) {
-        when(execute.arbitration.isFiring) { heldPc := sum(width-1 downto 2) }
+        if (interruptEnable) {
+          // A cancelled Decode never reaches EX. The next falling edge
+          // must fetch the vector or the saved PC, even without EX firing.
+          // Select data by registered stage ownership. MRET only drives CE.
+          when(execute.arbitration.isFiring || irqJump.valid) {
+            heldPc := Mux(execute.arbitration.isValid, sum(width-1 downto 2),
+                          irqJump.payload(width-1 downto 2))
+          }
+        } else when(execute.arbitration.isFiring) { heldPc := sum(width-1 downto 2) }
       }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)
       // The fetcher's jump interface also updates its correction and PC
       // registers when the fetch stream is stalled.
-      if (interruptEnable && !foldIrq) {
+      if (interruptEnable && !foldIrq && !Cells.heldIram.get) {
         val irqPc = UInt(32 bits)
         for (i <- 0 until 32) {
           if (i >= 2 && i < width)

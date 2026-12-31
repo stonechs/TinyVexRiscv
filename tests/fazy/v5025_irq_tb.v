@@ -15,7 +15,7 @@ module irq_tb;
  reg clk=0, rst=1, irq=0; always #10 clk=~clk;
  wire iv,dv,wr; wire [31:0] pc,wd,da;
  reg [31:0] inst=32'h13,ram=0,rd=0;
- reg rsp=0;
+ reg rsp;
  integer cycle=0,stores=0,entered=0,exited=0,retired=0,triggers=0,stall=0,hazard=0,branches=0;
  reg irsp=0; integer fetchstall=0;
  `ifdef FETCH_STALL
@@ -33,6 +33,9 @@ module irq_tb;
  reg check_epc=0;
  wire ready=(cycle%7!=3)&&(cycle%7!=4);
  VexRiscv dut(.io_mainClk(clk),.resetCtrl_systemReset(rst),.resetCtrl_mainClkReset(rst),
+`ifdef ATTO_SHARED_LOAD
+ .loadPending(rsp),
+`endif
  .areaInterrupt(irq),.iBus_cmd_ready(iready),.iBus_cmd_valid(iv),.iBus_cmd_payload_pc(pc),
  .iBus_rsp_valid(irsp),.iBus_rsp_payload_error(1'b0),.iBus_rsp_payload_inst(inst),
  .debug_bus_cmd_valid(1'b0),.debug_bus_cmd_payload_wr(1'b0),.debug_bus_cmd_payload_address(8'd0),.debug_bus_cmd_payload_data(32'd0),
@@ -40,6 +43,12 @@ module irq_tb;
  .dBus_cmd_payload_data(wd),.dBus_rsp_ready(rsp),.dBus_rsp_error(1'b0),.dBus_rsp_data(rd));
  always @(posedge clk) begin
    cycle<=cycle+1;
+ end
+`ifdef ATTO_HELD_IRAM
+ always @(negedge clk) begin
+`else
+ always @(posedge clk) begin
+`endif
    irsp<=iv && iready;
    if(iv && iready) case(pc)
      0:inst<=32'h00000093;
@@ -52,7 +61,9 @@ module irq_tb;
      36:inst<=32'h30200073;
      default:inst<=32'h00000013;
    endcase
-   rsp<=dv && ready && !wr;
+ end
+ always @(posedge clk) begin
+   rsp<=!rst && dv && ready && !wr;
    if(dv && ready && !rst) begin
      if(da!==0) $fatal(1,"bad address %h",da);
      if(wr) begin

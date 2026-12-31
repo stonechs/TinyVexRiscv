@@ -1,6 +1,6 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = $Version.Replace('.','')
 # Atto V7.1.x uses the Fazy V5.0.36 placement and routing profile.
-if ($Version -in '7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14') { $Version = '5.0.36' }
+if ($Version -in '7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15') { $Version = '5.0.36' }
 $suffix = if ($DspOutputReg -eq 0) { "_ext" } else { "" }
 if ($SocDsp -ne 3) { $suffix += "_socdsp$SocDsp" }
 if ($InterruptEnable) { $suffix += "_irq" }
@@ -64,7 +64,7 @@ if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25',
     }
     $options | Set-Content -LiteralPath $tcl -Encoding ascii
 }
-$serialTiming = $number -eq '7114' -and $DspOutputReg -and !$InterruptEnable -and
+$serialTiming = $number -eq '7115' -and $DspOutputReg -and
     $ExplicitMux2 -and $SocDsp -eq 0 -and !$BoundsCheck -and $TimerBits -eq 32
 if ($serialTiming) {
     $sdc = Join-Path $out 'rtl/murax_tangnano4k_jtag.sdc'

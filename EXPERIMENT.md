@@ -1,3 +1,131 @@
+# Atto V7.1.15 · 可选外部中断
+
+2026-12-30，基于 atto-v7.1.14（632b797b），一次合入 exp/atto-v7114-irq 的回归修正 72e6183e、A 方案 edc5ea2a、C 增量 5d6d7b84 和实验记录 2568c957。默认关闭中断，交付目录为 dist/V7.1.15/release/。以下先列正式构建，再保留 V7.1.14 基线上的实验数据和诊断。未上板，未推送。
+
+| 正式配置 | CPU LUT / MUX / ALU / 合计 | CPU FF | CPU CLS 估算 | 整机 LUT / MUX / ALU / 合计 | 整机 FF | 整机 CLS | Fmax MHz | 27 MHz 建立 / 保持 ns |
+|---|---|---:|---:|---|---:|---:|---:|---|
+| 默认 | 312 / 80 / 11 / 403 | 13 | 208 | 499 / 138 / 45 / 682 | 142 | 327 | 33.320 | +7.025 / +0.587 |
+| 外部中断 | 354 / 80 / 11 / 445 | 27 | 243 | 543 / 138 / 45 / 726 | 156 | 361 | 32.054 | +5.840 / +0.558 |
+
+两版共用下降沿取指、DSP 零预装及两拍执行。外部中断与 GPIO 共用同步器。中断版要求固件在 0x20 安排服务入口并以 MRET 返回。默认 boot.hex 没有中断处理程序，外部请求应在固件就绪后再置高，维持到软件确认，返回前撤销。本次未增加 pending 锁存和软件使能。
+
+正式版两次独立构建均通过 7 对时序检查，建立与保持违例均为 0。默认版 24 项、中断版 28 项定向回归及两版 JTAG 仿真通过。默认版重跑 CoreMark 和 100 轮 Dhrystone，分别为 501762 和 72426 拍，1.992977 CoreMark/MHz 和 0.785839 DMIPS/MHz。27 MHz 折算 53.81 和 21.22，默认版 Fmax 折算 66.41 和 26.18。中断版沿用 A+C 的 IRQ 拉低短测，已逐字节核对生成 RTL、寄存器初始化、跑分程序和仿真入口，输入相同。按中断版 Fmax 折算 63.88 和 25.19。
+
+默认交付工程及 release 的 SHA256SUMS 已验证。ZIP 的 23 个文件与工程一致，解压重建位流与交付位流、上一版默认位流均仅生成时间注释不同。中断版位流同样与 A+C 仅生成时间注释不同。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.15 -Gowin (Get-Command gw_sh.exe).Source
+./script/release_fazy/build.ps1 -Version 7.1.15 -InterruptEnable 1 -Gowin (Get-Command gw_sh.exe).Source
+python -B script/release_fazy/test_dsp.py --version 7.1.15
+python -B script/release_fazy/test_dsp.py --version 7.1.15 --interrupt-enable 1
+python -B tests/jtag/test_sync_ack.py build/v7115_socdsp0_soc
+python -B tests/jtag/test_sync_ack.py build/v7115_socdsp0_irq_soc
+python -B script/release_fazy/benchmark.py build/v7115_socdsp0_soc
+python -B script/release_fazy/package_atto.py --version 7.1.15
+```
+
+---
+
+# Atto V7.1.14 可选中断 A、C 与组合实测
+
+2026-12-30，实验分支 exp/atto-v7114-irq，基线 72e6183e（硬件与 632b797b 相同）。仅开启 InterruptEnable，其余参数为默认值。独立生成 C、A、A+C，不复用旧构建产物。正式分支、版本、交付件未修改，未上板。
+
+## 实现与选择
+
+- A 在 PC13 和 DSP 输出寄存器配置下保留下降沿取指、指令 RAM DO 直连、DSP 零预装。正常 EX 完成时更新 heldPc。接受中断和 MRET 时取消 Decode 发射，直接将原 irqTarget 写入 heldPc，同一上升沿更新 irqTarget 和 irqActive。下一下降沿取目标指令。保留 EX、MEM 有效位和原有停顿控制。
+- C 将 CPU 第二级同步结果接到 GPIO 的读口。关闭中断时 GPIO 仍保留自己的同步器。C 单独减少整机 2 FF，但整机多 4 CLS。
+- A 和 A+C 都比原 IRQ 少 42 个整机 CLS。A 比组合少 4 个整机 LUT、6 个 CPU LUT 和 6 个 CPU 估算位置，Fmax 高 0.867 MHz。组合少 2 个整机 FF，GPIO 与中断只采样一次。若优先兼顾 CPU 面积和时序，推荐 A。若要求统一采样，选 A+C。
+
+## Gowin 布线
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局与布线均为 2。CPU LUT / ALU / FF 取综合 XML，MUX 统计 VO 的 MUX2_LUT5 和 MUX2_LUT6，CPU CLS 取 cls_audit.py 的独占加共享位置估算。整机 CLS 取 PNR。8 BSRAM 和两个 MULTALU36X18 保持不变。
+
+| 配置 | CPU LUT / MUX / ALU | 合计 | CPU FF | CPU CLS（独占+共享） | 整机 LUT / MUX / ALU | 合计 | 整机 FF | 整机 CLS | MHz | 27 MHz 建立 / 保持 ns |
+|---|---|---:|---:|---|---|---:|---:|---:|---:|---|
+| 默认关 | 312 / 80 / 11 | 403 | 13 | 208 (128+80) | 499 / 138 / 45 | 682 | 142 | 327 | 33.320 | +7.025 / +0.587 |
+| 原 IRQ | 362 / 142 / 11 | 515 | 43 | 280 (205+75) | 555 / 200 / 45 | 800 | 174 | 403 | 29.105 | +2.679 / +0.558 |
+| A | 348 / 80 / 11 | 439 | 27 | 237 (154+83) | 539 / 138 / 45 | 722 | 158 | 361 | 32.921 | +6.662 / +0.709 |
+| C | 364 / 142 / 11 | 517 | 43 | 281 (210+71) | 556 / 200 / 45 | 801 | 172 | 407 | 28.790 | +2.304 / +0.558 |
+| A+C | 354 / 80 / 11 | 445 | 27 | 243 (158+85) | 543 / 138 / 45 | 726 | 156 | 361 | 32.054 | +5.840 / +0.558 |
+
+所有配置建立及保持违例均为零。A 和组合重新使用原下降沿设计的 7 对约束，检查通过。两版最差建立路径均为 RF DO[0] 至 heldPc[6]。核对两份 PNR 网表，11 位 heldPc 各自的 D 前均为 LUT3，输入为 irqTarget、PC 加法结果和已寄存的 EX 有效位。MRET 判定控制 CE，不通过 IRAM DO 到 heldPc/D 的多周期例外。C 与原 IRQ 使用上升沿指令 RAM，未加这 7 对例外。关闭 IRQ 重新生成后，RTL 仅源码行号派生的内部名称变化，位流与正式版逐行对照仅 Created Time 注释不同。
+
+## 仿真和性能
+
+IRQ 拉低，CoreMark 和 Dhrystone 100 轮均分别退休 250881 和 36213 条。以下均为短程 RTL 仿真，按频率换算的分数未上板确认。
+
+| 版本 | CoreMark 拍 / 每 MHz | Dhrystone 拍 / DMIPS 每 MHz | 27 MHz 两项 | Fmax 两项 |
+|---|---|---|---|---|
+| A | 501762 / 1.992977 | 72426 / 0.785839 | 53.81 / 21.22 | 65.61 / 25.87 |
+| C | 533375 / 1.874854 | 77527 / 0.734134 | 50.62 / 19.82 | 53.98 / 21.14 |
+| A+C | 501762 / 1.992977 | 72426 / 0.785839 | 53.81 / 21.22 | 63.88 / 25.19 |
+
+A 和 A+C 都恢复到每条指令两拍。两版各通过 28 项定向仿真，C 通过 27 项，三者均通过 JTAG。A 和组合各覆盖 2048 个对齐返回地址、32 个 MRET 相近编码、复位、100 次进出、取指和访存停顿、分支冲突、高位 EPC、GPIO 及整机返回。旧测试的 rsp 初始常量在 Icarus 中使未触发的组合 halt 信号保持 X，现改为由复位时钟沿驱动。
+
+额外压力仿真在 v5025_irq_tb 基础上把读响应延迟三拍，保持 loadPending 到返回。单一刺激间隔未同时覆盖停顿和跳转，改用前 50 次 3+(k*11)%13 拍、后 50 次 7+(k*11)%23 拍。两版均通过 100 次进出、102 次存储，43 拍同步请求与等待数据重叠，期间未取指或接受中断。HELD 仿真仍重入 10 次。未新增 pending 或软件使能，短脉冲仍可能丢失。boot.hex 仍无 ISR，整机中断测试通过加载器安装 0x20 入口和 MRET。
+
+## 复现
+
+A 对应 edc5ea2a。5d6d7b84 为其上的 C 增量，检出该提交就是组合。单测 C 时使用 72e6183e 加 C 的三处 irqSample 引出及 FazySoC GPIO 改动，保留原缓冲取指。
+
+使用独立构建目录，实验输出依次为 build/try_C、build/try_A、build/try_AC，关闭中断复核为 build/check_default。实验脚本仅替换输出路径并修正临时脚本根目录。以下为新工作树标准入口，已有旧版同名构建时请使用独立目录。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.14 -InterruptEnable 1 -Gowin (Get-Command gw_sh.exe).Source
+$d = "build/v7114_socdsp0_irq_soc"
+python -B script/release_fazy/test_dsp.py --version 7.1.14 --interrupt-enable 1 --rtl "$d/MuraxJtag.v"
+python -B tests/jtag/test_sync_ack.py $d
+python -B script/release_fazy/benchmark.py $d
+```
+
+---
+
+# Atto V7.1.14 可选外部中断诊断
+
+2026-12-30，exp/atto-v7114-irq，基线 632b797b。仅在构建命令中传入 -InterruptEnable 1。默认开关、硬件、固件与时序约束均未改动。测试修改仅在实验分支。未上板、未推送。
+
+## 实测
+
+Tang Nano 4K，Gowin Education 1.9.11.03，布局 / 布线 2 / 2。基线取同一提交已有默认报告。CPU LUT、FF、ALU 取综合 XML，MUX 取布线 VO，CPU CLS 用 cls_audit.py 从位置估计，含共享。整机数据取 PNR。8 BSRAM、两个 MULTALU36X18 不变。
+
+| 范围 | LUT | MUX | ALU | LUT+MUX+ALU | FF | CLS |
+|---|---:|---:|---:|---:|---:|---:|
+| CPU 默认 | 312 | 80 | 11 | 403 | 13 | 208 |
+| CPU IRQ | 362 | 142 | 11 | 515 | 43 | 280 |
+| 整机默认 | 499 | 138 | 45 | 682 | 142 | 327 |
+| 整机 IRQ | 555 | 200 | 45 | 800 | 174 | 403 |
+
+IRQ 的 CPU 位置为 205 独占 + 75 共享。整机 27 MHz 建立 / 保持最差余量 +2.679 / +0.558 ns，均无违例，报告 Fmax 29.105 MHz。最差建立路径从执行指令寄存器到指令 RAM AD[3]，上升沿到上升沿。默认版 33.320 MHz。IRQ 采用上升沿 IRAM，build.ps1 不附加默认下降沿设计的 7 对多周期约束，两版的时序差不能全归因于 IRQ 门控。
+
+IRQ pin 拉低的 RTL 短测，CoreMark 501762 → 533375 拍，均退休 250881 条，1.99298 → 1.87485/MHz，下降 5.93%。Dhrystone 100 轮 72426 → 77527 拍，均退休 36213 条，0.78584 → 0.73413 DMIPS/MHz，下降 6.58%。IRQ 配置按 27 MHz 折算 50.62 CoreMark 和 19.82 DMIPS，按报告频率折算 54.57 和 21.37。没有发生实际中断，这部分是配置本身的成本。
+
+## 原因
+
+- GenerateFazy.scala 的 heldIram(shared && !interruptEnable) 关闭了下降沿取指和指令 DO 直连。FazyPipeline.scala 切回指令暂存与 PC 反推，ExMulShift.scala 恢复 DSP 预装。EX 仍与 MEM 串行。JAL 重定向后观察到一个 EX 空拍，未对所有额外周期分类。
+- 从 VO 逐项核对，CPU 多的 30 FF 中，irqTarget[12:2] 11、irqActive 1、同步 2，共 14。余下为指令 12、exPcParity 1、fetchPc_booted 与 inc 各 1、lowReg 1，共 16。原 PC 11 和 EX/MEM 有效 2 仍在。GPIO 另有两级同步。irqPending 是组合条件，没有锁存事件。
+- 外部引脚 23，高有效，CPU 在 Decode 有效且没有阻塞时接受。较老 EX 跳转优先，取消被中断的 Decode 指令，保存其 PC，入口固定 0x20。仅处理中识别完整 0x30200073 并返回。没有可编程使能、向量、嵌套或定时器中断。
+- 直接运行 boot.hex，复位释放 300 拍后置高 10 拍，再观察 1000 拍。中断打断 0x1c，EX 依次执行 0x20、0x24、0x10。0x20 是 addi x7,x7,1，0x24 是向后跳转。记录 1 次进入、0 次退出，irqActive 保持为 1。需要为 ISR 预留入口并在程序就绪前保持外部中断无效。
+- 改用加载器写入的 ISR。单拍请求同步后与 MULH 的 EX 重叠，在可接受时已经撤销。该电平接口要求请求保持至确认。持续置高则在 MRET 后重入，HELD 仿真实测 10 次。若需要脉冲语义，还要定义清除、再触发及同时置位的优先级。
+
+## AsicNano V6.0.41 借鉴
+
+对照 67643c1e 的 FazyFetch.scala、FazySoC.scala 和 tests/asic/irq_state6_tb.v。优先恢复 Atto 的 heldIram 路径，进入及返回时禁止该条指令进入 EX，单独更新 heldPc 并安排下一次有效取指。当前 heldPc 仅在 EX firing 更新，直接取消生成器条件会漏掉被取消指令的重定向。保留 EX/MEM 有效位与慢访存停顿。AsicNano 的六位状态依赖板级固定响应，不能直接替换。Atto 已经复用向量和 EPC 这 11 个 FF，没有第二组地址可删。可以共享 CPU 和 GPIO 的两级同步，预计省整机 2 FF，需验证复位释放和 GPIO 采样相位。
+
+## 验证与复现
+
+原套件引用已删除的 rawStall。改为给 Atto 的 irq_tb 单独启用串行监测和取指背压。固定就绪刺激完成 100 次进出但未覆盖跳转冲突，加入取指背压后覆盖 4 次。复位测试原来异步 wait 捕获组合变化，在 Decode 仍停顿时提前检查返回。改为上升沿采样后通过。移植 AsicNano 的整机测试，根据两级同步和缓冲取指调整观察点。SLLI 期间拉高后保存 0x104c，MULH 期间拉高后先执行 JAL，再保存目标 0x1040。两次均验证 GPIO 读写和 MRET 后首条 EX 地址。
+
+修正后 26 项定向用例、JTAG 回归通过。新增整机 IRQ 用例单独编译运行通过，已接入同一脚本。2048 个返回地址、32 个相近 MRET 编码、复位重入与跳转优先级均覆盖。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.14 -InterruptEnable 1 -Gowin (Get-Command gw_sh.exe).Source
+python -B script/release_fazy/test_dsp.py --version 7.1.14 --interrupt-enable 1
+python -B tests/jtag/test_sync_ack.py build/v7114_socdsp0_irq_soc
+python -B script/release_fazy/benchmark.py build/v7114_socdsp0_irq_soc
+```
+
+---
+
 # Atto V7.1.14 默认版 · 复用访存译码并直连移位立即数
 
 2026-12-30，基于 atto-v7.1.13（3030ed99）合入 exp/atto-v7113-cls 的 SR 组合（415ab48e）。只测默认配置，目标是降低 CPU CLS，兼顾整机面积和时序。沿用零预装、组合取指响应、两周期执行和原有 7 对多周期约束。交付目录 dist/V7.1.14/release/。未上板、未推送。
