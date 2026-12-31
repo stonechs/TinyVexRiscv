@@ -195,8 +195,75 @@ class Net:
                         serial.append(f"{owner}/I{i}")
         return sorted(masked), serial
 
+    def pc_exceptions(self):
+        """Prove data-only exceptions in the address cone of the state6 core.
 
-def constraints(vo, mhz):
+        Do not match LUT or MUX ordinals. A selector arc remains live even if
+        both data legs of the same mux are false for state[0] as the source.
+        """
+        ff = {name: p for name, (k, p) in self.cells.items() if k.startswith("DFF")}
+        ir = [p for name, (k, p) in self.cells.items() if k == "SP" and name.startswith(IR)]
+        addresses = [p["D"] for name, p in ff.items() if name.startswith(BASE)]
+        addresses += [w for p in ir for w in bits(p["AD"])]
+        writeback = [w for k, p in self.cells.values() if k == "SDPB" for w in bits(p["DI"])]
+        const = {"VCC": 1, "GND": 0}
+        slot = {**const, self.q[2]: 0, self.q[5]: 0}
+        raw, live = self.trace(const), self.trace(slot)
+
+        # Only registered peripheral read data reaching both RF and address
+        # cones can qualify. Preserve the data path to RF and every hold check.
+        def sources(trace, wires):
+            return set().union(*(trace(w)[1] for w in wires))
+
+        feedback = sources(raw, addresses) & sources(raw, writeback)
+        peripheral = {name: p["Q"] for name, p in ff.items()
+                      if name.startswith(("murax/system_timer/", "murax/system_gpio"))
+                      and p["Q"] in feedback and p["CLK"] == "sys_clk"}
+        observed = sources(live, addresses)
+        require(not observed.intersection(peripheral.values()), "Peripheral feedback reaches PC in MEM")
+        replies = sorted(name + "/Q" for name in peripheral)
+
+        # Resolve instruction pins by their physical RAM outputs. The decoder
+        # identifies indirect jumps by inst[6,4,3,2] = 1001. Other bits stay free.
+        ir_bits = {w for p in ir for w in bits(p["DO"])}
+        opcode = [f"system_instructionRam_io_loaderRead[{i}]" for i in (2, 3, 4, 6)]
+        require(ir_bits.issuperset(opcode), "Missing instruction outputs")
+        cases = [dict(zip(opcode, ((value >> i) & 1 for i in range(4)))) for value in range(16)]
+        direct = [self.trace({**slot, **op}) for i, op in enumerate(cases) if i != 9]
+        # An indirect jump in EX must transition to redirect MEM (000011).
+        # The same instruction is held until the MEM falling edge.
+        ex = self.trace({**const, **cases[9], **{q: int(i == 2) for i, q in enumerate(self.q)}})
+        for i, name in self.state.items():
+            p = ff[name]
+            require(ex(p["CE"])[0] == 1 and ex(p["D"])[0] == int(i < 2),
+                    "Indirect jump no longer enters redirect MEM")
+
+        q0 = self.q[0]
+        phases = [self.trace({**slot, q0: bit}) for bit in (0, 1)]
+        pins = [[], []]
+        for out, (name, args, _) in self.logic.items():
+            if not name.startswith(CPU) or not self.cells[name][0].startswith("MUX2_LUT"):
+                continue
+            # Recognize a PC delta mux by its selector, not its position.
+            if [trace(args[2])[0] for trace in phases] != [0, 1]:
+                continue
+            # For JALR even an arbitrary mux output cannot reach AD or PC D.
+            jalr = self.trace({**slot, **cases[9], q0: 1, out: None})
+            if out in sources(jalr, addresses):
+                continue
+            for i, wire in enumerate(args[:2]):
+                # For all other opcodes, vary q0 freely. Every data input
+                # we exclude must be independent of q0 in the PC slot.
+                if q0 in live(wire)[1] and all(q0 not in trace(wire)[1] for trace in direct):
+                    pins[i].append(f"{name}/I{i}")
+        return sorted(pins[0]), replies, sorted(pins[1])
+
+
+PC_RULES = ("pick", "peripherals", "both", "offsets")
+
+
+def constraints(vo, mhz, pc_rules="both"):
+    require(pc_rules in PC_RULES, "Invalid PC rule set")
     require(0 < mhz <= 100, "Invalid clock frequency")
     net = Net(vo)
     masked, serial = net.inspect()
@@ -228,20 +295,35 @@ def constraints(vo, mhz):
     if serial:
         lines.append("set_false_path -setup -from [get_pins {" + STATE + "_*/Q}] "
                      f"-through [get_pins {{{' '.join(serial)}}}] -to [get_pins {{{PC}}}]")
+    zero, replies, offset = net.pc_exceptions()
+    cuts = []
+    if pc_rules != "peripherals":
+        cuts.append((zero, True))
+    if pc_rules != "pick":
+        cuts.append((replies, False))
+    if pc_rules == "offsets":
+        cuts.append((offset, True))
+    for data, via in cuts:
+        if not data:
+            continue
+        src = net.state[0] + "/Q" if via else " ".join(data)
+        through = f"-through [get_pins {{{' '.join(data)}}}] " if via else ""
+        lines.append(f"set_false_path -setup -from [get_pins {{{src}}}] "
+                     f"{through}-to [get_pins {{{PC}}}]")
     return "\n".join(lines)+"\n"
 
 
 
-def generate(folder, mhz):
-    return constraints((folder / PNR / "MuraxV4.vo").read_text(), mhz)
+def generate(folder, mhz, pc_rules="both"):
+    return constraints((folder / PNR / "MuraxV4.vo").read_text(), mhz, pc_rules)
 
 
 def commands(text):
     return [s.strip() for s in text.splitlines() if s.strip() and not s.lstrip().startswith("#")]
 
 
-def check(folder, mhz):
-    expected = commands(generate(folder, mhz))
+def check(folder, mhz, pc_rules="both"):
+    expected = commands(generate(folder, mhz, pc_rules))
     require(commands((folder / SDC).read_text()) == expected, "SDC no longer matches the mapped logic")
     report = (folder / PNR / "MuraxV4.tr").read_text()
     active = re.findall(r"TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)", report)
@@ -287,8 +369,10 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["emit","check"])
     parser.add_argument("design", type=Path)
     parser.add_argument("--mhz", type=float, default=25)
+    parser.add_argument("--pc-rules", choices=PC_RULES, default="both",
+                        help="Select PC data exceptions. offsets includes both and the I1 legs.")
     args = parser.parse_args()
     if args.action == "check":
-        check(args.design, args.mhz)
+        check(args.design, args.mhz, args.pc_rules)
     else:
-        print(generate(args.design, args.mhz), end="")
+        print(generate(args.design, args.mhz, args.pc_rules), end="")
