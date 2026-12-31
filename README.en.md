@@ -1,10 +1,10 @@
-# Atto V7.1.13
+# Atto V7.1.14
 
 [中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. The CPU uses **13 fabric FFs**. Decode feeds EX and MEM directly from the held instruction RAM output. The DSP captures arithmetic results only when EX advances.
 
-![Atto V7.1.13 default build. The CPU uses 317 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 332 CLS and reaches 34.166 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.13_resources.svg)
+![Atto V7.1.14 default build. The CPU uses 312 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 327 CLS and reaches 33.320 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.14_resources.svg)
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
@@ -27,7 +27,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | LUT | FF | ALU | DSP primitives | SoC CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.13](EXPERIMENT.md) | 317 | **13** | **11** | 2 × MULTALU36X18 | **332** | **34.166** |
+| [atto V7.1.14](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.320** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,7 +36,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.13 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.14 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -51,17 +51,17 @@ The target is `GW1NSR-LV4CQN48PC6/I5` with Gowin Education 1.9.11.03. CPU LUT, F
 
 | Resource | CPU | SoC |
 |---|---:|---:|
-| LUT | 317 | 507 |
+| LUT | 312 | 499 |
 | MUX2_LUT5 / MUX2_LUT6 | 72 / 8 | 114 / 24 |
 | MUX | 80 | 138 |
 | ALU | 11 | 45 |
-| LUT+MUX+ALU | 408 | 690 |
+| LUT+MUX+ALU | 403 | 682 |
 | FF | 13 | 142 |
 | BSRAM | 2 | 8 |
 | DSP macros | 2 | 2 |
-| CLS | 217 (estimated) | 332 |
+| CLS | 208 (estimated) | 327 |
 
-The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU sums the three primitive counts. The SoC CLS count covers the entire routed design, including the CPU and peripheral logic. The estimated CPU count includes 130 exclusive sites and 87 sites shared with other logic.
+The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU sums the three primitive counts. The SoC CLS count covers the entire routed design, including the CPU and peripheral logic. The estimated CPU count includes 128 exclusive sites and 80 sites shared with other logic.
 
 | SoC | Fmax (MHz) | Setup slack at 27 MHz (ns) | Hold slack (ns) |
 |---|---:|---:|---:|
@@ -69,9 +69,10 @@ The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU
 | V7.1.10 | 27.575 | 0.387 | 0.710 |
 | V7.1.11 | 33.088 | 6.815 | 0.709 |
 | V7.1.12 | 30.507 | 4.258 | 0.708 |
-| **V7.1.13** | **34.166** | **7.768** | **0.594** |
+| V7.1.13 | 34.166 | 7.768 | 0.594 |
+| **V7.1.14** | **33.320** | **7.025** | **0.587** |
 
-V7.1.13 removes the falling-edge instruction response FF from the SoC. EX and MEM retain separate valid bits. Compared with V7.1.12, the SoC uses one fewer FF and four more CLS. Fmax rises by 3.659 MHz.
+V7.1.14 reads immediate shift amounts directly from instruction bits 24–20 and reuses the memory access decode to select RS2. Compared with V7.1.13, the CPU saves 5 LUTs and an estimated 9 CLS. The SoC saves 5 CLS and still uses 142 FFs. Fmax drops by 0.846 MHz.
 
 The default instruction RAM reads on the falling edge. Its enable drives `iBus.rsp.valid` until the CPU samples the instruction on the next rising edge. For variable latency, drive `rsp.valid` from the actual response, deassert `cmd.ready` while a request is outstanding to avoid duplicate reads, and hold the instruction through the register file write edge.
 
@@ -90,12 +91,12 @@ For example, when `ADD x3, x1, x2` is followed by `SUB x4, x3, x5`, the subtract
 
 These short Verilator runs use the board clock and the Fmax from one routing run to project scores.
 
-| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 34.166 MHz |
+| Test | Cycles | Retired instructions | Per MHz | 27 MHz | 33.320 MHz |
 |---|---:|---:|---:|---:|---:|
-| CoreMark (1 iteration) | 501,762 | 250,881 | 1.992977 | 53.81 | 68.09 |
-| Dhrystone (100 iterations, DMIPS) | 72,426 | 36,213 | 0.785839 | 21.22 | 26.85 |
+| CoreMark (1 iteration) | 501,762 | 250,881 | 1.992977 | 53.81 | 66.41 |
+| Dhrystone (100 iterations, DMIPS) | 72,426 | 36,213 | 0.785839 | 21.22 | 26.18 |
 
-Both benchmarks match the cycle and retired instruction counts of V7.1.12. The short CoreMark run falls below the 10 seconds required for an official score.
+Both benchmarks match the cycle and retired instruction counts of V7.1.13. The short CoreMark run falls below the 10 seconds required for an official score.
 
 The default build passed 24 directed tests, including 224 checks of the held opcode and instruction fields. JTAG simulations covered synchronous acknowledgement, status reads and address boundaries. Rebuilding the project ZIP reproduced the routed netlist and bitstream with only the creation timestamps changed.
 
@@ -113,22 +114,22 @@ The default build passed 24 directed tests, including 224 checks of the held opc
 
 ### Using the packaged project
 
-Use the local `dist/V7.1.13/release/AttoV7.1.13.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Use the local `dist/V7.1.14/release/AttoV7.1.14.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
 
 ### Building from source
 
-Use the `atto-v7.1.13` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
+Use the `atto-v7.1.14` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.13 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v7113_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.13
+./script/release_fazy/build.ps1 -Version 7.1.14 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7114_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.14
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.13
+python -B script/release_fazy/package_atto.py --version 7.1.14
 ```
 
-The default build goes to `build/v7113_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.13/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
+The default build goes to `build/v7114_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.14/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
 
 ## Source and history
 

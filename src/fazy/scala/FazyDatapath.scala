@@ -201,7 +201,10 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val zero = input(SRC2_FORCE_ZERO)
       // OP and BRANCH consume rs2. I and S immediates share bits 10:5.
       // Jumps and AUIPC use PC, while LUI clears the low PC slice.
-      val isRs = !inst(2) && inst(5) && (inst(6) || inst(4))
+      // For this ISA, bit 5 set and bit 2 clear selects OP, branch
+      // or store. The existing bus decode excludes stores.
+      val access = input(pipeline.service(classOf[FazyDBus]).MEMORY_ENABLE)
+      val isRs = inst(5) && !inst(2) && !access
       // The MAC C port must contribute zero for MUL and shifts. Keep the
       // independent five-bit shift amount, then mask the arithmetic RHS.
       val blank = if (Cells.sharedAdd.get) {
@@ -222,9 +225,9 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
         // Fold the mask into the register/immediate LUT on those bits.
         val clear = if (i < 2) inst(2) else zero
         val alt = if (Cells.sharedAdd.get) {
-          // OP, branch and store take RS2 here. For packed immediates
-          // the arithmetic RHS can select the saved low bits directly.
-          val src = Cells.lut(0xcaca, lowImm(i), input(RS2)(i), inst(5), False)
+          // Register shifts use RS2. Immediate shifts take bits 24:20
+          // directly, bypassing the branch/store offset selector.
+          val src = Cells.lut(0xcaca, inst(i+20), input(RS2)(i), inst(5), False)
           shamt(i) := src
           val store = inst(5) && !inst(2) && !inst(4) && !inst(6)
           if (Cells.heldIram.get) Cells.lut(0xf888, rs, input(RS2)(i), im, lowImm(i))

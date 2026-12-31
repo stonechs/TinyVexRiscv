@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-30 Atto V7.1.14
+
+从 atto-v7.1.13 合入 415ab48e 的 SR 组合。CPU 312 LUT、80 MUX、11 ALU、13 FF，估算 208 CLS。整机 499 LUT、138 MUX、45 ALU、142 FF、327 CLS。33.320 MHz，27 MHz 建立/保持余量 +7.025/+0.587 ns。默认版 24 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.14/release/，未上板。详见[报告](../EXPERIMENT.md)。
+
 ## 2026-12-30 Atto V7.1.13
 
 从 atto-v7.1.12 合入 77c7922e 的取指使能直连方案。CPU 317 LUT、80 MUX、11 ALU、13 FF，估算 217 CLS。整机 507 LUT、138 MUX、45 ALU、142 FF、332 CLS。34.166 MHz，27 MHz 建立/保持余量 +7.768/+0.594 ns。默认版 24 项定向仿真、JTAG 仿真、短测、7 对时序检查和 ZIP 重建通过。交付件 dist/V7.1.13/release/，未上板。详见[报告](../EXPERIMENT.md)。
