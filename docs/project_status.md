@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.2 译码联合化简
+
+2026-12-31，`exp/asic612-dc` 基于 `155b7ed3`。[C 至 F 实测](asic_reports/asic_v6.1.2_dc.md) 采用常规布局。译码 209 → 204 LUT，未达 170。CPU / 整机 469 / 702 LUT、303 / 437 CLS，译码等效 26.801 MHz，整机 16.068 MHz。严格等价、27 项局部形式化、四项仿真、跑分与独立重建通过。未上板，未合入基线。
+
 ## 2026-12-31 AsicNano V6.1.2 译码实验
 
 [RF25 对照与复现](asic_reports/asic_v6.1.2_rf25.md)。在 `exp/asic612-rf25` 中使用 `-CompressedEnable -RvcRf25`。CPU / 整机 276 / 427 CLS，20 ns 读地址约束裕量 +3.858 ns，整机 Fmax 18.382 MHz。译码等价、27 项局部形式化、布线网表功能仿真和跑分通过，未上板。
