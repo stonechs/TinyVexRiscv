@@ -1,18 +1,18 @@
-# AsicNano V6.0.39
+# AsicNano V6.0.40
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.39.md) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
+[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.40.md) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
 **V6.0.23 Processor and SoC Design Guide** · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [Design and optimization notes (Chinese)](docs/AsicNano_design_and_optimization.md)
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.39 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.39_resources.svg)
+![AsicNano V6.0.40 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.40_resources.svg)
 
-V6.0.39 derives timing exceptions from mapped connections and LUT truth tables. The CPU still occupies **186 CLS** and uses 49 FFs. RTL, placement and benchmark cycles match V6.0.38. Gate counts above exclude the register file.
+V6.0.40 checks PC address selection and timer feedback paths against the routed netlist. The CPU still occupies **186 CLS** and uses 49 FFs. RTL, placement and benchmark cycles match V6.0.39. Gate counts above exclude the register file.
 
-**[Timing passed at 25.62 MHz](docs/asic_reports/asic_v6.0.39.md)** with 0.189 ns of worst slack on sys_clk and 0.313 ns on the first detailed setup path. The board PLL still runs at 27 MHz. That frequency has seven setup violations. V6.0.39 has not been tested on hardware.
+**[The default build passes timing at 25.62 MHz](docs/asic_reports/asic_v6.0.40.md)** with 0.012 ns of worst slack on sys_clk. With `route_maxfan=6`, 25.75 MHz also passes. The board PLL still runs at 27 MHz, where the default routing settings leave four setup violations. V6.0.40 has not been tested on hardware.
 
 *V6.0.23 pipeline diagram*
 
@@ -35,7 +35,7 @@ The resource columns cover the CPU on Tang Nano 4K. **LUT4** counts each Gowin L
 
 | Branch and version | LUT4 | FF | ALU | DSP primitives | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.39](docs/asic_reports/asic_v6.0.39.md) | **303** | 49 | 32 | **0** | 26.038 |
+| [AsicNano V6.0.40](docs/asic_reports/asic_v6.0.40.md) | **303** | 49 | 32 | **0** | 26.382 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
 | [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
 | [atto V7.1.7](https://github.com/stonechs/TinyVexRiscv/blob/7c49fd9cc8b656450e9dee4b9544a1513b080e63/EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **33.452** |
@@ -48,7 +48,7 @@ The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| AsicNano V6.0.39 | 1.427352 | 0.770937 | 38.54 | 20.82 |
+| AsicNano V6.0.40 | 1.427352 | 0.770937 | 38.54 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | atto V7.1.7 | 1.992973 | 0.785828 | 53.81 | 21.22 |
@@ -83,24 +83,25 @@ Each CPU uses two BSRAM blocks and **zero DSP cores**. MUX counts dedicated mult
 | [V6.0.36](docs/asic_reports/asic_v6.0.36.md) | 204 | 308 | 50 | 32 | 98 | 438 | 25.507 |
 | [V6.0.37](docs/asic_reports/asic_v6.0.37.md) | 204 | 303 | 49 | 32 | 98 | 433 | 25.747 |
 | [V6.0.38](docs/asic_reports/asic_v6.0.38.md) | 186 | 303 | 49 | 32 | 98 | 433 | 25.917 |
-| **[V6.0.39](docs/asic_reports/asic_v6.0.39.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.038** |
+| [V6.0.39](docs/asic_reports/asic_v6.0.39.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.038 |
+| **[V6.0.40](docs/asic_reports/asic_v6.0.40.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.382** |
 
-V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.0.24.md) includes the V6.0.23 CLS and MUX audit. V6.0.24 through V6.0.38 used [25 MHz phased constraints](script/asic/iram_yrx_25.sdc). V6.0.39 uses [netlist-derived constraints](script/asic/state6_timing.py) at 25.62 MHz.
+V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.0.24.md) includes the V6.0.23 CLS and MUX audit. V6.0.24 through V6.0.38 used [25 MHz phased constraints](script/asic/iram_yrx_25.sdc). V6.0.39 and V6.0.40 use [netlist-derived constraints](script/asic/state6_timing.py) at 25.62 MHz.
 
 The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Whole-design usage remains at 328 CLS. The [placement script](script/asic/compact_state6.py) uses a reference placement to fix 749 logic instances and checks the netlist, locations and timing constraints.
 
 ## Benchmarks
 
-| Benchmark | Cycles | Instructions retired | Per MHz | 25.62 MHz | Fmax (26.038 MHz) |
+| Benchmark | Cycles | Instructions retired | Per MHz | 25.62 MHz | Fmax (26.382 MHz) |
 |---|---:|---:|---:|---:|---:|
-| CoreMark (Zmmul `-O3`) | 700,598 | 250,881 | 1.427352 | 36.57 | 37.17 |
-| Dhrystone (100 iterations, DMIPS) | 73,826 | 36,213 | 0.770937 | 19.75 | 20.07 |
+| CoreMark (Zmmul `-O3`) | 700,598 | 250,881 | 1.427352 | 36.57 | 37.66 |
+| Dhrystone (100 iterations, DMIPS) | 73,826 | 36,213 | 0.770937 | 19.75 | 20.34 |
 
-One CoreMark iteration is too short for an official score. Both totals are projections from RTL simulation. Timing passed at 25.62 MHz. Gowin reports an Fmax of 26.038 MHz.
+One CoreMark iteration is too short for an official score. Both totals are projections from RTL simulation. Timing passed at 25.62 MHz. Gowin reports an Fmax of 26.382 MHz.
 
 ## ASIC gate equivalents
 
-| Cell library | Register file (RF) | V6.0.38 CPU | V6.0.39 CPU |
+| Cell library | Register file (RF) | V6.0.39 CPU | V6.0.40 CPU |
 |---|---|---:|---:|
 | [Nangate45](docs/asic_nangate45.md) | Excluded | 1,635 | **1,635** |
 | Nangate45 | Standard cells | 15,300 | **15,300** |
@@ -134,24 +135,24 @@ Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build an
 ./script/asic/build.ps1 -SkipArea
 ./script/asic/firmware.ps1 -CoreMarkO3
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6039_soc --coremark-o3
-./script/asic/test_shift.ps1 -Design build/asic_v6039_soc
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design build/asic_v6039_soc
+python -B script/asic/benchmark.py build/asic_v6040_soc --coremark-o3
+./script/asic/test_shift.ps1 -Design build/asic_v6040_soc
+./script/asic/test_pc_width.ps1 -PcWidth 13 -Design build/asic_v6040_soc
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check build/asic_v6039_soc --mhz 25.62
-python -B tests/asic/state6_timing_test.py build/asic_v6039_soc
-python -B script/asic/nangate45.py build/asic_v6039_soc
-python -B script/asic/nangate45.py build/asic_v6039_soc --tech saed32
-python -B script/asic/nangate45.py build/asic_v6039_soc --tech sky130
+python -B script/asic/state6_timing.py check build/asic_v6040_soc --mhz 25.62
+python -B tests/asic/state6_timing_test.py build/asic_v6040_soc
+python -B script/asic/nangate45.py build/asic_v6040_soc
+python -B script/asic/nangate45.py build/asic_v6040_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v6040_soc --tech sky130
 ```
 
-The default build first generates a 25 MHz reference placement in `build/asic_v6039_soc_guide` and then derives the 25.62 MHz constraints and writes the compact design to `build/asic_v6039_soc`. Use fresh output directories. To build only the reference layout, pass `-Ff50 state6`. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
+The default build first generates a 25 MHz reference placement in `build/asic_v6040_soc_guide` and then derives the 25.62 MHz constraints and writes the compact design to `build/asic_v6040_soc`. Use fresh output directories. To build only the reference layout, pass `-Ff50 state6`. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
 
-Benchmark results go to `bench/o3_results.json`. The default PC13 build with IRQs disabled uses `state6` and 49 CPU FFs. The `-Compact25` and `-Reuse25` switches retain the V6.0.36 configuration with 50 FFs. Use tag `asic-v6.0.35` to reproduce the APB design. See the [reproduction steps](docs/asic_reports/asic_v6.0.39.md#验证与复现).
+Benchmark results go to `bench/o3_results.json`. The default PC13 build with IRQs disabled uses `state6` and 49 CPU FFs. The `-Compact25` and `-Reuse25` switches retain the V6.0.36 configuration with 50 FFs. Use tag `asic-v6.0.35` to reproduce the APB design. See the [reproduction steps](docs/asic_reports/asic_v6.0.40.md#验证与复现).
 
 ## Source code
 
-[AsicNano V6.0.39 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
+[AsicNano V6.0.40 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
 
 AsicNano started from [Fazy commit `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3), shortly after [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29). The [V6.0.0 baseline](docs/asic_baseline.md) compares the two designs.
 
