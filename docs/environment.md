@@ -1,5 +1,9 @@
 # 已验证工具链
 
+## 2027-01-01 Atto V7.1.18 组合 SAT
+
+Python 3.12.10，工作树内使用 `python -m pip install --only-binary=:all: --target build/truth33/vendor python-sat==1.9.dev28 six==1.17.0`。脚本从该目录导入 PySAT，CaDiCaL195 与 Glucose42 均已通过[联合掩码验证](atto_rvc_dc/window_sat.md)。未更改全局 Python。
+
 ## 2026-12-27 Fazy V5.0.30
 
 本机的旧版 D:/toolsBig Java 和 sbt-launch 路径已失效。Fazy 构建入口优先读取 JAVA_HOME、SBT_HOME，可通过 -Java、-Launcher 覆盖。已验证 Eclipse Adoptium 17.0.21.1+2、SBT 1.6.0、SpinalHDL 1.13.0，综合使用 Gowin Education 1.9.11.03。仿真使用 OSS CAD Suite 及 Gowin gw1n/prim_sim.v。基准脚本查询 PATH 中的 GNU Make，使用 Git for Windows 的 sh 和 xargs，保留 GNU C++17 选项。命令见 [V5.0.30 报告](fazy_reports/fazy_v5.0.30.md)。

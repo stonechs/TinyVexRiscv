@@ -198,4 +198,23 @@ for tag,name,extra,n,*values in exact:
 for tag,name,*_ in outputs:
     if tag.startswith('X'):ctrl.append([tag,name,'all','1',*['X'*n for n in list(fields.values())[2:]]])
 ctrl.append(['R00','OTHER','all','0',*['RTL']*(len(fields)-2)])
-write('window_controls','组 指令 追加条件 '+' '.join(list(fields)[1:]).replace(' F3 ',' BR_F3 '),ctrl)
+# Keep the original control candidates available to joint.py for auditing.
+def certified(base):
+    path=doc/'window_joint.csv'
+    if not path.exists():return base
+    masks=read(path.name)
+    assert len(masks)==len(exact)
+    result=[row[:] for row in base]
+    for row,proof in zip(result,masks):
+        assert row[:3]==proof[:3] and len(proof[8])==86
+        mask=proof[8][32:]
+        for col,n in enumerate(list(fields.values())[1:],3):
+            part,mask=mask[:n],mask[n:]
+            if n==1:
+                if part=='X':row[col]='X'
+            else:
+                assert len(row[col])==n
+                row[col]=''.join('X' if x=='X' else c for x,c in zip(part,row[col]))
+        assert not mask and sum(v.count('X') for v in row[3:])==int(proof[5])
+    return result
+write('window_controls','组 指令 追加条件 '+' '.join(list(fields)[1:]).replace(' F3 ',' BR_F3 '),certified(ctrl))

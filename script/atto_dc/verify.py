@@ -56,7 +56,8 @@ print('PASS SAT, both orientations, native exact and compressed unused halfword'
 values=[s.split() for s in (work/'values.txt').read_text().splitlines()]
 def plug(template,w):
     return ''.join(c if c in '01X' else str((w>>(109-ord(c.lower()))&1)^int(c.isupper())) for c in template)
-from tables import normal
+from tables import normal,ctrl as original,certified
+assert [list(row.values()) for row in ctrl]==certified(original)
 for tag,ws in normal.items():
     logical=next(r for r in isa if r['组']==tag)
     choices=[r for r in pins if r['组']==tag]
