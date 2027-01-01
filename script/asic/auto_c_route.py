@@ -7,7 +7,7 @@ from rvc_dc_route import build, GOWIN
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def route(raw, dest, gw=GOWIN):
+def prepare_board(raw, dest):
     board = ROOT/'src/board/tangnano4k'
     scripts = ROOT/'script/release_v4844'
     for f in (*raw.glob('MuraxJtag.v*.bin'), board/'gw_jtag.v', scripts/'MuraxV4.8.44.gprj'):
@@ -29,4 +29,8 @@ def route(raw, dest, gw=GOWIN):
     cmd = (scripts/'build_gowin.tcl').read_text().replace(
         'run all','set_option -gen_text_timing_rpt 1\nset_option -gen_sdf 1\nrun all')
     (dest/'build_gowin.tcl').write_text(cmd)
+
+
+def route(raw, dest, gw=GOWIN):
+    prepare_board(raw, dest)
     build(dest,gw)

@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 通用译码实验
+
+本地实验分支 `exp/asic614-unified` 基于 `8e2236f1`。[A～H 流程及逐步测量](asic_reports/asic_v6.1.4_unified.md)覆盖 10 组 Gowin 布线和三库 GE。A、G、G+、D6 译码分别为 233、337、222、170 LUT。38 项功能仿真通过，四组布线网表跑分相同。独立 ASIC 入口复现 A、G、G+ 的九份报告。建议保留现有 D6，未变更默认构建。所有版本的全局 Fmax 均未达到 25 MHz。
+
 ## 2026-12-31 AsicNano V6.1.4
 
 基于 `4972e565`，适配 [@tansiret 的 PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1)。`-OssCad` 生成 PC13 无中断默认版或压缩版 FPGA 网表，复位语义与 Gowin 一致。六组 JTAG 仿真、原有两种 Gowin 构建、RVC 回归、两项跑分和交付包重建通过。实验性 `-OssRoute` 仍有 27 MHz 时序违例，已确认失败时拒绝输出正式位流。未上板。见[验证报告](asic_reports/asic_v6.1.4.md)和[交付包](../dist/V6.1.4/)。
