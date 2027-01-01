@@ -175,6 +175,26 @@ def report(work, hashes, library):
     return result
 
 
+E_POST = "mfsmap -a -R 3 -S 4 -F 40 -e -z -v"
+
+
+def profiles(also_epost=False, release=False):
+    return ("default", "E_post") if also_epost or release else ("default",)
+
+
+def recipe(tech, source, profile):
+    from ge_map import DEFAULT
+    from ge_sat import recipes
+    if source == "c2-ge":
+        name = "k4_depth_full" if tech == "nangate45" else "k5_area_full"
+        script = dict(recipes())[name]
+    else:
+        name, script = "yosys_default", DEFAULT
+    if profile == "E_post":
+        return name + "_E_post", script + "; " + E_POST
+    return name, script
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
@@ -183,7 +203,14 @@ def main():
     parser.add_argument("--source", choices=("auto", "rtl", "d6", "c2-ge"), default="auto",
                         help="F2 builds default to C2 with FA and SAT mapping. rtl selects plain hierarchical RTL.")
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
+    parser.add_argument("--also-epost", action="store_true", help="Also run SAED32 post-map optimization")
+    parser.add_argument("--release", action="store_true", help="Require both SAED32 profiles for release")
     args = parser.parse_args()
+    if args.also_epost or args.release:
+        if args.tech != "saed32":
+            parser.error("Select --tech saed32 for the E_post comparison.")
+        if not __debug__:
+            parser.error("E_post requires Python assertions for equivalence checks.")
     source = args.source
     if source == "auto":
         manifest = args.build / "intermediate/manifest.json"
@@ -196,6 +223,8 @@ def main():
             source = "rtl"
     if source == "c2-ge" and not __debug__:
         parser.error("C2 GE mapping requires Python assertions for the SAT and CEC checks.")
+    if source == "d6" and (args.release or args.also_epost):
+        parser.error("E_post supports only RTL and C2 GE builds.")
     if source == "d6" and not (args.build / "D6.v").is_file():
         parser.error("Missing D6.v in D6 build. Use --source rtl only for an explicit RTL comparison.")
     print("ASIC source:", source, args.build, flush=True)
@@ -205,6 +234,17 @@ def main():
     if not lib.is_file():
         parser.error(f"Missing {lib}. See docs/environment.md for {args.tech} setup.")
     out = (args.out or args.build).resolve() / args.tech
+    baseline = None
+    for profile in profiles(args.also_epost, args.release):
+        target = out if profile == "default" else out / profile
+        current = evaluate(args, source, library, lib, target, profile)
+        if baseline is not None and current["inputs_sha256"] != baseline["inputs_sha256"]:
+            raise ValueError("Input files changed during the profile comparison")
+        baseline = current
+
+
+def evaluate(args, source, library, lib, out, profile):
+    print("Profile:", profile, flush=True)
     out.mkdir(exist_ok=True, parents=True)
     env = os.environ.copy()
     suite = Path(env.get("OSS_CAD_SUITE", LOCAL / "oss-cad-suite"))
@@ -213,12 +253,10 @@ def main():
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
         hashes = stage(args.build, lib, work, args.tech, source)
-        if source == "c2-ge":
+        if source == "c2-ge" or profile == "E_post":
             from ge_map import configure, cec
-            from ge_sat import recipes
-            choice = "k4_depth_full" if args.tech == "nangate45" else "k5_area_full"
-            script = dict(recipes())[choice]
-            configure(work, args.tech, script)
+            choice, script = recipe(args.tech, source, profile)
+            configure(work, args.tech, script, fa=source == "c2-ge")
         log = out / "yosys.log"
         with log.open("wb") as stream:
             yosys = shutil.which("yosys", path=env["PATH"]) or "yosys"
@@ -228,6 +266,12 @@ def main():
             raise SystemExit(f"Yosys failed ({run.returncode}), see {log}")
         result = report(work, hashes, library)
         result["source"] = source
+        result["profile"] = profile
+        if source != "c2-ge" and profile == "E_post":
+            cec(work, set())
+            result.update(script=script, recipe=choice, full_adders=False, cec=True)
+            for name in ("cec.log", "area.abc"):
+                (work/name).replace(out/name)
         if source == "c2-ge":
             cec(work, set())
             result.update(script=script, recipe=choice, full_adders=True, cec=True,
@@ -238,18 +282,32 @@ def main():
             adapted = work / "d6_asic.v"
             result["adapted_sha256"] = hashlib.sha256(adapted.read_bytes()).hexdigest()
             adapted.replace(out / adapted.name)
+        if args.tech == "saed32" and source != "d6":
+            from saed_timing import timing
+            data = timing(work/"logic_netlist.json", lib)
+            data.update(profile=profile, inputs_sha256=hashes, liberty_sha256=library["sha256"])
+            (work/"timing.json").write_text(json.dumps(data, indent=2)+"\n")
+            for name in ("timing.json", "logic_netlist.json"):
+                (work/name).replace(out/name)
+            result["timing"] = {scope: {k:data[scope][k] for k in
+                ("setup_mhz","critical","min_hold_ns","extrapolated")} for scope in ("cpu","soc")}
         (work / "area.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         for name in ("logic.json", "with_rf.json", "area.json"):
             (work / name).replace(out / name)
     print(result["yosys"], library["file"], "GE reference", library.get("min_nand2", library["nand2"]))
     if result.get("abc_timing_tables") is False:
-        print("Area only. ABC used a view without CCS timing tables.")
+        print("ABC area mapping used a view without CCS timing tables.")
+    for scope, t in result.get("timing", {}).items():
+        print(f"{scope} SAED32 estimate (RF macro): {t['setup_mhz']:.2f} MHz "
+              f"{t['critical']}, 25 MHz hold {t['min_hold_ns']:+.3f} ns, "
+              f"{t['extrapolated']} loads outside tables. Not signoff.")
     for mode in ("logic", "with_rf"):
         for scope, row in result[mode].items():
             print(f"{mode:8} {scope:3} {row['total_ge']:10.0f} GE "
                   f"({row['combinational_ge']:.0f} comb, {row['sequential_ge']:.0f} seq)")
     print("Excluded: 6 SP, GW_JTAG, PLLVR. Logic also excludes the 32x32 RF.")
     print(out / "area.json")
+    return result
 
 
 if __name__ == "__main__":

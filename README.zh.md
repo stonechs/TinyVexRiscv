@@ -16,6 +16,8 @@
 
 S36 保留 C.NOP。相对 V6.1.6，等价检查排除了 362 个 HINT、0x0000 和 C.EBREAK。E 参考版在 63 个 C.LUI x0 HINT、0x0000 和 C.EBREAK 上存在内部观察差异。参数 -RvcLegacyE 选择的是早期布局方案。
 
+**SAED32 面积与时序**在日常构建中只跑默认配置。指定 `-EPost` 或发布时用 `-Release`，同时运行默认和 E_post。两份结果分别保存在 `saed32/` 和 `saed32/E_post/`。时序是固定转换时间的布线前估算，详见[双配置对照及限制](docs/asic_reports/asic_v6.1.8_timing.md)。
+
 **压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 仍为 27 MHz，未上板。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
 
 ## V6.0.41 参考配置

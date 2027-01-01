@@ -12,6 +12,8 @@ param(
   [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
   [string]$Gowin = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',
   [switch]$SkipArea,
+  [switch]$EPost,
+  [switch]$Release,
   [ValidateRange(6,32)][int]$PcWidth = 13,
   [switch]$Phased27,
   [switch]$Reuse25,
@@ -21,6 +23,26 @@ param(
   [switch]$OssRoute
 )
 $ErrorActionPreference = 'Stop'
+if (($Release -or $EPost) -and ($SkipArea -or $OssCad -or $RvcLegacyD6)) {
+  throw 'E_post requires ASIC evaluation of the current RTL or C2 profile.'
+}
+function Invoke-BoardAsicEvaluation([string]$Design) {
+  & python -B "$PSScriptRoot/nangate45.py" $Design
+  if ($LASTEXITCODE) { throw "Nangate45 evaluation failed: $Design" }
+  $options = @()
+  if ($Release) { $options += '--release' }
+  elseif ($EPost) { $options += '--also-epost' }
+  $lib = if ($env:SAED32_LIB) { $env:SAED32_LIB } else {
+    "$env:LOCALAPPDATA/Vex/saed32/saed32rvt_ss0p75v125c.lib"
+  }
+  if (!$options.Count -and !(Test-Path -LiteralPath $lib)) {
+    Write-Warning 'SAED32 Liberty unavailable. Skipping SAED32 area and timing. See docs/environment.md.'
+    return
+  }
+  if ($RvcLegacyD6) { return }
+  & python -B "$PSScriptRoot/nangate45.py" $Design --tech saed32 @options
+  if ($LASTEXITCODE) { throw "SAED32 evaluation failed: $Design" }
+}
 if ($RvcLegacyD6 -and $RvcLegacyE) { throw 'Select only one legacy RVC profile' }
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
@@ -134,8 +156,7 @@ if ($rvcMapped) {
     Write-Warning 'S36 STA checks 23.75 MHz with a 20 ns RF budget and the next-fetch setup exception. Board PLL remains 27 MHz.'
   }
   if (!$SkipArea) {
-    & python -B "$PSScriptRoot/nangate45.py" $out
-    if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }
+    Invoke-BoardAsicEvaluation $out
   }
   return
 }
@@ -264,6 +285,5 @@ if ($rvcPacked) {
   Write-Warning 'RVC E timing checked at 16 MHz. Board PLL remains 27 MHz.'
 }
 if (!$SkipArea) {
-  & python -B "$root/script/asic/nangate45.py" $out
-  if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }
+  Invoke-BoardAsicEvaluation $out
 }

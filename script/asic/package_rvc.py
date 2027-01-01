@@ -3,6 +3,8 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -102,13 +104,16 @@ Compile one design at a time. Several files intentionally define the same module
     return {'Verilog':sources, 'Gowin':board}
 
 
-def package(dest):
+def package(dest, *, release=False):
     payloads = assets(BUILD)
     dest.mkdir(parents=True, exist_ok=True)
     paths = {k:dest/f'{PREFIX}-{k}.zip' for k in payloads}
     for path in [*paths.values(), dest/'SHA256SUMS.txt']:
         if path.exists():
             raise FileExistsError(path)
+    if release:
+        subprocess.run([sys.executable, "-B", str(ROOT/"script/asic/nangate45.py"),
+                        str(BUILD), "--tech", "saed32", "--release"], check=True)
     for k,files in payloads.items():
         with ZipFile(paths[k], 'x', compression=ZIP_DEFLATED) as archive:
             for name, data in sorted(files.items()):
@@ -121,4 +126,7 @@ def package(dest):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=DIST)
-    package(parser.parse_args().out)
+    parser.add_argument('--release', action='store_true',
+                        help='Run default and E_post SAED32 evaluations before creating release assets')
+    args = parser.parse_args()
+    package(args.out, release=args.release)

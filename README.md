@@ -22,6 +22,8 @@ The build proves F2-E against D2, then checks S36 at CPU register and memory inp
 python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
 ```
 
+Routine builds use the default SAED32 profile for area and pre-layout timing estimates. Use `-EPost` on request or `-Release` for a release to run both profiles. Results go to `saed32/` and `saed32/E_post/`. See [comparison and assumptions](docs/asic_reports/asic_v6.1.8_timing.md) for the limits of the fixed-slew model.
+
 **The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
 
 ## V6.0.41 reference configuration

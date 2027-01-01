@@ -29,4 +29,5 @@
 - 后续报告同时列出 CPU 和整机的 LUT、FF、ALU、DSP、BSRAM。整机另列 CLS、Fmax 和跑分。
 - 先优化 FPGA 逻辑并验证布线、仿真和跑分，再对选定的同一份 RTL 做 ASIC 评估。CoreMark 只报 Zmmul `-O3`。
 - CPU 和整机的标准单元面积只报等效门数（GE），与上一版同配置对比。Nangate45 以 NAND2_X1 为基准，SAED32 RVT SS 以 NAND2X0_RVT 为基准。分别报告寄存器堆单列和映射为标准单元两种结果，注明未计入的硬宏。方法见 docs/asic_nangate45.md 和 docs/asic_saed32.md。
+- SAED32 同时评估 CPU 和整机的面积与时序。普通版本只跑默认配置。用户明确要求时加 `-EPost`，正式 release 加 `-Release`（或用 `package_rvc.py --release`），对同一输入同时报告默认和 E_post 的 GE、时序估算及差异。保留默认基线，注明寄存器堆和布线前估算假设。见 docs/asic_reports/asic_v6.1.8_timing.md。
 - 基线构建和 FF 归属见 README.md 与 docs/asic_baseline.md。
