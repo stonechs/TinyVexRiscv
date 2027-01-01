@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="446" viewBox="0 0 960 446" role="img" aria-labelledby="title desc">
+  <title id="title">Standalone RISC-V CPU comparison</title>
+  <desc id="desc">SKY130 HD gate equivalents exclude register files. FPGA counts come from Gowin synthesis. Scores are per MHz from short RTL simulations. Red marks all best values, including ties.</desc>
+  <style>
+    text { fill: #24292f; font: 600 19px "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; text-anchor: middle; }
+    .panel { fill: #fff; stroke: #d1d9e0; }
+    .shade { fill: #f6f8fa; }
+    .grid { fill: none; stroke: #d1d9e0; }
+    .heading { font-size: 21px; font-weight: 700; }
+    .unit, .version { font-size: 16px; font-weight: 400; fill: #465467; }
+    .name, .version { text-anchor: start; }
+    .best { fill: #c71931; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f6fc; }
+      .panel { fill: #0d1117; stroke: #3d4754; }
+      .shade { fill: #151b23; }
+      .grid { stroke: #3d4754; }
+      .unit, .version { fill: #c8d1db; }
+      .best { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="958" height="444" rx="14"/>
+  <path class="shade" d="M2 67V15Q2 2 15 2H945Q958 2 958 15V67Z M2 121H958V175H2Z M2 229H958V283H2Z M2 337H958V391H2Z"/>
+  <path class="grid" d="M265 2V444 M445 2V444 M645 2V444 M2 67H958 M2 121H958 M2 175H958 M2 229H958 M2 283H958 M2 337H958 M2 391H958"/>
+  <text class="heading name" x="20" y="29">CPU</text>
+  <text class="version" x="20" y="52">Version</text>
+  <text class="heading" x="355" y="29">ASIC</text>
+  <text class="unit" x="355" y="52">SKY130 HD (GE)</text>
+  <text class="heading" x="545" y="29">FPGA</text>
+  <text class="unit" x="545" y="52">LUT / FF / ALU</text>
+  <text class="heading" x="802" y="29">Per MHz</text>
+  <text class="unit" x="802" y="52">CoreMark / DMIPS</text>
+  <g transform="translate(0 67)">
+    <text class="name" x="20" y="23">AsicNano RVI</text>
+    <text class="version" x="20" y="44">V6.0.41</text>
+    <text x="355" y="34"><tspan class="best">1,715</tspan></text>
+    <text x="545" y="34">331 / <tspan class="best">49</tspan> / 32</text>
+    <text x="802" y="34"><tspan class="best">1.427352</tspan> / 0.770937</text>
+  </g>
+  <g transform="translate(0 121)">
+    <text class="name" x="20" y="23">AsicNano RVC (C2)</text>
+    <text class="version" x="20" y="44">V6.1.8</text>
+    <text x="355" y="34">2,077</text>
+    <text x="545" y="34">528 / 50 / 32</text>
+    <text x="802" y="34"><tspan class="best">1.427352</tspan> / 0.770937</text>
+  </g>
+  <g transform="translate(0 175)">
+    <text class="name" x="20" y="23">VexRiscv Micro (RV32I)</text>
+    <text class="version" x="20" y="44">2.1.0 · baf7dc82</text>
+    <text x="355" y="34">5,733</text>
+    <text x="545" y="34">701 / 373 / 115</text>
+    <text x="802" y="34">0.616570 / <tspan class="best">0.816351</tspan></text>
+  </g>
+  <g transform="translate(0 229)">
+    <text class="name" x="20" y="23">SERV (RV32I)</text>
+    <text class="version" x="20" y="44">1.4.0</text>
+    <text x="355" y="34">1,839</text>
+    <text x="545" y="34"><tspan class="best">208</tspan> / 164 / <tspan class="best">0</tspan></text>
+    <text x="802" y="34">0.026386 / 0.027522</text>
+  </g>
+  <g transform="translate(0 283)">
+    <text class="name" x="20" y="23">SERV (RV32IC)</text>
+    <text class="version" x="20" y="44">1.4.0</text>
+    <text x="355" y="34">2,497</text>
+    <text x="545" y="34">467 / 182 / <tspan class="best">0</tspan></text>
+    <text x="802" y="34">0.026233 / 0.027089</text>
+  </g>
+  <g transform="translate(0 337)">
+    <text class="name" x="20" y="23">QERV (RV32I)</text>
+    <text class="version" x="20" y="44">SERV 1.4.0</text>
+    <text x="355" y="34">2,349</text>
+    <text x="545" y="34">278 / 193 / 16</text>
+    <text x="802" y="34">0.086701 / 0.088051</text>
+  </g>
+  <g transform="translate(0 391)">
+    <text class="name" x="20" y="23">QERV (RV32IC)</text>
+    <text class="version" x="20" y="44">SERV 1.4.0</text>
+    <text x="355" y="34">3,009</text>
+    <text x="545" y="34">562 / 211 / 16</text>
+    <text x="802" y="34">0.085071 / 0.083772</text>
+  </g>
+</svg>

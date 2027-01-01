@@ -8,6 +8,12 @@
 
 *V6.1.8 CPU with RV32C enabled and interrupts disabled. Gowin implements S36 for FPGA. ASIC mapping uses Yosys and ABC on C2 and excludes the register file from gate counts.*
 
+### Standalone CPU comparison
+
+![Seven configurations of AsicNano, VexRiscv Micro, SERV and QERV. AsicNano RVI has the lowest SKY130 HD logic count at 1,715 GE and the fewest FFs at 49. Both AsicNano configurations lead at 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+
+Red marks the best result for each metric, including ties. These standalone builds use the same synthesis flow and exclude the register file from GE. The banners above show the optimized SoC builds, so the CPU counts differ. Scores come from short RTL simulations. [Full results and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
+
 [Intermediate Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.8.md)
 
 ## Gowin RVC build

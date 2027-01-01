@@ -8,6 +8,12 @@
 
 *V6.1.8 压缩模式，开启 RV32C，关闭中断。FPGA 用 Gowin 实现 S36，ASIC 用 Yosys 和 ABC 映射 C2，等效门数不含寄存器堆。*
 
+### 独立 CPU 对比
+
+![AsicNano、VexRiscv Micro、SERV 和 QERV 的七组配置。AsicNano RVI 的 SKY130 HD 逻辑门数最低，为 1,715 GE，FF 最少，为 49 个。两种 AsicNano 配置的 CoreMark/MHz 均以 1.427352 领先。](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+
+红色标出各项最优值，含并列。图中各核使用相同流程独立综合，GE 不含寄存器堆。上方两张红字表采用正式整机优化后的 CPU 数据，因此资源数有所不同。跑分来自 RTL 仿真短测。[完整数据与测试方法](docs/AsicNano_cpu_comparison.md)
+
 [中间 Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.8.md)
 
 ## Gowin 压缩版构建
