@@ -9,7 +9,8 @@ param(
     [ValidateSet(20,24,32)][int]$TimerBits = 32,
     [string]$Java,
     [string]$Launcher,
-    [ValidateSet(0,1)][int]$ExplicitMux2 = 1
+    [ValidateSet(0,1)][int]$ExplicitMux2 = 1,
+    [switch]$OssCad
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -21,6 +22,10 @@ if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
 if (!$ExplicitMux2) { $suffix += "_nomux2" }
 $out = "$root/build/v${number}${suffix}_soc"
+if ($OssCad) {
+    $out += '_oss'
+    if (Test-Path -LiteralPath $out) { throw "Use a fresh OSS output directory: $out" }
+}
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
 $board = "$root/src/board/tangnano4k"
@@ -87,6 +92,11 @@ if (!$Launcher) {
 }
 if (!$Java -or !$Launcher) { throw 'Set JAVA_HOME and SBT_HOME or specify -Java and -Launcher.' }
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits -ExplicitMux2 $ExplicitMux2
+if ($OssCad) {
+    & python -B "$root/script/oss_fpga.py" $out
+    if ($LASTEXITCODE) { throw "Yosys FPGA synthesis failed: $out" }
+    return
+}
 if (!$Gowin) {
     $Gowin = @("$env:LOCALAPPDATA/Programs/GowinEdu/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe",
         'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',

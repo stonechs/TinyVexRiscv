@@ -110,6 +110,16 @@ The default CPU uses 87 `MUX2_LUT5` cells and no `MUX2_LUT6` cells. Keep the gen
 
 For prebuilt projects, download the [V5.0.33 release](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.33). Both the default and IRQ ZIPs contain a Gowin project, bitstream, RTL, firmware and host tools. Verify them against `SHA256SUMS.txt` on the release page.
 
+### Yosys FPGA synthesis
+
+Run the following command from this branch with the usual Scala toolchain, Python 3 and OSS CAD Suite. Set `OSS_CAD_SUITE` to the suite directory if Yosys is outside `PATH`.
+
+```powershell
+./script/release_fazy/build.ps1 -Version 5.0.38 -OssCad
+```
+
+The build writes `synth.json`, `gate.v` and `yosys.log` to `build/v5038_socdsp0_soc_oss/`. It stops after synthesis. Omit `-OssCad` for Gowin place and route and bitstream generation. Thanks to [@tansiret](https://github.com/tansiret) for proposing the open-source FPGA flow in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). See the [simulation commands and results](docs/oss_fpga.md).
+
 ## Source and history
 
 [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/release_fazy)

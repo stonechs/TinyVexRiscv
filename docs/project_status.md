@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 Fazy V5.0.38 支持 Yosys FPGA 综合
+
+基于 `5c23d5b0` 增加 `-OssCad`。默认配置的三种板级仿真均回读 123，Gowin 复建为 377 CLS、29.600 MHz。详见[综合流程和测试范围](oss_fpga.md)。
+
 ## 2026-12-30 Fazy V5.0.38
 
 合入[第三轮 CLS 实验](fazy_reports/cls3.md)（`cb2995e0`），默认版 11 位 PC 的 ALU 与 FF 全部同槽。CPU 涉及的 CLS 241 → 231，全部 LUT + MUX + ALU 461 → 457，整机 CLS 387 → 377。Fmax 29.600 MHz，CPU 360 LUT、55 FF、11 ALU。正式版 27 MHz 时序、21 项定向仿真、JTAG、256 条连续发射和 5000 拍对比通过，跑分周期不变。仅验证默认配置，未上板。见[版本报告](fazy_reports/fazy_v5.0.38.md)。

@@ -110,6 +110,16 @@ python -B script/release_fazy/benchmark.py build/v5038_socdsp0_irq_soc
 
 如需预构建工程，可下载 [V5.0.33 发布包](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.33)。默认版和 IRQ 版 ZIP 均包含高云工程、位流、RTL、固件和主机工具，可用发布页的 `SHA256SUMS.txt` 校验。
 
+### Yosys FPGA 综合
+
+在本分支源码根目录运行以下命令。沿用现有 Scala 环境，另需 Python 3 和 OSS CAD Suite。若 Yosys 不在 `PATH` 中，可将 `OSS_CAD_SUITE` 指向套件根目录。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 5.0.38 -OssCad
+```
+
+输出为 `build/v5038_socdsp0_soc_oss/` 下的 `synth.json`、`gate.v` 和 `yosys.log`。该入口只做综合。需要布局布线和位流时，去掉 `-OssCad` 使用 Gowin。感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提出开源 FPGA 构建方案。详见[仿真命令与验证结果](docs/oss_fpga.md)。
+
 ## 源码与历史
 
 [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/release_fazy)
