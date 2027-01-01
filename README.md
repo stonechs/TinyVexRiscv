@@ -161,6 +161,12 @@ The default board build requires MEM to complete in one cycle. Load data must be
 
 ## ISA tests and waivers
 
+### V6.1.5 compressed build
+
+C2 RTL and the routed F2 SoC matched on **237 firmware images** including status, test ID and cycle count. Both passed 235 images and reproduced the two existing PC13 failures listed below. The new Zca checks ran 3,127 cases at each halfword position. All 27 bounded C2 instruction checks passed. This was a simulation and formal regression. [Coverage and limits](docs/asic_reports/asic_v6.1.5_isa.md) · [Per-image results](docs/asic_reports/asic_v6.1.5_isa.csv) · [Formal results](docs/asic_reports/asic_v6.1.5_formal.csv)
+
+### V6.0.41 uncompressed build
+
 The default V6.0.41 build (PC13, IRQs off) ran 111 firmware images in full-SoC RTL simulation and on the Tang Nano 4K. Image hashes, status words and test IDs matched for all 111 images. The project recorded **109 passes and 2 waivers** on each target. The 15 CPU formal checks are counted separately.
 
 | Test suite | Scope | Result |
