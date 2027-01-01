@@ -58,26 +58,31 @@ def saed_abc_view(data, work):
                       encoding="utf-8")
 
 
-def stage(build, lib, work, tech):
+def stage(build, lib, work, tech, source="rtl"):
     sha256 = LIBRARIES[tech]["sha256"]
     data = lib.read_bytes()
     if hashlib.sha256(data).hexdigest() != sha256:
         raise ValueError(f"Unexpected Liberty SHA-256 for {lib}, expected {sha256}")
     (work / "cells.lib").write_bytes(data)
     hashes = {}
-    for name in INPUTS:
+    for name in (["D6.v", "gw_jtag.v"] if source == "d6" else INPUTS):
         src = (build / name).read_bytes()
         hashes[name] = hashlib.sha256(src).hexdigest()
         (work / Path(name).name).write_bytes(src)
 
-    # proc_dff needs the asynchronous reset separate from the clocked lock check.
-    top = work / "top.v"
-    text = top.read_text(encoding="utf-8")
-    text = text.replace("if (!reset_n || !pll_lock) reset_sync <= 2'b00;",
-                        "if (!reset_n) reset_sync <= 2'b00;\n"
-                        "        else if (!pll_lock) reset_sync <= 2'b00;")
-    top.write_text(text, encoding="utf-8")
-    shutil.copyfile(Path(__file__).with_suffix(".ys"), work / "map.ys")
+    script = Path(__file__).with_suffix(".ys").read_text(encoding="utf-8")
+    if source == "d6":
+        from d6_area import prepare
+        script = prepare(work, script)
+    else:
+        # proc_dff needs the asynchronous reset separate from the clocked lock check.
+        top = work / "top.v"
+        text = top.read_text(encoding="utf-8")
+        text = text.replace("if (!reset_n || !pll_lock) reset_sync <= 2'b00;",
+                            "if (!reset_n) reset_sync <= 2'b00;\n"
+                            "        else if (!pll_lock) reset_sync <= 2'b00;")
+        top.write_text(text, encoding="utf-8")
+    (work / "map.ys").write_text(script, encoding="utf-8")
     if tech == "saed32":
         saed_abc_view(data, work)
     if prefixes := LIBRARIES[tech].get("exclude_prefixes"):
@@ -91,9 +96,12 @@ def stage(build, lib, work, tech):
 
 def check_rf(work):
     modules = json.loads((work / "logic_netlist.json").read_bytes())["modules"]
-    rf = modules[CPU]["cells"]["RegFilePlugin_regFile"]
+    memories = [c for c in modules[CPU]["cells"].values() if c["type"] == "$mem_v2"]
+    if len(memories) != 1:
+        raise ValueError(f"Expected one CPU register file, found {len(memories)}")
+    rf = memories[0]
     shape = [int(rf["parameters"][key], 2) for key in ("SIZE", "WIDTH", "RD_PORTS", "WR_PORTS")]
-    if rf["type"] != "$mem_v2" or shape != [32, 32, 2, 1]:
+    if shape != [32, 32, 2, 1]:
         raise ValueError(f"Review the RF area boundary, found {rf['type']} {shape}")
 
 
@@ -172,21 +180,31 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("--tech", choices=LIBRARIES, default="nangate45")
     parser.add_argument("--lib", type=Path)
+    parser.add_argument("--source", choices=("auto", "rtl", "d6"), default="auto",
+                        help="Use D6.v when present, or force the hierarchical RTL for comparison")
+    parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
     args = parser.parse_args()
+    source = args.source
+    if source == "auto":
+        source = "d6" if ((args.build/"D6.v").exists() or
+                          (args.build/"intermediate/manifest.json").exists()) else "rtl"
+    if source == "d6" and not (args.build / "D6.v").is_file():
+        parser.error("Missing D6.v in D6 build. Use --source rtl only for an explicit RTL comparison.")
+    print("ASIC source:", source, args.build, flush=True)
     library = LIBRARIES[args.tech]
     default = LOCAL / "Vex" / args.tech / library["file"]
     lib = args.lib or Path(os.environ.get(args.tech.upper() + "_LIB", default))
     if not lib.is_file():
         parser.error(f"Missing {lib}. See docs/environment.md for {args.tech} setup.")
-    out = args.build.resolve() / args.tech
-    out.mkdir(exist_ok=True)
+    out = (args.out or args.build).resolve() / args.tech
+    out.mkdir(exist_ok=True, parents=True)
     env = os.environ.copy()
     suite = Path(env.get("OSS_CAD_SUITE", LOCAL / "oss-cad-suite"))
     if suite.is_dir():
         env["PATH"] = os.pathsep.join([str(suite / "bin"), str(suite / "lib"), env["PATH"]])
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
-        hashes = stage(args.build, lib, work, args.tech)
+        hashes = stage(args.build, lib, work, args.tech, source)
         log = out / "yosys.log"
         with log.open("wb") as stream:
             yosys = shutil.which("yosys", path=env["PATH"]) or "yosys"
@@ -195,6 +213,11 @@ def main():
         if run.returncode:
             raise SystemExit(f"Yosys failed ({run.returncode}), see {log}")
         result = report(work, hashes, library)
+        result["source"] = source
+        if source == "d6":
+            adapted = work / "d6_asic.v"
+            result["adapted_sha256"] = hashlib.sha256(adapted.read_bytes()).hexdigest()
+            adapted.replace(out / adapted.name)
         (work / "area.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         for name in ("logic.json", "with_rf.json", "area.json"):
             (work / name).replace(out / name)

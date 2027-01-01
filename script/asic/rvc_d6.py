@@ -72,7 +72,7 @@ def build(work, dest, gowin):
         raise RuntimeError(f'D6 timing or bitstream check failed: {row}')
     with (dest/'routed.csv').open('w', newline='') as f:
         csv.writer(f).writerows([HEADER, row])
-    # Keep hierarchical RTL for simulation and standard-cell estimates.
+    # Keep C2 RTL for simulation and optional area comparisons (--source rtl).
     # The FPGA project references only D6.v and the JTAG wrapper.
     for src in (work/'raw').glob('MuraxJtag.v*'):
         shutil.copy2(src, dest/src.name)

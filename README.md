@@ -4,6 +4,8 @@
 
 RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 D6 build with interrupts disabled. The decoder uses **170 LUTs**. The CPU / SoC use **441 / 671 LUTs** and 275 / 425 CLS. The output directory is `build/asic_v613_rvc_d6_soc`. Add `-RvcLegacyE` to reproduce the previous E flow. IRQ builds keep their separate implementation.
 
+**ASIC area** now uses the final `D6.v` in D6 builds. Yosys restores the CPU hierarchy and a shared 32×32 register file. See the [three-library comparison and C2 option](docs/asic_reports/asic_v6.1.3_d6_area.md).
+
 **Timing** was checked at 16 MHz. SoC Fmax is 18.420 MHz. The board PLL still runs at 27 MHz, which this build has not met. The Verilog archive includes the standalone decoder, stage snapshots and the exact `D6.v` used by Gowin.
 
 ## V6.0.41 reference configuration

@@ -104,8 +104,8 @@ if ($rvcD6) {
   Write-Output "RVC D6 build: $out"
   Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
   if (!$SkipArea) {
-    Write-Output 'ASIC area uses hierarchical Scala C2 RTL. D6 is a Gowin mapping.'
-    & python -B "$PSScriptRoot/nangate45.py" $out
+    Write-Output 'ASIC area maps the final D6.v with a shared 32x32 two-read, one-write register file.'
+    & python -B "$PSScriptRoot/nangate45.py" $out --source d6
     if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }
   }
   return

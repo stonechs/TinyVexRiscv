@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.3 D6 网表面积评估
+
+D6 压缩构建改用最终 `D6.v` 做 ASIC 评估。可通过 `--source rtl` 重现 C2 对照。[三种工艺回归](asic_reports/asic_v6.1.3_d6_area.md)与适配后两项固件仿真通过。单列寄存器堆时，D6 的 CPU / 整机在 Nangate45 为 2074 / 3732 GE，SAED32/28 RVT 为 1943 / 3509 GE，SkyWater 130 HD 为 2098 / 3691 GE。未更改 FPGA 交付件。
+
 ## 2026-12-31 AsicNano V6.1.3 压缩构建默认采用 D6
 
 2026-12-31，基于 `df466fc1` 发布本地 [V6.1.3](asic_reports/asic_v6.1.3.md)。`-CompressedEnable` 在 PC13 无中断时默认走 D6，`-RvcLegacyE` 保留旧版。实测完整译码 170 LUT，CPU / 整机 441 / 671 LUT、275 / 425 CLS。16 MHz 验收通过，整机 Fmax 18.420 MHz，未满足板载 27 MHz。默认及 E 版仿真、两项跑分、中间 Verilog 校验和独立重建通过。交付包位于 `dist/V6.1.3`。

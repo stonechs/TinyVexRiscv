@@ -54,6 +54,8 @@ D6 的 170 个完整译码 LUT 含 34 个交换与门控 LUT。整机建立和�
 
 ### 标准单元映射
 
+后续构建已改为直接评估 [D6 最终网表](asic_v6.1.3_d6_area.md)。本节保留发布时的 C2 结果，可通过 `--source rtl` 重现。
+
 GE 统计使用 `MuraxJtag.v` 的 Scala C2 分层 RTL。D6 的 170 LUT 属于 FPGA 原语映射。下表不将其换算为 GE。排除 6 个 SP、PLL、JTAG 硬宏，寄存器堆分别单列和展开。E 取自 [V6.1.2 报告](asic_v6.1.2_rvc_e.md)。
 
 | 工艺 | E 单列 RF | V6.1.3 单列 RF | E 展开 RF | V6.1.3 展开 RF |
