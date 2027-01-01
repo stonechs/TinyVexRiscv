@@ -1,6 +1,6 @@
 # Run from the matching version commit. Version selects the output directory.
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('5.0.1','5.0.2','5.0.3','5.0.4','5.0.5','5.0.6','5.0.7','5.0.8','5.0.10','5.0.11','5.0.12','5.0.13','5.0.14','5.0.15','5.0.16','5.0.17','5.0.18','5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25','5.0.26','5.0.27','5.0.28','5.0.29','5.0.30','5.0.31','5.0.32','5.0.33','5.0.34','5.0.35','5.0.36','7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16')][string]$Version,
     [string]$Gowin = $env:GOWIN_SH,
     [ValidateSet(0,1)][int]$DspOutputReg = 1,
     [ValidateSet(0,1,3)][int]$SocDsp = 0,
@@ -9,13 +9,14 @@ param(
     [ValidateSet(20,24,32)][int]$TimerBits = 32,
     [string]$Java,
     [string]$Launcher,
-    [ValidateSet(0,1)][int]$ExplicitMux2 = 1
+    [ValidateSet(0,1)][int]$ExplicitMux2 = 1,
+    [switch]$OssCad
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = $Version.Replace('.','')
 # Atto V7.1.x uses the Fazy V5.0.36 placement and routing profile.
-if ($Version -in '7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15') { $Version = '5.0.36' }
+if ($Version -in '7.1.0','7.1.1','7.1.2','7.1.3','7.1.4','7.1.5','7.1.6','7.1.7','7.1.8','7.1.9','7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16') { $Version = '5.0.36' }
 $suffix = if ($DspOutputReg -eq 0) { "_ext" } else { "" }
 if ($SocDsp -ne 3) { $suffix += "_socdsp$SocDsp" }
 if ($InterruptEnable) { $suffix += "_irq" }
@@ -23,6 +24,10 @@ if ($TimerBits -ne 32) { $suffix += "_t$TimerBits" }
 if ($BoundsCheck) { $suffix += "_bounds" }
 if (!$ExplicitMux2) { $suffix += "_nomux2" }
 $out = "$root/build/v${number}${suffix}_soc"
+if ($OssCad) {
+    $out += '_oss'
+    if (Test-Path -LiteralPath $out) { throw "Use a fresh OSS output directory: $out" }
+}
 if (Test-Path "$out/impl") { throw "Build already exists: $out" }
 New-Item -ItemType Directory -Force $out | Out-Null
 $board = "$root/src/board/tangnano4k"
@@ -64,7 +69,7 @@ if ($Version -in '5.0.19','5.0.20','5.0.21','5.0.22','5.0.23','5.0.24','5.0.25',
     }
     $options | Set-Content -LiteralPath $tcl -Encoding ascii
 }
-$serialTiming = $number -eq '7115' -and $DspOutputReg -and
+$serialTiming = $number -in '7115','7116' -and $DspOutputReg -and
     $ExplicitMux2 -and $SocDsp -eq 0 -and !$BoundsCheck -and $TimerBits -eq 32
 if ($serialTiming) {
     $sdc = Join-Path $out 'rtl/murax_tangnano4k_jtag.sdc'
@@ -81,6 +86,11 @@ if (!$Launcher) {
 }
 if (!$Java -or !$Launcher) { throw 'Set JAVA_HOME and SBT_HOME or specify -Java and -Launcher.' }
 & "$root/script/release_v4844/generate.ps1" -Java $Java -Launcher $Launcher -OutputDirectory $out -DspOutputReg $DspOutputReg -SocDsp $SocDsp -BoundsCheck $BoundsCheck -InterruptEnable $InterruptEnable -TimerBits $TimerBits -ExplicitMux2 $ExplicitMux2
+if ($OssCad) {
+    & python -B "$root/script/oss_fpga.py" $out
+    if ($LASTEXITCODE) { throw "Yosys FPGA synthesis failed: $out" }
+    return
+}
 if (!$Gowin) {
     $Gowin = @("$env:LOCALAPPDATA/Programs/GowinEdu/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe",
         'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe',

@@ -1,10 +1,10 @@
-# Atto V7.1.15
+# Atto V7.1.16
 
 [中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. The CPU uses **13 fabric FFs**. Decode feeds EX and MEM directly from the held instruction RAM output. The DSP captures arithmetic results only when EX advances.
 
-![Atto V7.1.15 default build. The CPU uses 312 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 327 CLS and reaches 33.320 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.15_resources.svg)
+![Atto V7.1.16 default build. The CPU uses 312 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 327 CLS and reaches 33.320 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.16_resources.svg)
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
@@ -27,7 +27,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | LUT | FF | ALU | DSP primitives | SoC CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.15](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.320** |
+| [atto V7.1.16](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.320** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,7 +36,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.15 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.16 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -71,7 +71,8 @@ The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU
 | V7.1.12 | 30.507 | 4.258 | 0.708 |
 | V7.1.13 | 34.166 | 7.768 | 0.594 |
 | V7.1.14 | 33.320 | 7.025 | 0.587 |
-| **V7.1.15** | **33.320** | **7.025** | **0.587** |
+| V7.1.15 | 33.320 | 7.025 | 0.587 |
+| **V7.1.16** | **33.320** | **7.025** | **0.587** |
 
 V7.1.15 keeps falling-edge fetch, zero DSP preload and two-cycle execution with external interrupts enabled. The CPU and GPIO share a two-stage synchronizer. Default resource use, timing and benchmark results match V7.1.14.
 
@@ -97,7 +98,7 @@ These short Verilator runs use the board clock and the Fmax from one routing run
 | CoreMark (1 iteration) | 501,762 | 250,881 | 1.992977 | 53.81 | 66.41 |
 | Dhrystone (100 iterations, DMIPS) | 72,426 | 36,213 | 0.785839 | 21.22 | 26.18 |
 
-Both benchmarks match the cycle and retired instruction counts of V7.1.14. The short CoreMark run falls below the 10 seconds required for an official score.
+Both benchmarks match the cycle and retired instruction counts of V7.1.15. The short CoreMark run falls below the 10 seconds required for an official score.
 
 The default build passed 24 directed tests, including 224 checks of the held opcode and instruction fields. JTAG simulations covered synchronous acknowledgement, status reads and address boundaries. Rebuilding the project ZIP reproduced the routed netlist and bitstream with only the creation timestamps changed.
 
@@ -115,24 +116,34 @@ The default build passed 24 directed tests, including 224 checks of the held opc
 
 ### Using the packaged project
 
-Use the local `dist/V7.1.15/release/AttoV7.1.15.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Use the local `dist/V7.1.16/release/AttoV7.1.16.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
 
 ### Building from source
 
-Use the `atto-v7.1.15` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
+Use the `atto-v7.1.16` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.15 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v7115_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.15
+./script/release_fazy/build.ps1 -Version 7.1.16 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7116_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.16
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.15
+python -B script/release_fazy/package_atto.py --version 7.1.16
 ```
 
-The default build goes to `build/v7115_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.15/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
+The default build goes to `build/v7116_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.16/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
 
-For the optional IRQ build, add `-InterruptEnable 1` to the build command and `--interrupt-enable 1` to the directed tests. Use `build/v7115_socdsp0_irq_soc/` for that build. The packaged default has interrupts disabled. Install a handler at `0x20` that returns with `MRET`. The boot image has no handler. Hold the request until acknowledged and clear it before returning. Short pulses can be missed and a sustained level causes re-entry.
+For the optional IRQ build, add `-InterruptEnable 1` to the build command and `--interrupt-enable 1` to the directed tests. Use `build/v7116_socdsp0_irq_soc/` for that build. The packaged default has interrupts disabled. Install a handler at `0x20` that returns with `MRET`. The boot image has no handler. Hold the request until acknowledged and clear it before returning. Short pulses can be missed and a sustained level causes re-entry.
+
+### Yosys FPGA synthesis
+
+Run the following command from this branch with the usual Scala toolchain, Python 3 and OSS CAD Suite. Set `OSS_CAD_SUITE` to the suite directory if Yosys is outside `PATH`.
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.16 -OssCad
+```
+
+The build writes `synth.json`, `gate.v` and `yosys.log` to `build/v7116_socdsp0_soc_oss/`. It stops after synthesis. Omit `-OssCad` for Gowin place and route and bitstream generation. Thanks to [@tansiret](https://github.com/tansiret) for proposing the open-source FPGA flow in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). See the [simulation commands and results](docs/oss_fpga.md).
 
 ## Source and history
 

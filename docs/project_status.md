@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 Atto V7.1.16 支持 Yosys FPGA 综合
+
+基于 `2e697efd` 增加 `-OssCad`。默认配置的三种板级仿真均回读 123，Gowin 复建为 327 CLS、33.320 MHz。详见[综合流程和测试范围](oss_fpga.md)。
+
 ## 2026-12-30 Atto V7.1.15
 
 从 atto-v7.1.14 合入 A+C（5d6d7b84）。默认关闭中断，默认版整机 327 CLS、33.320 MHz。外部中断版 CPU 27 FF、整机 156 FF、361 CLS、32.054 MHz。两版均保持 DSP 零预装、两拍执行。默认交付件 dist/V7.1.15/release/ 已核对清单并通过 ZIP 重建，未上板。详见[验证记录](../EXPERIMENT.md)。
