@@ -1,5 +1,7 @@
 # Atto V7.1.17 压缩展开无关项表
 
+[逐编码复核](sweep.md) · [37 组位串](sweep.csv) · [输入支持集](sweep_support.csv)。相对上一轮再增加 1,136 个局部无关位项。
+
 [无关项复查](audit.md) · [32 组新旧位串](audit.csv) · [各输出的最少输入](audit_support.csv)。正常区新增 15,410 个位项，含 8,128 个依赖整机总线的位项。
 
 [新表 BDD 与 STA 实测](bdd2.md) · [29 组基线与候选数据](bdd2.csv)。RV32C 基线 430 整机 CLS、26.827 MHz，实验面积版 421 整机 CLS、27.030 MHz。
