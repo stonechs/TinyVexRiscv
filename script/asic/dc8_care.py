@@ -18,20 +18,27 @@ RUNS = ROOT/'D2/runs'
 WORK = ROOT/'dc8fast'
 
 
-def build(key):
-    m, _, _ = context('D2')
+def build(key, *, center=None, profile=None):
+    if center is None:
+        m, _, _ = context('D2')
+        seed = json.loads((RUNS/'c20.json').read_text())
+        view = RUNS/'c20/audit'
+    else:
+        m, seed, view = center
     out = WORK/key
     observe(REF, out, True, len(m.o), rf_effects=True)
     (out/'names.json').write_text(json.dumps(m.o))
     raw = (out/'mapped.v').read_text()
     src = raw.replace('wire ex=!rsp &&', 'wire ex=')
-    if key != 'A':
+    if profile is not None:
+        src = profile(src,out)
+    elif key != 'A':
         src = domain(src, key, out)
     (out/'proof.v').write_text(src)
-    # Recenter on the actual c20 outputs. 'proof.v' still compares to D2.
+    # Recenter on the actual candidate outputs. 'proof.v' still compares to D2.
     orig, _ = logic(REF, 'orig', m.o)
-    shared = aliases(m,json.loads((RUNS/'c20.json').read_text()))
-    alt, _ = logic(RUNS/'c20/audit', 'alt', [shared.get(w,w) for w in m.o])
+    shared = aliases(m,seed)
+    alt, _ = logic(view, 'alt', [shared.get(w,w) for w in m.o])
     header, body = src.split('    wire [15:0] h=', 1)
     src = header + """
     wire [56:0] ref_y, trial_y;

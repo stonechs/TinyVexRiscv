@@ -47,13 +47,13 @@ REACH = """
 """
 
 
-def domain(src, key, out):
+def domain(src, key, out, *, profile=PROFILE):
     # A newly issued instruction may arrive from either MEM state, including
     # an old redirect. The new word only constrains iterations and old MEM.
     guard = 'supported'
     if key == 'C':
         guard += ' && (id || reachable)'
-        inv = src.split('    assign bad=')[0] + PROFILE + REACH + """
+        inv = src.split('    assign bad=')[0] + profile + REACH + """
     assign bad = supported && ((ex && reachable && !next_ok) ||
                       (id && phase_next!=4 && phase_next!=0));
 endmodule
@@ -61,7 +61,7 @@ endmodule
         (out/'induct.v').write_text(inv)
         yosys(out,'read_verilog induct.v; hierarchy -top check; proc; flatten; opt; '
               'sat -verify -prove bad 0 -show phase,phase_next,word,rsp','induct.log')
-    return src.replace('    assign bad=', PROFILE + (REACH if key == 'C' else '') +
+    return src.replace('    assign bad=', profile + (REACH if key == 'C' else '') +
                        '    assign bad=').replace('((id && (read_diff',
                        '((phase==0 && !rsp && pc_diff) || (('+guard+') && ((id && (read_diff').replace(
                        '(fetch && pc_diff));','(fetch && pc_diff))));')
