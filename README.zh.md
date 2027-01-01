@@ -28,7 +28,7 @@ ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已�
 
 [FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中。
 
-**压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 仍为 27 MHz，未上板。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
+**压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 标称 27 MHz。[实板功能验证](docs/asic_reports/asic_v6.1.8_board.md)已通过，27 MHz 静态时序尚未收敛。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
 
 <a id="v618-rvi"></a>
 
@@ -224,7 +224,7 @@ OpenROAD 按 **25 MHz** 约束布局布线。随后用 OpenSTA 在同一版图�
 | V6.1.8 RVI¹ | CoreMark Zmmul `-O3` | 700,598 | 250,881 | 1.427352 | 36.569 | 37.656 |
 | V6.1.8 RVI¹ | Dhrystone × 100 (DMIPS) | 73,826 | 36,213 | 0.770937 | 19.751 | 20.339 |
 
-[V6.1.8 压缩版](docs/asic_reports/asic_v6.1.8.md)的验收频率和 Fmax 分别为 23.75 和 23.757 MHz，未上板。¹ 默认 RVI 沿用 [V6.1.4 复测](docs/asic_reports/asic_v6.1.4.md)的 25.62 和 26.382 MHz。[V6.0.41 实板](docs/asic_reports/asic_v6.0.41_board.md)读回周期与 RTL 一致。板载 PLL 标称 27 MHz，两种配置均未通过 27 MHz 静态时序验收。
+[V6.1.8 压缩版](docs/asic_reports/asic_v6.1.8.md)的验收频率和 Fmax 分别为 23.75 和 23.757 MHz。[Tang Nano 4K 实测](docs/asic_reports/asic_v6.1.8_board.md)中，CoreMark 和 Dhrystone 各跑 5 次，周期数均与 RTL 一致。¹ 默认 RVI 沿用 [V6.1.4 复测](docs/asic_reports/asic_v6.1.4.md)的 25.62 和 26.382 MHz。[V6.0.41 实板](docs/asic_reports/asic_v6.0.41_board.md)读回周期与 RTL 一致。板载 PLL 标称 27 MHz，两种配置均未通过 27 MHz 静态时序验收。
 
 ## 历史版本 ASIC 频率估算（`e55e3af8`）
 
@@ -246,7 +246,7 @@ OpenROAD 按 **25 MHz** 约束布局布线。随后用 OpenSTA 在同一版图�
 
 ### V6.1.8 压缩版
 
-[S36 正式布线网表](docs/asic_reports/asic_v6.1.8.md)重放 **237 份固件，235 份通过，2 份豁免**。结果 CSV 与 V6.1.7 逐字节一致。另通过 RTL 和布线后的跨字取指、PC+2 / PC+4、乘移测试及 S36 等价检查。本轮未上板。
+[S36 正式布线网表](docs/asic_reports/asic_v6.1.8.md)重放 **237 份固件，235 份通过，2 份豁免**。结果 CSV 与 V6.1.7 逐字节一致。另通过 RTL 和布线后的跨字取指、PC+2 / PC+4、乘移测试及 S36 等价检查。[实板重放](docs/asic_reports/asic_v6.1.8_board_isa.csv)的 237 份固件状态和结果编号均与网表一致，保留原有两项豁免。
 
 [V6.1.5 的 C2 与 F2 对照](docs/asic_reports/asic_v6.1.5_isa.md)在两个半字位置各验证 3,127 个 Zca 用例。27 项 C2 有界形式化检查均在该版通过。[逐固件数据](docs/asic_reports/asic_v6.1.5_isa.csv) · [形式化结果](docs/asic_reports/asic_v6.1.5_formal.csv)
 

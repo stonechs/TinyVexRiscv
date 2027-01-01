@@ -28,7 +28,7 @@ ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization.
 
 [FPGA scripts](script/fpga) handle board builds, routing, firmware and benchmarks. Use `-SkipArea` for FPGA only. With generated RTL available, run `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` for [ASIC evaluation](script/asic) alone. This repository includes [Nangate45 and SKY130 HD](third_party/asic/README.md).
 
-**The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
+**The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. The [board functional tests](docs/asic_reports/asic_v6.1.8_board.md) passed with the nominal 27 MHz PLL setting. Static timing remains open at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
 
 <a id="v618-rvi"></a>
 
@@ -224,7 +224,7 @@ Both configurations have identical RTL simulation cycle counts. Totals are proje
 | V6.1.8 RVI¹ | CoreMark Zmmul `-O3` | 700,598 | 250,881 | 1.427352 | 36.569 | 37.656 |
 | V6.1.8 RVI¹ | Dhrystone × 100 (DMIPS) | 73,826 | 36,213 | 0.770937 | 19.751 | 20.339 |
 
-[V6.1.8 RVC](docs/asic_reports/asic_v6.1.8.md) passed STA at 23.75 MHz with a reported Fmax of 23.757 MHz. It has no board run. ¹ RVI uses the [V6.1.4 measurements](docs/asic_reports/asic_v6.1.4.md) of 25.62 and 26.382 MHz. [V6.0.41 board tests](docs/asic_reports/asic_v6.0.41_board.md) matched the RTL cycle counts. Neither build passed STA at the nominal 27 MHz board clock.
+[V6.1.8 RVC](docs/asic_reports/asic_v6.1.8.md) passed STA at 23.75 MHz with a reported Fmax of 23.757 MHz. On the [Tang Nano 4K](docs/asic_reports/asic_v6.1.8_board.md), CoreMark and Dhrystone each matched the RTL cycle counts in all five runs. ¹ RVI uses the [V6.1.4 measurements](docs/asic_reports/asic_v6.1.4.md) of 25.62 and 26.382 MHz. [V6.0.41 board tests](docs/asic_reports/asic_v6.0.41_board.md) matched the RTL cycle counts. Neither build passed STA at the nominal 27 MHz board clock.
 
 ## Earlier ASIC timing estimate (`e55e3af8`)
 
@@ -245,7 +245,7 @@ The default board build requires MEM to complete in one cycle. Load data must be
 
 ### V6.1.8 compressed build
 
-The [routed S36 SoC](docs/asic_reports/asic_v6.1.8.md) replayed **237 firmware images with 235 passes and 2 waivers**. Its results CSV matched V6.1.7 byte for byte. Cross-word fetch, PC+2 / PC+4, multiply and shift tests passed in RTL and on the routed netlist. S36 equivalence checks also passed. This build has no board run.
+The [routed S36 SoC](docs/asic_reports/asic_v6.1.8.md) replayed **237 firmware images with 235 passes and 2 waivers**. Its results CSV matched V6.1.7 byte for byte. Cross-word fetch, PC+2 / PC+4, multiply and shift tests passed in RTL and on the routed netlist. S36 equivalence checks also passed. The [board replay](docs/asic_reports/asic_v6.1.8_board_isa.csv) matched the netlist status and test ID for all 237 images, including the two existing waivers.
 
 The earlier [V6.1.5 C2 and F2 comparison](docs/asic_reports/asic_v6.1.5_isa.md) covered 3,127 Zca cases at each halfword position. All 27 bounded C2 instruction checks passed in that version. [Per-image results](docs/asic_reports/asic_v6.1.5_isa.csv) · [Formal results](docs/asic_reports/asic_v6.1.5_formal.csv)
 
