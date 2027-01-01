@@ -133,6 +133,43 @@ V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.
 
 The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Whole-design usage remains at 328 CLS. The [placement script](script/asic/compact_state6.py) uses a reference placement to fix 749 logic instances and checks the netlist, locations and timing constraints.
 
+## ASIC gate equivalents
+
+Each cell gives **CPU / SoC** in whole gate equivalents (GE). V6.1.x enables RV32C and V6.0.x disables it. Interrupts are off throughout. The main table excludes the 32 × 32-bit register file (RF) and its synchronous read ports. Both tables exclude six SP memory macros, JTAG and the PLL.
+
+| Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|---:|
+| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 1,943 / 3,509 | 2,074 / 3,732 | 2,098 / 3,691 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,868 / 3,399 | 1,988 / 3,662 | 2,077 / 3,723 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 1,878 / 3,408 | 2,004 / 3,678 | 2,107 / 3,753 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 1,504 / 2,945 | 1,635 / 3,236 | 1,699 / 3,267 |
+
+From V6.1.0 to V6.1.6, the SAED32 CPU fell from 1,878 to **1,644 GE** (down 12.46%) and the SoC from 3,408 to **3,113 GE**. The V6.1.6 CPU uses 140 GE more than V6.0.41 with RV32C disabled.
+
+The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 RTL results at release. V6.1.4 used the D6 netlist. V6.1.5 switched to hierarchical C2 RTL, library full adders and SAT optimization. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md). V6.1.6 reuses the V6.1.5 measurements because the C2 RTL is byte-for-byte identical.
+
+<details>
+<summary>Including the register file mapped to standard cells (CPU / SoC, GE)</summary>
+
+| Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|---:|
+| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 11,869 / 13,434 | 15,453 / 17,111 | 16,095 / 17,688 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 11,654 / 13,185 | 15,449 / 17,123 | 16,086 / 17,732 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 11,814 / 13,344 | 15,454 / 17,129 | 16,114 / 17,761 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 11,229 / 12,676 | 15,300 / 16,902 | 15,563 / 17,134 |
+
+</details>
+
+After Yosys and ABC mapping, one GE corresponds to `NAND2X0_RVT` in SAED32, `NAND2_X1` in Nangate45 and `sky130_fd_sc_hd__nand2_1` in SKY130 HD. GE ratios across libraries do not predict die area ratios.
+
 ## Benchmarks
 
 | Benchmark | Cycles | Instructions retired | Per MHz | 25.62 MHz | Fmax (26.382 MHz) |
@@ -141,19 +178,6 @@ The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Who
 | Dhrystone (100 iterations, DMIPS) | 73,826 | 36,213 | 0.770937 | 19.75 | 20.34 |
 
 One CoreMark iteration is too short for an official score. Both totals are projections from RTL simulation. Timing passed at 25.62 MHz. Gowin reports an Fmax of 26.382 MHz.
-
-## ASIC gate equivalents
-
-| Cell library | Register file (RF) | V6.0.40 CPU | V6.0.41 CPU |
-|---|---|---:|---:|
-| [Nangate45](docs/asic_nangate45.md) | Excluded | 1,635 | **1,635** |
-| Nangate45 | Standard cells | 15,300 | **15,300** |
-| [SAED32 RVT SS](docs/asic_saed32.md) | Excluded | 1,504 | **1,504** |
-| SAED32 RVT SS | Standard cells | 11,229 | **11,229** |
-| [SkyWater SKY130 HD](docs/asic_sky130.md) | Excluded | 1,699 | **1,699** |
-| SkyWater SKY130 HD | Standard cells | 15,563 | **15,563** |
-
-Yosys and ABC mapping results are rounded to whole gate equivalents (GE). The respective references for one GE are `NAND2_X1`, `NAND2X0_RVT` and `sky130_fd_sc_hd__nand2_1`. GE ratios across libraries do not predict die area ratios. The first row for each library excludes the 32 × 32-bit register file and its synchronous read ports. The second maps them to standard cells.
 
 ## Earlier ASIC timing estimate (`e55e3af8`)
 

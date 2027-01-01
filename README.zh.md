@@ -125,6 +125,43 @@ V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic
 
 CPU 独占 168 个 CLS，与外设共享 18 个。整机保持 328 CLS。[布局脚本](script/asic/compact_state6.py)使用参考布局固定 749 个逻辑实例的位置，并核对网表、位置和时序约束。
 
+## ASIC 等效门数
+
+每格按 **CPU / 整机** 列出整数 GE。V6.1.x 开启 RV32C，V6.0.x 关闭 RV32C，所有版本均关闭中断。主表将 32 × 32 位寄存器堆（RF）和同步读端口单列，两表均不计入 6 个 SP、JTAG 和 PLL 硬宏。
+
+| 版本 | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|---:|
+| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 1,943 / 3,509 | 2,074 / 3,732 | 2,098 / 3,691 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,868 / 3,399 | 1,988 / 3,662 | 2,077 / 3,723 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 1,878 / 3,408 | 2,004 / 3,678 | 2,107 / 3,753 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 1,504 / 2,945 | 1,635 / 3,236 | 1,699 / 3,267 |
+
+从 V6.1.0 到 V6.1.6，SAED32 的 CPU 从 1,878 降至 **1,644 GE**（减少 12.46%），整机从 3,408 降至 **3,113 GE**。与关闭 RV32C 的 V6.0.41 相比，V6.1.6 的 CPU 多 140 GE。
+
+各版差异也受综合流程影响。V6.1.3 采用发布时的 C2 RTL，V6.1.4 采用 D6 网表，V6.1.5 改用分层 C2 RTL、库内全加器和 SAT 优化，详见[三库对比](docs/asic_reports/asic_v6.1.5.md)。V6.1.6 的 C2 RTL 与上版逐字节相同，沿用上版测量结果。
+
+<details>
+<summary>包含标准单元实现的寄存器堆（CPU / 整机，GE）</summary>
+
+| 版本 | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|---:|
+| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 11,869 / 13,434 | 15,453 / 17,111 | 16,095 / 17,688 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 11,654 / 13,185 | 15,449 / 17,123 | 16,086 / 17,732 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 11,814 / 13,344 | 15,454 / 17,129 | 16,114 / 17,761 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 11,229 / 12,676 | 15,300 / 16,902 | 15,563 / 17,134 |
+
+</details>
+
+Yosys + ABC 映射后，SAED32、Nangate45、SKY130 HD 分别以 `NAND2X0_RVT`、`NAND2_X1`、`sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 比值不能直接换算成芯片面积比。
+
 ## 跑分
 
 | 测试 | 周期 | 退休指令 | 每 MHz | 25.62 MHz | Fmax（26.382 MHz） |
@@ -133,19 +170,6 @@ CPU 独占 168 个 CLS，与外设共享 18 个。整机保持 328 CLS。[布局
 | Dhrystone（100 次，DMIPS） | 73,826 | 36,213 | 0.770937 | 19.75 | 20.34 |
 
 CoreMark 单次迭代未达到正式计分时长。两列总分均按 RTL 仿真周期折算。25.62 MHz 通过静态时序检查，26.382 MHz 是 Gowin 报告的 Fmax。
-
-## ASIC 等效门数
-
-| 标准单元库 | 寄存器堆（RF） | V6.0.40 CPU | V6.0.41 CPU |
-|---|---|---:|---:|
-| [Nangate45](docs/asic_nangate45.md) | 单列 | 1,635 | **1,635** |
-| Nangate45 | 展开 | 15,300 | **15,300** |
-| [SAED32 RVT SS](docs/asic_saed32.md) | 单列 | 1,504 | **1,504** |
-| SAED32 RVT SS | 展开 | 11,229 | **11,229** |
-| [SkyWater SKY130 HD](docs/asic_sky130.md) | 单列 | 1,699 | **1,699** |
-| SkyWater SKY130 HD | 展开 | 15,563 | **15,563** |
-
-Yosys + ABC 映射结果以 GE 表示，四舍五入到整数。三套库依次以 `NAND2_X1`、`NAND2X0_RVT`、`sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 不能直接换算为芯片面积比。RF 单列时不计入 32 × 32 位寄存器堆和同步读端口，展开时将其映射为标准单元。
 
 ## 历史版本 ASIC 频率估算（`e55e3af8`）
 
