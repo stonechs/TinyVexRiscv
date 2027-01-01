@@ -2,8 +2,8 @@
 from split_dc import *
 from support_dc import project,fmt
 
-def run_projection():
-    groups=list(refined())
+def run_projection(groups=None,prefix='fine',source='support'):
+    if groups is None:groups=list(refined())
     s=Sat()
     def side():
         z=s.load('b300')
@@ -26,7 +26,7 @@ def run_projection():
     logical=[s.xor(x,y) for x,y in zip(a,b)]
     changed=[s.xor(x,y) for x,y in zip(u,v)]
     stats=[]
-    for row in readcsv('support'):
+    for row in readcsv(source):
         mode=row['域']
         i=labels.index(row['输出'])
         bad=s.join([left(mode,i),right(mode,i),changed[i]])
@@ -36,7 +36,7 @@ def run_projection():
         assert count<=old
         if count<old:print(mode,labels[i],old,count,flush=True)
         stats.append([mode,labels[i],old,count,count-old,fmt(ind,33),fmt(drop,33),';'.join(why)])
-    save('fine_support','域 输出 原保留数 保留数 变化 单独省略S_H_L 同时省略S_H_L 冲突差分位'.split(),stats)
+    save(prefix+'_support','域 输出 原保留数 保留数 变化 单独省略S_H_L 同时省略S_H_L 冲突差分位'.split(),stats)
     truth=readcsv('truth')
     header=list(truth[0])
     data=[]
@@ -74,6 +74,6 @@ def run_projection():
         dep='X'*33 if row['组'].startswith('X') else 'K'*33
         data.append([*list(row.values())[:6],'all',int(row['物理输入数']),dep,dep,'',*list(row.values())[8:]])
     assert sum(r[7] for r in data)==1<<33
-    save('fine_truth',header[:6]+['W条件','物理输入数','行内86位依赖','行内控制依赖','新增X']+header[8:],data)
+    save(prefix+'_truth',header[:6]+['W条件','物理输入数','行内86位依赖','行内控制依赖','新增X']+header[8:],data)
     print('PASS',len(data),len(stats))
 if __name__=='__main__':run_projection()

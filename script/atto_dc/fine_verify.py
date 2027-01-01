@@ -2,12 +2,12 @@
 from split_dc import *
 from collections import Counter
 
-def check():
+def check(groups=None,prefix='fine'):
     a=Audit('glucose42')
     s=a.s
-    truth=readcsv('fine_truth')
+    truth=readcsv(prefix+'_truth')
     base=readcsv('truth')
-    groups=list(refined())
+    if groups is None:groups=list(refined())
     seen=[-1]*len(pins)
     stats=Counter()
     for k,(j,c,n,free) in enumerate(groups):
