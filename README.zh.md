@@ -1,19 +1,10 @@
 # AsicNano V6.1.4
 
+![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_resources.svg)
+
+*V6.0.41 默认 CPU 配置，压缩指令和中断关闭。等效门数不含寄存器堆。*
+
 [中间 Verilog](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.4/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.4.md)
-
-## 实验性 Yosys FPGA 输出
-
-感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提供 OSS CAD Suite 构建流程和专用 TAP 接法。AsicNano 将其适配到 PC13 无中断配置。两条流程都在系统时钟沿采样 PLL 锁定状态。默认构建仍使用 Gowin。
-
-```powershell
-./script/asic/build.ps1 -OssCad
-./script/asic/build.ps1 -OssCad -CompressedEnable
-```
-
-两条命令分别在 `build/asic_v614_oss_synth/fpga` 和 `build/asic_v614_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 D6 映射网表。
-
-加 `-OssRoute` 后运行 nextpnr，按 27 MHz 检查时序再打包。**两个配置目前均未通过时序**，命令会返回错误并停止生成位流。上方下载包由 Gowin 构建。详见[验证报告](docs/asic_reports/asic_v6.1.4.md)。
 
 ## Gowin 压缩版构建
 
@@ -31,9 +22,7 @@
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_resources.svg)
-
-V6.0.41 默认关闭中断，CPU 保持 **186 CLS、49 FF**。开启外部中断后，CPU 使用 64 FF，比 V6.0.40 中断版少 14 个。图中数据对应默认配置，等效门数不含寄存器堆。
+V6.0.41 默认关闭中断，CPU 保持 **186 CLS、49 FF**。开启外部中断后，CPU 使用 64 FF，比 V6.0.40 中断版少 14 个。
 
 **[默认配置通过 25.62 MHz 时序检查](docs/asic_reports/asic_v6.0.41.md)**，中断版通过 21.75 MHz。板级 PLL 仍输出 27 MHz，两种配置均未通过 27 MHz 时序验收。[实板跑分及中断回环测试通过](docs/asic_reports/asic_v6.0.41_board.md)。
 
@@ -198,6 +187,19 @@ python -B script/asic/nangate45.py build/asic_v6041_soc --tech sky130
 默认构建先在 `build/asic_v6041_soc_guide` 生成 25 MHz 参考布局，再从参考网表生成 25.62 MHz 约束并将紧凑布局写入 `build/asic_v6041_soc`。请使用新的输出目录。仅需参考布局时使用 `-Ff50 state6`。Java 17、sbt 和 Gowin 的路径可用参数覆盖。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
 
 跑分结果写入 `bench/o3_results.json`。默认 PC13、IRQ 关闭构建使用 `state6`，CPU 占 49 FF。`-Compact25` 和 `-Reuse25` 仍选用 V6.0.36 的 50 FF 配置。复现 APB 版本请使用标签 `asic-v6.0.35`。详见[复现步骤](docs/asic_reports/asic_v6.0.41.md#验证与复现)。
+
+## 实验性 Yosys FPGA 输出
+
+感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提供 OSS CAD Suite 构建流程和专用 TAP 接法。AsicNano 将其适配到 PC13 无中断配置。两条流程都在系统时钟沿采样 PLL 锁定状态。默认构建仍使用 Gowin。
+
+```powershell
+./script/asic/build.ps1 -OssCad
+./script/asic/build.ps1 -OssCad -CompressedEnable
+```
+
+两条命令分别在 `build/asic_v614_oss_synth/fpga` 和 `build/asic_v614_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 D6 映射网表。
+
+加 `-OssRoute` 后运行 nextpnr，按 27 MHz 检查时序再打包。**两个配置目前均未通过时序**，命令会返回错误并停止生成位流。上方下载包由 Gowin 构建。详见[验证报告](docs/asic_reports/asic_v6.1.4.md)。
 
 ## 源码
 

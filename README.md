@@ -1,19 +1,10 @@
 # AsicNano V6.1.5
 
+![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_resources.svg)
+
+*V6.0.41 default CPU with compression and interrupts disabled. Gate counts exclude the register file.*
+
 [Intermediate Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.5.md)
-
-## Experimental Yosys FPGA output
-
-Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflow and dedicated TAP wiring in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). AsicNano adapts that work to PC13 with interrupts disabled. Both paths sample PLL lock on the system clock. Gowin remains the default.
-
-```powershell
-./script/asic/build.ps1 -OssCad
-./script/asic/build.ps1 -OssCad -CompressedEnable
-```
-
-These commands generate `synth.json` and `gate.v` under `build/asic_v615_oss_synth/fpga` and `build/asic_v615_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
-
-Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
 
 ## Gowin RVC build
 
@@ -39,9 +30,7 @@ python -B script/asic/nangate45.py build/asic_v615_rvc_f2_soc --tech saed32
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_resources.svg)
-
-V6.0.41 keeps interrupts off by default at **186 CPU CLS and 49 FFs**. Enabling the external interrupt uses 64 CPU FFs, down 14 from the V6.0.40 IRQ build. The figures above describe the default configuration and exclude the register file from gate counts.
+V6.0.41 keeps interrupts off by default at **186 CPU CLS and 49 FFs**. Enabling the external interrupt uses 64 CPU FFs, down 14 from the V6.0.40 IRQ build.
 
 **[The default build passes STA at 25.62 MHz](docs/asic_reports/asic_v6.0.41.md)**. The IRQ build passes at 21.75 MHz. The board PLL remains at 27 MHz. Neither configuration has passed 27 MHz timing. [Board benchmarks and an internal IRQ loopback test passed](docs/asic_reports/asic_v6.0.41_board.md).
 
@@ -211,6 +200,19 @@ python -B script/asic/nangate45.py build/asic_v6041_soc --tech sky130
 The default build first generates a 25 MHz reference placement in `build/asic_v6041_soc_guide` and then derives the 25.62 MHz constraints and writes the compact design to `build/asic_v6041_soc`. Use fresh output directories. To build only the reference layout, pass `-Ff50 state6`. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
 
 Benchmark results go to `bench/o3_results.json`. The default PC13 build with IRQs disabled uses `state6` and 49 CPU FFs. The `-Compact25` and `-Reuse25` switches retain the V6.0.36 configuration with 50 FFs. Use tag `asic-v6.0.35` to reproduce the APB design. See the [reproduction steps](docs/asic_reports/asic_v6.0.41.md#验证与复现).
+
+## Experimental Yosys FPGA output
+
+Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflow and dedicated TAP wiring in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). AsicNano adapts that work to PC13 with interrupts disabled. Both paths sample PLL lock on the system clock. Gowin remains the default.
+
+```powershell
+./script/asic/build.ps1 -OssCad
+./script/asic/build.ps1 -OssCad -CompressedEnable
+```
+
+These commands generate `synth.json` and `gate.v` under `build/asic_v615_oss_synth/fpga` and `build/asic_v615_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
+
+Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
 
 ## Source code
 
