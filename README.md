@@ -195,6 +195,22 @@ The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 R
 
 After Yosys and ABC mapping, one GE corresponds to `NAND2X0_RVT` in SAED32, `NAND2_X1` in Nangate45 and `sky130_fd_sc_hd__nand2_1` in SKY130 HD. GE ratios across libraries do not predict die area ratios.
 
+### V6.1.8 experimental CPU layout and timing (Nangate45)
+
+**Research experiment only.** Both CPU layouts passed the 100 MHz post-route timing check at the typical corner. This experiment covers the RV32C CPU (13-bit PC, interrupts off). It excludes the SoC and the instruction and data SRAM arrays. [Nangate45](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/81d3e8f335dfeac866a6e60726a3b3be13dd0e12/flow/platforms/nangate45/README.md) is a non-manufacturable research library. LVS and multi-corner signoff were outside the scope of this experiment.
+
+| CPU metric | RF ports only | RF mapped to standard cells |
+|---|---:|---:|
+| Mapped logic before drive repair (GE) | 1,825 | 15,209 |
+| [After drive repair, before placement](docs/asic_reports/asic_v6.1.8_ng45.md) (GE) | 1,854 | 15,524 |
+| **Post-route logic (GE)** | **2,009** | **16,150** |
+| Layout dimensions (µm) | 66 × 66 | 172 × 172 |
+| Setup frequency before placement → after routing (MHz) | 108.920 → **107.861** | 108.053 → **106.718** |
+| Setup / hold slack at 100 MHz (ns) | +0.364 / +0.032 | +0.315 / +0.024 |
+| OpenROAD routing violations / KLayout GDS DRC violations | 0 / 0 | 0 / 0 |
+
+OpenROAD used a **25 MHz** constraint for placement and routing. OpenSTA then checked the same layouts at **100 MHz** and swept the clock period to find the setup limit. The analysis used OpenRCX parasitics, propagated clocks, TT at 1.10 V and 25 °C, and a 0.50 ns SRAM array delay plus output driver delay. Post-route GE includes clock and timing buffers and excludes filler and endcap cells. The second layout includes 1,024 RF storage flip-flops and their read/write logic.
+
 ### V6.1.8 SAED32 area and timing
 
 Each cell shows **CPU / SoC**. The default profile matches the three-library tables above. Setup estimates use the netlist with the register file accounted for separately.
