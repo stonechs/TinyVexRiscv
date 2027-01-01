@@ -59,7 +59,7 @@ def immediate(b):
         return b.lut(t,tuple(map(fn,p)))
     return [fn('murax/system_cpu/c4_o'+str(i)) for i in [40,41,42,43,44,*range(17,24)]+[23]*20]
 
-def project(out,mode,imm_fn=immediate,operand_bits=None):
+def project(out,mode,imm_fn=immediate,operand_bits=None,*,witness_limit=None):
     names=json.loads((out/'names.json').read_text())
     b=Diagram()
     ob=Observer(out,b,None)
@@ -86,6 +86,11 @@ def project(out,mode,imm_fn=immediate,operand_bits=None):
         while True:
             witness=z.query(f'(and {cond} (not {z.expr(c)}))')
             if witness is None:return c,loops
+            if witness_limit and loops>=witness_limit:
+                # A remaining witness is never a don't-care. Freeze the output
+                # on all words if projection exceeds the per-pin search budget.
+                print('conservative',i,loops,flush=True)
+                return 1,loops
             other,phase,rsp,half,flips,word=witness
             if flips&prev:flips=ob.trim(*witness,prev)
             if loops>=4 and loops%6:

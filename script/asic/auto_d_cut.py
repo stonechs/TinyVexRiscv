@@ -23,7 +23,7 @@ def operands(ref, out):
     return [[int(leaves[w][6:-1]) for w in bus] for bus in buses]
 
 
-def analyze(ref, out, cache=None, *, seed=None):
+def analyze(ref, out, cache=None, *, seed=None, witness_limit=None):
     # The immediate only accelerates witness generalization. Derive it from
     # this run's post-swap BDD, never from physical LUT or net identifiers.
     from auto_c_fields import unpack
@@ -44,7 +44,7 @@ def analyze(ref, out, cache=None, *, seed=None):
         print('D6 joint mask proved against current consumer model',flush=True)
         return
     if cache is None:
-        project(out,'single,joint',immediate,operands(ref,out))
+        project(out,'single,joint',immediate,operands(ref,out),witness_limit=witness_limit)
     else:
         for name in ('mapped.v','names.json','leaves.json','mapped.smt2'):
             if (out/name).read_bytes()!=(cache/name).read_bytes():

@@ -1,6 +1,29 @@
 """Try merging compatible functions, including output-to-internal sharing."""
 from symbol_fit import Symbolic,parse,save,refit,sys,Path
 
+def _conflict(b, a, z, x, y, inv):
+    """Decide a & z & (x ^ y ^ inv) without materializing a product BDD."""
+    seen = set()
+
+    def visit(a, z, x, y):
+        if not a or not z or (x == y and not inv):
+            return False
+        if a == z == 1:
+            return x != y if not inv else b.lut(1, (x,)) != y
+        args = (a, z, x, y)
+        if args in seen:
+            return False
+        seen.add(args)
+        nodes = [b.nodes[t] for t in args]
+        level = min(n[0] for n in nodes)
+        for k in (1, 2):
+            if visit(*(n[k] if n[0] == level else t for n, t in zip(nodes, args))):
+                return True
+        return False
+
+    return visit(a, z, x, y)
+
+
 def merge(m,net,extra,reverse,rf_limit=99):
     b=m.b
     while True:
@@ -21,10 +44,14 @@ def merge(m,net,extra,reverse,rf_limit=99):
                 if w in m.outputs:continue
                 for q in order:
                     if q in up[w] or w in up[q] or not care[q] or (q=='o69' and not hasattr(m, 'unchanged')):continue
-                    same=b.lut(8,(care[w],care[q]))
+                    sparse = getattr(m, 'bank_cut', False)
+                    if not sparse:
+                        same=b.lut(8,(care[w],care[q]))
                     for inv in (0,1):
+                        if sparse and _conflict(b, care[w], care[q], vals[w], vals[q], inv):
+                            continue
                         alt=b.lut(1,(vals[w],)) if inv else vals[w]
-                        if b.lut(8,(same,b.lut(6,(alt,vals[q])))):continue
+                        if not sparse and b.lut(8,(same,b.lut(6,(alt,vals[q])))):continue
                         c=b.lut(14,(care[w],care[q]))
                         target=b.lut(0xca,(vals[q],alt,care[w]))
                         near=set(net[w][0]+net[q][0])

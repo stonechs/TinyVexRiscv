@@ -6,6 +6,7 @@ import os, subprocess, shutil, json, re
 r=Path.cwd().resolve()
 args = argparse.ArgumentParser(description=__doc__)
 args.add_argument('--fast', type=Path, help='Vendor simulation library with indexed LUT simulation')
+args.add_argument('--mapped', action='store_true', help='Test mapped F_*/G_* and reference VO only')
 args.add_argument('--out', type=Path, default=Path('build/unified_sim'))
 args.add_argument('--bench-all', action='store_true', help='Benchmark each specified VO with --fast')
 args.add_argument('--stages', nargs='+', default='A split exact C D E F G reuse D6'.split())
@@ -33,6 +34,16 @@ def run(tag,cmd,cwd=r,timeout=900):
 
 
 def path(n):
+    if opt.mapped:
+        if n == 'D6':
+            d = r/'build/reference'
+        elif n in ('F', 'G'):
+            d = r/'build/unified'/n
+            return d, d/'impl/pnr/MuraxV4.vo', d/'gw_jtag.v'
+        else:
+            stem, key = n.split('_')
+            d = r/'build'/stem/'runs'/key
+        return d, d/'audit/impl/pnr/MuraxV4.vo', d/'gw_jtag.v'
     d=r/'build/asic_v614_rvc_d6_soc' if n=='D6' else r/'build/unified'/n
     vo=(d/'audit' if n=='D6' else d)/'impl/pnr/MuraxV4.vo'
     return d,vo,d/'gw_jtag.v'
@@ -54,7 +65,8 @@ def test(n,routed):
 def benchrun(n):
     d,vo,gw=path(n)
     obj=t/(n+'_obj')
-    run(n+'_verilate',[suite/'bin/verilator_bin.exe','-DSYNTHESIS','--cc','--timing','--main','--exe','--Mdir',obj,'--top-module','routed_bench_tb','-Wno-fatal',vo,gw,fast,bench])
+    split = ['--output-split', '0'] if opt.mapped else []
+    run(n+'_verilate',[suite/'bin/verilator_bin.exe',*split,'-DSYNTHESIS','--cc','--timing','--main','--exe','--Mdir',obj,'--top-module','routed_bench_tb','-Wno-fatal',vo,gw,fast,bench])
     run(n+'_make',['make','-C',obj,'-f','Vrouted_bench_tb.mk','-j1','VERILATOR_ROOT='+env['VERILATOR_ROOT'],'SHELL=sh.exe','USER_CPPFLAGS=-std=gnu++17'])
     for fw in ('o3_coremark','o3_dhrystone_100'):
         w=t/(n+'_'+fw)
@@ -71,7 +83,7 @@ def save():
 
 
 for stage in opt.stages:
-    if stage != 'D6':
+    if stage != 'D6' and not opt.mapped:
         test(stage, False)
     test(stage, True)
     if fast and (opt.bench_all or stage in ('A', 'G', 'reuse', 'D6')):

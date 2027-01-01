@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 通用 F/G 接入 D3～D6
+
+实验分支 `exp/asic614-lut`，基于 `09c49e28`。[分步报告](asic_reports/asic_v6.1.4_bdd_lut.md)与[实测 CSV](asic_reports/asic_v6.1.4_bdd_lut.csv)覆盖 17 组常规布线。F、G 由 211 个完整译码 LUT 降至 188、183，仍高于同源重建的正式 D6 的 170。G 最终 CPU / 整机 454 / 692 LUT、296 / 432 CLS，整机 Fmax 16.080 MHz。保留正式 D6。未做物理调优、ASIC 评估或上板。
+
 ## 2026-12-31 AsicNano V6.1.4 多级 BDD + SAT 实验
 
 实验分支 `exp/asic614-bdd` 基于 `cdf74390`，硬件对照为 `8e2236f1`。[逐步实验报告](asic_reports/asic_v6.1.4_bdd.md)记录以 BDD 计算节点关心集、SAT 合成局部替代的 A～H 流程。G 的 CPU / 整机为 476 / 720 LUT、309 / 450 CLS，译码 211 LUT，Fmax 16.102 MHz。对照 C2 的 233 LUT 与 D6 的 170 LUT。已完成 9 组布线、三库共 27 组面积评估、编辑回放和等价验证。当前保留 D6 默认构建，未合入正式分支。

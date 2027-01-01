@@ -128,7 +128,7 @@ def optimize(m,net,exact,limit=0):
             for w,inside,leaves in expanded(m,net,size,v,d,limit):
                 checked+=1
                 if checked%100==0:
-                    print('checks',checked,trials,'size',len(net)+34,flush=True)
+                    print('checks',checked,trials,'size',len(net)+len(m.unchanged),flush=True)
                     if m.b.lut.cache_info().currsize>200000:m.b.lut.cache_clear()
                 if w not in sens:sens[w]=m.sensitivity(net,y,w)
                 rows=table(m,v,w,leaves,sens[w])
@@ -149,7 +149,7 @@ def optimize(m,net,exact,limit=0):
                     if max(depth[f'o{i}'] for i in m.rf)>max(d[f'o{i}'] for i in m.rf):continue
                     gain+=len(net)-len(tmp)
                     net=tmp
-                    print('window',w,inside,len(net)+34,flush=True)
+                    print('window',w,inside,len(net)+len(m.unchanged),flush=True)
                     found=True
                     break
                 if found:break
