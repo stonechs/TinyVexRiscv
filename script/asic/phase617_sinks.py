@@ -2,7 +2,7 @@
 from phase617 import *
 from dc8_domain import REACH
 
-def prove(a,z,folder,*,probes=None):
+def prove(a,z,folder,*,probes=None,trace=None):
     """Compare routed primitives on their active edge with shared free PI values."""
     folder.mkdir(exist_ok=True,parents=True)
     assert a.q==z.q
@@ -12,6 +12,7 @@ def prove(a,z,folder,*,probes=None):
     ids.update({'GND':"1'b0",'VCC':"1'b1",pc:'half',RSP:'rsp',
                 'loader_status[4]':"1'b0",'murax/resetCtrl_systemReset':"1'b0"})
     wires=[]
+    width=10 if trace else 8
     @lru_cache(None)
     def value(v,w):
         if w in ids:return ids[w]
@@ -24,7 +25,7 @@ def prove(a,z,folder,*,probes=None):
         s=f'v{len(wires)}'
         term=f"({1<<len(p)}'h{t:x} >> "+'{'+arg+'})'
         if probes is not None and v is z and w in probes:
-            term+=f" ^ (probe==8'd{probes[w]})"
+            term+=f" ^ (probe=={width}'d{probes[w]})"
         wires.append(f"wire {s}="+term+';')
         return s
     checks={'pos':[],'neg':[]}
@@ -56,6 +57,8 @@ def prove(a,z,folder,*,probes=None):
             assert edge=='pos' or a.cells[a.logic[p['CLK']][0]][0]=='INV'
             compare(edge,p,q,'CE',['D'] if k!='SP' else ['AD','WRE','DI'])
     pos,neg=[' ||\n'.join(checks[x]) for x in ('pos','neg')]
+    if trace:
+        values=','.join(value(a,w) for w in reversed(trace))
     src=f"""module compare(input [{len(ids)}:0] other, input [31:0] banks,
         input half,rsp,input [5:0] phase,output bad);
         wire [15:0] h=half?banks[31:16]:banks[15:0];
@@ -71,6 +74,14 @@ def prove(a,z,folder,*,probes=None):
           (((id || ex) && pos_diff) || ((fetch || ex) && neg_diff)));
     endmodule
     """
+    if trace:
+        assert a is not z and len(probes)<1023
+        src=src.replace('output bad);',f'input [9:0] probe,output [{len(trace)-1}:0] taps,output bad);')
+        src=src.replace('    assign bad=', '    assign taps={'+values+'};\n    assign bad=')
+        (folder/'trace.v').write_text(src)
+        yosys(folder,'read_verilog trace.v; hierarchy -top compare; proc; flatten; opt; check -assert; '
+              'write_smt2 -stbv trace.smt2; sat -verify -set probe 1023 -prove bad 0','trace.log')
+        return
     if probes is not None:
         from phase617_class import SPLIT
         assert len(probes)<255 and a is not z
