@@ -16,6 +16,10 @@ for section in report.split("<h4>Timing Path Constraint[")[1:]:
 
 if len(rules) != 14:
     raise SystemExit("Expected seven setup/hold pairs in atto_serial.sdc")
+if 'rvcHalf' in (args.design / "MuraxJtag.v").read_text():
+    rules += [r.replace('ram_ram_*/DO*', 'rvcHalf*/Q') for r in rules if 'ram_ram_*/DO*' in r]
+    if len(rules) != 26:
+        raise SystemExit("Expected six additional RVC selector pairs")
 errors = []
 for mode in ("Setup", "Hold"):
     match = re.search(r"Numbers of " + mode + r" Violated Endpoints</td>\s*<td>(\d+)", report)

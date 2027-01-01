@@ -1,10 +1,12 @@
-# Atto V7.1.16
+# Atto V7.1.17
 
 **中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令依次占用执行级（EX）和访存写回级（MEM）各一拍，前一条退出 MEM 时，下一条才能进入 EX。整数加减、乘法和移位共用**一个物理 DSP 块**。指令 RAM 保持当前指令，Decode 直接向 EX 和 MEM 提供组合译码结果。DSP 仅在 EX 推进时更新，CPU 使用 **13 个逻辑 FF**。
 
-![Atto V7.1.16 默认版。CPU 使用 312 LUT、13 FF、11 ALU 和 2 个 DSP 宏。整机 327 CLS，Fmax 33.320 MHz。仿真短测为 1.992977 CoreMark/MHz、0.785839 DMIPS/MHz。](docs/atto_reports/atto_v7.1.16_resources.svg)
+**可选 RV32C** 默认关闭。构建时追加 `-Compressed` 可启用半字交错取指和组合展开。该配置仅支持关闭中断的默认硬件参数。RTL 仿真通过，整机 430 CLS，Fmax 26.827 MHz，27 MHz 时序检查会失败。默认交付包不含此配置。详见[验证记录](EXPERIMENT.md)。
+
+![Atto V7.1.17 默认版。CPU 使用 312 LUT、13 FF、11 ALU 和 2 个 DSP 宏。整机 327 CLS，Fmax 33.250 MHz。仿真短测为 1.992977 CoreMark/MHz、0.785839 DMIPS/MHz。](docs/atto_reports/atto_v7.1.17_resources.svg)
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，RTL 仿真短测为 **53.81 CoreMark、21.22 DMIPS**。本版尚未上板验证。
 
@@ -27,7 +29,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 | 分支与版本 | LUT | FF | ALU | DSP 原语 | 整机 CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.16](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.320** |
+| [atto V7.1.17](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.250** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -36,7 +38,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.16 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.17 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -72,7 +74,8 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 | V7.1.13 | 34.166 | 7.768 | 0.594 |
 | V7.1.14 | 33.320 | 7.025 | 0.587 |
 | V7.1.15 | 33.320 | 7.025 | 0.587 |
-| **V7.1.16** | **33.320** | **7.025** | **0.587** |
+| V7.1.16 | 33.320 | 7.025 | 0.587 |
+| **V7.1.17** | **33.250** | **6.962** | **0.587** |
 
 V7.1.15 的可选中断版保留下降沿取指、DSP 零预装和两拍执行。CPU 和 GPIO 共用两级同步器。默认版的资源、时序和跑分与 V7.1.14 一致。
 
@@ -93,10 +96,10 @@ V7.1.15 的可选中断版保留下降沿取指、DSP 零预装和两拍执行�
 
 以下为 Verilator 短测结果。总分分别按板载时钟和单次布线得到的 Fmax 折算。
 
-| 测试 | 周期 | 退休指令 | 每 MHz | 27 MHz | 33.320 MHz |
+| 测试 | 周期 | 退休指令 | 每 MHz | 27 MHz | 33.250 MHz |
 |---|---:|---:|---:|---:|---:|
-| CoreMark（1 次） | 501,762 | 250,881 | 1.992977 | 53.81 | 66.41 |
-| Dhrystone（100 次，DMIPS） | 72,426 | 36,213 | 0.785839 | 21.22 | 26.18 |
+| CoreMark（1 次） | 501,762 | 250,881 | 1.992977 | 53.81 | 66.27 |
+| Dhrystone（100 次，DMIPS） | 72,426 | 36,213 | 0.785839 | 21.22 | 26.13 |
 
 两项短测的周期数和退休指令数均与 V7.1.15 一致。CoreMark 短测未达到正式计分要求的 10 秒。
 
@@ -116,34 +119,34 @@ V7.1.15 的可选中断版保留下降沿取指、DSP 零预装和两拍执行�
 
 ### 使用打包工程
 
-使用本地交付件 `dist/V7.1.16/release/AttoV7.1.16.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
+使用本地交付件 `dist/V7.1.17/release/AttoV7.1.17.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
 
 ### 从源码构建
 
-使用标签 `atto-v7.1.16` 的源码，按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin Education 1.9.11.03 和 OSS CAD Suite。在工作树根目录运行 PowerShell。`-Version` 选择构建配置和输出目录，源码版本由 Git 决定。
+使用标签 `atto-v7.1.17` 的源码，按[环境记录](docs/environment.md)配置 Java 17、sbt 1.6.0、SpinalHDL 1.13.0、Gowin Education 1.9.11.03 和 OSS CAD Suite。在工作树根目录运行 PowerShell。`-Version` 选择构建配置和输出目录，源码版本由 Git 决定。
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.16 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v7116_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.16
+./script/release_fazy/build.ps1 -Version 7.1.17 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7117_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.17
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.16
+python -B script/release_fazy/package_atto.py --version 7.1.17
 ```
 
-默认输出目录为 `build/v7116_socdsp0_soc/`，跑分写入其中的 `bench/results.json`，发布附件生成在 `dist/V7.1.16/release/`。构建脚本会拒绝覆盖已有的 `impl/` 目录，复建请使用新的工作树。
+默认输出目录为 `build/v7117_socdsp0_soc/`，跑分写入其中的 `bench/results.json`，发布附件生成在 `dist/V7.1.17/release/`。构建脚本会拒绝覆盖已有的 `impl/` 目录，复建请使用新的工作树。
 
-可选中断版在构建命令中追加 `-InterruptEnable 1`，定向测试追加 `--interrupt-enable 1`，输出目录为 `build/v7116_socdsp0_irq_soc/`。默认交付包仍关闭中断。使用前请在 `0x20` 安排中断入口并以 `MRET` 返回，默认固件没有中断处理程序。请求应保持到软件确认，并在返回前撤销。短脉冲可能丢失，电平持续为高会再次进入。
+可选中断版在构建命令中追加 `-InterruptEnable 1`，定向测试追加 `--interrupt-enable 1`，输出目录为 `build/v7117_socdsp0_irq_soc/`。默认交付包仍关闭中断。使用前请在 `0x20` 安排中断入口并以 `MRET` 返回，默认固件没有中断处理程序。请求应保持到软件确认，并在返回前撤销。短脉冲可能丢失，电平持续为高会再次进入。
 
 ### Yosys FPGA 综合
 
 在本分支源码根目录运行以下命令。沿用现有 Scala 环境，另需 Python 3 和 OSS CAD Suite。若 Yosys 不在 `PATH` 中，可将 `OSS_CAD_SUITE` 指向套件根目录。
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.16 -OssCad
+./script/release_fazy/build.ps1 -Version 7.1.17 -OssCad
 ```
 
-输出为 `build/v7116_socdsp0_soc_oss/` 下的 `synth.json`、`gate.v` 和 `yosys.log`。该入口只做综合。需要布局布线和位流时，去掉 `-OssCad` 使用 Gowin。感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提出开源 FPGA 构建方案。详见[仿真命令与验证结果](docs/oss_fpga.md)。
+输出为 `build/v7117_socdsp0_soc_oss/` 下的 `synth.json`、`gate.v` 和 `yosys.log`。该入口只做综合。需要布局布线和位流时，去掉 `-OssCad` 使用 Gowin。感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提出开源 FPGA 构建方案。详见[仿真命令与验证结果](docs/oss_fpga.md)。
 
 ## 源码与历史
 

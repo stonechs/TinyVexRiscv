@@ -14,12 +14,15 @@ from release_v4820.test import env, ide, msys, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('build', type=Path, help='Gowin build directory containing MuraxJtag.v')
+parser.add_argument('--firmware', type=Path, help='Override the two benchmark images')
 args = parser.parse_args()
 design = args.build.resolve(strict=True)
 # The serial core holds Decode while EX is occupied. Older builds report RAW stalls.
 rtl = (design / 'MuraxJtag.v').read_text()
 serial = 'serialStall' in rtl
 defines = ['-DFAZY_MEM_ALU'] if serial else []
+if 'execute_SHORT_INST' in rtl:
+    defines.append('-DATTO_RVC')
 if 'FazyFetch_heldPc' in rtl:
     defines.append('-DATTO_HELD_IRAM')
 git_bin = Path(os.environ.get('GIT_USR_BIN', 'C:/Program Files/Git/usr/bin'))
@@ -48,7 +51,7 @@ results = {}
 for name in ('coremark', 'dhrystone_100'):
     dest = work / name
     run(name + '_prepare.log', [sys.executable, '-B', root / 'script/harvard/prepare_split4k.py',
-                                design / 'firmware' / (name + '.bin'), dest])
+                                (args.firmware or design / 'firmware').resolve() / (name + '.bin'), dest])
     for image in design.glob('MuraxJtag.v*.bin'):
         shutil.copy2(image, dest)
     output = run(name + '.log', [work / 'obj' / f'V{top}.exe'], dest)
@@ -59,6 +62,8 @@ for name in ('coremark', 'dhrystone_100'):
         raise RuntimeError(f'Check {work / (name + ".log")} for missing or inconsistent results')
     cycles, retired, *counts = map(int, profile.groups())
     stats = dict(ex_valid_cycles=counts[0]) if serial else dict(raw_stalls=counts[0], dsp_raw_stalls=counts[1])
+    if '-DATTO_RVC' in defines:
+        stats['compressed_retired'] = int(re.search(r'RVC retired=(\d+)', output)[1])
     results[name] = dict(cycles=cycles, retired=retired, **stats,
                          per_mhz=(1e6 if name == 'coremark' else 100e6 / 1757) / cycles)
 report = json.dumps(results, indent=2)

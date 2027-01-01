@@ -56,10 +56,14 @@ object GenerateFazy {
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
       val shared = dspOutputReg && width == 13 && !debugAlignment
+      val compressed = args.lift(8).contains("1")
+      require(!compressed || (shared && !interruptEnable))
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {
           Cells.heldIram(shared) {
-            FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+            Cells.compressed(compressed) {
+              FazySoC(cfg, width, args.lift(3).getOrElse("0").toInt, boundsCheck, timerBits)
+            }
           }
         }
       }

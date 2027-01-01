@@ -1,3 +1,49 @@
+# Atto V7.1.17 · 可选 RV32C 取指与组合展开实验
+
+2026-12-31，实验分支 `exp/atto-v7116-rvc` 基于 `8cdf8cb6`。参考 AsicNano V6.1.4（`8e2236f1`）的半字交错和整数展开。默认关闭。RTL 功能测试通过，27 MHz 静态时序未通过，未上板。V7.1.17 合入源码，默认关闭 RV32C，交付包仅包含通过 27 MHz 检查的默认配置。
+
+| 同机复建 | CPU LUT / MUX / ALU / 合计 | CPU FF | CPU CLS 估算 | 整机 LUT / MUX / ALU / 合计 | 整机 FF | 整机 CLS | Fmax MHz | 27 MHz 建立 / 保持 ns |
+|---|---|---:|---:|---|---:|---:|---:|---:|
+| 默认 | 312 / 80 / 11 / 403 | 13 | 208 | 499 / 138 / 45 / 682 | 142 | 327 | 33.250 | +6.962 / +0.587 |
+| RV32C | 492 / 80 / 12 / 584 | 14 | 314 | 690 / 138 / 46 / 874 | 144 | 430 | 26.827 | −0.119 / +0.558 |
+
+两版均为 8 BSRAM 和 2 个 MULTALU36X18 宏。CPU LUT、FF、ALU 来自综合层次，MUX 按布线网表 MUX2_LUT5/6 统计，CPU CLS 使用 Fazy 的 cls_audit.py 估算，整机 CLS 取 Gowin 布线报告。V7.1.16 历史 Fmax 为 33.320 MHz，本表使用本次复建值。
+
+- 在 4 个 8 位 IRAM bank 上按半字交错，PC=4n+2 时高半字读 n、低半字读 n+1（模 2048）。加载器仍按字访问。下降沿随 RAM CE 同步保持 rvcHalf，避免 heldPc 先于 MEM 写回更新导致交换方向改变。CPU 增加 PC[1]，整机另增 rvcHalf。
+- 组合展开后走现有译码，SHORT_INST 控制顺序 PC 和链接地址加 2 或 4。JALR 保留 bit 0 加法的进位。无解压流水级、DSP 预装或 RF 额外存储。只验证 IRQ 关闭的 RV32IC_Zmmul 整数配置。C.EBREAK 只检查展开，不提供断点或非法指令异常。
+- rvcHalf 和 IRAM DO 同沿、同使能，沿用相同的六组特定多周期终点或途经点，含原有 RF 规则共 13 对。未放宽 IRAM 到寄存器堆读地址和外设控制的半拍约束。27 MHz 有 7 个 setup 违例，3 个 RF ADB、4 个 Timer RESET，hold 违例为 0。最差路径是 ram_ram_3/DO[6] 到 RF ADB[8]，数据延迟 18.575 ns，半拍 18.518 ns，计入时钟偏斜和建立时间后差 0.119 ns。
+- 默认布局/布线 2/2。相同 RTL 的 2/1、2/0、0/2、0/1、1/2 分别为 26.407、25.497、24.955、24.654、26.827 MHz。提前生成 RF 地址为 445 整机 CLS、25.974 MHz，并行判断两半字原生命令为 448 整机 CLS、26.682 MHz，均未采用。
+
+## RTL 验证与代码密度
+
+默认版 24 项和 JTAG 通过。RVC 版通过 rv32uc-rvc（包含 0xFFE 跨 4 KiB 的 32 位 ADDI）、rvc-mixed、45 个 RV32I/Zmmul 镜像、JTAG 和 8 KiB 地址回绕测试。IRAM 独立检查了加载器 2048 写读、4096 个半字地址和 4096 次 CE 保持。原生组排除 ma_data、fence_i、除法和余数指令。测试使用 AsicNano 工作树内的 riscv-tests、编译辅助程序及混合汇编。
+
+| 短测 | 原生 → 压缩 .text 字节 | 压缩退休 / 总退休 | 周期 | 每 MHz | 27 MHz 算术折算 | 默认 / RV32C 各自 Fmax 折算 |
+|---|---|---|---:|---:|---:|---:|
+| CoreMark 1 次 | 8012 → 5742（−28.33%） | 106016 / 250881 | 501762 | 1.992977 | 53.810 | 66.266 / 53.466 |
+| Dhrystone 100 次，DMIPS | 2640 → 1864（−29.39%） | 22107 / 36213 | 72426 | 0.785839 | 21.218 | 26.129 / 21.082 |
+
+两组按相同选项分别编译，原生 bin 的 SHA-256 与仓库固件一致。比较 ELF .text，bin 包含固定数据区偏移。压缩版实测 CPI 均为 2，和默认短测周期数一致。折算不代表实板跑分或 27 MHz 已收敛。
+
+## 实验复现
+
+在 atto 工作树根目录运行。使用本机 Java 17、Gowin Education 1.9.11.03、OSS CAD Suite 的 Icarus 和 Verilator、xPack GCC 15.2 和 LLVM。生成目录须为空。仿真需要 GOWIN_IDE、OSS_CAD_SUITE 及对应 PATH。默认 AsicNano 位置为 `../asic_worktree`，可用 `--asic` 指定。压缩版布线完成后时序审计会返回非零，仍可使用已生成的 RTL 仿真。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.17
+./script/release_fazy/build.ps1 -Version 7.1.17 -Compressed
+$d = 'build/v7117_socdsp0_rv32c_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.17
+python -B tests/jtag/test_sync_ack.py build/v7117_socdsp0_soc
+python -B tests/fazy/atto_rvc.py $d
+python -B tests/fazy/atto_rvc.py $d --native
+python -B tests/jtag/test_sync_ack.py $d
+./script/release_fazy/rvc_firmware.ps1 -Native
+./script/release_fazy/rvc_firmware.ps1
+python -B script/release_fazy/benchmark.py $d --firmware build/rvc_firmware/rv32ic_zmmul
+python -B script/release_fazy/check_serial_timing.py $d
+```
+
 # Atto V7.1.16 支持 Yosys FPGA 综合
 
 基于 `2e697efd` 增加 `-OssCad`。默认配置的三种板级仿真均回读 123，Gowin 复建为 327 CLS、33.320 MHz。详见[综合流程和测试范围](docs/oss_fpga.md)。

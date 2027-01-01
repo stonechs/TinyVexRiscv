@@ -35,10 +35,16 @@ class FazyInstructionRam(hexFile: String) extends Component {
     image(address) = data
   })
   val enable = Mux(io.loaderSelect, io.loaderEnable, io.cpuEnable)
+  // Interleave halfwords as in AsicNano. At PC=4n+2 the lower bank
+  // supplies the first half of row n+1. Loader words stay aligned.
+  val row = io.address(12 downto 2)
+  val upper = !io.loaderSelect && io.address(1)
+  val lowRow = if (Cells.compressed.get) row + upper.asUInt else row
+  val banks = Bits(32 bits)
   for (i <- 0 until 4) {
     val bank = new InstructionBank(image.drop(i).grouped(4).map(_.head).toArray)
     bank.setName(s"ram_ram_$i") // Keep the existing SDC address pin pattern.
-    bank.AD := io.address(12 downto 2).asBits ## B"000"
+    bank.AD := (if (i < 2) lowRow else row).asBits ## B"000"
     bank.DI := io.loaderData(i*8+7 downto i*8).resize(32)
     bank.BLKSEL := 0
     // The loader uses the same physical port and clock as CPU fetch.
@@ -47,9 +53,15 @@ class FazyInstructionRam(hexFile: String) extends Component {
     bank.OCE := True
     bank.WRE := io.loaderSelect && io.loaderEnable && io.loaderWrite
     bank.RESET := io.clearOutput
-    io.cpuData(i*8+7 downto i*8) := bank.DO(7 downto 0)
+    banks(i*8+7 downto i*8) := bank.DO(7 downto 0)
   }
-  io.loaderRead := io.cpuData
+  io.loaderRead := banks
+  if (Cells.compressed.get) {
+    // heldPc advances before MEM writeback. Keep the swap bit with the RAM DO.
+    val falling = ClockDomain.current.copy(config = ClockDomain.current.config.copy(clockEdge = FALLING))
+    val half = falling(RegNextWhen(upper, enable)).setName("rvcHalf")
+    io.cpuData := Mux(half, banks(15 downto 0) ## banks(31 downto 16), banks)
+  } else io.cpuData := banks
 }
 
 // Each product is an unsigned halfword times zero or one. Exactly one

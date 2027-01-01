@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 Atto V7.1.17 可选 RV32C
+
+基于 `8cdf8cb6` 合入 AsicNano 风格半字交错取指与组合展开。默认关闭，默认版 CPU 312 LUT、13 FF，整机 327 CLS、33.250 MHz，交付目录为 `dist/V7.1.17/release/`。选配 `-Compressed` 保持两拍执行，整机 430 CLS、26.827 MHz，未达到 27 MHz，未纳入交付件。未上板。详见[验证记录](../EXPERIMENT.md)。
+
 ## 2026-12-31 Atto V7.1.16 支持 Yosys FPGA 综合
 
 基于 `2e697efd` 增加 `-OssCad`。默认配置的三种板级仿真均回读 123，Gowin 复建为 327 CLS、33.320 MHz。详见[综合流程和测试范围](oss_fpga.md)。

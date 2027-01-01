@@ -74,12 +74,14 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val response = iBusRsp.stages.last.output
       issue.halt setWhen(issue.input.valid && (!issue.output.ready || !iBus.cmd.ready))
       response.ready := iBusRsp.output.ready
-      // Advance the word PC only on a completed EX. The falling-edge
+      // Advance the PC only on a completed EX. The falling-edge
       // instruction port reads it at retirement or while the core is idle.
-      val heldPc = if (Cells.heldIram.get) Reg(UInt(width-2 bits)) init(0) else null
+      val compressed = Cells.compressed.get
+      val align = if (compressed) 1 else 2
+      val heldPc = if (Cells.heldIram.get) Reg(UInt(width-align bits)) init(0) else null
       if (Cells.heldIram.get) {
         iBus.cmd.valid := !decode.arbitration.isStuck && !ClockDomain.current.isResetActive
-        iBus.cmd.pc := (heldPc @@ U"00").resize(32)
+        iBus.cmd.pc := (heldPc @@ U(0, align bits)).resize(32)
         iBusRsp.output.valid := iBus.rsp.valid
         iBusRsp.output.pc := iBus.cmd.pc
       } else {
@@ -88,12 +90,20 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
         iBusRsp.output.valid := response.valid
         iBusRsp.output.pc := response.payload
       }
-      iBusRsp.output.rsp.inst := iBus.rsp.inst
+      if (compressed) {
+        val window = iBus.rsp.inst
+        val short = window(1 downto 0) =/= 3
+        val native = Mux(short, B(0,32 bits), window)
+        val decoder = new FazyRvc(window(15 downto 0), native)
+        iBusRsp.output.rsp.inst := decoder.expanded
+        execute.insert(Cells.SHORT_INST) := short
+      } else iBusRsp.output.rsp.inst := iBus.rsp.inst
       iBusRsp.output.rsp.error := False
+      // Expansion is complete here. SHORT_INST carries the link/step length.
       iBusRsp.output.isRvc := False
 
-      // The word-aligned PC has one carry chain for hold, sequential
-      // fetch and redirects. JALR alone can carry from the low two bits.
+      // The PC chain starts at bit 1 for RV32C, bit 2 otherwise.
+      // Only JALR can carry into it from the discarded low bits.
       decodePrediction.cmd.hadBranch.removeAssignments() := False
       predictionJumpInterface.valid.removeAssignments() := False
       val ex = execute.input(INSTRUCTION)
@@ -165,15 +175,19 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
       val disp = low(1 downto 0)
       val jalrCarry = (rs(1) && disp(1)) || ((rs(1) || disp(1)) && rs(0) && disp(0))
       val sum = UInt(width bits)
-      sum(1 downto 0) := 0
+      sum(align-1 downto 0) := 0
       // Use the spare input of the packed JALR mux for IRQ. Feeding the
       // same half-target to both adder ports shifts it left by one bit.
       // CIN supplies the missing low word-address bit.
-      def carryIn = if (foldIrq) Cells.lut(0xcaca, irqPending && irqJump.payload(2), indirect && jalrCarry, redirect, False)
+      def carryIn = if (compressed) redirect && indirect && rs(0) && disp(0)
+                    else if (foldIrq) Cells.lut(0xcaca, irqPending && irqJump.payload(2), indirect && jalrCarry, redirect, False)
                     else redirect && indirect && jalrCarry
-      (2 until width).foldLeft(carryIn) { (carry, i) =>
+      (align until width).foldLeft(carryIn) { (carry, i) =>
         val cell = new AddSubBit(0)
-        val addOffset = if (foldIrq && i < width - 1) {
+        val addOffset = if (compressed && i <= 2) {
+          val stepBit = if (i == 1) execute.input(Cells.SHORT_INST) else !execute.input(Cells.SHORT_INST)
+          Mux(redirect, offset(i), stepBit)
+        } else if (foldIrq && i < width - 1) {
           if (i == 2) Mux(redirect, offset(i), Mux(irqPending, irqJump.payload(3), fetchPc.inc))
           // redirect ? offset : (irqPending & target), one LUT per bit.
           else Cells.lut(0xb888, offset(i), redirect, irqJump.payload(i+1), irqPending)
@@ -188,7 +202,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
           // On an accepted fetch the same LUT therefore passes the PC.
           val base = Mux(redirect && indirect, rs(i), predictedBase(i))
           cell.I0 := base
-          if (ramBase != null && i < 12) ramBase(i-2) := base
+          if (ramBase != null && i >= 2 && i < 12) ramBase(i-2) := base
         } else if (packedFetch && i >= 3) {
           // Pair the two existing LUTs (EX PC and gated offset) with
           // dedicated muxes. Only an IRQ selects the offset leg on I0.
@@ -216,7 +230,7 @@ class FazyFetch(width: Int, branch: FazyBranch, val interruptEnable: Boolean = f
             heldPc := Mux(execute.arbitration.isValid, sum(width-1 downto 2),
                           irqJump.payload(width-1 downto 2))
           }
-        } else when(execute.arbitration.isFiring) { heldPc := sum(width-1 downto 2) }
+        } else when(execute.arbitration.isFiring) { heldPc := sum(width-1 downto align) }
       }
       execute.insert(branch.BRANCH_CALC) := sum.resize(32)
       predictionJumpInterface.payload.removeAssignments() := sum.resize(32)

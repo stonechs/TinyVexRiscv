@@ -65,6 +65,9 @@ module benchmark_ram_tb;
   end
 
 
+`ifdef ATTO_RVC
+  integer compressedRetired=0;
+`endif
   integer ticks=0, retired=0;
 `ifdef FAZY_MEM_ALU
   integer exValid=0;
@@ -81,6 +84,10 @@ module benchmark_ram_tb;
   always @(posedge clk) if (!rst && !hold && !done) begin
     if (active) begin
       ticks=ticks+1;
+`ifdef ATTO_RVC
+      if (dut.system_cpu.memory_arbitration_isFiring && dut.system_instructionRam_io_cpuData[1:0] != 3)
+        compressedRetired=compressedRetired+1;
+`endif
       if (dut.system_cpu.memory_arbitration_isFiring) retired=retired+1;
 `ifdef FAZY_MEM_ALU
       if (dut.system_cpu.serialStall && dut.system_cpu.memory_arbitration_isValid)
@@ -97,6 +104,9 @@ module benchmark_ram_tb;
     end
     if (dut.system_timerHit && !dut.system_dataMaster_cmd_payload_write && dut.system_regIndex == 6) begin
 `ifdef FAZY_MEM_ALU
+`ifdef ATTO_RVC
+      if (active) $display("RVC retired=%0d",compressedRetired);
+`endif
       if (active) $display("PROFILE ticks=%0d retired=%0d exValid=%0d",ticks,retired,exValid);
 `else
       if (active) $display("PROFILE ticks=%0d retired=%0d raw=%0d dspRaw=%0d",ticks,retired,raw,dspRaw);
@@ -108,16 +118,28 @@ module benchmark_ram_tb;
 `ifdef ATTO_HELD_IRAM
   // Compare the actual RAM outputs at EX and immediately before RF write.
   reg [31:0] issued;
+`ifdef ATTO_RVC
+  reg [31:0] expanded;
+`endif
   always @(negedge clk) if (!rst && !hold && !dut.resetCtrl_systemReset) begin
     if (dut.system_fetchRamEnable && dut.system_iramAddress[12:2] !== dut.system_cpu_iBus_cmd_payload_pc[12:2])
       $fatal(1,"Physical IRAM fetch differs from architectural PC");
     if (dut.system_cpu.execute_arbitration_isValid) begin
-      issued <= dut.system_cpu.execute_INSTRUCTION;
+      issued <= dut.system_instructionRam_io_cpuData;
+`ifdef ATTO_RVC
+      expanded <= dut.system_cpu.execute_INSTRUCTION;
+      if (dut.system_fetchRamEnable ||
+          (dut.system_instructionRam_io_cpuData[1:0] == 3 && dut.system_instructionRam_io_cpuData !== dut.system_cpu.execute_INSTRUCTION))
+`else
       if (dut.system_fetchRamEnable || dut.system_instructionRam_io_cpuData !== dut.system_cpu.execute_INSTRUCTION)
+`endif
         $fatal(1,"IRAM changed during EX");
     end
     if (dut.system_cpu.memory_arbitration_isValid &&
         (dut.system_instructionRam_io_cpuData !== issued ||
+`ifdef ATTO_RVC
+         dut.system_cpu.memory_INSTRUCTION !== expanded ||
+`endif
          dut.system_fetchRamEnable !== dut.system_cpu.memory_arbitration_isFiring))
       $fatal(1,"IRAM lifetime or read enable mismatch at writeback");
   end

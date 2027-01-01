@@ -30,6 +30,8 @@ private object Cells {
   val explicitMux2 = ScopeProperty(true)
   val sharedAdd = ScopeProperty(false)
   val heldIram = ScopeProperty(false)
+  val compressed = ScopeProperty(false)
+  object SHORT_INST extends Stageable(Bool())
   def preloadWidth = 17
   def rfSecondAddress(di: Bits) = Mux(di(2), di(19 downto 15), di(24 downto 20))
   def encodeWord(di: Bits) = di(31 downto 7) ## di(6) ## di(4) ## di(2) ## (di(5) ^ di(3))
@@ -185,8 +187,9 @@ class FazySrc(pcWidth: Int) extends SrcPlugin(executeInsertion = true) {
       val a = insert(SRC1)
       // Scope the temporary to the low slice so SpinalHDL can inline it.
       locally {
+        val step = if (Cells.compressed.get) Mux(input(Cells.SHORT_INST), B(2,32 bits), B(4,32 bits)) else B(4,32 bits)
         val lower = input(RS1) |
-             Mux(s1 === Src1CtrlEnum.PC_INCREMENT, B(4,32 bits), B(0,32 bits)) |
+             Mux(s1 === Src1CtrlEnum.PC_INCREMENT, step, B(0,32 bits)) |
              Mux(s1 === Src1CtrlEnum.IMU, imm.u, B(0,32 bits))
         // Split only the inputs, never the carry chain. In particular the
         // low PC and U-immediate can still carry into the relocated bits.
@@ -470,7 +473,7 @@ class FazyMul(shift: FazyShift, val dspOutputReg: Boolean) extends Plugin[VexRis
             val invertOrLogic = sub || (input(USE_LOGIC) && !mul && !active)
             for (i <- 0 until 32) {
               val alt = input(LOGIC_DATA)(i)
-              if (i >= 2 && i <= 10) {
+              if ((i >= 2 || (Cells.compressed.get && i == 1)) && i <= 10) {
                 // Link and AUIPC use PC regardless of the ALU operation.
                 // Keep one local LUT5 for the two ALU results, then select
                 // PC once without duplicating it across a LUT6 pair.
