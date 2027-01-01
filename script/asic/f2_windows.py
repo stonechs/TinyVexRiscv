@@ -139,12 +139,14 @@ def synthesize(m,net,root,inside,leaves,v,d,y,omit):
             yield trial
 
 
-def cascade(m,net):
+def cascade(m,net,*,focus=None):
     score=rank(m,net)
     while True:
         v,d,y=m.evaluate(net)
         omit=drivers(m,net)
         for root,inside,leaves in windows(m,net,3):
+            if focus is not None and root not in focus:
+                continue
             if root in omit:
                 continue
             for tmp in synthesize(m,net,root,inside,leaves,v,d,y,omit):
