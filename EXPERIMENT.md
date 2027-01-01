@@ -1,3 +1,64 @@
+# AsicNano V6.1.5 F2 自动识别取指地址假路径
+
+2027-01-01，实验分支 `exp/asic615-sat`，基于 `exp/asic615-phase` 的 `f418810d`。使用 V6.1.5 PC13 RVC、无 IRQ 的正式 F2.v。Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。目标是在原有 268 / 414 CLS 布局上检查 25 MHz。
+
+**本轮最高通过 23.75 MHz，25 MHz 未通过。** 上轮最高通过 22 MHz。沿用上轮 `--skip-pc-setup` 诊断条件，未改 RTL、PLL 或正式分支。没有下载到板卡或重新测量跑分和 ASIC。
+
+## 方法
+
+[生成器](script/asic/rvc_sat_sta.py)读取布线网表中实际的 LUT 真值表、专用 MUX 和 ALU 模式 2。以四块 IRAM 的 44 个有效地址位及 12 个 PC D 为观测点，保留使能逻辑。寄存器和存储器输出自由取值，不依赖指令白名单。用两位分别表示一根线能否为 0 和能否为 1。在候选输入上同时允许两值，向下游传播不确定性。只要 Z3 能找到一个启用的地址位可能有两种取值，就保留检查。对已选集合逐项加入候选，再从下游去掉冗余引脚，最后重新联合证明。候选顺序可能影响所选集合，没有求全局最小解。
+
+[时序入口](script/asic/rvc_phase_sta.py)只对证明通过的输入生成限定起点、经过引脚和终点的 `set_false_path -setup`。不放宽保持、读地址、发射或 PC 使能。网表变化后重新提取和证明，布线后重新生成并核对 SDC、实际生效的规则、网表与位置。证明失败或求解超时会终止本次构建。物理位置锁只用于同布局比较，更新 RTL 时要提供对应的参考构建。
+
+四种模式依次扩展候选。`mux` 只看状态位到地址之间的专用 MUX。`all` 加入 LUT 输入。`feedback` 再加入读响应标记和数据 RAM，数据 RAM 新例外只到 PC D，原有 DMEM 到 IRAM 的最大延迟保持不变。`full` 还考虑写回、计时器与 GPIO 的上升沿寄存器。表中引脚数为删去冗余后的 SDC 经过点数，非路径数。
+
+## 固定布局结果
+
+每组均为 CPU / 整机 268 / 414 CLS，429 / 659 LUT，50 / 178 FF，32 / 67 ALU，99 / 123 MUX，560 / 849 LUT+ALU+MUX，0 / 0 DSP，2 / 8 BSRAM。CPU 独占 237 CLS，另有 31 个共享位置。逻辑位置与 RAM 位置固定，每个配置重新布线。各组 VO 去掉注释后均与正式版相同。差异包含重新布线的影响。
+
+| 25 MHz 方案 | 经过点 / 候选 | route | 报告 Fmax MHz | sys_clk 最差 ns | RF 20 ns 裕量 ns | 建立 / 保持违例端点 |
+|---|---:|---:|---:|---:|---:|---:|
+| 上轮对照 | 0 | 1 | 22.237 | −2.484 | −0.407 | 25 / 0 |
+| mux | 3 / 145 | 1 | 22.864 | −1.868 | +0.267 | 14 / 0 |
+| all | 7 / 332 | 1 | 23.302 | −1.472 | −0.432 | 14 / 0 |
+| all | 7 / 332 | 2 | 23.743 | −1.059 | +0.821 | 14 / 0 |
+| feedback | 18 / 428 | 1 | 23.665 | −1.241 | +0.125 | 12 / 0 |
+| feedback | 18 / 428 | 2 | 23.692 | −1.145 | +0.821 | 11 / 0 |
+| full | 34 / 505 | 1 | 23.673 | −1.221 | −0.411 | 11 / 0 |
+| full | 34 / 505 | 2 | 23.692 | −1.145 | +0.821 | 11 / 0 |
+
+`all` 在两种布线策略下改用 `--route-maxfan 12` 均未改善结果。24 MHz 下，`all` 的两种策略分别有 4、5 个建立违例，`feedback` 有 9、3 个，`full` 有 1、3 个。`full` route 1 的摘要为 24.013 MHz，详细首条裕量 +0.012 ns，但 sys_clk 最差为 −0.057 ns。以下取 Gowin HTML 的 Fmax、时序报告高扇出表的 sys_clk 最差裕量及报告总违例数，以建立和保持均为零作为通过条件。
+
+| feedback，route 2 目标 MHz | 报告 Fmax MHz | sys_clk 最差 ns | RF 20 ns 裕量 ns | 建立 / 保持违例端点 |
+|---|---:|---:|---:|---:|
+| 23 | 24.571 | +0.201 | +0.944 | 0 / 0 |
+| 23.5 | 24.571 | +0.072 | +0.972 | 0 / 0 |
+| **23.75** | **24.571** | **+0.010** | **+0.950** | **0 / 0** |
+| 24 | 24.571 | −0.167 | +0.972 | 3 / 0 |
+| 25 | 23.692 | −1.145 | +0.821 | 11 / 0 |
+
+推荐保留 `feedback` 作为实验对照。23.75 MHz 重建后 SDC、联合证明、去注释后的 VO 和 SDF 与初测一致。摘要 24.571 MHz 不能代替目标频率下的实际验收。
+
+## 剩余路径和证明边界
+
+25 MHz 下 `feedback` route 2 首条为 state[5] 经 PC 重定向控制、useA、ALU 和 lowRow 到 bank 1 AD[13]，数据延迟 21.079 ns。route 1 首条从 state[0] 经 useA 到 AD[11]。不能把 useA 整体豁免。对 `JALR x0, 0(x1)`、x1 为 0x3FE 的网表取值检查发现，EX 到 MEM 时若 useA 仍为旧值，已启用的 AD[11] 从正确的 1 变为 0。这是组合依赖反例，不能证明报告中的某次实际延迟或边沿极性会在实板出现。
+
+SAT 证明覆盖所建模的组合逻辑及同时放宽的引脚，其他路径和使能要按时稳定。上一轮 IRAM DO、PC[1] 到下次地址的整组建立豁免仍是独立假设，不在新增 SAT 证明之内。未在全部工作模式下证明这一假设，未做动态门延迟仿真。板载 27 MHz 不满足时序。
+
+## 复现和验证
+
+在本工作树使用正式版构建及其 audit 目录作为只读参考。新构建目录不能已存在。选项 `--probe` 只用于采集超频失败数据，省略后会拒绝任何违例。已有输出可加 `--verify-only`。去掉 `--sat` 和模式名即可复现上轮对照。
+
+```powershell
+$ref = '../../asic_worktree/build/asic_v615_rvc_f2_soc'
+python -B script/asic/rvc_phase_sta.py $ref build/base25 --mhz 25 --lock --skip-pc-setup --probe
+python -B script/asic/rvc_phase_sta.py $ref build/confirm2375 --mhz 23.75 --route 2 --sat feedback --lock --skip-pc-setup
+python -B script/asic/rvc_phase_sta.py $ref build/full25r1 --mhz 25 --route 1 --sat full --lock --skip-pc-setup --probe
+python -B tests/asic/rvc_sat_sta_test.py build/confirm2375 build/full25r1
+```
+
+[回归脚本](tests/asic/rvc_sat_sta_test.py)独立重放联合证明，修改网表中的一个实例名后重新发现引脚，并验证 JALR 的真实依赖。23、23.5 和 23.75 MHz 通过严格重建，25 MHz 的 `full` route 1 严格检查按预期返回失败。各次构建的 `proof/pins.json`、`proof/joint.smt2`、`rtl/murax_tangnano4k_jtag.sdc`、`audit/data.csv` 及 `impl/pnr` 保留在本地 build 目录。未合入或推送。
+
 # AsicNano V6.1.5 F2 取指时序实验
 
 2027-01-01 01:26（本机时间），实验分支 `exp/asic615-phase`，基于 AsicNano 的 `c092d9184ca75e5419d44ba8fe28c5bac8d9f6fe`。硬件来自 `asic-v6.1.5`，PC13，压缩指令开启，IRQ 关闭。Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。
