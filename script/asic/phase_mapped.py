@@ -11,7 +11,7 @@ from rvc_dc_proof import yosys
 from phase_table import EVENT
 
 
-def observe(base,out,full=False,width=73):
+def observe(base,out,full=False,width=73,*,rf_effects=False):
     out.mkdir(parents=True,exist_ok=False)
     v,pc,g,users=cone(base)
     keys=sorted(users)
@@ -21,12 +21,30 @@ def observe(base,out,full=False,width=73):
             'murax/resetCtrl_systemReset':"1'b0",'loader_status[4]':"1'b0",pc:'half'}
     leaves.update({w:f'phase[{i}]' for i,w in enumerate(v.q)})
     leaves.update({f'system_instructionRam_io_loaderRead[{i}]':f'banks[{i}]' for i in range(32)})
+    changed = {}
+    if rf_effects:
+        # After issue the RAMs retain their read value until the next issue.
+        # A changed address permits any new value, even at x0.
+        for kind, ports in v.cells.values():
+            if kind != 'SDPB':
+                continue
+            ids = [keys.index(q) for q in bits(ports['ADB']) if q in users]
+            assert len(ids) == 5
+            condition = '('+' | '.join(f'flips[{i}]' for i in ids)+')'
+            for q in bits(ports['DO']):
+                assert q not in changed and q not in leaves
+                changed[q] = condition
+        assert len(changed) == 64
     @lru_cache(None)
     def pair(w):
         # Only perturb external fanout. Internal selector sharing remains intact.
         if w in leaves: return (leaves[w],)*2
         if w not in v.logic:
             leaves[w]=f'other[{len(leaves)}]'
+            if w in changed:
+                alt = f'other[{len(leaves)}]'
+                leaves['alternate/'+w] = alt
+                return leaves[w], f'({changed[w]} ? {alt} : {leaves[w]})'
             return (leaves[w],)*2
         n,p,t=v.logic[w]
         parents=[pair(x) for x in p]
@@ -72,6 +90,13 @@ def observe(base,out,full=False,width=73):
                 b,_=pair(p['WRE'])
                 for x,y in map(pair,bits(p['DI'])):
                     if x!=y: obs[role].append(f'({a} && {b} && ({x}^{y}))')
+    if rf_effects:
+        # Use original state transition for the independent reachability proof.
+        state = {p['Q']:p for k,p in v.cells.values() if k == 'DFFCE' and p['Q'] in v.q}
+        next_bits = [f"({pair(state[q]['CE'])[0]} ? {pair(state[q]['D'])[0]} : phase[{i}])"
+                     for i,q in enumerate(v.q)]
+        wires.append('wire [5:0] phase_next = {' + ','.join(reversed(next_bits)) + '};')
+        obs['read'] = []
     for key,terms in obs.items():
         wires.append('wire '+key+'_diff = '+(' || '.join(terms) or "1'b0")+';')
     top=f"""module check(input [{len(leaves)}:0] other, input [{width-1}:0] flips,input [31:0] banks,

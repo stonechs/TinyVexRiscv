@@ -99,6 +99,8 @@ class Observer:
                 args=(r,(bias>>i)&1,carry)
                 a[self.ports['other'][q]]=tmp.lut(0x96,args)
                 carry=tmp.lut(0xe8,args)
+        if hasattr(self,'engine'):
+            return self.engine.run(self.b,tmp,a)
         for w,t,p in self.order:
             a[w]=tmp.lut(t,tuple(a[q] for q in p))
         @lru_cache(None)

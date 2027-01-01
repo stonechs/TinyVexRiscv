@@ -59,10 +59,12 @@ def immediate(b):
         return b.lut(t,tuple(map(fn,p)))
     return [fn('murax/system_cpu/c4_o'+str(i)) for i in [40,41,42,43,44,*range(17,24)]+[23]*20]
 
-def project(out,mode,imm_fn=immediate,operand_bits=None,*,witness_limit=None):
+def project(out,mode,imm_fn=immediate,operand_bits=None,*,witness_limit=None,order=None,engine=None):
     names=json.loads((out/'names.json').read_text())
     b=Diagram()
     ob=Observer(out,b,None)
+    if engine:
+        ob.engine = engine(ob)
     width=len(names)
     imm=imm_fn(b)
     sources=operand_bits or [list(range(i,i+32)) for i in [12,44,76]]
@@ -144,7 +146,10 @@ def project(out,mode,imm_fn=immediate,operand_bits=None,*,witness_limit=None):
         with (out/(key+'.csv')).open('w',newline='') as f:
             wr=csv.writer(f,lineterminator='\n')
             wr.writerow(['index','name','dc_words','witnesses','ID','EX','ITER','MEM','REDIRECT','BOOT'])
-            for i,name in enumerate(names):
+            indices = list(range(width)) if order is None or key == 'single' else order
+            assert sorted(indices) == list(range(width))
+            for i in indices:
+                name = names[i]
                 one=f'(= flips {vec(1<<i)})'
                 if key=='single':
                     care,n=solve(one,0)

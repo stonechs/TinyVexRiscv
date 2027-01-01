@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 无关项 A～F
+
+`exp/asic614-dc8` 从 `a41d9d1f` 开展[分步实验](asic_reports/asic_v6.1.4_dc8.md)。A 保留全编码检查，167 LUT。B 起限定 PC13、RVC 开、IRQ 关的支持编码，未支持的 DIV 存在行为差异。F2 译码 158 LUT、读地址 8 级、CPU / 整机 429 / 659 LUT、268 / 414 CLS，RF25 裕量 +0.094 ns，整机 Fmax 20.136 MHz。七份独立布线通过 SAT、功能和跑分，三库 GE 见[实测表](asic_reports/asic_v6.1.4_dc8.csv)。未做物理调优、未上板或合入。
+
 ## 2026-12-31 AsicNano V6.1.4 读地址限制为 8 级
 
 `exp/asic614-joint8` 从 `2ea8692c` 开展 [keep 与 D6 联合实验](asic_reports/asic_v6.1.4_joint8.md)。27 份新布线通过功能仿真和 SAT。单独折叠高半字时 RF25 超时 1.397 ns。推荐 c20，译码 170 → 169 LUT，读地址 9 → 8 级，CPU / 整机 440 / 670 LUT、277 / 422 CLS，RF25 裕量 +1.290 ns，整机 Fmax 18.684 MHz。跑分周期不变，三库 GE 见[实测表](asic_reports/asic_v6.1.4_joint8.csv)。未调物理布局、未上板、未合入正式分支。
