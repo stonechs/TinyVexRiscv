@@ -21,7 +21,7 @@
 
 </details>
 
-ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**AsicNano RVI 在该库中面积最小**，SAED32 和 Nangate45 下则是 SERV RVI 最小。三库及展开 RF 后的数据见第 3.1 节。FPGA 采用 Gowin 独立综合结果。Cortex-M 的厂商数据另列于第 5 节。
+总览图和表格均采用通用映射。ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**AsicNano RVI 在该库中面积最小**，SAED32 和 Nangate45 下则是 SERV RVI 最小。三库及展开 RF 后的数据见第 3.1 节。另见 [V6.1.8 面积优化对照](#v618-area)。FPGA 采用 Gowin 独立综合结果。Cortex-M 的厂商数据另列于第 5 节。
 
 2027-01-01 · AsicNano V6.1.8（`b71bfab3`）· PC13，无中断。本文将独立 CPU 综合、正式 SoC 实现和 Arm 厂商参考值分开列出。GE 表示以各库最小二输入与非门归一化的等效门数，RF 表示整数寄存器堆。
 
@@ -31,7 +31,8 @@ ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**As
 
 - **跑相同的 RV32I Dhrystone 二进制时，Micro 最快。** Micro、AsicNano RVI、QERV RVI、SERV RVI 的 100 次迭代分别消耗 69,719、73,826、646,392、2,068,000 个周期。AsicNano 比 Micro 多用 5.9% 的周期，同频吞吐为 QERV 的 8.76 倍、SERV 的 28.01 倍。
 - **本地测试的 RISC-V 核中，AsicNano 的 CoreMark 同频吞吐最高。** 它有多周期硬件乘法，达到 1.427352 CoreMark/MHz，约为 Micro 的 2.31 倍、QERV RVI 的 16.46 倍。这里同时包含指令集和生成代码的差异，不能把增益全部归给流水线。
-- **最小面积取决于 RF 的实现。** SAED32 独立 CPU 综合中，RF 单列时 SERV RVI 最小，1,507 GE，较 AsicNano RVI 少 69 GE。RF 展开时 QERV RVI 最小，10,170 GE。Gowin 独立综合中，SERV RVI 的 LUT 最少（208），AsicNano RVI 的 FF 最少（49）。
+- **最小面积取决于 RF 的实现。** 在 SAED32 通用映射下，RF 单列时 SERV RVI 最小，1,507 GE，较 AsicNano RVI 少 69 GE。RF 展开时 QERV RVI 最小，10,170 GE。Gowin 独立综合中，SERV RVI 的 LUT 最少（208），AsicNano RVI 的 FF 最少（49）。
+- **AsicNano 专用映射的收益取决于 RF 口径。** RF 单列时，三套库的 RVI 和 RVC 均节省 3.5%～9.9%。RF 展开后，SAED32 的 RVI 反而增加 11 GE。七组 CPU 的排名仍按通用映射计算。
 - **开启 RVC 后，SERV 和 QERV 的 CoreMark 代码缩小 29.69%。** 两个核分别增加 259、284 LUT 和 585、641 SAED32 GE（RF 单列）。两项跑分都因额外取指而略降，详见第 3.4 节。
 
 ## 1. 测试配置
@@ -89,18 +90,35 @@ SERV 和 QERV 均使用 [`serv_rf_top`](https://github.com/olofk/serv/blob/1.4.0
 
 以 SAED32 为例，AsicNano RVI 的逻辑 GE 比 Micro 少 66.0%，比 QERV RVI 少 16.9%，比 SERV RVI 多 4.6%。展开 RF 后，比 Micro 少 23.0%，比 QERV RVI 多 11.0%，比 SERV RVI 多 9.5%。只看压缩配置时，AsicNano C2 的逻辑 GE 在三种库中均最少，展开 RF 后则都高于 SERV 和 QERV。
 
+<a id="v618-area"></a>
+
 #### V6.1.8 独立 CPU 面积优化对照
 
-2027-01-01 复测，PC13、无中断。每格为 **RF 单列 / RF 展开**，单位为 GE。七核对比图统一采用通用映射。下表在相同的 `qcore` 接口、RTL 和工艺库下，单独测量 AsicNano 专用映射的收益。
+2027-01-01 复测，PC13、无中断。每行固定指令集、RTL、`qcore` 总线接口和工艺库。两组面积均按 **RF 单列 / RF 展开** 排列，单位为 GE。变化率按取整前的 GE 计算，负值表示节省。这里仅比较标准单元综合结果，未做驱动修复或布局布线。
 
-| 工艺库 | 配置 | 通用映射 | 开启面积优化 | RF 单列降幅 |
-|---|---|---:|---:|---:|
-| SKY130 HD | RVI | 1,715 / 15,613 | 1,654 / 15,430 | 3.5% |
-| SKY130 HD | RVC（C2） | 2,077 / 16,097 | 1,943 / 15,891 | 6.5% |
-| Nangate45 | RVI | 1,743 / 15,397 | 1,578 / 15,181 | 9.5% |
-| Nangate45 | RVC（C2） | 2,043 / 15,492 | 1,870 / 15,262 | 8.5% |
+| 工艺库 | 配置 | 通用映射 | 专用映射 | RF 单列变化 | RF 展开变化 |
+|---|---|---:|---:|---:|---:|
+| SKY130 HD | RVI | 1,715 / 15,613 | 1,654 / 15,430 | -3.5% | -1.2% |
+| SKY130 HD | RVC（C2） | 2,077 / 16,097 | 1,943 / 15,891 | -6.5% | -1.3% |
+| Nangate45 | RVI | 1,743 / 15,397 | 1,578 / 15,181 | -9.5% | -1.4% |
+| Nangate45 | RVC（C2） | 2,043 / 15,492 | 1,870 / 15,262 | -8.5% | -1.5% |
+| SAED32 RVT SS | RVI | 1,576 / 11,289 | 1,442 / 11,300 | -8.5% | +0.1% |
+| SAED32 RVT SS | RVC（C2） | 1,876 / 11,832 | 1,690 / 11,472 | -9.9% | -3.0% |
 
-通用映射使用 Yosys 默认 ABC 流程。开启优化时，两种模式都复用项目的 [C2-GE 映射策略](../script/asic/nangate45.py)，将 32 位加减器绑定到库内全加器，SKY130 HD 使用 `k5_area_full`，Nangate45 使用 `k4_depth_full`。RVI 仍关闭压缩指令。全加器通过单比特 SAT 验证，两种 RF 配置均通过 ABC 组合等价检查。数据取自标准单元映射后，未做驱动修复或布局布线。降幅按未取整面积计算。
+通用映射使用 Yosys 默认 ABC 流程。专用映射复用项目的 [C2-GE 策略](../script/asic/nangate45.py)，将 32 位加减器绑定到库内全加器，同时调整 ABC 映射参数。SKY130 HD 和 SAED32 使用 `k5_area_full`，Nangate45 使用 `k4_depth_full`。RVI 全程关闭压缩指令。
+
+##### SAED32 的额外优化 E_post
+
+`E_post` 在映射后运行 ABC 的 `mfsmap`。本轮只在 SAED32 RVT SS 上测试。下表每行固定一种 RF 实现，粗体标出该行最小面积，单位为 GE。
+
+| 配置 | RF | 通用映射 | 通用映射 + E_post | 专用映射 | 专用映射 + E_post |
+|---|---|---:|---:|---:|---:|
+| RVI | 单列 | 1,576 | 1,516 | 1,442 | **1,425** |
+| RVI | 展开 | 11,289 | **11,230** | 11,300 | 11,273 |
+| RVC（C2） | 单列 | 1,876 | 1,795 | 1,690 | **1,636** |
+| RVC（C2） | 展开 | 11,832 | 11,674 | 11,472 | **11,421** |
+
+**RF 单列时**，在专用映射上追加 `E_post`，RVI 再节省 17 GE，RVC 再节省 54 GE。**RF 展开时**，RVI 的最小值来自通用映射加 `E_post`（11,230 GE），RVC 的最小值来自专用映射加 `E_post`（11,421 GE）。这些结果仅反映独立 CPU 的面积，本轮未重测时序或跑分。
 
 ### 3.2 独立 CPU 资源与同频跑分
 
@@ -138,7 +156,7 @@ AsicNano 的读数据通路使用 Gowin 专用 MUX。直接把数据接到独立
 | QERV（RV32I） | 0.0457 | 0.0085 | 0.0464 | 0.0312 |
 | QERV（RV32IC） | 0.0335 | 0.0079 | 0.0330 | 0.0151 |
 
-GE 效率均按 SAED32 计算。百 LUT 指标没有对 FF、ALU、BSRAM 加权，适合查找 LUT 受限时的候选方案。
+GE 效率均按 SAED32 通用映射计算。百 LUT 指标没有对 FF、ALU、BSRAM 加权，适合查找 LUT 受限时的候选方案。
 
 ### 3.4 开启 RVC 的增量成本
 
@@ -219,7 +237,16 @@ V6.1.8 独立 FPGA 复测在项目根目录运行以下命令。两组分别将�
 ./script/fpga/extract_decode.ps1 -GenerateOnly -OutputDirectory build/standalone618/rvc
 ```
 
-独立 ASIC 复测使用同一份 `raw/` 输入和原实验 `cell/<工艺>/<模式>/` 的 `top.v`、`map.ys`。优化组在执行 `yosys -Q -s map.ys` 前使用 `nangate45.recipe(tech, "c2-ge", "default")` 选择脚本并调用 `ge_map.configure(..., fa=True)`。本地测量结果保存在 `build/standalone618/area/<工艺>/<模式>/{base,ge}/result.json`。
+独立 ASIC 复测使用同一份 `raw/` 输入和原实验 `cell/<工艺>/<模式>/` 的 `top.v`、`map.ys`。在执行 `yosys -Q -s map.ys` 前，按下表选择 [ABC 脚本](../script/asic/nangate45.py)和[全加器绑定选项](../script/asic/ge_map.py)。
+
+| 本地目录 | 映射配置 | `recipe` 的 source / profile | 显式绑定全加器 |
+|---|---|---|---|
+| `base` | 通用 | 直接使用 Yosys 默认 ABC 脚本 | 否 |
+| `ge` | 专用 | `c2-ge` / `default` | 是 |
+| `post` | 通用 + E_post | `rtl` / `E_post` | 否 |
+| `ge_post` | 专用 + E_post | `c2-ge` / `E_post` | 是 |
+
+本地结果位于 `build/standalone618/area/<工艺>/<模式>/<配置>/result.json`，汇总见 `build/standalone618/summary.csv`，核验记录见 `build/standalone618/audit.log`。16 组配置各检查 RF 单列、展开两种网表，32 次 ABC 组合等价检查全部通过。8 组专用映射均通过单比特全加器 SAT 验证。核验时单独确认加减器的 32 个显式绑定实例，ABC 在其他逻辑中额外选用的全加器也计入面积。
 
 原对比测试使用本地独立目录 `D:\2026work\Vex\experiments\compare618`。下列命令在该目录执行，依赖已生成的 Micro RTL、本地 SERV 1.4.0 源码、AsicNano 正式构建和本机工具链。辅助脚本与日志保留在实验目录，本文未将其安装到正式构建流程。
 
