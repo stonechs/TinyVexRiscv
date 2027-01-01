@@ -1,6 +1,6 @@
 # Atto V7.1.18
 
-**中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
+**中文** · [English](README.en.md) · [验证报告](EXPERIMENT.md) · [架构决策](docs/decisions.md) · [GitHub Release V7.1.18](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.18)
 
 Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令依次占用执行级（EX）和访存写回级（MEM）各一拍，前一条退出 MEM 时，下一条才能进入 EX。整数加减、乘法和移位共用**一个物理 DSP 块**。指令 RAM 保持当前指令，Decode 直接向 EX 和 MEM 提供组合译码结果。DSP 仅在 EX 推进时更新，CPU 使用 **13 个逻辑 FF**。
 
@@ -10,7 +10,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，RTL 仿真短测为 **53.81 CoreMark、21.22 DMIPS**。本版尚未上板验证。
 
-已发布的 V7.1.7 附件 · **[下载完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.zip)** · [FPGA 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/SHA256SUMS.txt)
+V7.1.18 默认版（RV32I + Zmmul） · **[下载完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [FPGA 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
 
 ## 选择适合的分支
 
@@ -120,7 +120,9 @@ V7.1.15 的可选中断版保留下降沿取指、DSP 零预装和两拍执行�
 
 ### 使用打包工程
 
-使用本地交付件 `dist/V7.1.18/release/AttoV7.1.18.zip`，按 `SHA256SUMS.txt` 核对文件。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。工程内的 README 说明了如何加载固件并读取结果。
+下载 [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)，用同一版本的 [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt) 校验。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。随包 README 说明了固件加载和结果读取方法。
+
+发布的 ZIP 和独立位流均关闭 RV32C 和中断。如需 b300 压缩指令支持，请从 [atto-v7.1.18 源码](https://github.com/stonechs/TinyVexRiscv/tree/atto-v7.1.18) 构建并追加 `-Compressed`。参见[联合译码分析与真值表](docs/atto_rvc_dc/window_native.md)。
 
 ### 从源码构建
 

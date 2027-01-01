@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-01 Atto V7.1.18 交付件发布
+
+已在既有标签 `atto-v7.1.18`（`4f255be2`）发布[默认版工程、位流与 SHA-256 清单](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.18)，中英文 README 已更新下载入口。默认关闭 RV32C 和中断。三个附件从 GitHub 下载后与本地逐字节一致。Gowin Education 1.9.11.03 解压重建为 327 整机 CLS、33.250 MHz，建立与保持违例均为 0，位流仅创建时间注释不同。未上板。
+
 ## 2027-01-01 Atto V7.1.18 原生指令逐编码复核
 
 [原生联合表](atto_rvc_dc/window_native.md)通过 SAT 与决策图覆盖 R01…R41，333 组细化为 382 组，新增 15,639,781 个编码与控制位组合。三种输入域的最小输入数均未降低。保留旧表与原生 Y，未改 RTL。

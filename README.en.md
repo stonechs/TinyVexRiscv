@@ -1,6 +1,6 @@
 # Atto V7.1.18
 
-[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
+[中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.18](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.18)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. The CPU uses **13 fabric FFs**. Decode feeds EX and MEM directly from the held instruction RAM output. The DSP captures arithmetic results only when EX advances.
 
@@ -10,7 +10,7 @@ Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution 
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
-Published V7.1.7 assets · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/AttoV7.1.7.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.7/SHA256SUMS.txt)
+V7.1.18 default build (RV32I + Zmmul) · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
 
 ## Choosing a branch
 
@@ -120,7 +120,9 @@ The default build passed 24 directed tests, including 224 checks of the held opc
 
 ### Using the packaged project
 
-Use the local `dist/V7.1.18/release/AttoV7.1.18.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Download [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip) and verify it against [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt). Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+
+Both the ZIP and the standalone bitstream have RV32C and interrupts disabled. For b300 compressed instruction support, build [atto-v7.1.18 from source](https://github.com/stonechs/TinyVexRiscv/tree/atto-v7.1.18) with `-Compressed`. See the [joint decode analysis and truth tables](docs/atto_rvc_dc/window_native.md).
 
 ### Building from source
 
