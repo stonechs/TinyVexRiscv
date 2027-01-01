@@ -14,6 +14,7 @@ from phase_mapped import observe
 from rtl_d_mapped import aliases, audit, mapped, verify
 from rvc_d6 import build_d2
 from word_route import PNR, run
+import rvc_phase_sta as phase
 
 
 def build(work, dest, gowin):
@@ -51,13 +52,21 @@ def build(work, dest, gowin):
     stages.mkdir(parents=True)
     emit(m, net, stages/'f2_decoder.v')
     mapped(m, net, stages/'f2.v')
-    run(ref, dest, stages/'f2.v', gowin=gowin, design='F2.v')
-    audit(dest, ref)
+    # Recreate the reference placement from this build. No saved experiment
+    # directory or prior version is needed to generate or verify exceptions.
+    guide = work/'f2_guide'
+    run(ref, guide, stages/'f2.v', gowin=gowin, design='F2.v')
+    audit(guide, ref)
+    phase.run(guide, dest, 23.75, True, gowin, True, 'feedback', route=2)
+
+    def timing():
+        phase.verify(guide, dest, 23.75, True, True, False, 'feedback')
+
     view = dest/'audit'
     ports = physical(view)
     assert sorted(sum(ports, [])) == sorted(rf)
     prove_export(m, net, view, stages/'f2_decoder.v')
-    row = verify(m, view, net, model, strict=False)
+    row = verify(m, view, net, model, strict=False, timing=timing)
     row[0] = 'f2'
     assert row[1] == 158 and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
     with (dest/'routed.csv').open('w', newline='') as f:
@@ -72,7 +81,7 @@ def build(work, dest, gowin):
     boundary = dict(inputs=m.keys, outputs=m.o, consumers=m.u, rf=m.rf)
     manifest = dict(f2=dict(luts=row[1], aliases=shared, ports=ports, d2=seed['d2'],
                             profile='PC13 RVC Zmmul, IRQ off, supported encodings only',
-                            asic='c2-ge'))
+                            asic='c2-ge', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
     (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))
     (inter/'manifest.json').write_text(json.dumps(manifest, indent=2))
     print('F2 verified', dict(zip(HEADER, row)), flush=True)

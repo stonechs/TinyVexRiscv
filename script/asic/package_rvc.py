@@ -39,6 +39,10 @@ def assets(build):
     board = dict(common)
     for name in ('MuraxV4.8.44.gprj', 'build_gowin.tcl', PIN+'cst', PIN+'sdc'):
         board[name] = (build/name).read_bytes()
+    if manifest['f2'].get('sat') != 'feedback' or manifest['f2'].get('timing_mhz') != 23.75:
+        raise ValueError('Expected the SAT feedback timing profile')
+    for name in ('proof/pins.json', 'proof/joint.smt2'):
+        board[name] = (build/name).read_bytes()
     board['MuraxV4.fs'] = (build/'impl/pnr/MuraxV4.fs').read_bytes()
     sources = dict(common)
     for src in build.glob('MuraxJtag.v*'):
@@ -60,7 +64,10 @@ def assets(build):
 PC13, RV32IC + Zmmul, interrupts off. Gowin GW1NSR-LV4CQN48PC6/I5.
 Only the supported instructions in the PC13 RVC profile are verified.
 Unsupported encodings such as DIV can differ from the original RTL.
-Timing was checked at 16 MHz with a 20 ns RF address budget.
+Timing was checked at 23.75 MHz with a 20 ns RF address budget.
+The SAT feedback proof covers the new setup exceptions through selected pins.
+It assumes the separate next-fetch setup exception used in the phase study.
+The summary Fmax does not guarantee closure at 24 MHz or above.
 The board PLL still runs at 27 MHz. This build is not qualified at 27 MHz.
 The recorded whole-system Fmax is {row['fmax']} MHz.
 """

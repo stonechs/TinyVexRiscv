@@ -1,20 +1,20 @@
-# AsicNano V6.1.5
+# AsicNano V6.1.6
 
 ![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_resources.svg)
 
 *V6.0.41 默认 CPU 配置，压缩指令和中断关闭。等效门数不含寄存器堆。*
 
-![AsicNano V6.1.5 压缩模式 CPU。Nangate45 1,825 GE、SAED32 1,644 GE、SKY130 HD 1,882 GE。FPGA 使用 429 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.5_rvc_resources.svg)
+![AsicNano V6.1.6 压缩模式 CPU。Nangate45 1,825 GE、SAED32 1,644 GE、SKY130 HD 1,882 GE。FPGA 使用 429 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.6_rvc_resources.svg)
 
-*V6.1.5 压缩模式，开启 RV32C，关闭中断。FPGA 采用 F2，ASIC 采用 C2，等效门数不含寄存器堆。*
+*V6.1.6 压缩模式，开启 RV32C，关闭中断。FPGA 采用 F2，ASIC 采用 C2，等效门数不含寄存器堆。*
 
-[中间 Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.5.md)
+[中间 Verilog](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.6/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.6.md)
 
 ## Gowin 压缩版构建
 
-执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 F2，完整译码占 **158 LUT**，CPU / 整机占 **429 / 659 LUT**、268 / 414 CLS。输出目录为 `build/asic_v615_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
+执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 F2，完整译码占 **158 LUT**，CPU / 整机占 **429 / 659 LUT**、268 / 414 CLS。输出目录为 `build/asic_v616_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
 
-**时序按 16 MHz 验收，整机 Fmax 为 20.136 MHz。** 板载 PLL 仍为 27 MHz，当前设计未达到该频率。Verilog 包含独立译码模块、各阶段中间文件和实际送入 Gowin 的 `F2.v`。
+**压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要显示 24.571 MHz，24 MHz 复测仍有建立违例。板载 PLL 仍为 27 MHz，未上板。详见[时序验证](docs/asic_reports/asic_v6.1.6.md)。
 
 ## V6.0.41 参考配置
 
@@ -81,11 +81,12 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 
 ### 开启 RV32C
 
-资源列按 **CPU / 整机** 排列，均关闭中断。六个版本均使用 2 / 8 个 BSRAM 和 **0 / 0 个 DSP Core**。CPU CLS 包含与外设共享的位置，MUX 统计专用选择器。Fmax 取 Gowin 在 16 MHz 约束下的整机布线后静态时序报告。
+资源列按 **CPU / 整机** 排列，均关闭中断。七个版本均使用 2 / 8 个 BSRAM 和 **0 / 0 个 DSP Core**。CPU CLS 包含与外设共享的位置，MUX 统计专用选择器。Fmax 取 Gowin 的整机布线后静态时序报告。V6.1.6 采用 23.75 MHz 约束，之前各行采用 16 MHz 约束。
 
 | 版本 | CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax（MHz） |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **20.136** |
+| **[V6.1.6 F2](docs/asic_reports/asic_v6.1.6.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **24.571** |
+| [V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 20.136 |
 | [V6.1.4 D6](docs/asic_reports/asic_v6.1.4.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
 | [V6.1.3 D6](docs/asic_reports/asic_v6.1.3.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
 | [V6.1.2 E](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 276 / 427 | 476 / 715 | 50 / 178 | 32 / 67 | 99 / 123 | 607 / 905 | 17.239 |
@@ -218,7 +219,7 @@ python -B script/asic/nangate45.py build/asic_v6041_soc --tech sky130
 ./script/asic/build.ps1 -OssCad -CompressedEnable
 ```
 
-两条命令分别在 `build/asic_v615_oss_synth/fpga` 和 `build/asic_v615_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
+两条命令分别在 `build/asic_v616_oss_synth/fpga` 和 `build/asic_v616_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
 
 加 `-OssRoute` 后运行 nextpnr，按 27 MHz 检查时序再打包。**两个配置目前均未通过时序**，命令会返回错误并停止生成位流。上方下载包由 Gowin 构建。详见[验证报告](docs/asic_reports/asic_v6.1.4.md)。
 

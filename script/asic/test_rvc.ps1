@@ -1,4 +1,4 @@
-# Run from a worktree with the raw PC13 builds, routed 16 MHz netlist and ISA images.
+# Run from a worktree with the raw PC13 builds, routed netlist and ISA images.
 param(
   [switch]$RvcLegacyE,
   [switch]$RvcLegacyD6,

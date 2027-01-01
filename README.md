@@ -1,28 +1,28 @@
-# AsicNano V6.1.5
+# AsicNano V6.1.6
 
 ![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_resources.svg)
 
 *V6.0.41 default CPU with compression and interrupts disabled. Gate counts exclude the register file.*
 
-![AsicNano V6.1.5 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 429 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.5_rvc_resources.svg)
+![AsicNano V6.1.6 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 429 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.6_rvc_resources.svg)
 
-*V6.1.5 CPU with RV32C enabled and interrupts disabled. FPGA uses F2. ASIC uses C2 and excludes the register file from gate counts.*
+*V6.1.6 CPU with RV32C enabled and interrupts disabled. FPGA uses F2. ASIC uses C2 and excludes the register file from gate counts.*
 
-[Intermediate Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.5.md)
+[Intermediate Verilog](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.6/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.6.md)
 
 ## Gowin RVC build
 
-RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 F2 build with interrupts disabled. The decoder uses **158 LUTs**. The CPU / SoC use **429 / 659 LUTs** and 268 / 414 CLS. Output goes to `build/asic_v615_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
+RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 F2 build with interrupts disabled. The decoder uses **158 LUTs**. The CPU / SoC use **429 / 659 LUTs** and 268 / 414 CLS. Output goes to `build/asic_v616_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
 
 F2 rechecks a saved decoder against the new D2 consumers. Only supported instruction encodings and reachable pipeline states are covered. Unsupported encodings such as DIV may differ. Use `-RvcLegacyD6` for the previous D6 flow or `-RvcLegacyE` for E.
 
 **ASIC area** uses the hierarchical C2 RTL with library full adders and SAT-based mapping. The SAED32 result is **1644 GE for the CPU and 3113 GE for the SoC** with the register file accounted for separately. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md).
 
 ```powershell
-python -B script/asic/nangate45.py build/asic_v615_rvc_f2_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v616_rvc_f2_soc --tech saed32
 ```
 
-**Timing** was checked at 16 MHz. SoC Fmax is 20.136 MHz. The 27 MHz board PLL exceeds this limit. The Verilog archive includes the standalone decoder, the C2, C4 and D2 sources and the exact `F2.v` used by Gowin.
+**The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 24.571 MHz, but the 24 MHz run still has setup violations. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.6.md).
 
 ## V6.0.41 reference configuration
 
@@ -89,11 +89,12 @@ For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, 
 
 ### RV32C enabled
 
-Each resource column shows **CPU / SoC** with interrupts disabled. All six builds use 2 / 8 BSRAM blocks and **0 / 0 DSP cores**. CPU CLS includes locations shared with peripherals. MUX counts dedicated multiplexers. Fmax comes from Gowin post-route timing analysis of the full SoC under 16 MHz constraints.
+Each resource column shows **CPU / SoC** with interrupts disabled. All seven builds use 2 / 8 BSRAM blocks and **0 / 0 DSP cores**. CPU CLS includes locations shared with peripherals. MUX counts dedicated multiplexers. Fmax comes from Gowin post-route timing analysis of the full SoC. V6.1.6 uses a 23.75 MHz constraint. Earlier rows use 16 MHz.
 
 | Version | CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **20.136** |
+| **[V6.1.6 F2](docs/asic_reports/asic_v6.1.6.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **24.571** |
+| [V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 20.136 |
 | [V6.1.4 D6](docs/asic_reports/asic_v6.1.4.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
 | [V6.1.3 D6](docs/asic_reports/asic_v6.1.3.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
 | [V6.1.2 E](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 276 / 427 | 476 / 715 | 50 / 178 | 32 / 67 | 99 / 123 | 607 / 905 | 17.239 |
@@ -231,7 +232,7 @@ Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflo
 ./script/asic/build.ps1 -OssCad -CompressedEnable
 ```
 
-These commands generate `synth.json` and `gate.v` under `build/asic_v615_oss_synth/fpga` and `build/asic_v615_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
+These commands generate `synth.json` and `gate.v` under `build/asic_v616_oss_synth/fpga` and `build/asic_v616_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
 
 Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
 

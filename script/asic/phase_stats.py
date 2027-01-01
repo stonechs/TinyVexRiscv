@@ -9,7 +9,7 @@ import re
 import sys
 from state6_timing import Net,PNR,CPU,RF,SDC,RF25,check,bits
 
-def stats(d):
+def stats(d, *, timing=None):
     v=Net((d/PNR/'MuraxV4.vo').read_text())
     pc,=[p['Q'] for n,(k,p) in v.cells.items() if n.startswith(CPU+'FazyFetch_base_1_') and k.startswith('DFF')]
     banks={f'system_instructionRam_io_loaderRead[{i}]' for i in range(32)}|{pc}
@@ -53,9 +53,14 @@ def stats(d):
     assert 'no model found: SUCCESS' in (d/'phase.log').read_text()
     with redirect_stdout(io.StringIO()):
         try:
-            check(d,16,'rvc',True)
+            if timing is None:
+                check(d,16,'rvc',True)
+            else:
+                timing()
             status='pass'
         except ValueError as exc:
+            if timing is not None:
+                raise
             status=str(exc).split(':')[0]
     all_lut=num(r'(\d+) LUT,')
     alu=num(r'(\d+) ALU,')

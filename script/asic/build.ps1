@@ -127,7 +127,11 @@ if ($rvcMapped) {
   New-Item -ItemType Directory "$out/firmware" | Out-Null
   Copy-Item "$root/src/firmware/fazy/boot.hex" "$out/firmware/"
   Write-Output "RVC $stage build: $out"
-  Write-Warning 'RVC STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
+  if ($RvcLegacyD6) {
+    Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
+  } else {
+    Write-Warning 'F2 STA checks 23.75 MHz with a 20 ns RF budget and the next-fetch setup exception. Board PLL remains 27 MHz.'
+  }
   if (!$SkipArea) {
     & python -B "$PSScriptRoot/nangate45.py" $out
     if ($LASTEXITCODE) { throw "FPGA build completed. Retry area only: python -B script/asic/nangate45.py $out" }

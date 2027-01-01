@@ -49,6 +49,15 @@ def check(dist, gowin, prim):
     with (board/'rebuild.log').open('w') as f:
         subprocess.run([gowin,'build_gowin.tcl'],cwd=board,stdout=f,stderr=subprocess.STDOUT,check=True)
     assert (board/PNR/'MuraxV4.fs').stat().st_size
+    report = (board/PNR/'MuraxV4.tr').read_text()
+    for kind in ('Setup', 'Hold'):
+        assert int(re.search(rf'<Numbers of {kind} Violated Endpoints>:(\d+)',report)[1]) == 0
+    assert re.search(r'sys_clk\s+23\.750\(MHz\)',report)
+    for line in (board/'rtl/murax_tangnano4k_jtag.sdc').read_text().splitlines():
+        if line.startswith(('create_clock ', 'set_')):
+            assert re.search(r'Actived\s+' + re.escape(line) + r'\s*$', report, re.M), line
+    proof = subprocess.check_output(['z3', 'proof/joint.smt2'],cwd=board,env=env(),text=True)
+    assert proof.strip() == 'unsat'
     vo = normalized(board/PNR/'MuraxV4.vo')
     assert vo == normalized(BUILD/PNR/'MuraxV4.vo')
     print('PASS release rebuild, normalized VO SHA256',hashlib.sha256(vo.encode()).hexdigest())

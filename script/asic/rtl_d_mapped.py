@@ -40,7 +40,7 @@ def mapped(m,net,dest):
         assert text.count(lit(old))==1
     dest.write_text(text)
 
-def verify(m,d,net,model=Path('build/mapped/mapped.v'),*,strict=True):
+def verify(m,d,net,model=Path('build/mapped/mapped.v'),*,strict=True,timing=None):
     v,pc,g,u=cone(d)
     shared=aliases(m,net)
     names=[shared.get(w,w) for w in m.o]
@@ -76,13 +76,13 @@ def verify(m,d,net,model=Path('build/mapped/mapped.v'),*,strict=True):
         assert [fn(w,h) for w in names]==m.evaluate(net)[2]
     prove(m.ref,model,d,'symbolic',len(m.o),shared)
     (d/'phase.log').write_bytes((d/'sat.log').read_bytes())
-    row=stats(d)
+    row=stats(d, timing=timing)
     row[0]=d.parent.name
     assert row[1]==len(g)
     print(*row,flush=True)
     with (d.parent/'metrics.csv').open('w',newline='') as f:
         csv.writer(f).writerow(row)
-    if strict:check(d,16,'rvc',True)
+    if strict and timing is None:check(d,16,'rvc',True)
     return row
 
 def route(key):
