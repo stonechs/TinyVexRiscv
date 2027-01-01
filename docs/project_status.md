@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 多级 BDD + SAT 实验
+
+实验分支 `exp/asic614-bdd` 基于 `cdf74390`，硬件对照为 `8e2236f1`。[逐步实验报告](asic_reports/asic_v6.1.4_bdd.md)记录以 BDD 计算节点关心集、SAT 合成局部替代的 A～H 流程。G 的 CPU / 整机为 476 / 720 LUT、309 / 450 CLS，译码 211 LUT，Fmax 16.102 MHz。对照 C2 的 233 LUT 与 D6 的 170 LUT。已完成 9 组布线、三库共 27 组面积评估、编辑回放和等价验证。当前保留 D6 默认构建，未合入正式分支。
+
 ## 2026-12-31 AsicNano V6.1.4 通用译码实验
 
 本地实验分支 `exp/asic614-unified` 基于 `8e2236f1`。[A～H 流程及逐步测量](asic_reports/asic_v6.1.4_unified.md)覆盖 10 组 Gowin 布线和三库 GE。A、G、G+、D6 译码分别为 233、337、222、170 LUT。38 项功能仿真通过，四组布线网表跑分相同。独立 ASIC 入口复现 A、G、G+ 的九份报告。建议保留现有 D6，未变更默认构建。所有版本的全局 Fmax 均未达到 25 MHz。

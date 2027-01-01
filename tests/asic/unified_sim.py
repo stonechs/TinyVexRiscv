@@ -7,6 +7,7 @@ r=Path.cwd().resolve()
 args = argparse.ArgumentParser(description=__doc__)
 args.add_argument('--fast', type=Path, help='Vendor simulation library with indexed LUT simulation')
 args.add_argument('--out', type=Path, default=Path('build/unified_sim'))
+args.add_argument('--bench-all', action='store_true', help='Benchmark each specified VO with --fast')
 args.add_argument('--stages', nargs='+', default='A split exact C D E F G reuse D6'.split())
 opt = args.parse_args()
 t = opt.out.resolve()
@@ -73,7 +74,7 @@ for stage in opt.stages:
     if stage != 'D6':
         test(stage, False)
     test(stage, True)
-    if fast and stage in ('A', 'G', 'reuse', 'D6'):
+    if fast and (opt.bench_all or stage in ('A', 'G', 'reuse', 'D6')):
         benchrun(stage)
         for name, expected in [('o3_coremark', 700598), ('o3_dhrystone_100', 73826)]:
             if result[stage][name]['cycles'] != expected:
