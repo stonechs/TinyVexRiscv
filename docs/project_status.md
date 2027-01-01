@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-01 Atto V7.1.18 可切换 RV32C 展开
+
+默认交付仍为 327 整机 CLS、33.250 MHz。启用 `-Compressed` 默认选 b300，430 → 416 整机 CLS，26.827 → 27.060 MHz。使用 `-RvcOptimize 0` 恢复 V7.1.17 可读实现及原有 27 MHz 建立违例。两种实现均通过 RTL 功能回归。默认 ZIP 已校验并重建，未上板。见[构建命令、资源和无关项限制](../EXPERIMENT.md)。
+
 ## 2026-12-31 Atto V7.1.17 可选 RV32C
 
 基于 `8cdf8cb6` 合入 AsicNano 风格半字交错取指与组合展开。默认关闭，默认版 CPU 312 LUT、13 FF，整机 327 CLS、33.250 MHz，交付目录为 `dist/V7.1.17/release/`。选配 `-Compressed` 保持两拍执行，整机 430 CLS、26.827 MHz，未达到 27 MHz，未纳入交付件。未上板。详见[验证记录](../EXPERIMENT.md)。

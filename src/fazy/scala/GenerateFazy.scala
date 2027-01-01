@@ -23,6 +23,13 @@ object GenerateFazy {
       case "0" => false
       case value => throw new IllegalArgumentException(s"ExplicitMux2 must be 0 or 1, got $value")
     }
+    val compressed = args.lift(8).contains("1")
+    // Independent of RV32C enable. Zero keeps the readable FazyRvc expansion.
+    val rvcOptimize = args.lift(9).getOrElse("1") match {
+      case "1" => true
+      case "0" => false
+      case value => throw new IllegalArgumentException(s"RvcOptimize must be 0 or 1, got $value")
+    }
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
       val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
@@ -56,7 +63,6 @@ object GenerateFazy {
       }
       val timerBits = args.lift(6).getOrElse("32").toInt
       val shared = dspOutputReg && width == 13 && !debugAlignment
-      val compressed = args.lift(8).contains("1")
       require(!compressed || (shared && !interruptEnable))
       val soc = Cells.explicitMux2(explicitMux2) {
         Cells.sharedAdd(shared) {
@@ -69,6 +75,9 @@ object GenerateFazy {
       }
       soc.setDefinitionName("MuraxJtag")
       soc
+    }
+    if (compressed && rvcOptimize) {
+      FazyRvcB300.install(java.nio.file.Paths.get(sys.env("VEX_OUT"), "MuraxJtag.v"))
     }
   }
 }

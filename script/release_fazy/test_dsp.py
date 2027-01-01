@@ -10,7 +10,7 @@ from release_v4820.test import env, ide, suite
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--rtl', type=Path)
-parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17'), default='7.1.17')
+parser.add_argument('--version', choices=('5.0.12', '5.0.13', '5.0.14', '5.0.15', '5.0.16', '5.0.17', '5.0.18', '5.0.19', '5.0.20', '5.0.21', '5.0.22', '5.0.23', '5.0.24', '5.0.25', '5.0.26', '5.0.27', '5.0.28', '5.0.29', '5.0.30', '5.0.31', '5.0.32', '5.0.33', '5.0.34', '5.0.35', '5.0.36', '7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17','7.1.18'), default='7.1.18')
 parser.add_argument('--dsp-output-reg', type=int, choices=(0, 1), default=1)
 parser.add_argument('--bounds-check', type=int, choices=(0, 1))
 parser.add_argument('--interrupt-enable', type=int, choices=(0, 1))
@@ -19,8 +19,8 @@ parser.add_argument('--explicit-mux2', type=int, choices=(0, 1), default=1)
 args = parser.parse_args()
 build_number = args.version.replace('.', '')
 # Keep Fazy arithmetic coverage but use Atto's non-overlapping pipeline.
-atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17')
-if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17'):
+atto_serial = args.version in ('7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17','7.1.18')
+if args.version in ('7.1.0', '7.1.1', '7.1.2', '7.1.3', '7.1.4', '7.1.5', '7.1.6', '7.1.7', '7.1.8', '7.1.9', '7.1.10','7.1.11','7.1.12','7.1.13','7.1.14','7.1.15','7.1.16','7.1.17','7.1.18'):
     args.version = '5.0.36'
 version = args.version.replace('.', '')
 # V5.0.31 restores the pipelined RAW interlock and V5.0.29 test profile.
@@ -54,7 +54,7 @@ build = f'v{build_number}{suffix}_soc'
 rtl = (args.rtl or root / 'build' / build / 'MuraxJtag.v').resolve()
 out = rtl.parent / 'dsp_test' if args.rtl else root / 'build' / (build + '_dsp_test')
 out.mkdir(parents=True, exist_ok=True)
-held_iram = atto_serial and mode and (not irq or build_number in ('7115', '7116','7117'))
+held_iram = atto_serial and mode and (not irq or build_number in ('7115', '7116','7117','7118'))
 # Allow an explicitly supplied buffered IRQ reference for comparisons.
 if args.rtl and irq and 'exPcParity' in rtl.read_text():
     held_iram = False
@@ -167,7 +167,7 @@ if shared_loader:
 if irq and version == '5036':
     cases.extend([('irq_reset_tb', 'fazy/v5027_irq_reset_tb.v'),
                   ('irq_target_tb', 'fazy/held_irq_target_tb.v' if held_iram else 'fazy/irq_target_tb.v')])
-    if build_number in ('7115', '7116','7117'):
+    if build_number in ('7115', '7116','7117','7118'):
         cases.append(('atto_irq_soc_tb', 'fazy/atto_irq_soc_tb.v'))
 if dual_mac and mode:
     cases.append(('quad18_edges_tb', 'fazy/quad18_edges_tb.v'))

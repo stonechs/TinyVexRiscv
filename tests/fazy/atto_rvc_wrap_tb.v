@@ -14,6 +14,9 @@ module rvc_wrap_tb;
   endtask
   integer index=0;
   reg link=0;
+  time nop_time;
+  always @(negedge clk) if (!reset && index==3 && dut.system_cpu.lastStageRegFileWrite_valid!==0)
+    $fatal(1,"C.NOP RF write");
   always @(negedge clk) if (!reset && dut.system_cpu.lastStageRegFileWrite_valid) begin
     if (dut.system_cpu.lastStageRegFileWrite_payload_address!==1 ||
         dut.system_cpu.lastStageRegFileWrite_payload_data!==32'h2000)
@@ -24,11 +27,22 @@ module rvc_wrap_tb;
     case (index)
       0: if (dut.system_cpu.execute_PC!==0) $fatal(1,"reset PC");
       1: if (dut.system_cpu.execute_PC!==32'h1ffe) $fatal(1,"negative JAL");
-      2: if (dut.system_cpu.execute_PC!==4 || !link) $fatal(1,"C.JAL wrap");
+      2: begin
+        if (dut.system_cpu.execute_PC!==4 || !link) $fatal(1,"C.JAL wrap");
+        if (dut.system_cpu.dBus_cmd_valid!==0 || dut.system_cpu.execute_REGFILE_WRITE_VALID!==0)
+          $fatal(1,"C.NOP side effect");
+        nop_time=$time;
+      end
       3: begin
+        if ($time-nop_time!=40) $fatal(1,"C.NOP did not take two cycles");
+`ifdef EBREAK_DC
+        if (dut.system_cpu.execute_PC!==6) $fatal(1,"C.NOP step");
+        $display("PASS JAL -2, C.JAL wrap, 32-bit link, C.NOP (EBREAK output X)");
+`else
         if (dut.system_cpu.execute_PC!==6 ||
             dut.system_cpu.execute_INSTRUCTION!==32'h00100073) $fatal(1,"C.EBREAK");
         $display("PASS JAL -2, C.JAL wrap, 32-bit link, C.NOP, C.EBREAK expansion");
+`endif
         $finish;
       end
     endcase

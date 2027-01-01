@@ -1,3 +1,25 @@
+# Atto V7.1.18 · 可选 RV32C 展开逻辑
+
+2027-01-01，基于 V7.1.17（a821b140）合入 [b300 面积版](docs/atto_rvc_dc/bdd3.md)。默认交付仍关闭 RV32C。启用压缩指令后，`RvcOptimize` 默认取 1。取 0 可直接使用原来的 [FazyRvc.scala](src/fazy/scala/FazyRvc.scala)。[FazyRvcB300.scala](src/fazy/scala/FazyRvcB300.scala) 独立存放化简结果，在 SpinalHDL 生成 Verilog 后替换展开字的唯一驱动，综合器消除未使用的参考逻辑。选择发生在生成期，无运行时选择器。修改参考译码或总线后需重新验证两种实现。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.18
+./script/release_fazy/build.ps1 -Version 7.1.18 -Compressed
+./script/release_fazy/build.ps1 -Version 7.1.18 -Compressed -RvcOptimize 0
+```
+
+| 配置 | CPU LUT / MUX / ALU / 合计 | CPU FF | CPU CLS 估算 | 整机 LUT / MUX / ALU / 合计 | 整机 FF | 整机 CLS | Fmax MHz | 27 MHz 建立 / 保持 ns |
+|---|---|---:|---:|---|---:|---:|---:|---|
+| 默认 | 312 / 80 / 11 / 403 | 13 | 208 | 499 / 138 / 45 / 682 | 142 | 327 | 33.250 | +6.962 / +0.587 |
+| RV32C 可读版（0） | 492 / 80 / 12 / 584 | 14 | 314 | 690 / 138 / 46 / 874 | 144 | 430 | 26.827 | −0.119 / +0.558 |
+| RV32C b300（1） | 458 / 80 / 12 / 550 | 14 | 294 | 657 / 138 / 46 / 841 | 144 | 416 | 27.060 | +0.041 / +0.709 |
+
+三者均用 8 BSRAM、1 DSP block。两种 RV32C 使用相同的 13 对时序约束。可读版 RTL 与 V7.1.17 一致，复现 7 条建立违例，构建脚本会返回失败。b300 与实验版 RTL、SDC 逐行一致，独立真值表 Gowin LUT 从 137 降至 120，整机少 14 CLS（3.26%）。最差建立路径终点为定时器 counter_24 的 RESET，余量仅 41 ps。
+
+- 适用范围沿用[无关项验证](docs/atto_rvc_dc/bdd3.md)的 65,536 个半字仿真和掩码 SAT 检查。C.NOP 顺序前进 2 字节，无写回和访存。20,692 个全 X 编码可能有副作用，例如 C.EBREAK 可展开为 0x000000E7 并跳转、写回。C.LWSP 使用 size=11，当前总线按整字处理，换总线时需复核。
+- 正式工作树回归通过默认版 24 项定向测试、JTAG，b300 的 3 个压缩及混合程序、45 个原生程序和 JTAG，可读版的 2 个程序。默认及 b300 各自固件的 CoreMark 1 次、Dhrystone 100 次仿真分别为 501762、72426 周期。未上板。
+- 默认交付件位于 `dist/V7.1.18/release/`。内外 SHA256 校验通过，解压重建的位流除创建时间外一致，7 对时序约束检查通过。
+
 # Atto V7.1.17 · 可选 RV32C 取指与组合展开实验
 
 2026-12-31，实验分支 `exp/atto-v7116-rvc` 基于 `8cdf8cb6`。参考 AsicNano V6.1.4（`8e2236f1`）的半字交错和整数展开。默认关闭。RTL 功能测试通过，27 MHz 静态时序未通过，未上板。V7.1.17 合入源码，默认关闭 RV32C，交付包仅包含通过 27 MHz 检查的默认配置。

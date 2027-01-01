@@ -13,6 +13,8 @@ args.add_argument('design', type=Path)
 args.add_argument('--asic', type=Path, default=Path('../asic_worktree'))
 args.add_argument('--native', action='store_true')
 opts = args.parse_args()
+rtl = opts.design.resolve()/'MuraxJtag.v'
+b300 = 'module RvcCut(' in rtl.read_text()
 sys.path.insert(0, str(opts.asic/'tests/asic/isa'))
 import build_tests as tools
 
@@ -46,10 +48,12 @@ else:
     assert re.search(r'^\s*ffe:\s+00158593',source.with_suffix('.lst').read_text(),re.M)
     tools.compile_case(opts.asic/'tests/asic/isa/rvc_mixed.S','rvc-mixed',compressed=True)
     names=['rv32uc-rvc','rvc-mixed']
+    if b300:
+        tools.compile_case(Path(__file__).with_name('rvc_dc.S'), 'rvc_dc', compressed=True)
+        names.append('rvc_dc')
 
 work=out/('native' if opts.native else 'compressed')
 work.mkdir(exist_ok=True)
-rtl=opts.design.resolve()/'MuraxJtag.v'
 lib=Path(os.environ['GOWIN_IDE'])/'simlib/gw1n/prim_sim.v'
 shutil.copy2(str(rtl)+'_toplevel_system_cpu_RegFilePlugin_regFile.bin',work)
 with (work/'images.hex').open('w') as f:
@@ -70,6 +74,6 @@ print('PASS',len(names),'images')
 if not opts.native:
     for case in ('iram', 'wrap'):
         tb = Path(__file__).with_name(f'atto_rvc_{case}_tb.v').resolve()
-        subprocess.run(['iverilog', '-g2012', '-DSYNTHESIS', '-s', f'rvc_{case}_tb',
+        subprocess.run(['iverilog', '-g2012', '-DSYNTHESIS', *(['-DEBREAK_DC'] if b300 else []), '-s', f'rvc_{case}_tb',
                         '-o', f'{case}.vvp', rtl, lib, tb], cwd=work, check=True)
         subprocess.run(['vvp', f'{case}.vvp'], cwd=work, check=True)

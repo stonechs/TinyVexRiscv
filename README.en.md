@@ -1,12 +1,12 @@
-# Atto V7.1.17
+# Atto V7.1.18
 
 [中文](README.md) · **English** · [Verification report](EXPERIMENT.md) · [Design decisions](docs/decisions.md) · [GitHub Release V7.1.7](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.7)
 
 Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution (EX) and memory access with writeback (MEM), issuing one ordinary instruction every two cycles. Addition, subtraction, multiplication and shifts share **one physical DSP block**. The CPU uses **13 fabric FFs**. Decode feeds EX and MEM directly from the held instruction RAM output. The DSP captures arithmetic results only when EX advances.
 
-**Optional RV32C** is off by default. Add `-Compressed` to the default build with interrupts disabled for interleaved halfword fetch and combinational expansion. RTL simulations passed. This configuration uses 430 SoC CLS and reaches 26.827 MHz. It fails the 27 MHz timing check and is excluded from the default package. See the [validation report](EXPERIMENT.md).
+**Optional RV32C** remains off by default. With interrupts disabled, add `-Compressed` to use b300 by default (`-RvcOptimize 1`, 416 SoC CLS, 27.060 MHz). Add `-RvcOptimize 0` for the readable expansion (430 SoC CLS, 26.827 MHz, fails 27 MHz timing). b300 preserves C.NOP. Unconstrained encodings such as C.EBREAK may jump or write a register. See the [validation report](EXPERIMENT.md).
 
-![Atto V7.1.17 default build. The CPU uses 312 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 327 CLS and reaches 33.250 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.17_resources.svg)
+![Atto V7.1.18 default build. The CPU uses 312 LUTs, 13 FFs, 11 ALUs and 2 DSP macros. The SoC uses 327 CLS and reaches 33.250 MHz. Short simulations yield 1.992977 CoreMark/MHz and 0.785839 DMIPS/MHz.](docs/atto_reports/atto_v7.1.18_resources.svg)
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
@@ -29,7 +29,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | LUT | FF | ALU | DSP primitives | SoC CLS | Fmax (MHz) |
 |---|---:|---:|---:|---|---:|---:|
-| [atto V7.1.17](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.250** |
+| [atto V7.1.18](EXPERIMENT.md) | 312 | **13** | **11** | 2 × MULTALU36X18 | **327** | **33.250** |
 | [fazy V5.0.36](docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 418 | 29.431 |
 | [AsicNano V6.0.24](https://github.com/stonechs/TinyVexRiscv/blob/7e0f742588e69849993e27f65523b7f280d7cb9b/docs/asic_reports/asic_v6.0.24.md) | **270** | 55 | 32 | **0** | 353 | 25.028 |
 | [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/V4.8.62/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 549 | 27.007 |
@@ -38,7 +38,7 @@ All rows use the default Tang Nano 4K configuration. The timing constraint is 25
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| atto V7.1.17 | 1.992977 | 0.785839 | 53.81 | 21.22 |
+| atto V7.1.18 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 | fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
 | AsicNano V6.0.24 | 1.090980 | 0.770927 | 29.46† | 20.82† |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
@@ -75,7 +75,8 @@ The two `MULTALU36X18` macros occupy halves A and B of `DSP_R19[3]`. LUT+MUX+ALU
 | V7.1.14 | 33.320 | 7.025 | 0.587 |
 | V7.1.15 | 33.320 | 7.025 | 0.587 |
 | V7.1.16 | 33.320 | 7.025 | 0.587 |
-| **V7.1.17** | **33.250** | **6.962** | **0.587** |
+| V7.1.17 | 33.250 | 6.962 | 0.587 |
+| **V7.1.18** | **33.250** | **6.962** | **0.587** |
 
 V7.1.15 keeps falling-edge fetch, zero DSP preload and two-cycle execution with external interrupts enabled. The CPU and GPIO share a two-stage synchronizer. Default resource use, timing and benchmark results match V7.1.14.
 
@@ -119,34 +120,34 @@ The default build passed 24 directed tests, including 224 checks of the held opc
 
 ### Using the packaged project
 
-Use the local `dist/V7.1.17/release/AttoV7.1.17.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Use the local `dist/V7.1.18/release/AttoV7.1.18.zip` archive and verify it against `SHA256SUMS.txt`. Extract it and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
 
 ### Building from source
 
-Use the `atto-v7.1.17` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
+Use the `atto-v7.1.18` source tag and follow the [environment notes](docs/environment.md) to set up Java 17, sbt 1.6.0, SpinalHDL 1.13.0, Gowin Education 1.9.11.03 and OSS CAD Suite. Run PowerShell from the worktree root. The `-Version` argument selects the build profile and output directory. Git determines the source revision.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.17 -Gowin (Get-Command gw_sh.exe).Source
-$d = 'build/v7117_socdsp0_soc'
-python -B script/release_fazy/test_dsp.py --version 7.1.17
+./script/release_fazy/build.ps1 -Version 7.1.18 -Gowin (Get-Command gw_sh.exe).Source
+$d = 'build/v7118_socdsp0_soc'
+python -B script/release_fazy/test_dsp.py --version 7.1.18
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
-python -B script/release_fazy/package_atto.py --version 7.1.17
+python -B script/release_fazy/package_atto.py --version 7.1.18
 ```
 
-The default build goes to `build/v7117_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.17/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
+The default build goes to `build/v7118_socdsp0_soc/` and writes scores to `bench/results.json` inside it. Packaging writes release assets to `dist/V7.1.18/release/`. The build script refuses to overwrite an existing `impl/` directory. Use a fresh worktree for a rebuild.
 
-For the optional IRQ build, add `-InterruptEnable 1` to the build command and `--interrupt-enable 1` to the directed tests. Use `build/v7117_socdsp0_irq_soc/` for that build. The packaged default has interrupts disabled. Install a handler at `0x20` that returns with `MRET`. The boot image has no handler. Hold the request until acknowledged and clear it before returning. Short pulses can be missed and a sustained level causes re-entry.
+For the optional IRQ build, add `-InterruptEnable 1` to the build command and `--interrupt-enable 1` to the directed tests. Use `build/v7118_socdsp0_irq_soc/` for that build. The packaged default has interrupts disabled. Install a handler at `0x20` that returns with `MRET`. The boot image has no handler. Hold the request until acknowledged and clear it before returning. Short pulses can be missed and a sustained level causes re-entry.
 
 ### Yosys FPGA synthesis
 
 Run the following command from this branch with the usual Scala toolchain, Python 3 and OSS CAD Suite. Set `OSS_CAD_SUITE` to the suite directory if Yosys is outside `PATH`.
 
 ```powershell
-./script/release_fazy/build.ps1 -Version 7.1.17 -OssCad
+./script/release_fazy/build.ps1 -Version 7.1.18 -OssCad
 ```
 
-The build writes `synth.json`, `gate.v` and `yosys.log` to `build/v7117_socdsp0_soc_oss/`. It stops after synthesis. Omit `-OssCad` for Gowin place and route and bitstream generation. Thanks to [@tansiret](https://github.com/tansiret) for proposing the open-source FPGA flow in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). See the [simulation commands and results](docs/oss_fpga.md).
+The build writes `synth.json`, `gate.v` and `yosys.log` to `build/v7118_socdsp0_soc_oss/`. It stops after synthesis. Omit `-OssCad` for Gowin place and route and bitstream generation. Thanks to [@tansiret](https://github.com/tansiret) for proposing the open-source FPGA flow in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). See the [simulation commands and results](docs/oss_fpga.md).
 
 ## Source and history
 
