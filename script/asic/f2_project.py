@@ -63,12 +63,12 @@ class Projection:
         return projections
 
 
-def analyze(m,net):
+def analyze(m,net,out=BASE):
     _,_,y=m.evaluate(net)
     b=m.b
     p=Projection(b)
     result={}
-    with (BASE/'supports.csv').open('w',newline='') as f:
+    with (out/'supports.csv').open('w',newline='') as f:
         wr=csv.writer(f)
         wr.writerow(['port','name','domain','before','minimum','solutions','inputs'])
         for i,w in enumerate(m.outputs):
@@ -133,7 +133,7 @@ def cuts(m,net,v,y,w):
                 break
 
 
-def project_fit(m,net,sets):
+def project_fit(m,net,sets,out=BASE):
     b=m.b
     score=rank(m,net)
     log=[]
@@ -185,7 +185,7 @@ def project_fit(m,net,sets):
             accept(w,cuts(m,net,v,y,w),'cut')
         if score==before:
             break
-    (BASE/'rewrites.json').write_text(json.dumps(log,indent=2))
+    (out/'rewrites.json').write_text(json.dumps(log,indent=2))
     return net
 
 
