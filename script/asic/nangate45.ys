@@ -35,3 +35,4 @@ dfflibmap -liberty cells.lib
 abc -liberty cells.lib
 clean
 tee -o with_rf.json stat -json -liberty cells.lib
+write_json with_rf_netlist.json

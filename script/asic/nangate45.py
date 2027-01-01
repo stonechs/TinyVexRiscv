@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
 LIBRARIES = {
@@ -205,7 +206,16 @@ def main():
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
     parser.add_argument("--also-epost", action="store_true", help="Also run SAED32 post-map optimization")
     parser.add_argument("--release", action="store_true", help="Require both SAED32 profiles for release")
+    parser.add_argument("--no-repair", action="store_true", help="Nangate45: retain the raw Yosys mapping")
+    sta = parser.add_mutually_exclusive_group()
+    sta.add_argument("--no-sta", action="store_true", help="Skip Nangate45 OpenSTA, keep area repair")
+    sta.add_argument("--require-sta", action="store_true", help="Fail if no OpenSTA runner is configured")
+    sta.add_argument("--sram-sweep", action="store_true", help="Require OpenSTA and compare five RAM delay models")
     args = parser.parse_args()
+    if args.tech != "nangate45" and (args.no_repair or args.no_sta or args.require_sta or args.sram_sweep):
+        parser.error("Drive repair and OpenSTA options apply to Nangate45 only.")
+    if args.tech == "nangate45" and not __debug__:
+        parser.error("Nangate45 repair requires Python assertions.")
     if args.also_epost or args.release:
         if args.tech != "saed32":
             parser.error("Select --tech saed32 for the E_post comparison.")
@@ -227,6 +237,8 @@ def main():
         parser.error("E_post supports only RTL and C2 GE builds.")
     if source == "d6" and not (args.build / "D6.v").is_file():
         parser.error("Missing D6.v in D6 build. Use --source rtl only for an explicit RTL comparison.")
+    if source == "d6" and (args.require_sta or args.sram_sweep):
+        parser.error("Legacy D6 has no hierarchical CPU timing interface. Use --source rtl.")
     print("ASIC source:", source, args.build, flush=True)
     library = LIBRARIES[args.tech]
     default = LOCAL / "Vex" / args.tech / library["file"]
@@ -241,6 +253,53 @@ def main():
         if baseline is not None and current["inputs_sha256"] != baseline["inputs_sha256"]:
             raise ValueError("Input files changed during the profile comparison")
         baseline = current
+
+
+def nangate_drive(args, lib, work, result, env):
+    """Preserve Yosys results and publish the post-repair area in the usual fields."""
+    tool = Path(__file__).resolve().parent
+    vm = Path(env.get("STA_VM_DIR", tool.parents[1]/"build/vm")).resolve()
+    env.update(STA_VM_DIR=str(vm), NANGATE45_LIB=str(lib.resolve()))
+    if env.get("STA_NATIVE"):
+        env["STA_NATIVE"] = shutil.which(env["STA_NATIVE"],path=env["PATH"]) or env["STA_NATIVE"]
+    elif not (vm/"qemu/qemu-system-x86_64.exe").is_file():
+        sta = shutil.which("sta",path=env["PATH"])
+        if sta:
+            env["STA_NATIVE"] = sta
+    available = bool(env.get("STA_NATIVE")) or (vm/"qemu/qemu-system-x86_64.exe").is_file()
+    if (args.require_sta or args.sram_sweep) and not available:
+        raise RuntimeError("OpenSTA unavailable. See docs/environment.md for STA_NATIVE or sta_prepare.py.")
+    run_sta = available and not args.no_sta
+    if not run_sta and not args.no_sta:
+        print("OpenSTA unavailable. Area repair still enabled unless --no-repair. See docs/environment.md.")
+    command = [sys.executable, "-B", tool/"drive45.py", work]
+    if run_sta:
+        command.append("--sta")
+    if args.sram_sweep:
+        command.append("--sweep")
+    if args.no_repair:
+        command.append("--no-repair")
+    (work/"raw_area.json").write_text(json.dumps(result, indent=2)+"\n")
+    subprocess.run(command, check=True, env=env)
+    report = json.loads((work/"drive/summary.json").read_bytes())
+    result["drive"] = dict(repair=not args.no_repair, sta=run_sta, sweep=args.sram_sweep,
+                           netlists="drive", default_model="default" if run_sta else None,
+                           driver_sha256=hashlib.sha256((tool/"sram45_dout.lib").read_bytes()).hexdigest(),
+                           views=report)
+    for mode, views in report.items():
+        for scope, view in views.items():
+            row = result[mode][scope]
+            # Clones, stronger gates and buffers are all combinational.
+            total = view["area_um2"]
+            comb = total-row["sequential_um2"]
+            row.update(area_um2=total, cells=view["cells"], combinational_um2=round(comb,3),
+                       combinational_ge=round(comb/result["nand2_um2"],2),
+                       total_ge=view["total_ge"], nand2_ge=view["total_ge"])
+            if run_sta:
+                timing = view["timing"]
+                print(f"{mode} {scope} Nangate45 {timing['models']['default']['mhz']:.3f} MHz, "
+                      f"removal violations {timing['removal']}, unconstrained {timing['unconstrained']}, "
+                      f"slew violations {timing['slew_pins']}. Pre-layout, not signoff.")
 
 
 def evaluate(args, source, library, lib, out, profile):
@@ -291,6 +350,19 @@ def evaluate(args, source, library, lib, out, profile):
                 (work/name).replace(out/name)
             result["timing"] = {scope: {k:data[scope][k] for k in
                 ("setup_mhz","critical","min_hold_ns","extrapolated")} for scope in ("cpu","soc")}
+        if args.tech == "nangate45":
+            if source == "d6":
+                print("Legacy D6 flat netlist: raw area only, drive repair unavailable.")
+                result["drive"] = {"repair": False, "sta": False, "reason": "legacy D6"}
+            else:
+                nangate_drive(args, lib, work, result, env)
+                for name in ("raw_area.json", "logic_netlist.json", "with_rf_netlist.json"):
+                    (work/name).replace(out/name)
+                for f in (work/"drive").rglob("*"):
+                    if f.is_file() and f.name not in ("cells.lib","drive.cpio","mapped.json","area.json"):
+                        dest = out/f.relative_to(work)
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        f.replace(dest)
         (work / "area.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         for name in ("logic.json", "with_rf.json", "area.json"):
             (work / name).replace(out / name)

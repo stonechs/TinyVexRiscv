@@ -1,5 +1,24 @@
 # ASIC 分支标准单元面积
 
+## 当前流程（2027-01-01）
+
+分层 RTL 和 C2 默认从同一份 Yosys 映射分别导出 RF 单列、RF 展开两套网表。CPU、整机独立修复，`area.json` 的 `logic` 和 `with_rf` 为修复后的 GE。原始值见 `raw_area.json`。每次先核对 `area.json` 的 `drive.repair` 和 `drive.sta`，避免将旧输出目录中上次运行的日志误作本次结果。历史数据与新版比较须使用同一选项。
+
+```powershell
+$design = 'build/asic_v618_rvc_f2_soc'
+python -B script/asic/nangate45.py $design
+python -B script/asic/nangate45.py $design --no-repair --require-sta --out build/ng45_before
+python -B script/asic/nangate45.py $design --sram-sweep --out build/ng45_report
+```
+
+- `--no-repair` 关闭尺寸调整、门复制和缓冲树，保留同样的 SRAM 驱动以供对照。旧 D6 平坦接口仅可统计原始面积。
+- 已准备好 [OpenSTA](environment.md) 时自动运行时序，未安装则明确提示并继续计算修复后面积。`--require-sta` 强制要求时序，`--no-sta` 只计算面积。工具已启动而验证失败时构建报错。
+- `--sram-sweep` 强制运行时序并对比默认预算、三档阵列参数及 0.75 ns 压力条件。日常仅跑默认预算。
+- `drive/summary.json` 和 `area.json` 的 `drive.views` 保留明细。`drive/logic` 与 `drive/with_rf` 中的 `cpu.v`、`soc.v` 是用于测量的平坦时序视图，存储器端口外露，不能用于替代原始功能 RTL。开启时序时各自保存 SAT 证明、例外、时序脚本和日志。
+- [模型、结果和复核](asic_reports/asic_v6.1.8_ng45.md)。以下 V6.0.13 / V6.0.14 记录为历史面积映射，未采用本轮修复。
+
+## 历史记录
+
 2026-12-28，使用 V6.0.13（`c861faf0`）和 V6.0.14（`2637b3a6`）已有的默认构建，IRQ 关闭。FPGA 上 CPU 减少 10.20% LUT。在 Nangate45 上，寄存器堆单列时 CPU 逻辑面积减少 2.91%，将寄存器堆一起映射后 CPU 面积增加 1.30%。
 
 ## 两种寄存器堆实现

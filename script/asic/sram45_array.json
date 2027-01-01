@@ -1,0 +1,98 @@
+{
+  "0.05": {
+    "RF": {
+      "rows": 32,
+      "mux": 1,
+      "wire_ff": 0.05,
+      "enable_ns": 0.06831,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.033539,
+      "read_ns": 0.31831,
+      "min_diff_v": 0.32238
+    },
+    "DR": {
+      "rows": 128,
+      "mux": 8,
+      "wire_ff": 0.05,
+      "enable_ns": 0.13121,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.011166,
+      "read_ns": 0.38121,
+      "min_diff_v": 0.18247
+    },
+    "IR": {
+      "rows": 256,
+      "mux": 8,
+      "wire_ff": 0.05,
+      "enable_ns": 0.15371,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.010896,
+      "read_ns": 0.40371,
+      "min_diff_v": 0.16126
+    }
+  },
+  "0.1": {
+    "RF": {
+      "rows": 32,
+      "mux": 1,
+      "wire_ff": 0.1,
+      "enable_ns": 0.07277,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.014705,
+      "read_ns": 0.32277,
+      "min_diff_v": 0.29288
+    },
+    "DR": {
+      "rows": 128,
+      "mux": 8,
+      "wire_ff": 0.1,
+      "enable_ns": 0.14405,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.011026,
+      "read_ns": 0.39405,
+      "min_diff_v": 0.17224
+    },
+    "IR": {
+      "rows": 256,
+      "mux": 8,
+      "wire_ff": 0.1,
+      "enable_ns": 0.17393,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.010811,
+      "read_ns": 0.42393,
+      "min_diff_v": 0.15288
+    }
+  },
+  "0.2": {
+    "RF": {
+      "rows": 32,
+      "mux": 1,
+      "wire_ff": 0.2,
+      "enable_ns": 0.0816,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.012899,
+      "read_ns": 0.3316,
+      "min_diff_v": 0.25401
+    },
+    "DR": {
+      "rows": 128,
+      "mux": 8,
+      "wire_ff": 0.2,
+      "enable_ns": 0.16945,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.010844,
+      "read_ns": 0.41945,
+      "min_diff_v": 0.15936
+    },
+    "IR": {
+      "rows": 256,
+      "mux": 8,
+      "wire_ff": 0.2,
+      "enable_ns": 0.21409,
+      "clock_decode_ns": 0.2,
+      "dint_slew_ns": 0.010728,
+      "read_ns": 0.46409,
+      "min_diff_v": 0.14336
+    }
+  }
+}

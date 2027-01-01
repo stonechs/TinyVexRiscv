@@ -1,5 +1,13 @@
 # 已验证工具链
 
+## 2027-01-01 Nangate45 自动修复和 SRAM 读通路
+
+Windows x64、Python 3.12、Yosys 0.71+50、Z3 4.15.5。Nangate45 TT 库位置为 `$env:LOCALAPPDATA/Vex/nangate45/NangateOpenCellLibrary_typical.lib`，支持 `NANGATE45_LIB` 指定同哈希副本。常规构建读取仓库中的 [SRAM 输出 Liberty](../script/asic/sram45_dout.lib)，不依赖 ngspice。
+
+- OpenSTA 2.0.17 由 QEMU 11.2.0 在内存中运行，不使用网络或修改系统安装。首次在仓库根目录执行 `python -B script/asic/sta_prepare.py --fetch`，已缓存时去掉 `--fetch`。本次从既有实验复用锁定包并重新核对 SHA-256，使用 7-Zip 26.04 解包。[依赖清单](../script/asic/sta_vm_lock.json)中的 Linux current 地址若已滚动，应使用已验证的同哈希缓存。新环境使用独立的 `build/vm`，不要混入其他版本的 pre.cpio。设置 `STA_VM_DIR` 可复用兼容的 VM 目录。原生 OpenSTA 可通过 `STA_NATIVE` 指定可执行文件，本轮实测为 VM 模式。
+- 重新表征时在仓库根目录运行 `python -B script/asic/sram_dout.py --fetch`、`python -B script/asic/sram_array.py`。已缓存时可省略 `--fetch`。Windows ngspice 38 的本地副本位于 `build/ram45/ng/Library/bin/ngspice_con.exe`。脚本锁定 conda-forge 安装包及 OpenRAM 的感放、位单元、nominal NMOS/PMOS 模型哈希。输出在 `build/ram45/`。用 `python -B tests/asic/drive45_test.py --spice` 对比新结果与仓库内的表格，表征脚本不会自动替换默认数据。
+- [评估入口和选项](asic_nangate45.md)及[本轮结果](asic_reports/asic_v6.1.8_ng45.md)。
+
 ## 2026-12-31 AsicNano V6.1.4 开源 FPGA 构建
 
 Windows x64 实测 OSS CAD Suite 20261118，Yosys 0.71+50（583f380c6），nextpnr-himbaechel 0.11.1-103-ge811ba48，随包 gowin_pack。脚本优先读取 `OSS_CAD_SUITE`，Windows 默认 `%LOCALAPPDATA%\oss-cad-suite`，也可使用现有 PATH。仅子进程修改 PATH。Scala 生成沿用项目的 Java 17 和 sbt 1.6.0。综合和布线不调用 Gowin IDE，单独运行 Icarus 板级仿真需 Gowin Education 1.9.11.03 的 GW1N `prim_sim.v`。详见[验证命令](asic_reports/asic_v6.1.4.md)。
