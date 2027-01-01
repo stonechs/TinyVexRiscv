@@ -1,11 +1,13 @@
 # Run from a worktree with the raw PC13 builds, routed 16 MHz netlist and ISA images.
 param(
   [switch]$RvcLegacyE,
+  [switch]$RvcLegacyD6,
   [switch]$SkipIrq,
   [string]$GowinIde = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE',
   [string]$Suite = "$env:LOCALAPPDATA/oss-cad-suite"
 )
 $ErrorActionPreference = 'Stop'
+if ($RvcLegacyD6 -and $RvcLegacyE) { throw 'Select only one legacy RVC profile' }
 $oldPath = $env:PATH
 $prim = "$GowinIde/simlib/gw1n/prim_sim.v"
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -20,7 +22,8 @@ try {
     $routed = $name.StartsWith('routed_')
     $dir = if ($name -eq 'irq_state6_tb') { "${prefix}_d_irq_soc" }
            elseif ($RvcLegacyE) { "${prefix}_e_soc" }
-           else { "${prefix}_d6_soc" }
+           elseif ($RvcLegacyD6) { "${prefix}_d6_soc" }
+           else { "${prefix}_f2_soc" }
     $netlist = if ($RvcLegacyE) { "$dir/impl/pnr/MuraxV4.vo" } else { "$dir/audit/impl/pnr/MuraxV4.vo" }
     [string[]]$files = if ($routed) { @($netlist, "$dir/gw_jtag.v") }
              else { @("$dir/MuraxJtag.v") }

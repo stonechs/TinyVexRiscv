@@ -180,14 +180,22 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("--tech", choices=LIBRARIES, default="nangate45")
     parser.add_argument("--lib", type=Path)
-    parser.add_argument("--source", choices=("auto", "rtl", "d6"), default="auto",
-                        help="Use D6.v when present, or force the hierarchical RTL for comparison")
+    parser.add_argument("--source", choices=("auto", "rtl", "d6", "c2-ge"), default="auto",
+                        help="F2 builds default to C2 with FA and SAT mapping. rtl selects plain hierarchical RTL.")
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
     args = parser.parse_args()
     source = args.source
     if source == "auto":
-        source = "d6" if ((args.build/"D6.v").exists() or
-                          (args.build/"intermediate/manifest.json").exists()) else "rtl"
+        manifest = args.build / "intermediate/manifest.json"
+        if (args.build / "F2.v").exists() or (manifest.exists() and
+                "f2" in json.loads(manifest.read_bytes())):
+            source = "c2-ge"
+        elif (args.build / "D6.v").exists() or manifest.exists():
+            source = "d6"
+        else:
+            source = "rtl"
+    if source == "c2-ge" and not __debug__:
+        parser.error("C2 GE mapping requires Python assertions for the SAT and CEC checks.")
     if source == "d6" and not (args.build / "D6.v").is_file():
         parser.error("Missing D6.v in D6 build. Use --source rtl only for an explicit RTL comparison.")
     print("ASIC source:", source, args.build, flush=True)
@@ -205,6 +213,12 @@ def main():
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
         hashes = stage(args.build, lib, work, args.tech, source)
+        if source == "c2-ge":
+            from ge_map import configure, cec
+            from ge_sat import recipes
+            choice = "k4_depth_full" if args.tech == "nangate45" else "k5_area_full"
+            script = dict(recipes())[choice]
+            configure(work, args.tech, script)
         log = out / "yosys.log"
         with log.open("wb") as stream:
             yosys = shutil.which("yosys", path=env["PATH"]) or "yosys"
@@ -214,6 +228,12 @@ def main():
             raise SystemExit(f"Yosys failed ({run.returncode}), see {log}")
         result = report(work, hashes, library)
         result["source"] = source
+        if source == "c2-ge":
+            cec(work, set())
+            result.update(script=script, recipe=choice, full_adders=True, cec=True,
+                          adapted_sha256=hashlib.sha256((work/"MuraxJtag.v").read_bytes()).hexdigest())
+            for name in ("fa_proof.log", "cec.log", "area.abc", "fa.v", "MuraxJtag.v"):
+                (work/name).replace(out/name)
         if source == "d6":
             adapted = work / "d6_asic.v"
             result["adapted_sha256"] = hashlib.sha256(adapted.read_bytes()).hexdigest()

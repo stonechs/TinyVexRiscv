@@ -45,8 +45,7 @@ def cec(work,previous):
     assert (work/'cec.log').read_text().count('Networks are equivalent')==4,work
 
 
-def mapped(key,tech,script,dest,fa=False,verify=False):
-    work,hashes=prepare(key,tech,dest)
+def configure(work, tech, script, fa=True, verify=True):
     if fa:
         from ge_fa import bind
         bind(work,tech)
@@ -56,6 +55,11 @@ def mapped(key,tech,script,dest,fa=False,verify=False):
     if verify:
         path=work/'map.ys'
         path.write_text(path.read_text().replace('abc -script','abc -nocleanup -showtmp -script'))
+
+
+def mapped(key,tech,script,dest,fa=False,verify=False):
+    work,hashes=prepare(key,tech,dest)
+    configure(work, tech, script, fa, verify)
     previous=set(work.glob('_tmp_yosys-abc-*/abc.script'))
     run(work,[YOSYS,'-Q','-s','map.ys'],'yosys.log')
     if verify:

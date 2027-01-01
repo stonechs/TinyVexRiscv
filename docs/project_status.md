@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-01 AsicNano V6.1.5
+
+合入至 `1617e13d`。PC13 无中断压缩版用 Gowin F2，译码 158 LUT，CPU / 整机 268 / 414 CLS，整机 Fmax 20.136 MHz，板载 27 MHz 未满足。ASIC 采用分层 C2 与全加器、SAT 映射，SAED32 单列 RF 为 1644 / 3113 GE。三库复测、SAT、仿真、跑分和工程包重建通过，未上板。见[验证报告](asic_reports/asic_v6.1.5.md)和[交付包](../dist/V6.1.5/)。
+
 ## 2027-01-01 AsicNano V6.1.4 ASIC 面积 A～F
 
 `exp/asic614-ge` 从 `247b60df` 运行[无关项和标准单元映射实验](asic_reports/asic_v6.1.4_ge.md)。SAED32 寄存器堆单列时，CPU / 整机从 C2 的 1868 / 3399、F2 的 1931 / 3497 降至 F 的 1680 / 3211 GE。相同后端下，冻结 F2 输出的多级对照为 1731 / 3262，C2 为 1644 / 3113 GE。三库、两种 RF 口径见[实测表](asic_reports/asic_v6.1.4_ge.csv)。已做译码和全加器 SAT、组合映射等价及中间 Verilog 仿真，跑分周期不变。未验证物理时序或实板，未合入。

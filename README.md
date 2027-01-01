@@ -1,6 +1,6 @@
-# AsicNano V6.1.4
+# AsicNano V6.1.5
 
-[Intermediate Verilog](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.4/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.4.md)
+[Intermediate Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.5.md)
 
 ## Experimental Yosys FPGA output
 
@@ -11,17 +11,23 @@ Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflo
 ./script/asic/build.ps1 -OssCad -CompressedEnable
 ```
 
-These commands generate `synth.json` and `gate.v` under `build/asic_v614_oss_synth/fpga` and `build/asic_v614_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or the mapped D6 netlist.
+These commands generate `synth.json` and `gate.v` under `build/asic_v615_oss_synth/fpga` and `build/asic_v615_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
 
 Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
 
 ## Gowin RVC build
 
-RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 D6 build with interrupts disabled. The decoder uses **170 LUTs**. The CPU / SoC use **441 / 671 LUTs** and 275 / 425 CLS. The output directory is `build/asic_v614_rvc_d6_soc`. Add `-RvcLegacyE` to reproduce the previous E flow. IRQ builds keep their separate implementation.
+RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 F2 build with interrupts disabled. The decoder uses **158 LUTs**. The CPU / SoC use **429 / 659 LUTs** and 268 / 414 CLS. Output goes to `build/asic_v615_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
 
-**ASIC area** now uses the final `D6.v` in D6 builds. Yosys restores the CPU hierarchy and a shared 32×32 register file. See the [three-library comparison and C2 option](docs/asic_reports/asic_v6.1.3_d6_area.md).
+F2 rechecks a saved decoder against the new D2 consumers. Only supported instruction encodings and reachable pipeline states are covered. Unsupported encodings such as DIV may differ. Use `-RvcLegacyD6` for the previous D6 flow or `-RvcLegacyE` for E.
 
-**Timing** was checked at 16 MHz. SoC Fmax is 18.420 MHz. The board PLL still runs at 27 MHz, which this build has not met. The Verilog archive includes the standalone decoder, stage snapshots and the exact `D6.v` used by Gowin.
+**ASIC area** uses the hierarchical C2 RTL with library full adders and SAT-based mapping. The SAED32 result is **1644 GE for the CPU and 3113 GE for the SoC** with the register file accounted for separately. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md).
+
+```powershell
+python -B script/asic/nangate45.py build/asic_v615_rvc_f2_soc --tech saed32
+```
+
+**Timing** was checked at 16 MHz. SoC Fmax is 20.136 MHz. The 27 MHz board PLL exceeds this limit. The Verilog archive includes the standalone decoder, the C2, C4 and D2 sources and the exact `F2.v` used by Gowin.
 
 ## V6.0.41 reference configuration
 

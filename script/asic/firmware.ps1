@@ -4,19 +4,21 @@ param(
   [Parameter(ParameterSetName='Fast')][switch]$CoreMarkO3,
   [switch]$CompressedEnable,
   [switch]$RvcLegacyE,
+  [switch]$RvcLegacyD6,
   [switch]$ReferenceRoute,
   [string]$RiscvBin = 'C:/Users/maco/AppData/Roaming/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin',
   [string]$LlvmBin = 'C:/Users/maco/AppData/Local/Programs/LLVM/bin',
   [ValidateRange(6,32)][int]$PcWidth = 13
 )
 $ErrorActionPreference = 'Stop'
+if ($RvcLegacyD6 -and $RvcLegacyE) { throw 'Select only one legacy RVC profile' }
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $number = (Get-Content "$root/VERSION" -Raw).Trim().Replace('.','')
 $widthSuffix = if ($PcWidth -eq 13) { '' } else { "_pc$PcWidth" }
-if ($RvcLegacyE -and !$CompressedEnable) { throw 'RvcLegacyE requires -CompressedEnable' }
+if (($RvcLegacyE -or $RvcLegacyD6) -and !$CompressedEnable) { throw 'Legacy RVC requires -CompressedEnable' }
 if ($CompressedEnable) {
   if ($Rv32i -or $PcWidth -ne 13) { throw 'RVC runs require PC13 and Zmmul' }
-  $widthSuffix = if ($RvcLegacyE -or $ReferenceRoute) { '_rvc_e' } else { '_rvc_d6' }
+  $widthSuffix = if ($RvcLegacyE -or $ReferenceRoute) { '_rvc_e' } elseif ($RvcLegacyD6) { '_rvc_d6' } else { '_rvc_f2' }
 } elseif ($ReferenceRoute) { $widthSuffix = '_ref' }
 $design = "$root/build/asic_v${number}${widthSuffix}_soc"
 $arch = if ($CompressedEnable) { 'rv32ic_zmmul' } elseif ($Rv32i) { 'rv32i' } else { 'rv32i_zmmul' }

@@ -22,7 +22,7 @@ def check(dist, gowin, prim):
     folders = assets(BUILD)
     archives = {key:dist/f'{PREFIX}-{key}.zip' for key in folders}
     assert checksums({p.name:p.read_bytes() for p in archives.values()}) == (dist/'SHA256SUMS.txt').read_bytes()
-    work = Path(tempfile.mkdtemp(prefix='test_d6_', dir=ROOT/'build'))
+    work = Path(tempfile.mkdtemp(prefix='test_f2_', dir=ROOT/'build'))
     print('Checking', work, flush=True)
     for key, files in folders.items():
         with ZipFile(archives[key]) as archive:
@@ -32,7 +32,7 @@ def check(dist, gowin, prim):
                 assert archive.read(name) == data, name
             archive.extractall(work/key)
     src,board = work/'Verilog',work/'Gowin'
-    for name in ('D6.v','gw_jtag.v'):
+    for name in ('F2.v','gw_jtag.v'):
         assert (board/name).read_bytes() == (src/name).read_bytes()
     for name in ('C2','C4','d2'):
         # Initialization paths are relative to the RTL directory.

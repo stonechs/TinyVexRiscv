@@ -1,0 +1,87 @@
+"""Apply the F2 bank-cut solution to a fresh D2 build, then prove it again."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+from auto_d import HEADER, prove_export, validate_d2
+from bdd_lut import BankCut, emit
+from dc8_domain import domain
+from joint8 import physical
+from phase_mapped import observe
+from rtl_d_mapped import aliases, audit, mapped, verify
+from rvc_d6 import build_d2
+from word_route import PNR, run
+
+
+def build(work, dest, gowin):
+    if not __debug__:
+        raise RuntimeError('Python assertions required')
+    if dest.exists():
+        raise FileExistsError(dest)
+    ref = build_d2(work, gowin)
+    validate_d2(ref)
+    seed = json.loads(Path(__file__).with_name('rvc_f2_seed.json').read_text())
+    if hashlib.sha256((ref/'MuraxJtag.v').read_text().encode()).hexdigest() != seed['d2']:
+        raise ValueError('D2 changed. Regenerate the F2 cut or build with -RvcLegacyD6.')
+    m = BankCut('mapped', 'exact', ref=ref)
+    net = seed['net']
+    assert len(m.o) == 57
+    # Rebuild the observable relation from this D2, including RF side effects.
+    # The saved network is a candidate only. No saved care mask grants equivalence.
+    proof = work/'f2_proof'
+    observe(ref, proof, True, len(m.o), rf_effects=True)
+    raw = (proof/'mapped.v').read_text()
+    assert raw.count('wire ex=!rsp &&') == 1
+    src = domain(raw.replace('wire ex=!rsp &&', 'wire ex='), 'C', proof)
+    assert 'supported && (id || reachable)' in src
+    model = proof/'proof.v'
+    model.write_text(src)
+    # Use the candidate's full functions as the expected routed truth tables.
+    # verify() separately proves routed vs original D2 through the above model.
+    m.y = []
+    _, depth, m.y = m.evaluate(net)
+    shared = aliases(m, net)
+    assert len(net)-len(shared) == 158 and len(shared) == 1
+    rf = [depth[f'o{i}'] for i in m.rf]
+    assert max(rf) <= 8
+    stages = work/'opt/runs'
+    stages.mkdir(parents=True)
+    emit(m, net, stages/'f2_decoder.v')
+    mapped(m, net, stages/'f2.v')
+    run(ref, dest, stages/'f2.v', gowin=gowin, design='F2.v')
+    audit(dest, ref)
+    view = dest/'audit'
+    ports = physical(view)
+    assert sorted(sum(ports, [])) == sorted(rf)
+    prove_export(m, net, view, stages/'f2_decoder.v')
+    row = verify(m, view, net, model, strict=False)
+    row[0] = 'f2'
+    assert row[1] == 158 and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
+    with (dest/'routed.csv').open('w', newline='') as f:
+        csv.writer(f).writerows([HEADER, row])
+    inter = dest/'intermediate'
+    (inter/'d2').mkdir(parents=True)
+    for folder, target in [(work/'raw', dest), (ref, inter/'d2')]:
+        for path in folder.glob('MuraxJtag.v*'):
+            shutil.copy2(path, target/path.name)
+    shutil.copy2(stages/'f2_decoder.v', inter)
+    shutil.copy2(view/'cls.csv', dest)
+    boundary = dict(inputs=m.keys, outputs=m.o, consumers=m.u, rf=m.rf)
+    manifest = dict(f2=dict(luts=row[1], aliases=shared, ports=ports, d2=seed['d2'],
+                            profile='PC13 RVC Zmmul, IRQ off, supported encodings only',
+                            asic='c2-ge'))
+    (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))
+    (inter/'manifest.json').write_text(json.dumps(manifest, indent=2))
+    print('F2 verified', dict(zip(HEADER, row)), flush=True)
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('work', type=Path)
+    p.add_argument('dest', type=Path)
+    p.add_argument('--gowin', required=True)
+    args = p.parse_args()
+    build(args.work.resolve(), args.dest.resolve(), args.gowin)

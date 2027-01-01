@@ -1,4 +1,4 @@
-"""Package the verified RVC D6 project and intermediate Verilog as separate assets."""
+"""Package the verified RVC F2 project and intermediate Verilog as separate assets."""
 import argparse
 import csv
 import hashlib
@@ -8,9 +8,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = (ROOT/'VERSION').read_text().strip()
-BUILD = ROOT/'build'/f"asic_v{VERSION.replace('.', '')}_rvc_d6_soc"
+BUILD = ROOT/'build'/f"asic_v{VERSION.replace('.', '')}_rvc_f2_soc"
 DIST = ROOT/'dist'/('V'+VERSION)
-PREFIX = f'AsicNano-V{VERSION}-RVC-D6'
+PREFIX = f'AsicNano-V{VERSION}-RVC-F2'
 PIN = 'rtl/murax_tangnano4k_jtag.'
 LICENSES = ['rtl/GoWinJtagLoader-LICENSE.txt', 'rtl/VexRiscv-LICENSE.txt']
 
@@ -27,13 +27,15 @@ def assets(build):
     work = build.with_name(build.name+'_work')
     for log in ('audit/sat.log', 'audit/export.log'):
         if 'no model found: SUCCESS' not in (build/log).read_text():
-            raise ValueError(f'Unverified D6 build: {log}')
+            raise ValueError(f'Unverified F2 build: {log}')
     with (build/'routed.csv').open() as f:
         row, = csv.DictReader(f)
     manifest = json.loads((build/'intermediate/manifest.json').read_text())
-    if row['name'] != 'd6' or row['audit'] != 'pass' or int(row['pure']) != manifest['d6']['luts']:
-        raise ValueError('D6 metrics do not match the verified network')
-    common = {name:(build/name).read_bytes() for name in ['D6.v','gw_jtag.v','routed.csv',*LICENSES]}
+    if row['name'] != 'f2' or row['audit'] != 'pass' or int(row['pure']) != manifest['f2']['luts']:
+        raise ValueError('F2 metrics do not match the verified network')
+    if max(sum(manifest['f2']['ports'], [])) > 8 or manifest['f2']['asic'] != 'c2-ge':
+        raise ValueError('F2 RF depth or ASIC profile mismatch')
+    common = {name:(build/name).read_bytes() for name in ['F2.v','gw_jtag.v','routed.csv',*LICENSES]}
     board = dict(common)
     for name in ('MuraxV4.8.44.gprj', 'build_gowin.tcl', PIN+'cst', PIN+'sdc'):
         board[name] = (build/name).read_bytes()
@@ -49,33 +51,36 @@ def assets(build):
         sources['C4/'+src.name] = src.read_bytes()
     for key in manifest:
         for suffix in ('.v', '_decoder.v'):
-            if key=='d6' and suffix=='_decoder.v':
+            if key=='f2' and suffix=='_decoder.v':
                 continue
             name = key+suffix
             sources['stages/'+name] = (work/'opt/runs'/name).read_bytes()
     intro = f"""# {PREFIX}
 
 PC13, RV32IC + Zmmul, interrupts off. Gowin GW1NSR-LV4CQN48PC6/I5.
+Only the supported instructions in the PC13 RVC profile are verified.
+Unsupported encodings such as DIV can differ from the original RTL.
 Timing was checked at 16 MHz with a 20 ns RF address budget.
 The board PLL still runs at 27 MHz. This build is not qualified at 27 MHz.
 The recorded whole-system Fmax is {row['fmax']} MHz.
 """
     board['README.md'] = (intro+"""
 Run gw_sh build_gowin.tcl with Gowin Education 1.9.11.03 in this directory.
-The top is murax_tangnano4k_jtag. D6.v is the actual FPGA synthesis input.
+The top is murax_tangnano4k_jtag. F2.v is the actual FPGA synthesis input.
 MuraxV4.fs is the corresponding bitstream. No board programming is performed.
 """).encode()
     sources['README.md'] = (intro+"""
 Compile one design at a time. Several files intentionally define the same module.
 * C2/MuraxJtag.v is the hierarchical Scala output for simulation and ASIC mapping.
+  Run the repository area script on the original build directory for C2 GE estimates.
 * C4/MuraxJtag.v and d2/MuraxJtag.v are intermediate LUT-based RTL.
   Use top MuraxJtag in each directory with its included RF image and Gowin primitives.
-* d6_decoder.v is the standalone combinational module decoder(banks,half,y).
+* f2_decoder.v is the standalone combinational module decoder(banks,half,y).
   boundary.json lists y in ascending order and the corresponding consumers.
   manifest.json records the shared drivers. banks holds the two RAM halfwords.
 * stages/ contains the decoder and unflattened instance-name views of each step.
   These are alternative snapshots. Do not add them all to a single project.
-* D6.v and gw_jtag.v match the companion FPGA package byte for byte.
+* F2.v and gw_jtag.v match the companion FPGA package byte for byte.
   Only these two Verilog files belong in the final Gowin project.
 """).encode()
     return {'Verilog':sources, 'Gowin':board}
