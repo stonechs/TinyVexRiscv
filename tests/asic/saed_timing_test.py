@@ -38,7 +38,7 @@ class Policy(unittest.TestCase):
                 self.invoke(root, "--tech", "sky130", "--also-epost")
 
     def test_recipe(self):
-        for src in ("rtl", "c2-ge"):
+        for src in ("rtl", "c2-ge", "c2-dc"):
             base = area.recipe("saed32", src, "default")[1]
             self.assertNotIn("mfsmap", base)
             self.assertEqual(area.recipe("saed32", src, "E_post")[1],

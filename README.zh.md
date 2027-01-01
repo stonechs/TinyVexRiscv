@@ -24,7 +24,7 @@
 
 S36 保留 C.NOP。相对 V6.1.6，等价检查排除了 362 个 HINT、0x0000 和 C.EBREAK。E 参考版在 63 个 C.LUI x0 HINT、0x0000 和 C.EBREAK 上存在内部观察差异。参数 -RvcLegacyE 选择的是早期布局方案。
 
-ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已重新运行标准单元映射，见[正式评估](docs/asic_reports/asic_v6.1.8.md)。
+S36 的 ASIC 构建默认使用 `c2-dc`，把经过 SAT 验证的逐位无关项传给 Yosys，再做全加器绑定和标准单元映射。上方指标沿用 [V6.1.8 发布评估](docs/asic_reports/asic_v6.1.8.md)的 `c2-ge` 口径，见[新旧流程对照](docs/asic_nangate45.md)。
 
 [FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中。
 

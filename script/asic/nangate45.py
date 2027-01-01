@@ -31,6 +31,7 @@ LIBRARIES = {
         "exclude_prefixes": ("sky130_fd_sc_hd__probe", "sky130_fd_sc_hd__lpflow_"),
     },
 }
+GE_SOURCES = ("c2-ge", "c2-dc")
 CPU = "VexRiscv"
 TOP = "murax_tangnano4k_jtag"
 MACROS = {"SP": 6, "GW_JTAG": 1, "PLLVR": 1}
@@ -200,7 +201,7 @@ def profiles(also_epost=False, release=False):
 def recipe(tech, source, profile):
     from ge_map import DEFAULT
     from ge_sat import recipes
-    if source == "c2-ge":
+    if source in GE_SOURCES:
         name = "k4_depth_full" if tech == "nangate45" else "k5_area_full"
         script = dict(recipes())[name]
     else:
@@ -210,6 +211,37 @@ def recipe(tech, source, profile):
     return name, script
 
 
+def select_source(build, source):
+    if source != "auto":
+        return source
+    manifest = build / "intermediate/manifest.json"
+    info = json.loads(manifest.read_bytes()) if manifest.exists() else {}
+    if info.get("f2", {}).get("variant") == "S36":
+        return "c2-dc"
+    if not manifest.exists() and not (build / "D6.v").exists():
+        # A stand-alone Scala build has no FPGA manifest. Only auto-select
+        # the known PC13, IRQ-off C2 input, never infer it from a path name.
+        rtl = build / "MuraxJtag.v"
+        if rtl.is_file():
+            seed = Path(__file__).resolve().parents[1] / "fpga/rvc_d6_rtl.json"
+            if seed.is_file() and hashlib.sha256(rtl.read_bytes()).hexdigest() == json.loads(seed.read_bytes())["sha256"]:
+                return "c2-dc"
+    if (build / "F2.v").exists() or "f2" in info:
+        return "c2-ge"
+    if (build / "D6.v").exists() or manifest.exists():
+        return "d6"
+    return "rtl"
+
+
+def prepare_dc(work, env):
+    tool = Path(__file__).with_name("c2_dc.py")
+    subprocess.run([sys.executable, "-B", tool, work], env=env, check=True)
+    dc = work / "rvc_dc"
+    for src in work.glob("MuraxJtag.v*"):
+        shutil.copy2(src, dc / src.name)
+    return json.loads((dc / "care.json").read_bytes())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
@@ -217,8 +249,8 @@ def main():
     parser.add_argument("--lib", type=Path)
     parser.add_argument("--skip-if-missing", action="store_true",
                         help="Allow a board build without the optional local SAED32 library")
-    parser.add_argument("--source", choices=("auto", "rtl", "d6", "c2-ge"), default="auto",
-                        help="F2 builds default to C2 with FA and SAT mapping. rtl selects plain hierarchical RTL.")
+    parser.add_argument("--source", choices=("auto", "rtl", "d6", *GE_SOURCES), default="auto",
+                        help="S36 defaults to c2-dc with verified RVC care masks. c2-ge bypasses masks, rtl uses plain RTL.")
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
     parser.add_argument("--also-epost", action="store_true", help="Also run SAED32 post-map optimization")
     parser.add_argument("--release", action="store_true", help="Require both SAED32 profiles for release")
@@ -237,17 +269,8 @@ def main():
             parser.error("Select --tech saed32 for the E_post comparison.")
         if not __debug__:
             parser.error("E_post requires Python assertions for equivalence checks.")
-    source = args.source
-    if source == "auto":
-        manifest = args.build / "intermediate/manifest.json"
-        if (args.build / "F2.v").exists() or (manifest.exists() and
-                "f2" in json.loads(manifest.read_bytes())):
-            source = "c2-ge"
-        elif (args.build / "D6.v").exists() or manifest.exists():
-            source = "d6"
-        else:
-            source = "rtl"
-    if source == "c2-ge" and not __debug__:
+    source = select_source(args.build, args.source)
+    if source in GE_SOURCES and not __debug__:
         parser.error("C2 GE mapping requires Python assertions for the SAT and CEC checks.")
     if source == "d6" and (args.release or args.also_epost):
         parser.error("E_post supports only RTL and C2 GE builds.")
@@ -332,10 +355,12 @@ def evaluate(args, source, library, lib, out, profile):
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
         hashes = stage(args.build, lib, work, args.tech, source)
-        if source == "c2-ge" or profile == "E_post":
+        if source == "c2-dc":
+            care = prepare_dc(work, env)
+        if source in GE_SOURCES or profile == "E_post":
             from ge_map import configure, cec
             choice, script = recipe(args.tech, source, profile)
-            configure(work, args.tech, script, fa=source == "c2-ge")
+            configure(work, args.tech, script, fa=source in GE_SOURCES)
         log = out / "yosys.log"
         with log.open("wb") as stream:
             yosys = shutil.which("yosys", path=env["PATH"]) or "yosys"
@@ -346,12 +371,21 @@ def evaluate(args, source, library, lib, out, profile):
         result = report(work, hashes, library)
         result["source"] = source
         result["profile"] = profile
-        if source != "c2-ge" and profile == "E_post":
+        if source == "c2-dc":
+            result["rvc_dc"] = care
+            dc = work / "rvc_dc"
+            for f in [*dc.glob("MuraxJtag.v*"), dc/"care.json", dc/"proof/compare.log", dc/"proof/progress.log"]:
+                dest = out / f.relative_to(work)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                f.replace(dest)
+            print("RVC consumer SAT passed. Free bit/encoding pairs:",
+                  sum(row["consumer_dc"] for row in care["fields"]))
+        if source not in GE_SOURCES and profile == "E_post":
             cec(work, set())
             result.update(script=script, recipe=choice, full_adders=False, cec=True)
             for name in ("cec.log", "area.abc"):
                 (work/name).replace(out/name)
-        if source == "c2-ge":
+        if source in GE_SOURCES:
             cec(work, set())
             result.update(script=script, recipe=choice, full_adders=True, cec=True,
                           adapted_sha256=hashlib.sha256((work/"MuraxJtag.v").read_bytes()).hexdigest())

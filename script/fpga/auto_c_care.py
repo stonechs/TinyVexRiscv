@@ -29,16 +29,7 @@ def instrument(out, rtl, raw, gold=None):
         for k,mask in [(FIELD,'{delta[30:0],delta[0]}'),('execute_SHORT_INST','delta[31]'),
                        ('execute_FazySrc_lowImm','delta[36:32]')]:
             body = change(body,k,'('+line(body,k)+') ^ '+mask)
-    (out/'perturb.v').write_text(f'module VexRiscv (input [{width-1}:0] delta,'+body+'endmodule\n')
-    run(out,'perturb','read_verilog -lib +/gowin/cells_sim.v; read_verilog perturb.v; '+
-        PREP+'select VexRiscv; write_json -selected perturbed.json')
-    m=json.loads((out/'perturbed.json').read_text())['modules'][TOP]
-    bits=m['ports'].pop('delta')['bits']
-    (out/'cpu.v').write_text(f'module {DEC}(input [31:0] banks,input half,output [{width-1}:0] decoded);\n'
-                             'assign decoded=0;\nendmodule\n')
-    probe(out,m,set(),bits,None,labels(m),serial=m['netnames']['execute_FazyShift_step']['bits'],
-          branch=m['netnames']['execute_BRANCH_CTRL']['bits'])
-    check_progress(out)
+    observe_fields(out, body, width)
     if gold is not None:
         run(out,'compare','read_verilog -defer +/gowin/cells_sim.v; read_verilog cpu.v consumer.v check.v; '
             'hierarchy -check -top check; proc; flatten; opt; check -assert; '
@@ -51,6 +42,20 @@ def instrument(out, rtl, raw, gold=None):
     run(out,'prep','read_verilog -defer +/gowin/cells_sim.v; read_verilog cpu.v consumer.v mapped.v; '
         'hierarchy -check -top check; proc; flatten; opt; setundef -zero; opt; check -assert; write_smt2 -stbv mapped.smt2; '
         'techmap; opt; aigmap; write_json graph.json')
+
+
+def observe_fields(out, body, width):
+    """Build the same edge-aware consumer and progress proof for any field perturbation."""
+    (out/'perturb.v').write_text(f'module VexRiscv (input [{width-1}:0] delta,'+body+'endmodule\n')
+    run(out,'perturb','read_verilog -lib +/gowin/cells_sim.v; read_verilog perturb.v; '+
+        PREP+'select VexRiscv; write_json -selected perturbed.json')
+    m=json.loads((out/'perturbed.json').read_text())['modules'][TOP]
+    bits=m['ports'].pop('delta')['bits']
+    (out/'cpu.v').write_text(f'module {DEC}(input [31:0] banks,input half,output [{width-1}:0] decoded);\n'
+                             'assign decoded=0;\nendmodule\n')
+    probe(out,m,set(),bits,None,labels(m),serial=m['netnames']['execute_FazyShift_step']['bits'],
+          branch=m['netnames']['execute_BRANCH_CTRL']['bits'])
+    check_progress(out)
 
 
 def masks(out, fields, mode):

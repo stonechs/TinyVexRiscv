@@ -115,7 +115,7 @@ def build(work, dest, gowin):
                             profile='PC13 RVC Zmmul, IRQ off, E normal encodings only',
                             variant='S36', compressed_encodings=28460,
                             excluded_from_f2=['362 HINTs', '0x0000', 'C.EBREAK'],
-                            asic='c2-ge', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
+                            asic='c2-dc', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
     (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))
     (inter/'manifest.json').write_text(json.dumps(manifest, indent=2))
     print('F2 verified', dict(zip(HEADER, row)), flush=True)

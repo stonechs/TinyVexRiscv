@@ -5,13 +5,17 @@ param(
   [switch]$NoSta,
   [switch]$EPost,
   [switch]$Release,
+  [ValidateSet('auto', 'rtl', 'c2-ge', 'c2-dc')][string]$Source = 'auto',
   [switch]$RvcLegacyD6
 )
 $ErrorActionPreference = 'Stop'
+if ($RvcLegacyD6 -and $Source -ne 'auto') {
+  throw 'Select RvcLegacyD6 or an explicit source, not both.'
+}
 if ($RvcLegacyD6 -and ($EPost -or $Release)) {
   throw 'E_post requires RTL or a C2 build.'
 }
-$common = @()
+$common = @('--source', $Source)
 if ($Out) { $common += @('--out', $Out) }
 $ngOptions = @()
 if ($NoSta) { $ngOptions += '--no-sta' }

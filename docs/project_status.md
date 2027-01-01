@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-01 压缩版 ASIC 综合启用逐位无关项
+
+基于 V6.1.8，S36 默认使用 `c2-dc`，`--source c2-ge` 可重建原评估。补回 C2 的低立即数依赖后，对 28,460 个正常压缩编码启用 91,534 个逐位无关项。三库转换输入相同，消费端 SAT、全加器验证和 ABC 等价检查通过。Nangate45 自动修复后 CPU / 整机单列 RF 为 1854 / 3495 GE，展开为 15553 / 17195 GE。CoreMark `-O3` 700,598 周期，Dhrystone 100 次 73,826 周期。见[三库对照和时序限制](asic_nangate45.md)。FPGA、现有发布件和版本号不变，本次未上板。
+
 ## 2027-01-01 FPGA 和 ASIC 构建目录拆分
 
 V6.1.8 保持 RTL 和版本号。板级构建入口为 [script/fpga/build.ps1](../script/fpga/build.ps1)，旧入口保留转发。独立 ASIC 评估见 [script/asic/evaluate.ps1](../script/asic/evaluate.ps1)。两套开放库及许可见 [third_party/asic](../third_party/asic/README.md)，SAED32 仅本地使用。
