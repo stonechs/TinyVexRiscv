@@ -1,16 +1,20 @@
-# AsicNano V6.1.4
+# AsicNano V6.1.5
 
 ![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_resources.svg)
 
 *V6.0.41 默认 CPU 配置，压缩指令和中断关闭。等效门数不含寄存器堆。*
 
-[中间 Verilog](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.4/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.4.md)
+![AsicNano V6.1.5 压缩模式 CPU。Nangate45 1,825 GE、SAED32 1,644 GE、SKY130 HD 1,882 GE。FPGA 使用 429 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.5_rvc_resources.svg)
+
+*V6.1.5 压缩模式，开启 RV32C，关闭中断。FPGA 采用 F2，ASIC 采用 C2，等效门数不含寄存器堆。*
+
+[中间 Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.5.md)
 
 ## Gowin 压缩版构建
 
-执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C，PC13 无中断配置默认采用 D6。完整译码 **170 LUT**，CPU / 整机 **441 / 671 LUT**、275 / 425 CLS。输出目录为 `build/asic_v614_rvc_d6_soc`。加 `-RvcLegacyE` 可复建旧 E 方案。中断版沿用独立实现，不加压缩开关时仍关闭 RV32C。
+执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 F2，完整译码占 **158 LUT**，CPU / 整机占 **429 / 659 LUT**、268 / 414 CLS。输出目录为 `build/asic_v615_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
 
-**时序按 16 MHz 验收，整机 Fmax 为 18.420 MHz。** 板载 PLL 仍为 27 MHz，当前设计未达到该频率。Verilog 包含独立译码模块、各阶段中间文件和实际送入 Gowin 的 `D6.v`。
+**时序按 16 MHz 验收，整机 Fmax 为 20.136 MHz。** 板载 PLL 仍为 27 MHz，当前设计未达到该频率。Verilog 包含独立译码模块、各阶段中间文件和实际送入 Gowin 的 `F2.v`。
 
 ## V6.0.41 参考配置
 
@@ -197,7 +201,7 @@ python -B script/asic/nangate45.py build/asic_v6041_soc --tech sky130
 ./script/asic/build.ps1 -OssCad -CompressedEnable
 ```
 
-两条命令分别在 `build/asic_v614_oss_synth/fpga` 和 `build/asic_v614_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 D6 映射网表。
+两条命令分别在 `build/asic_v615_oss_synth/fpga` 和 `build/asic_v615_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
 
 加 `-OssRoute` 后运行 nextpnr，按 27 MHz 检查时序再打包。**两个配置目前均未通过时序**，命令会返回错误并停止生成位流。上方下载包由 Gowin 构建。详见[验证报告](docs/asic_reports/asic_v6.1.4.md)。
 

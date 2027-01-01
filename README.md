@@ -4,6 +4,10 @@
 
 *V6.0.41 default CPU with compression and interrupts disabled. Gate counts exclude the register file.*
 
+![AsicNano V6.1.5 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 429 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.5_rvc_resources.svg)
+
+*V6.1.5 CPU with RV32C enabled and interrupts disabled. FPGA uses F2. ASIC uses C2 and excludes the register file from gate counts.*
+
 [Intermediate Verilog](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.5/AsicNano-V6.1.5-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.5/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.5.md)
 
 ## Gowin RVC build
