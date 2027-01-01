@@ -32,9 +32,9 @@
 
 ## 自动化边界
 
-[auto_d.py](../../script/asic/auto_d.py) 接收本次 [auto_c.py](../../script/asic/auto_c.py) 的 D2 目录。A/B 仍从 Scala 生成的 RTL 提取 72 路输出。C4、D1、D2 在 37 路字段上工作。C2 乘法判定始终由 Scala 生成。[D3 至 D6](asic_v6.1.2_rtl_d.md) 需要同时处理已经和控制逻辑合并的 LUT，因此读取 D2 的 Gowin 映射结果。这个流程还需要一次 D2 布线，无法只用 Scala RTL 得出这里的 170 LUT。
+[auto_d.py](../../script/fpga/auto_d.py) 接收本次 [auto_c.py](../../script/fpga/auto_c.py) 的 D2 目录。A/B 仍从 Scala 生成的 RTL 提取 72 路输出。C4、D1、D2 在 37 路字段上工作。C2 乘法判定始终由 Scala 生成。[D3 至 D6](asic_v6.1.2_rtl_d.md) 需要同时处理已经和控制逻辑合并的 LUT，因此读取 D2 的 Gowin 映射结果。这个流程还需要一次 D2 布线，无法只用 Scala RTL 得出这里的 170 LUT。
 
-[边界识别](../../script/asic/auto_d_cut.py) 分别计算两种 PC[1] 下的布尔函数，匹配交换后的 32 位输入。低两位为 11 时保留高半字，其他三种情况屏蔽高半字。递归保留 34 个交换与门控 LUT，在其后 147 个 LUT 上搜索。读地址由寄存器堆 ADB 消费端识别。无需指定临时节点名、固定合并对或历史解。仍使用本项目的 IRAM、PC、阶段状态和寄存器堆接口，边界不完整或有绕行时拒绝继续。
+[边界识别](../../script/fpga/auto_d_cut.py) 分别计算两种 PC[1] 下的布尔函数，匹配交换后的 32 位输入。低两位为 11 时保留高半字，其他三种情况屏蔽高半字。递归保留 34 个交换与门控 LUT，在其后 147 个 LUT 上搜索。读地址由寄存器堆 ADB 消费端识别。无需指定临时节点名、固定合并对或历史解。仍使用本项目的 IRAM、PC、阶段状态和寄存器堆接口，边界不完整或有绕行时拒绝继续。
 
 - D3 保持 57 路输出逐位相同，删除一个内部节点。
 - D4 由消费端有效条件生成联合掩码，做逻辑替代和相容函数合并。4 路函数在无关项内变化，省 4 LUT。
@@ -64,11 +64,11 @@ Z3 对单路与联合掩码分别复证，Yosys 独立进行 SAT 检查。每次
 从工作树根目录使用空输出目录运行。原生无表对照按 [Scala C2 的原生参考命令](asic_v6.1.2_scala_c2.md) 独立生成，再用相同的 `auto_c_route.route` 布线。C2 无表对照由下面的流程自动生成。
 
 ```powershell
-./script/asic/extract_decode.ps1 -OutputDirectory build/scala
+./script/fpga/extract_decode.ps1 -OutputDirectory build/scala
 python -B tests/asic/auto_decode_test.py build/scala
-python -B script/asic/auto_c.py build/scala --out build/scala/final --measure
+python -B script/fpga/auto_c.py build/scala --out build/scala/final --measure
 python -B tests/asic/auto_c_test.py build/scala build/scala/final
-python -B script/asic/auto_d.py build/scala/final/d2 --out build/d --measure
+python -B script/fpga/auto_d.py build/scala/final/d2 --out build/d --measure
 python -B tests/asic/auto_d_test.py build/scala/final/d2 build/d
 ```
 

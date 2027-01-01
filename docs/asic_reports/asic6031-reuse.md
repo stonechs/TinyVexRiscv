@@ -51,4 +51,4 @@ Yosys + ABC，同一套 Liberty 与外围输入，GE 为 CPU / 整机。按 NAND
 
 ## 复现
 
-独立工作树运行 `./script/asic/build.ps1 -Phased27 -SkipArea`。生成 RTL SHA256 为 `e808e344cd8d1f293e728087d5632d6de0f3ad937da3fd9e7ca540543d257689`。原入口因 27 MHz 违例报错，保留生成工程。复制工程的输入文件到新目录，在副本 rtl/murax_tangnano4k_jtag.sdc 末尾追加上方单条命令，从副本运行 `gw_sh.exe build_gowin.tcl`。25 MHz 副本只将两个 37.037 ns 改为 40.000 ns。重新映射须再次确认实例编号、连线、控制条件与生效状态。
+独立工作树运行 `./script/fpga/build.ps1 -Phased27 -SkipArea`。生成 RTL SHA256 为 `e808e344cd8d1f293e728087d5632d6de0f3ad937da3fd9e7ca540543d257689`。原入口因 27 MHz 违例报错，保留生成工程。复制工程的输入文件到新目录，在副本 rtl/murax_tangnano4k_jtag.sdc 末尾追加上方单条命令，从副本运行 `gw_sh.exe build_gowin.tcl`。25 MHz 副本只将两个 37.037 ns 改为 40.000 ns。重新映射须再次确认实例编号、连线、控制条件与生效状态。

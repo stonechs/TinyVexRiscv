@@ -29,7 +29,7 @@
 
 ## FPGA 实测
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器、RV32I + Zmmul。全部使用原[分阶段 25 MHz 约束](../../script/asic/iram_yrx_25.sdc)，布局 2、布线 1。下表均为 Scala 生成版。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器、RV32I + Zmmul。全部使用原[分阶段 25 MHz 约束](../../script/fpga/iram_yrx_25.sdc)，布局 2、布线 1。下表均为 Scala 生成版。
 
 | 资源，CPU / 整机 | 基线 | A | B | C |
 |---|---:|---:|---:|---:|
@@ -43,7 +43,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位�
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 2 / 8 | 2 / 8 |
 
-CPU 资源取整机综合层级 system_cpu，专用 MUX 取布线网表。[CPU CLS 位置审计](../../script/asic/cls_audit.py)包含共享位置，整机 CLS 为 Gowin 布线报告值，A 有 4 个位置未分摊，其余各有 5 个。B 少用 2 个 CPU LUT，但 CPU 涉及的共享 CLS 比 A 多 4 个。
+CPU 资源取整机综合层级 system_cpu，专用 MUX 取布线网表。[CPU CLS 位置审计](../../script/fpga/cls_audit.py)包含共享位置，整机 CLS 为 Gowin 布线报告值，A 有 4 个位置未分摊，其余各有 5 个。B 少用 2 个 CPU LUT，但 CPU 涉及的共享 CLS 比 A 多 4 个。
 
 | 整机时序 | 基线 | A | B | C |
 |---|---:|---:|---:|---:|

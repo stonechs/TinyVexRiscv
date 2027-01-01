@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2027-01-01 FPGA 和 ASIC 构建目录拆分
+
+V6.1.8 保持 RTL 和版本号。板级构建入口为 [script/fpga/build.ps1](../script/fpga/build.ps1)，旧入口保留转发。独立 ASIC 评估见 [script/asic/evaluate.ps1](../script/asic/evaluate.ps1)。两套开放库及许可见 [third_party/asic](../third_party/asic/README.md)，SAED32 仅本地使用。
+
+在 `build/split_check` 从 Scala 重新生成 C2 并完成 F2/S36 证明和 Gowin 布线，CPU / 整机 400 / 630 LUT、50 / 178 FF、32 / 67 ALU、0 / 0 DSP、2 / 8 RAM、257 / 401 CLS，23.757 MHz。以同配置 V6.1.8 的现有板级构建复测三套工艺库。单列 RF 时 CPU / 整机 Nangate45 为 1854 / 3496 GE，SAED32 为 1644 / 3113 GE，SKY130 为 1882 / 3519 GE。RF 展开后分别为 15524 / 17165、11430 / 12900、15824 / 17460 GE。Nangate45 单列 RF 的同步建立边界仍为 108.920 / 110.066 MHz，整机复位移除违例与未约束端点仍见[原报告](asic_reports/asic_v6.1.8_ng45.md)。本轮未上板或重跑跑分。
+
 ## 2027-01-01 Nangate45 默认自动修复
 
 AsicNano V6.1.8 的分层 RTL 和 C2 评估默认执行映射后修复，同时支持 RF 单列及展开。RF 单列时 CPU / 整机为 1854 / 3496 GE，默认 SRAM 预算下 OpenSTA 同步建立边界为 108.92 / 110.07 MHz。已对照未修复基线并评估 SRAM 读通路。未更改 RTL、位流或固件。整机异步复位及未约束端点仍需单独收敛。[选项](asic_nangate45.md)和[验证报告](asic_reports/asic_v6.1.8_ng45.md)。
@@ -108,7 +114,7 @@ D6 压缩构建改用最终 `D6.v` 做 ASIC 评估。可通过 `--source rtl` �
 
 ## 2026-12-31 AsicNano 自动提取译码 A、B
 
-2026-12-31，`exp/asic612-auto-ab` 基于 `f2996e29`。[Scala RTL 译码自动提取 A、B](asic_reports/asic_v6.1.2_auto_ab.md) 可用 `./script/asic/extract_decode.ps1` 构建。自动提取 72 路输出、68 个不同函数、252 处直接连接、35 组消费端及六阶段有效条件。等价、联合掩码、改名与新增消费端测试、混合 RVC 回归、两项跑分及 Gowin 纯综合通过。CPU / 整机综合为 474 / 711 LUT。未执行布局布线或合入正式分支。
+2026-12-31，`exp/asic612-auto-ab` 基于 `f2996e29`。[Scala RTL 译码自动提取 A、B](asic_reports/asic_v6.1.2_auto_ab.md) 可用 `./script/fpga/extract_decode.ps1` 构建。自动提取 72 路输出、68 个不同函数、252 处直接连接、35 组消费端及六阶段有效条件。等价、联合掩码、改名与新增消费端测试、混合 RVC 回归、两项跑分及 Gowin 纯综合通过。CPU / 整机综合为 474 / 711 LUT。未执行布局布线或合入正式分支。
 
 ## 2026-12-31 AsicNano V6.1.2 译码 D1 至 D6
 

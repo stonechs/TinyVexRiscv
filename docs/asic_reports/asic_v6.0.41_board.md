@@ -38,7 +38,7 @@
 先按[构建说明](../../README.zh.md)准备 PC13 IRQ 工程。以下命令只编译固件和运行仿真，不会访问板卡。
 
 ~~~powershell
-./script/asic/test_irq_firmware.ps1 -Design build/asic_v6041_irq_soc
+./script/fpga/test_irq_firmware.ps1 -Design build/asic_v6041_irq_soc
 ~~~
 
 实板回环工具保存在本地实验分支 `exp/asic6041-irq-board`。在独立工作树中执行 `./script/asic/build_irq_loopback.ps1 -Reference <正式 IRQ 的 asic_v6041_irq_soc_guide 目录>`。用程序器向 SRAM 写入 `build/irq_loopback/impl/pnr/MuraxV4.fs` 并校验。回到固件工作树执行下列命令，每轮均需重新下载。读取结果后 CPU 保持复位。

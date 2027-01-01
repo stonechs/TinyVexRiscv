@@ -77,12 +77,12 @@ Tang Nano 4K，GW1NSR-LV4CQN48PC6/I5，Gowin Education 1.9.11.03。保持布局 
 ## 5. 复现与验证
 
 ```powershell
-./script/asic/build.ps1
+./script/fpga/build.ps1
 Copy-Item build/asic_v6013_soc/firmware_o3 build/asic_v6014_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6014_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6014_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6014_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6014_soc/impl/pnr/MuraxV4.vo
 ```
 
 - 以 V6.0.13 为参考，将其取指握手按新版暂停预取的条件对齐，其余等待随机变化。对照 30,000 拍，退休 4,709 条，加载 1,718 次、存储 319 次、写回 3,891 次。EX、退休指令、PC、接受的取指、数据总线及写回一致。该对照只验证对齐后的行为，实际吞吐差异见整机跑分。临时测试台和日志位于构建目录的 `compare_tb.v`、`ref.v`、`compare.log`。

@@ -7,7 +7,7 @@ while the positive-edge EX state is fixed. No opcode assumptions.
 from pathlib import Path
 import argparse, hashlib, json, os, shutil, subprocess
 from functools import lru_cache
-from nangate45 import CPU, TOP, LOCAL, LIBRARIES
+from nangate45 import CPU, TOP, LIBRARIES, library_path
 
 
 def prove(folder):
@@ -19,7 +19,7 @@ def prove(folder):
     modules = json.loads(path.read_bytes())['modules']
     mod,board = modules[CPU],modules[TOP]
     cells, nets = mod['cells'], mod['netnames']
-    lib = Path(os.getenv(tech.upper()+'_LIB', LOCAL/'Vex'/tech/LIBRARIES[tech]['file']))
+    lib = library_path(tech)
     assert hashlib.sha256(lib.read_bytes()).hexdigest()==area['liberty_sha256']
     script = ('read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch '
               f'"{lib.resolve().as_posix()}"; write_json functions.json')

@@ -47,9 +47,9 @@ C2 改用展开指令字段判断乘法合法性。单独使用增加 27 LUT，�
 在本工作树使用新输出目录。正式构建不变，生成物仅写入 build。省略 `--measure` 即可只做前端、化简和证明。
 
 ```powershell
-./script/asic/extract_decode.ps1 -OutputDirectory build/auto
+./script/fpga/extract_decode.ps1 -OutputDirectory build/auto
 python -B tests/asic/auto_decode_test.py build/auto
-python -B script/asic/auto_c.py build/auto --out build/auto/final --measure
+python -B script/fpga/auto_c.py build/auto --out build/auto/final --measure
 python -B tests/asic/auto_c_test.py build/auto build/auto/final
 ```
 

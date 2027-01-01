@@ -65,18 +65,18 @@ A 以后仅对 phase 或计数 Q 经五个指定选位 LUT 到 IRAM 地址或 PC
 工具链见[环境记录](../environment.md)。默认构建将板级输入时钟设为 27 MHz，按 25 MHz 验收系统时钟。请在没有同名布线产物的工作树中运行。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $out = 'build/asic_v6035_soc'
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $out --coremark-o3
-./script/asic/test_shift.ps1 -Design $out
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $out
+python -B script/fpga/benchmark.py $out --coremark-o3
+./script/fpga/test_shift.ps1 -Design $out
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $out
 python -B tests/asic/feedback_guard.py
-python -B script/asic/ff50.py acb $out check
+python -B script/fpga/ff50.py acb $out check
 foreach ($lib in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py $out --tech $lib
 }
 ```
 
-[构建入口](../../script/asic/build.ps1)调用[约束与映射检查器](../../script/asic/ff50.py)。显式指定 `-Ff50 base`、`-Ff50 a`、`-Ff50 ac` 或 `-Ff50 acb` 可以复测各阶段，目录为 `build/asic_v6035_soc_ff50_<阶段>`。复测跑分前将默认目录的 `firmware_o3` 复制到相应对照目录。A 和 A+C 仅用于比较。旧的 `-Compact25`、`-Reuse25`、`-Phased27`、IRQ 及其他 PC 位宽构建仍使用旧 RTL，不能用其结果代表本版默认配置。
+[构建入口](../../script/fpga/build.ps1)调用[约束与映射检查器](../../script/fpga/ff50.py)。显式指定 `-Ff50 base`、`-Ff50 a`、`-Ff50 ac` 或 `-Ff50 acb` 可以复测各阶段，目录为 `build/asic_v6035_soc_ff50_<阶段>`。复测跑分前将默认目录的 `firmware_o3` 复制到相应对照目录。A 和 A+C 仅用于比较。旧的 `-Compact25`、`-Reuse25`、`-Phased27`、IRQ 及其他 PC 位宽构建仍使用旧 RTL，不能用其结果代表本版默认配置。

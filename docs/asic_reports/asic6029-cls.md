@@ -33,11 +33,11 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位�
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-CPU 综合资源取整机层级 `system_cpu`，专用 MUX 按布线网表统计，整机 CLS 取 Gowin 布线报告。CPU CLS 按[物理位置审计](../../script/asic/cls_audit.py)估算，含共享位置。基线定位 333 / 338，本版定位 330 / 335，均有 5 个位置未分摊。本版与时序报告交叉核对了 172 个实例，其中 CPU 有 120 个。
+CPU 综合资源取整机层级 `system_cpu`，专用 MUX 按布线网表统计，整机 CLS 取 Gowin 布线报告。CPU CLS 按[物理位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。基线定位 333 / 338，本版定位 330 / 335，均有 5 个位置未分摊。本版与时序报告交叉核对了 172 个实例，其中 CPU 有 120 个。
 
 ## 时序边界
 
-沿用[分阶段 25 MHz 约束](../../script/asic/iram_yrx_25.sdc)。Fmax 统一读取 Gowin HTML 报告，同时按违例端点数判断是否通过。
+沿用[分阶段 25 MHz 约束](../../script/fpga/iram_yrx_25.sdc)。Fmax 统一读取 Gowin HTML 报告，同时按违例端点数判断是否通过。
 
 | 布局 / 布线 | 基线 Fmax MHz | 实验 Fmax MHz | 实验建立违例数 / TNS ns | 实验保持余量 ns |
 |---|---:|---:|---:|---:|
@@ -85,9 +85,9 @@ SAED32/28 展开后 CPU 时序单元仍为 4945 GE。组合映射中 OA21X1_RVT 
 
 ~~~powershell
 $d = 'build/ds21'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

@@ -91,14 +91,14 @@ Gowin Education 1.9.11.03，GW1NSR-4C，place 2、route 1。逐份检查 TCL、C
 
 ~~~powershell
 $b = '../asic612-dc/build/ahi_ref'
-python -B script/asic/mux_space.py $b build/aa
-python -B script/asic/mux_care.py $b build/c
-python -B script/asic/mux_care.py $b build/y yices
-python -B script/asic/mux_truth.py build/aa build/c build/d
-python -B script/asic/mux_cover.py build/d
-python -B script/asic/mux_run.py $b build/d build/c build/main base B_all C_all D_all exact_all sel_A --route
-python -B script/asic/rvc_dc_proof.py $b build/main/sel_A --strict
-python -B script/asic/mux_results.py $b build/d build
+python -B script/fpga/mux_space.py $b build/aa
+python -B script/fpga/mux_care.py $b build/c
+python -B script/fpga/mux_care.py $b build/y yices
+python -B script/fpga/mux_truth.py build/aa build/c build/d
+python -B script/fpga/mux_cover.py build/d
+python -B script/fpga/mux_run.py $b build/d build/c build/main base B_all C_all D_all exact_all sel_A --route
+python -B script/fpga/rvc_dc_proof.py $b build/main/sel_A --strict
+python -B script/fpga/mux_results.py $b build/d build
 ~~~
 
-回归入口为 `tests/asic/isa/formal.py`、`tests/asic/{routed_iram,routed_rvc,rvc_iram,rvc_wrap}_tb.v` 和 `script/asic/benchmark.py <设计副本> --coremark-o3`，使用既有 RVC 固件及项目环境。
+回归入口为 `tests/asic/isa/formal.py`、`tests/asic/{routed_iram,routed_rvc,rvc_iram,rvc_wrap}_tb.v` 和 `script/fpga/benchmark.py <设计副本> --coremark-o3`，使用既有 RVC 固件及项目环境。

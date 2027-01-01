@@ -88,12 +88,12 @@ Copy-Item ../asic614-dc8/build/prim_fast.v build/
 foreach ($bench in 'o3_coremark','o3_dhrystone_100') {
     Copy-Item -Recurse "$src/asic_v616_rvc_f2_soc/bench/$bench" build/asic_v614_rvc_d6_soc/bench/
 }
-g++ -O3 -shared -static -o build/fast.dll script/asic/dc8_engine.cpp
-python -B script/asic/f2_scope.py base relax A
-python -B script/asic/f2_scope.py full control
-python -B script/asic/f2_project.py
+g++ -O3 -shared -static -o build/fast.dll script/fpga/dc8_engine.cpp
+python -B script/fpga/f2_scope.py base relax A
+python -B script/fpga/f2_scope.py full control
+python -B script/fpga/f2_project.py
 python -B tests/asic/f2_projection_check.py
-python -B script/asic/f2_excluded.py A B
+python -B script/fpga/f2_excluded.py A B
 python -B tests/asic/unified_sim.py --mapped --stages D2_base D2_control D2_A --fast build/prim_fast.v --bench-all --out build/regression
 python -B tests/asic/unified_sim.py --mapped --stages D2_B --fast build/prim_fast.v --bench-all --out build/regression_B
 foreach ($n in 'base','control','A','B') {

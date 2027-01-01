@@ -10,7 +10,7 @@
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器，沿用 [25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。CPU 统计取整机层级和布线后的物理位置，CLS 估算包含共享位置。整机 CLS 取 Gowin 报告。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器，沿用 [25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。CPU 统计取整机层级和布线后的物理位置，CLS 估算包含共享位置。整机 CLS 取 Gowin 报告。
 
 | 资源，CPU / 整机 | V6.0.30 | V6.0.31 | 变化 |
 |---|---:|---:|---:|
@@ -61,23 +61,23 @@ Yosys 0.71+50 与 ABC 映射。两库分别按 NAND2_X1 和 NAND2X0_RVT 归一�
 新建独立的 25 MHz 工程副本，保留构建模板的布局 2、布线 1。默认板级工程和分阶段约束工程分开保存。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $b = 'build/asic_v6031_soc'
 $d = 'build/asic_v6031_25_soc'
 New-Item -ItemType Directory -Path $d -ErrorAction Stop
 Copy-Item -Path "$b/MuraxJtag.v*","$b/gw_jtag.v","$b/MuraxV4.8.44.gprj","$b/rtl","$b/firmware","$b/firmware_o3" -Destination $d -Recurse
-Copy-Item script/asic/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
+Copy-Item script/fpga/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
 $t = [IO.File]::ReadAllText("$pwd/$b/build_gowin.tcl")
 [IO.File]::WriteAllText("$pwd/$d/sta.tcl",$t.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
 Push-Location $d
 try {
   & 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe' sta.tcl
 } finally { Pop-Location }
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-python -B script/asic/benchmark.py $d --coremark-o3
-./script/asic/test_shift.ps1 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
+./script/fpga/test_shift.ps1 -Design $d
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

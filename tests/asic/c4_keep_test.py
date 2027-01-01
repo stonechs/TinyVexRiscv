@@ -6,7 +6,7 @@ import re
 import sys
 from zipfile import ZipFile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from c4_boolean_test import check_cells
 from c4_keep import ATTR, Sweep, mark
 from c4_keep_report import collect

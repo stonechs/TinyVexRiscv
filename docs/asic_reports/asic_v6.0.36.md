@@ -59,7 +59,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13，IRQ 关闭，32 位�
 
 移除 APB 桥和旧来源编码后，落在 `murax/_zz_system_mmioRead_s0/D` 的地址 bit 31 只随有效读响应使用。首轮报告漏掉这个新端点。将原来 IRAM 到 EX 读来源寄存器的建立与保持规则一并迁移到该端点，仍保留半周期译码时限。重新核查四种生成配置的网表指纹和串行选位约束，未放宽 EX 有效位到指令 RAM 的检查。
 
-新端点匹配后，自动布局 2、布线 1 仅达到 23.678 MHz。[构建检查器](../../script/asic/ff50.py)在默认配置固定三个 LUT 的位置，`execute_FazySrc_rs_s0` 和 `execute_FazySrc_upperFill_s0` 放在 R11C12 的同一 CLS，`execute_FazySrc_rs_s1` 放在相邻的 R11C11。布局 2、布线 2 通过 25 MHz。首条建立路径从 EX 有效位到指令 RAM AD[13]，数据延迟 19.577 ns。板级 PLL 仍为 27 MHz，本版未验证 27 MHz 时序，未上板。
+新端点匹配后，自动布局 2、布线 1 仅达到 23.678 MHz。[构建检查器](../../script/fpga/ff50.py)在默认配置固定三个 LUT 的位置，`execute_FazySrc_rs_s0` 和 `execute_FazySrc_upperFill_s0` 放在 R11C12 的同一 CLS，`execute_FazySrc_rs_s1` 放在相邻的 R11C11。布局 2、布线 2 通过 25 MHz。首条建立路径从 EX 有效位到指令 RAM AD[13]，数据延迟 19.577 ns。板级 PLL 仍为 27 MHz，本版未验证 27 MHz 时序，未上板。
 
 ## ASIC 标准单元评估
 

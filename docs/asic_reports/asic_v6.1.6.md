@@ -59,12 +59,12 @@ RTL 和布线网表的 IRAM、RVC 四项仿真通过。SAT 回归通过联合不
 在正式工作树根目录运行。打包时使用新的输出目录，保留已交付文件。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $design = 'build/asic_v616_rvc_f2_soc'
-./script/asic/test_rvc.ps1 -SkipIrq
+./script/fpga/test_rvc.ps1 -SkipIrq
 python -B tests/asic/rvc_sat_sta_test.py $design
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $design --coremark-o3
-python -B script/asic/package_rvc.py --out build/verify_v616
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $design --coremark-o3
+python -B script/fpga/package_rvc.py --out build/verify_v616
 python -B tests/asic/rvc_d6_test.py --dist build/verify_v616
 ```

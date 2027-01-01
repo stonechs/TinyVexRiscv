@@ -41,7 +41,7 @@ instructionRspValid/Q（下降沿）
 
 ## 同条件时序对比
 
-Fmax 取 Gowin HTML 报告，余量列为建立和保持路径表的首行。是否通过还核对总违例端点数。27 MHz 分阶段约束只将[25 MHz 模板](../../script/asic/iram_yrx_25.sdc)的两个 40 ns 主时钟周期改成 37.037 ns，未改变 PLL、JTAG 和例外规则。下表均为布局 2。
+Fmax 取 Gowin HTML 报告，余量列为建立和保持路径表的首行。是否通过还核对总违例端点数。27 MHz 分阶段约束只将[25 MHz 模板](../../script/fpga/iram_yrx_25.sdc)的两个 40 ns 主时钟周期改成 37.037 ns，未改变 PLL、JTAG 和例外规则。下表均为布局 2。
 
 | 版本 / 目录 | 约束 MHz | 布线 | Fmax MHz | 建立 / 保持余量 ns | 建立 / 保持违例数 | CPU / 整机 CLS |
 |---|---:|---:|---:|---:|---:|---:|
@@ -61,7 +61,7 @@ Fmax 取 Gowin HTML 报告，余量列为建立和保持路径表的首行。是
 
 ## FPGA 资源
 
-同为 27 MHz 分阶段约束、布局 2 布线 1。CPU 原语取整机综合层级 system_cpu，专用 MUX 来自布线网表。CPU CLS 按[物理位置](../../script/asic/cls_audit.py)估算，包含共享。整机 CLS 取 Gowin 报告。两版各有 5 个位置未分摊。
+同为 27 MHz 分阶段约束、布局 2 布线 1。CPU 原语取整机综合层级 system_cpu，专用 MUX 来自布线网表。CPU CLS 按[物理位置](../../script/fpga/cls_audit.py)估算，包含共享。整机 CLS 取 Gowin 报告。两版各有 5 个位置未分摊。
 
 | CPU / 整机 | V6.0.31 | 优化版 | 变化 |
 |---|---:|---:|---:|
@@ -106,15 +106,15 @@ Fmax 取 Gowin HTML 报告，余量列为建立和保持路径表的首行。是
 在新的构建目录运行下列命令。`-Phased27` 仅用于 PC13、IRQ 关闭的配置，单独生成工程，检查主时钟和建立、保持违例总数。固件使用基线相同的 `firmware_o3` 文件。
 
 ~~~powershell
-./script/asic/build.ps1 -Phased27 -SkipArea
+./script/fpga/build.ps1 -Phased27 -SkipArea
 $d = 'build/asic_v6031_27_soc'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
 python -B tests/asic/feedback_guard.py
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+./script/fpga/firmware.ps1 -CoreMarkO3
 Copy-Item 'build/asic_v6031_soc/firmware_o3' -Destination $d -Recurse -Force
-python -B script/asic/benchmark.py $d --coremark-o3
-./script/asic/test_shift.ps1 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
+./script/fpga/test_shift.ps1 -Design $d
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

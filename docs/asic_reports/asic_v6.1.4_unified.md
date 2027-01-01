@@ -84,32 +84,32 @@ A～G+ 使用表中同一份分层 RTL 的 SHA-256。D6 单独指定 `--source d
 
 ## 复现步骤
 
-[工具链记录](../environment.md)。在新实验工作树使用空输出目录。Espresso 采用项目已有的本地构建，SHA-256 为 `f51e5e4657c697cc575ce10b5d33f7bc8ce63c75121362250147b87ae7c71a14`。独立前端可用 `./script/asic/extract_decode.ps1 -GenerateOnly -OutputDirectory build/source` 生成 `build/source/raw`，本次为确保对照一致直接复用 D6 工作目录中的未综合 C2。脚本支持的当前输入为 V6.1.4 PC13、state6、RVC、IRQ 关。
+[工具链记录](../environment.md)。在新实验工作树使用空输出目录。Espresso 采用项目已有的本地构建，SHA-256 为 `f51e5e4657c697cc575ce10b5d33f7bc8ce63c75121362250147b87ae7c71a14`。独立前端可用 `./script/fpga/extract_decode.ps1 -GenerateOnly -OutputDirectory build/source` 生成 `build/source/raw`，本次为确保对照一致直接复用 D6 工作目录中的未综合 C2。脚本支持的当前输入为 V6.1.4 PC13、state6、RVC、IRQ 关。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $raw = 'build/asic_v614_rvc_d6_soc_work/raw'
 $d6 = 'build/asic_v614_rvc_d6_soc'
 $u = 'build/unified'
 $esp = '../asic612-espresso/build/esp/espresso.exe'
-python -B script/asic/unified_care.py $raw $u
-python -B script/asic/unified_emit.py $u
-python -B script/asic/unified_opt.py $u $esp
-python -B script/asic/unified_reuse.py $u
+python -B script/fpga/unified_care.py $raw $u
+python -B script/fpga/unified_emit.py $u
+python -B script/fpga/unified_opt.py $u $esp
+python -B script/fpga/unified_reuse.py $u
 python -B tests/asic/unified_test.py $u
-python -B script/asic/unified_measure.py $u $raw A split exact C D E F G reuse
+python -B script/fpga/unified_measure.py $u $raw A split exact C D E F G reuse
 foreach ($tech in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py $d6 --source d6 --tech $tech
 }
-python -B script/asic/unified_report.py $u $d6
+python -B script/fpga/unified_report.py $u $d6
 ```
 
 指定 `--target fpga` 只运行 Gowin。以下命令可以直接从生成的通用 Verilog 评估 ASIC，不调用 Gowin，输出放到独立的 `asic` 目录。A、G、G+ 跨三库的 9 份独立 `area.json` 均与联合流程逐字节一致。仿真使用 [V6.1.4 的混合镜像](asic_v6.1.4.md) 和本地仿真库，不随报告分发第三方模型。省略 `--fast` 只做 38 项短测。
 
 ```powershell
-python -B script/asic/unified_measure.py $u $raw --target asic A G reuse
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $d6 --coremark-o3
+python -B script/fpga/unified_measure.py $u $raw --target asic A G reuse
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $d6 --coremark-o3
 python -B tests/asic/unified_sim.py --fast ../asic612-rtl-d/build/tester/prim_fast.v
 ```
 

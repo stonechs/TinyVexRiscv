@@ -98,17 +98,17 @@ FPGA 回归通过后，用 Yosys 0.71+50 和 ABC 映射同一组默认 RTL。按
 ## 验证及复现
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item build/asic_v6019_soc/firmware_o3 build/asic_v6020_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6020_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6020_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6020_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6020_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6020_soc
 python -B script/asic/nangate45.py build/asic_v6020_soc --tech saed32
 ```
 
-- 复用上一版固件。若没有旧构建，可改用 `./script/asic/firmware.ps1 -CoreMarkO3` 生成。
+- 复用上一版固件。若没有旧构建，可改用 `./script/fpga/firmware.ps1 -CoreMarkO3` 生成。
 - [加载器与存储](../../tests/fazy/loader_bus_tb.v)通过 587 次传输，覆盖全字节掩码、窄写入、交替 RAM 访问和延迟读取。另通过 418 次标签、334 次总线检查。
 - [JTAG](../../tests/jtag/murax_jtag_status8_tb.v)验证忙时丢帧、应答在丢帧过程中到达、状态读回、地址边界及最高有效字。补测旧延迟 ACK、CPU 装载执行再暂停读回、独立 RAM 控制器四组边界配置，均通过。
 - CPU 通过 198 次移位时长、916 次乘法、10,240 次分支、4,096 次立即数、PC 和交替流水线检查。布线后功能仿真通过 902 次反馈、6 次跳转、[35 次访存相关写回](../../tests/asic/routed_load_tb.v)及 2,048 次 LUI/AUIPC 写回。新增的 6 次检查分别在四个 SB 和两个 SH 后用 LW 回读完整字。

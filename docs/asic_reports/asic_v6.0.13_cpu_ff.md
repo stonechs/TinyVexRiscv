@@ -8,7 +8,7 @@
 
 ## 1. 网表分配清单
 
-下表名称与 [ff_inventory.py](../../script/asic/ff_inventory.py) 的输出一致。位号和单元后缀已从名称中去掉。每组只计一次，即使它在不同周期承担多项功能。
+下表名称与 [ff_inventory.py](../../script/fpga/ff_inventory.py) 的输出一致。位号和单元后缀已从名称中去掉。每组只计一次，即使它在不同周期承担多项功能。
 
 | 功能 | 网表寄存器组 | FF | 保存的内容和用途 |
 |---|---|---:|---|
@@ -128,7 +128,7 @@ JAL、JALR 同时需要写回 `PC+4`。默认 PC 最大为 `0x1FFC`，链接值�
 
 ```powershell
 $out = 'build/asic_v6013_soc'
-python -B script/asic/ff_inventory.py "$out/impl/pnr/MuraxV4.vo"
+python -B script/fpga/ff_inventory.py "$out/impl/pnr/MuraxV4.vo"
 Select-String -Path "$out/impl/gwsynthesis/MuraxV4_syn_rsc.xml" -Pattern 'name="system_cpu"'
 Select-String -Path "$out/impl/pnr/MuraxV4.rpt.txt" -Pattern 'Logic Register as FF'
 ```

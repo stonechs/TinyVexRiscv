@@ -99,12 +99,12 @@ C、D、E 布线后两组 RF 地址深度均为 [7, 7, 8, 8, 8] 和 [8, 7, 5, 5,
 
 ```powershell
 $env:PATH="$env:LOCALAPPDATA/oss-cad-suite/bin;$env:LOCALAPPDATA/oss-cad-suite/lib;$env:PATH"
-python -B script/asic/f2_cde.py C D
-python -B script/asic/f2_cde.py E
+python -B script/fpga/f2_cde.py C D
+python -B script/fpga/f2_cde.py E
 python -B tests/asic/f2_projection_check.py
 python -B tests/asic/f2_windows_check.py
 foreach ($n in 'C','D','E') {
-    python -B script/asic/f2_excluded.py $n
+    python -B script/fpga/f2_excluded.py $n
     python -B tests/asic/unified_sim.py --mapped --stages "D2_$n" --fast build/prim_fast.v --bench-all --out "build/regression_$n"
     Copy-Item "build/D2/runs/$n/F2.v" "build/D2/runs/$n/D6.v"
     foreach ($tech in 'saed32','nangate45','sky130') {

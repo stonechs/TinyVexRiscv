@@ -10,7 +10,7 @@
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器、RV32I + Zmmul。统一使用[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)，布局 2、布线 1。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位计时器、RV32I + Zmmul。统一使用[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)，布局 2、布线 1。
 
 | 资源，CPU / 整机 | V6.0.29 | V6.0.30 | 变化 |
 |---|---:|---:|---:|
@@ -24,7 +24,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、IRQ 关闭、32 位�
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-CPU 综合资源取整机层级 `system_cpu`，专用 MUX 按布线网表统计，整机 CLS 取 Gowin 布线报告。CPU CLS 按[物理位置审计](../../script/asic/cls_audit.py)估算，含共享位置。基线定位 333 / 338，本版定位 330 / 335，均有 5 个位置未分摊。本版与时序报告交叉核对了 172 个实例，其中 CPU 有 120 个。
+CPU 综合资源取整机层级 `system_cpu`，专用 MUX 按布线网表统计，整机 CLS 取 Gowin 布线报告。CPU CLS 按[物理位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。基线定位 333 / 338，本版定位 330 / 335，均有 5 个位置未分摊。本版与时序报告交叉核对了 172 个实例，其中 CPU 有 120 个。
 
 | 布局 / 布线 | V6.0.29 Fmax MHz | V6.0.30 Fmax MHz | V6.0.30 建立违例数 / TNS ns | V6.0.30 保持余量 ns |
 |---|---:|---:|---:|---:|
@@ -70,20 +70,20 @@ SAED32/28 展开后 CPU 时序单元仍为 4945 GE。组合映射中 OA21X1_RVT 
 新建独立的 25 MHz 工程副本，保留构建模板的布局 2、布线 1。默认板级工程和分阶段约束工程分开保存。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 $b = 'build/asic_v6030_soc'
 $d = 'build/asic_v6030_25_soc'
 New-Item -ItemType Directory -Path $d -ErrorAction Stop
 Copy-Item -Path "$b/MuraxJtag.v*","$b/gw_jtag.v","$b/MuraxV4.8.44.gprj","$b/rtl","$b/firmware" -Destination $d -Recurse
-Copy-Item script/asic/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
+Copy-Item script/fpga/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
 $t = [IO.File]::ReadAllText("$pwd/$b/build_gowin.tcl")
 [IO.File]::WriteAllText("$pwd/$d/sta.tcl",$t.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
 Push-Location $d
 try {
   & 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe' sta.tcl
 } finally { Pop-Location }
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 ~~~
 
 跑分与两套标准单元库映射命令见[构建与测试](../../README.zh.md#构建与测试)。正式版 `MuraxJtag.v` 的 SHA256 为 `32c56a049239e25c1a0c54fb6d44b4f0df4c7a70ea1ebecbf7a96ab0cd972380`。布线网表从首个 `module ` 之后按 LF 规范化的 SHA256 为 `86da41cbce2c88aff7432496526273fd7038ac808ca4553f62bc66e668778203`。

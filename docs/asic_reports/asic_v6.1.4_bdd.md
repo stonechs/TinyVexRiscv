@@ -107,19 +107,19 @@ B′、C、D、E 独立生成和布线。移除整行 `//` 注释后，四份 VO
 
 ## 复现
 
-使用[项目工具链](../environment.md)及空输出目录。若仅生成通用前端，运行 `./script/asic/extract_decode.ps1 -GenerateOnly -OutputDirectory build/source`，将下方 `$raw` 改为 `build/source/raw` 即可跳过 D6。此次先读取同版已校验的原始 C2，再独立重建 D6 并核对原始文件。
+使用[项目工具链](../environment.md)及空输出目录。若仅生成通用前端，运行 `./script/fpga/extract_decode.ps1 -GenerateOnly -OutputDirectory build/source`，将下方 `$raw` 改为 `build/source/raw` 即可跳过 D6。此次先读取同版已校验的原始 C2，再独立重建 D6 并核对原始文件。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $d6 = 'build/asic_v614_rvc_d6_soc'
 $raw = 'build/asic_v614_rvc_d6_soc_work/raw'
 $u = 'build/unified'
-python -B script/asic/unified_care.py $raw $u
-python -B script/asic/unified_emit.py $u
-python -B script/asic/bdd_opt.py $u
+python -B script/fpga/unified_care.py $raw $u
+python -B script/fpga/unified_emit.py $u
+python -B script/fpga/bdd_opt.py $u
 python -B tests/asic/bdd_test.py $u
-python -B script/asic/unified_measure.py $u $raw A split exact C D E F G
-python -B script/asic/unified_measure.py $u $raw G --target asic
+python -B script/fpga/unified_measure.py $u $raw A split exact C D E F G
+python -B script/fpga/unified_measure.py $u $raw G --target asic
 foreach ($tech in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py $d6 --tech $tech --source d6
 }
@@ -128,13 +128,13 @@ foreach ($tech in 'nangate45','saed32','sky130') {
 测试使用[同版混合指令镜像](asic_v6.1.4.md)和本地 Gowin 仿真库。此次复用上一轮校验过的相同固件字节，以下前两行可重建固件和台架输入。Verilator 网表跑分省略了原语传播延迟。
 
 ```powershell
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $d6 --coremark-o3
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $d6 --coremark-o3
 $fast = '../asic612-rtl-d/build/tester/prim_fast.v'
 foreach ($k in 'A','split','exact','C','D','E','F','G','D6') {
     python -B tests/asic/unified_sim.py --bench-all --fast $fast --stages $k --out "build/check_$k"
 }
-python -B script/asic/unified_report.py $u $d6 --bdd --checks build
+python -B script/fpga/unified_report.py $u $d6 --bdd --checks build
 ```
 
 `split` 为 B，`exact` 为 B′。中间文件位于 `build/unified/<阶段>/MuraxJtag.v` 与 `decoder.v`，逐步替换记录位于 `stats.json`。每个候选都在独立目录中测量。正式 D6 的构建入口未修改。

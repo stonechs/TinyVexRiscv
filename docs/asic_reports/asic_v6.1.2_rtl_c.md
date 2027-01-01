@@ -122,13 +122,13 @@ report(base, [out])
 ```powershell
 $base = '../asic612-dc/build/ahi_ref'
 $out = 'build/recheck'
-python -B script/asic/rtl_c.py $base $out base a b ra rb
-python -B script/asic/rtl_c_classes.py $base build/recheck_ex
-python -B script/asic/rtl_c.py $base $out logic mul shift reg group branch
-python -B script/asic/rtl_c.py $base $out amount split common offset store storeq read
-python -B script/asic/rtl_c.py $base $out lut luti lutm lutim lutima lutimar luts lutis lutfs lutifs
-python -B script/asic/rtl_c.py $base $out mul-lutima mul-lut mul-luti mul-lutm mul-luta mul-lutma mul-lutir mul-lutmr mul-luts mul-lutis mul-lutas mul-lutirs mul-lutfs mul-lutifs upper-lutis logic-mul-lutis branch-mul-lutis
-python -B script/asic/phase_stats.py $base $out
+python -B script/fpga/rtl_c.py $base $out base a b ra rb
+python -B script/fpga/rtl_c_classes.py $base build/recheck_ex
+python -B script/fpga/rtl_c.py $base $out logic mul shift reg group branch
+python -B script/fpga/rtl_c.py $base $out amount split common offset store storeq read
+python -B script/fpga/rtl_c.py $base $out lut luti lutm lutim lutima lutimar luts lutis lutfs lutifs
+python -B script/fpga/rtl_c.py $base $out mul-lutima mul-lut mul-luti mul-lutm mul-luta mul-lutma mul-lutir mul-lutmr mul-luts mul-lutis mul-lutas mul-lutirs mul-lutfs mul-lutifs upper-lutis logic-mul-lutis branch-mul-lutis
+python -B script/fpga/phase_stats.py $base $out
 ```
 
-每项先生成相对于基准的独立 RTL 并运行 Yosys SAT，然后执行相同的 build_gowin.tcl，生成位流和 CLS 归属表。phase_stats 逐字节核对 SDC、CST、工程文件和 Tcl。IRAM 和 RVC 回归分别对每项 impl/pnr/MuraxV4.vo、gw_jtag.v、原厂 gw1n/prim_sim.v 及 tests/asic 下的 routed_iram_tb.v、routed_rvc_tb.v 使用 Icarus 的 `-g2012 -DSYNTHESIS -DRVC_TEST`，再运行 vvp。RVC 使用已生成的 build/isa/rtl/rvc/images.hex。跑分入口为 `python -B script/asic/benchmark.py <设计目录> --coremark-o3`。
+每项先生成相对于基准的独立 RTL 并运行 Yosys SAT，然后执行相同的 build_gowin.tcl，生成位流和 CLS 归属表。phase_stats 逐字节核对 SDC、CST、工程文件和 Tcl。IRAM 和 RVC 回归分别对每项 impl/pnr/MuraxV4.vo、gw_jtag.v、原厂 gw1n/prim_sim.v 及 tests/asic 下的 routed_iram_tb.v、routed_rvc_tb.v 使用 Icarus 的 `-g2012 -DSYNTHESIS -DRVC_TEST`，再运行 vvp。RVC 使用已生成的 build/isa/rtl/rvc/images.hex。跑分入口为 `python -B script/fpga/benchmark.py <设计目录> --coremark-o3`。

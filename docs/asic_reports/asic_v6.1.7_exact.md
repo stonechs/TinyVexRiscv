@@ -100,16 +100,16 @@ CoreMark Zmmul -O3 为 700,598 周期、1.427352 / MHz。Dhrystone -O3 100 次�
 
 ```powershell
 $env:PATH="$env:LOCALAPPDATA/oss-cad-suite/bin;$env:LOCALAPPDATA/oss-cad-suite/lib;$env:PATH"
-python -Bu script/asic/phase617_exact.py L1 N 40
-python -Bu script/asic/phase617_exact.py L1 P 65 --focused
-python -Bu script/asic/phase617_compare.py J1 Q P:memory_FazyDBus_pick_4
-python -Bu script/asic/phase617_compare.py J1 QW P:wideMux_35_I0_4
-python -Bu script/asic/phase617_compare.py J1 QB P:memory_FazyDBus_pick_4 P:wideMux_35_I0_4
-python -Bu script/asic/phase617_compare.py L R P:memory_FazyDBus_pick_4
-python -Bu script/asic/phase617_compare.py R S35 mux35
-python -Bu script/asic/phase617_compare.py R S36 mux36
-python -Bu script/asic/phase617_exact.py R T 70 --extended
-python -B script/asic/phase617.py report A J1 L L1 N P Q QW QB R S35 S36 T
+python -Bu script/fpga/phase617_exact.py L1 N 40
+python -Bu script/fpga/phase617_exact.py L1 P 65 --focused
+python -Bu script/fpga/phase617_compare.py J1 Q P:memory_FazyDBus_pick_4
+python -Bu script/fpga/phase617_compare.py J1 QW P:wideMux_35_I0_4
+python -Bu script/fpga/phase617_compare.py J1 QB P:memory_FazyDBus_pick_4 P:wideMux_35_I0_4
+python -Bu script/fpga/phase617_compare.py L R P:memory_FazyDBus_pick_4
+python -Bu script/fpga/phase617_compare.py R S35 mux35
+python -Bu script/fpga/phase617_compare.py R S36 mux36
+python -Bu script/fpga/phase617_exact.py R T 70 --extended
+python -B script/fpga/phase617.py report A J1 L L1 N P Q QW QB R S35 S36 T
 python -B tests/asic/phase617_exact_test.py --artifacts
 foreach ($n in 'P','R','S35','S36') {
     $design="build/D2/runs/$n"

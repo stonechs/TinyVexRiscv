@@ -6,7 +6,7 @@
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，默认 PC 13 位，IRQ 关闭，32 位计时器，RV32I + Zmmul。CPU 资源取自综合层级 `system_cpu`，专用 MUX 按布线网表计数。CPU CLS 为[物理位置审计](../../script/asic/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，包含 CPU。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，默认 PC 13 位，IRQ 关闭，32 位计时器，RV32I + Zmmul。CPU 资源取自综合层级 `system_cpu`，专用 MUX 按布线网表计数。CPU CLS 为[物理位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，包含 CPU。
 
 | CPU / 整机 | V6.0.25 | V6.0.26 | 变化 |
 |---|---:|---:|---:|
@@ -19,7 +19,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，默认 PC 13 位，IRQ 关�
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-正式工作树重新生成 RTL 并用[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)进行布局 2、布线 1，复现 176 个 CPU 独占和 23 个共享 CLS。整机 Fmax 为 **25.286 MHz**，建立 / 保持余量为 +0.227 / +0.558 ns，两者均无违例。上一版同配置为 25.028 MHz。方案 B 的另一次布线（布局 2、布线 2）为 24.630 MHz，有 7 个建立违例。板级 PLL 仍为 27 MHz，未完成 27 MHz 时序签核，未做实板验证。
+正式工作树重新生成 RTL 并用[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)进行布局 2、布线 1，复现 176 个 CPU 独占和 23 个共享 CLS。整机 Fmax 为 **25.286 MHz**，建立 / 保持余量为 +0.227 / +0.558 ns，两者均无违例。上一版同配置为 25.028 MHz。方案 B 的另一次布线（布局 2、布线 2）为 24.630 MHz，有 7 个建立违例。板级 PLL 仍为 27 MHz，未完成 27 MHz 时序签核，未做实板验证。
 
 ## 仿真和跑分
 
@@ -49,12 +49,12 @@ Yosys 和 ABC 按 Nangate45 的 NAND2_X1、SAED32/28 RVT SS 的 NAND2X0_RVT 折�
 
 ## 复现
 
-默认构建入口为 `./script/asic/build.ps1 -SkipArea`，输出到 `build/asic_v6026_soc`。按[分阶段约束复现步骤](asic6023-yrx.md#复现)另建副本，改用本版目录和固件，保留模板的布局 2、布线 1，勿替换为布局 0。正式复核目录为 `build/asic_v6026_25_soc`。可运行以下命令复核物理归属和功能。
+默认构建入口为 `./script/fpga/build.ps1 -SkipArea`，输出到 `build/asic_v6026_soc`。按[分阶段约束复现步骤](asic6023-yrx.md#复现)另建副本，改用本版目录和固件，保留模板的布局 2、布线 1，勿替换为布局 0。正式复核目录为 `build/asic_v6026_25_soc`。可运行以下命令复核物理归属和功能。
 
 ~~~powershell
 $d = 'build/asic_v6026_25_soc'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 ~~~
 
 默认 `MuraxJtag.v` 的 SHA256 为 `296bd57fc27b835e4688b83dbd2e3b09aa31850cd85ca3f87d19ec4a97490c12`。布线网表从首个 `module ` 之后按 LF 规范化的 SHA256 为 `f34b67df7631012d192cce7344bab1db173004e7c8454ce6e9045cf8668772f9`。

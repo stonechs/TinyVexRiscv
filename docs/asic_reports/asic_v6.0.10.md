@@ -36,12 +36,12 @@ CoreMark 为 RV32I + Zmmul、ILP32、Clang 23.1.5、`-O3 -flto`、一次迭代�
 按 [README](../../README.md) 在正式工作树构建，输出位于 `build/asic_v6010_soc`。本次用以下步骤复用上版固件。目录中的 9 个文件与上版 SHA-256 一致，两次 `bench/o3_results.json` 内容完全一致。
 
 ```powershell
-./script/asic/build.ps1
+./script/fpga/build.ps1
 Copy-Item build/asic_v609_soc/firmware_o3 build/asic_v6010_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6010_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6010_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6010_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6010_soc/impl/pnr/MuraxV4.vo
 ```
 
 - RTL 通过汇编移位、96 个反馈步骤、916 次乘法、10,240 次分支、17 条取指和 11 条固定时序指令检查，覆盖总线命令和响应等待。

@@ -3,7 +3,7 @@ if not __debug__:
     raise RuntimeError("Python assertions required")
 import sys,itertools,random
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from f2_windows import factors, supports
 r=random.Random(43829)
 def p(x,idx):

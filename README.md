@@ -20,13 +20,15 @@ Scores come from short RTL simulations. AsicNano ran in its SoC testbench with h
 
 ## Gowin RVC build
 
-RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 S36 build with interrupts disabled. The pure decoder uses **141 LUTs**, or **159 LUTs** including phase-dependent logic. The CPU / SoC use **400 / 630 LUTs** and 257 / 401 CLS. Output goes to `build/asic_v618_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
+RV32C remains opt-in. Run `./script/fpga/build.ps1 -CompressedEnable` for the PC13 S36 build with interrupts disabled. The pure decoder uses **141 LUTs**, or **159 LUTs** including phase-dependent logic. The CPU / SoC use **400 / 630 LUTs** and 257 / 401 CLS. Output goes to `build/asic_v618_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
 
 The build proves F2-E against D2, then checks S36 at CPU register and memory inputs before and after routing. The proof retains C.NOP and excludes 362 HINTs, 0x0000 and C.EBREAK relative to V6.1.6. The E reference showed internal differences for 63 C.LUI x0 HINTs, 0x0000 and C.EBREAK. DIV remains unsupported. Use `-RvcLegacyD6` or `-RvcLegacyE` only to reproduce earlier designs. The latter selects the older layout flow.
 
 ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization. All three libraries were mapped again for [V6.1.8](docs/asic_reports/asic_v6.1.8.md).
 
-Routine builds use the default SAED32 profile. Use `-EPost` or the release option `-Release` to run both profiles. Results go to `saed32/` and `saed32/E_post/`.
+[FPGA scripts](script/fpga) handle board builds, routing, firmware and benchmarks. Use `-SkipArea` for FPGA only. With generated RTL available, run `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` for [ASIC evaluation](script/asic) alone. This repository includes [Nangate45 and SKY130 HD](third_party/asic/README.md). Provide a licensed copy of SAED32 locally to use that library.
+
+Routine builds use the default SAED32 profile when available. Use `-EPost` or the release option `-Release` to run both profiles. Results go to `saed32/` and `saed32/E_post/`.
 
 ```powershell
 python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
@@ -148,9 +150,9 @@ Each CPU uses two BSRAM blocks and **zero DSP cores**. MUX counts dedicated mult
 | [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
 | [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
 
-V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.0.24.md) includes the V6.0.23 CLS and MUX audit. V6.0.24 through V6.0.38 used [25 MHz phased constraints](script/asic/iram_yrx_25.sdc). The default builds from V6.0.39 through V6.0.41 use [netlist-derived constraints](script/asic/state6_timing.py) at 25.62 MHz.
+V6.0.23 used 27 MHz constraints. The [V6.0.24 report](docs/asic_reports/asic_v6.0.24.md) includes the V6.0.23 CLS and MUX audit. V6.0.24 through V6.0.38 used [25 MHz phased constraints](script/fpga/iram_yrx_25.sdc). The default builds from V6.0.39 through V6.0.41 use [netlist-derived constraints](script/fpga/state6_timing.py) at 25.62 MHz.
 
-The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Whole-design usage remains at 328 CLS. The [placement script](script/asic/compact_state6.py) uses a reference placement to fix 749 logic instances and checks the netlist, locations and timing constraints.
+The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Whole-design usage remains at 328 CLS. The [placement script](script/fpga/compact_state6.py) uses a reference placement to fix 749 logic instances and checks the netlist, locations and timing constraints.
 
 ## ASIC gate equivalents
 
@@ -260,7 +262,7 @@ This run did not cover the full ACT4/Sail, UVM or whole-core RVFI flows and does
 
 ## Optional external interrupt
 
-`-InterruptEnable` is a build-time switch. Omit it to disable IRQs. With the default 13-bit PC, `./script/asic/build.ps1 -InterruptEnable -SkipArea` writes `build/asic_v618_irq_soc` using the six-bit pipeline state, a single EPC and a synchronizer shared with GPIO. Add `-IrqStage base` for the legacy comparison.
+`-InterruptEnable` is a build-time switch. Omit it to disable IRQs. With the default 13-bit PC, `./script/fpga/build.ps1 -InterruptEnable -SkipArea` writes `build/asic_v618_irq_soc` using the six-bit pipeline state, a single EPC and a synchronizer shared with GPIO. Add `-IrqStage base` for the legacy comparison.
 
 The active-high `irq_pin` requires firmware with an entry at `0x20` and a handler that returns with `MRET`. The default blink image has no handler. There is no software enable bit or event latch. Hold the input high until the CPU responds and deassert it before return.
 
@@ -269,15 +271,15 @@ The active-high `irq_pin` requires firmware with an entry at `0x20` and a handle
 These commands build the default uncompressed configuration from the V6.1.8 source tree. Output directories follow `VERSION`. Follow the [environment setup](docs/environment.md). The example uses `-SkipArea` to separate FPGA verification from mapping to all three libraries. Without it, a successful Gowin build runs Nangate45 and, when the library is available, SAED32 area and timing. Run SKY130 HD separately.
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $design = 'build/asic_v618_soc'
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $design --coremark-o3
-./script/asic/test_shift.ps1 -Design $design
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $design
+python -B script/fpga/benchmark.py $design --coremark-o3
+./script/fpga/test_shift.ps1 -Design $design
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $design
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check $design --mhz 25.62
+python -B script/fpga/state6_timing.py check $design --mhz 25.62
 python -B tests/asic/state6_timing_test.py $design
 python -B script/asic/nangate45.py $design
 python -B script/asic/nangate45.py $design --tech saed32
@@ -293,8 +295,8 @@ Benchmark results go to `bench/o3_results.json`. The default PC13 build with IRQ
 Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflow and dedicated TAP wiring in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). AsicNano adapts that work to PC13 with interrupts disabled. Both paths sample PLL lock on the system clock. Gowin remains the default.
 
 ```powershell
-./script/asic/build.ps1 -OssCad
-./script/asic/build.ps1 -OssCad -CompressedEnable
+./script/fpga/build.ps1 -OssCad
+./script/fpga/build.ps1 -OssCad -CompressedEnable
 ```
 
 These commands generate `synth.json` and `gate.v` under `build/asic_v618_oss_synth/fpga` and `build/asic_v618_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
@@ -303,7 +305,7 @@ With `-OssRoute`, nextpnr checks 27 MHz before packing and withholds the bitstre
 
 ## Source code
 
-[AsicNano V6.1.8 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
+[AsicNano V6.1.8 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [FPGA](script/fpga) · [ASIC](script/asic) · [Liberty](third_party/asic)
 
 AsicNano started from [Fazy commit `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3), shortly after [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29). The [V6.0.0 baseline](docs/asic_baseline.md) compares the two designs.
 

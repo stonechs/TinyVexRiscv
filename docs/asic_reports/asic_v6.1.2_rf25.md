@@ -49,14 +49,14 @@ set_max_delay -from [get_pins {murax/system_instructionRam/ram_ram_*/DO* murax/s
 在工作树根目录使用空输出目录。对照第一步可使用原有 V6.1.2 构建。形式化检查沿用项目本地 riscv-formal 指令模型，固件使用同一组 V6.1.2 RVC 镜像。
 
 ~~~powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
-./script/asic/build.ps1 -CompressedEnable -RvcRf25 -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -RvcRf25 -SkipArea
 $orig = 'build/asic_v612_rvc_d_phase16'
 $fast = 'build/asic_v612_rf25_rvc_d_phase16'
 $final = 'build/asic_v612_rf25_rvc_e_soc'
-python -B script/asic/rvc_compact.py $orig build/replay_base --rf25 base
-python -B script/asic/rvc_compact.py $orig build/replay_a --rf25 a
-python -B script/asic/rvc_compact.py $fast build/replay_bc --rf25 bc
+python -B script/fpga/rvc_compact.py $orig build/replay_base --rf25 base
+python -B script/fpga/rvc_compact.py $orig build/replay_a --rf25 a
+python -B script/fpga/rvc_compact.py $fast build/replay_bc --rf25 bc
 python -B tests/asic/isa/rvc_decode.py build/asic_v612_rvc_e_soc $final
 python -B tests/asic/isa/formal.py $final
 ~~~

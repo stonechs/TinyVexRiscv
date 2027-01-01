@@ -181,4 +181,4 @@ V6.0.22 passed 198 shift latency checks and 916 multiplication checks. The tests
 | Read port retention and falling-edge commit | [FazyRegFile.scala](../src/fazy/scala/FazyRegFile.scala#L18) |
 | Conditions for using the adder to calculate the PC | [FazyFetch.scala](../src/fazy/scala/FazyFetch.scala#L138) |
 | Independent latency and result checks | [serial_mul_tb.v](../tests/asic/serial_mul_tb.v#L33) |
-| Regression script | [test_shift.ps1](../script/asic/test_shift.ps1) |
+| Regression script | [test_shift.ps1](../script/fpga/test_shift.ps1) |

@@ -36,7 +36,7 @@ python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32 --al
 ```
 
 - `build.ps1` 显式请求使用 `-EPost`，正式发布使用 `-Release`。Python 评估入口的 `--release` 和 `--also-epost` 均按默认、E_post 的顺序执行，两项同时传入也只跑一组对照。双配置支持当前 C2 和普通 RTL。
-- 从已有 RVC 构建直接制作发布包可用 `python -B script/asic/package_rvc.py --release --out <新目录>`。该入口会重新运行两套评估，成功后才写包。若已用 `build.ps1 -Release` 跑过同一构建，直接普通打包即可。以上命令都不会推送或发布到远程。
+- 从已有 RVC 构建直接制作发布包可用 `python -B script/fpga/package_rvc.py --release --out <新目录>`。该入口会重新运行两套评估，成功后才写包。若已用 `build.ps1 -Release` 跑过同一构建，直接普通打包即可。以上命令都不会推送或发布到远程。
 - 默认结果在构建目录的 `saed32/`，加跑结果在 `saed32/E_post/`。每套包含 `area.json`、`timing.json`、`logic_netlist.json` 和综合日志。日常运行不读取历史 E_post 文件。比较时核对输入、库和映射配方，避免把旧文件当作本次结果。
 - C2 默认沿用全加器绑定和 `k5_area_full`。E_post 在默认 ABC 映射的最后一个 `&put` 后追加 `mfsmap -a -R 3 -S 4 -F 40 -e -z -v`，保留全加器 SAT 与四次映射等价检查。Nangate45 和 SKY130 原有面积流程不变。
 

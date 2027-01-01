@@ -74,17 +74,17 @@ FPGA 回归通过后，用 Yosys 0.71+50 和 ABC 映射同一组默认 RTL。按
 ## 验证与复现
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item build/asic_v6020_soc/firmware_o3 build/asic_v6021_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6021_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6021_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6021_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6021_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6021_soc
 python -B script/asic/nangate45.py build/asic_v6021_soc --tech saed32
 ```
 
-- 使用空的输出目录。没有上一版固件时，复制步骤可改为 `./script/asic/firmware.ps1 -CoreMarkO3`。
+- 使用空的输出目录。没有上一版固件时，复制步骤可改为 `./script/fpga/firmware.ps1 -CoreMarkO3`。
 - [分支和比较测试](../../tests/asic/branch_shared_tb.v)两版均通过 10,240 次分支及相关指令检查，新增 28,672 次结果检查，覆盖 SLT、SLTU、全部 4,096 个 SLTI 和 SLTIU 立即数，以及 XOR、OR、AND。测试耗时约 1.106 ms 仿真时间，超时限制由 1 ms 延至 2 ms。
 - 额外用 Icarus Verilog 同时运行 V6.0.20 和 V6.0.21 的 CPU RTL，注入随机取指和数据等待，比较发射后的 PC 和指令、取指地址、数据请求、退休和寄存器写回。100,000 拍一致，退休 15,843 条，5,749 次加载、1,065 次存储、13,244 次写回。临时文件见 `build/asic_v6021_soc/compare_tb.v`、`ref.v` 和 `compare.log`。该检查只覆盖给定激励。
 - 移位时长 198 次、乘法 916 次、AUIPC 4,096 次、立即数字段 4,096 次、固定 EX/MEM 交替、加载器 587 次传输、互连和 JTAG 检查通过。

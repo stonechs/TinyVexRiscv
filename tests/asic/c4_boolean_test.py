@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from c4_boolean import convert, module
 from c4_boolean_report import collect
 from rvc_care import env

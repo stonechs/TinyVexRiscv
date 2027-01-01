@@ -87,24 +87,24 @@ $r = 'build/ref'
 New-Item -ItemType Directory -Path "$r/impl/pnr" -Force
 Copy-Item ../asic612-word/build/ref/impl/pnr/MuraxV4.vo "$r/impl/pnr/"
 Copy-Item ../asic612-word/build/div/d0g1x40.blif build/seed.blif
-python -B script/asic/symbol_care.py $r build/sym full
-python -B script/asic/symbol_stats.py compact build/sym build/sym/full.json build/care.json
-python -B script/asic/symbol_stats.py controls $r docs/asic_reports/asic_v6.1.2_word/masks.csv build/controls
+python -B script/fpga/symbol_care.py $r build/sym full
+python -B script/fpga/symbol_stats.py compact build/sym build/sym/full.json build/care.json
+python -B script/fpga/symbol_stats.py controls $r docs/asic_reports/asic_v6.1.2_word/masks.csv build/controls
 foreach ($mode in 'full','strict','classes') {
     $m = if ($mode -eq 'full') { 'build/care.json' } else { "build/controls/$mode.json" }
-    python -B script/asic/symbol_fit.py $r $m build/seed.blif "build/$mode-1.blif" -3 1 48
-    python -B script/asic/symbol_fit.py $r $m "build/$mode-1.blif" "build/$mode-2.blif" 2 2 120
-    python -B script/asic/symbol_share.py $r $m "build/$mode-2.blif" "build/$mode-fast.blif" 1 1 6
-    python -B script/asic/symbol_share.py $r $m "build/$mode-2.blif" "build/$mode-share.blif" 1 1
+    python -B script/fpga/symbol_fit.py $r $m build/seed.blif "build/$mode-1.blif" -3 1 48
+    python -B script/fpga/symbol_fit.py $r $m "build/$mode-1.blif" "build/$mode-2.blif" 2 2 120
+    python -B script/fpga/symbol_share.py $r $m "build/$mode-2.blif" "build/$mode-fast.blif" 1 1 6
+    python -B script/fpga/symbol_share.py $r $m "build/$mode-2.blif" "build/$mode-share.blif" 1 1
 }
-python -B script/asic/symbol_share.py $r build/care.json build/full-2.blif build/share2.blif 3 -1
-python -B script/asic/symbol_stats.py $r build/care.json build/full-fast.blif build/outputs.csv
-python -B script/asic/symbol_route.py $b $r build/controls/strict.json build/strict-2.blif build/e186 build/sym/mapped.v
+python -B script/fpga/symbol_share.py $r build/care.json build/full-2.blif build/share2.blif 3 -1
+python -B script/fpga/symbol_stats.py $r build/care.json build/full-fast.blif build/outputs.csv
+python -B script/fpga/symbol_route.py $b $r build/controls/strict.json build/strict-2.blif build/e186 build/sym/mapped.v
 foreach ($src in 'full-1','full-2','full-fast','full-share','share2') {
-    python -B script/asic/symbol_route.py $b $r build/care.json "build/$src.blif" "build/run-$src" build/sym/mapped.v
+    python -B script/fpga/symbol_route.py $b $r build/care.json "build/$src.blif" "build/run-$src" build/sym/mapped.v
 }
 ~~~
 
 依次对应 rc、rd、rfast、rshare、r181。e190 是严格条件下从 seed 依次运行 fit 参数 1 0 32 和 −1 1 80，rb 从 e190 使用全输入域条件运行 −2 1 48。fit 的三个数分别控制遍历顺序、允许借用信号的深度增量和每次重选的搜索上限。share 最后一个可选数限定 RF 逻辑深度。所有选项只影响组合逻辑。
 
-仿真使用 OSS CAD Suite 20261118 的 bin 和 lib 目录置于子进程 PATH 首位。Icarus 参数为 `-g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>`，输入各构建的 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v 和 tests/asic/ 下对应测试台。运行目录内准备 build/isa/rtl/rvc/images.hex。参考跑分入口为 `python -B script/asic/benchmark.py <设计副本> --coremark-o3`。
+仿真使用 OSS CAD Suite 20261118 的 bin 和 lib 目录置于子进程 PATH 首位。Icarus 参数为 `-g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>`，输入各构建的 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v 和 tests/asic/ 下对应测试台。运行目录内准备 build/isa/rtl/rvc/images.hex。参考跑分入口为 `python -B script/fpga/benchmark.py <设计副本> --coremark-o3`。

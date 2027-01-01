@@ -25,9 +25,9 @@ Tang Nano 4K，GW1NSR-LV4CQN48PC6/I5，Gowin Education 1.9.11.03，PC13、IRQ �
 
 ## 约束与适用范围
 
-[默认构建](../../script/asic/build.ps1)保留两次布局布线。第一轮使用 V6.0.38 的 25 MHz 参考配置，核对参考网表和坐标指纹。第二轮在[紧凑布局](../../script/asic/compact_state6.py)上应用从参考网表推导的约束，布线后再次从最终网表生成规则，比较 SDC 和实际激活的约束，检查时钟沿、预算和违例端点。参考布局仍然锁定特定器件和映射，独立时序检查可以复用到兼容的网表。
+[默认构建](../../script/fpga/build.ps1)保留两次布局布线。第一轮使用 V6.0.38 的 25 MHz 参考配置，核对参考网表和坐标指纹。第二轮在[紧凑布局](../../script/fpga/compact_state6.py)上应用从参考网表推导的约束，布线后再次从最终网表生成规则，比较 SDC 和实际激活的约束，检查时钟沿、预算和违例端点。参考布局仍然锁定特定器件和映射，独立时序检查可以复用到兼容的网表。
 
-[生成和审计脚本](../../script/asic/state6_timing.py)按映射后网表解析同步端点、LUT 真值表、专用 MUX 及加法进位，重新查找例外引脚。通用时序检查不比较整份网表哈希。独立的[固定布局构建](../../script/asic/route_state6.py)核对输入和实际位置。若改变架构、指令存储器接口、状态编码或时钟关系，仍须重审。新 RTL 如果改变物理实例，旧的紧凑布局也需要另行适配。
+[生成和审计脚本](../../script/fpga/state6_timing.py)按映射后网表解析同步端点、LUT 真值表、专用 MUX 及加法进位，重新查找例外引脚。通用时序检查不比较整份网表哈希。独立的[固定布局构建](../../script/fpga/route_state6.py)核对输入和实际位置。若改变架构、指令存储器接口、状态编码或时钟关系，仍须重审。新 RTL 如果改变物理实例，旧的紧凑布局也需要另行适配。
 
 - 保留上升沿到上升沿的整周期检查，保留 MEM 到 RF 写口、下一 PC、IRAM 地址与使能，以及取指到译码和 RF 读地址的半周期检查。沿用板级 JTAG 跨时钟例外和原数据 RAM DO 到 IRAM AD 的 34.5 ns 限制。
 - 三组多周期采用 setup 2、hold 1。25.62 MHz 实际报告中的建立关系为 58.548 ns，保持关系为 −19.516 ns。IRAM DO 到 EX 结果和总线端点、RF DO 到取指地址和 PC、PC 基址到六位状态 D 均在 1.5 周期后使用。PC 槽内状态 D 只能是空闲或 EX，取决于取指响应有效位。RF 在发射上升沿读取，紧随的下降沿 EX 禁止 CPU 取指。加载器模式下另查地址只来自加载器。未采用 atto 的 RF DO 到 RF DI 例外，该设计未报告对应路径。
@@ -63,25 +63,25 @@ CPU 为位置审计估算，含 168 个独占和 18 个共享 CLS，整机取布
 按[环境说明](../environment.md)在工作树根目录执行。使用新的构建目录。显式指定 `-Ff50 state6` 时仅构建未压缩的 25 MHz 对照版。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $out = 'build/asic_v6039_soc'
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $out --coremark-o3
-./script/asic/test_shift.ps1 -Design $out
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $out
+python -B script/fpga/benchmark.py $out --coremark-o3
+./script/fpga/test_shift.ps1 -Design $out
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $out
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check $out --mhz 25.62
+python -B script/fpga/state6_timing.py check $out --mhz 25.62
 python -B tests/asic/state6_timing_test.py $out
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $out --tech $lib
 }
 ```
 
-单独检查约束可运行 `python -B script/asic/state6_timing.py emit $out --mhz 25.62`。扫频可运行 `python -B script/asic/route_state6.py $out build/asic_v6039_check25.63 --mhz 25.63`。每次应选择新目录，时序不通过时脚本保留报告并返回非零退出码。
+单独检查约束可运行 `python -B script/fpga/state6_timing.py emit $out --mhz 25.62`。扫频可运行 `python -B script/fpga/route_state6.py $out build/asic_v6039_check25.63 --mhz 25.63`。每次应选择新目录，时序不通过时脚本保留报告并返回非零退出码。
 
 正式版重新运行全部回归，乘移、分支、访存、PMB、加载器、JTAG、PC13、反馈控制和网表变异检查通过。反馈控制覆盖 10 个状态和 29 个转移。五项布线后功能仿真通过，包括反馈和寄存器堆写入 1094 次检查、跳转 6 次写回、访存 35 次写回、立即数 2048 次写回、实际 IRAM 取指 100 次。
 
-正式构建的 RTL、SDC、位置审计 CSV、时序路径及二进制位流与实验版逐字节一致。VO 和 SDF 在移除生成时间注释后也一致。用同一参考布局运行 `python -B script/asic/compact_state6.py build/asic_v6039_soc_guide build/asic_v6039_control25 --stage C`，不传 `--timing-mhz`，得到与 V6.0.38 相同的 25 MHz 约束、位置、时序路径及二进制位流。
+正式构建的 RTL、SDC、位置审计 CSV、时序路径及二进制位流与实验版逐字节一致。VO 和 SDF 在移除生成时间注释后也一致。用同一参考布局运行 `python -B script/fpga/compact_state6.py build/asic_v6039_soc_guide build/asic_v6039_control25 --stage C`，不传 `--timing-mhz`，得到与 V6.0.38 相同的 25 MHz 约束、位置、时序路径及二进制位流。
 
 以正式版为输入复测 25.63 MHz 和 27 MHz，分别有 1 个和 7 个建立违例。脚本均按预期拒绝，两个频点的位流分别与实验工作树中的相应候选一致。板级 PLL 仍为 27 MHz，未进行带延时仿真或实板验证。

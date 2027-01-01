@@ -21,7 +21,7 @@
 
 ## FPGA 实测
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。沿用[分阶段 25 MHz 约束](../../script/asic/iram_yrx_25.sdc)，板级 RTL、工程文件和初始化文件与基线逐字节一致。布局 2、布线 1 的中间方案用于分析，第二项与原配对的第三项由最终 Verilog 只替换对应连线得到。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。沿用[分阶段 25 MHz 约束](../../script/fpga/iram_yrx_25.sdc)，板级 RTL、工程文件和初始化文件与基线逐字节一致。布局 2、布线 1 的中间方案用于分析，第二项与原配对的第三项由最终 Verilog 只替换对应连线得到。
 
 | 累计改动 | CPU / 整机 CLS | CPU / 整机 LUT | CPU / 整机 MUX | Fmax MHz | 25 MHz 建立违例 |
 |---|---:|---:|---:|---:|---:|
@@ -45,7 +45,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-CPU 的 LUT、FF、ALU 和 BSRAM 来自整机综合层级 `system_cpu`，专用 MUX 按布线网表计数。整机 CLS 取 Gowin 布线报告。CPU CLS 用[物理位置审计](../../script/asic/cls_audit.py)估算，含与外围共享的位置。基线定位 343 / 347 个位置，最终版定位 333 / 338 个位置，未定位部分不分摊给 CPU。最终版有 158 个实例与时序报告位置交叉核对，其中 108 个属于 CPU。
+CPU 的 LUT、FF、ALU 和 BSRAM 来自整机综合层级 `system_cpu`，专用 MUX 按布线网表计数。整机 CLS 取 Gowin 布线报告。CPU CLS 用[物理位置审计](../../script/fpga/cls_audit.py)估算，含与外围共享的位置。基线定位 343 / 347 个位置，最终版定位 333 / 338 个位置，未定位部分不分摊给 CPU。最终版有 158 个实例与时序报告位置交叉核对，其中 108 个属于 CPU。
 
 | 布局 / 布线 | 基线 Fmax MHz | 三项版 Fmax MHz | 三项版建立 / 保持余量 ns |
 |---|---:|---:|---:|
@@ -90,9 +90,9 @@ CPU 的 LUT、FF、ALU 和 BSRAM 来自整机综合层级 `system_cpu`，专用 
 
 ~~~powershell
 $d = 'build/exact16h21'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_recheck.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_recheck.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

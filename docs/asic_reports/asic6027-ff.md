@@ -16,7 +16,7 @@
 
 ## FPGA 测量
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)未改动。CPU LUT、FF、ALU 和 BSRAM 取整机综合层级 system_cpu，专用 MUX 按布线网表统计。CPU CLS 用[物理位置审计](../../script/asic/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，含 CPU。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)未改动。CPU LUT、FF、ALU 和 BSRAM 取整机综合层级 system_cpu，专用 MUX 按布线网表统计。CPU CLS 用[物理位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，含 CPU。
 
 | 布局 2、布线 1 | CPU / 整机 FF | CPU / 整机 CLS | CPU / 整机 LUT | Fmax MHz | 25 MHz 建立违例 |
 |---|---:|---:|---:|---:|---:|
@@ -84,13 +84,13 @@ Yosys + ABC 映射，Nangate45 用 NAND2_X1、SAED32/28 RVT SS 用 NAND2X0_RVT �
 
 ## 复现
 
-按[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本，采用 V6.0.27 默认配置、布局 2、布线 1，再单独复核布线 2。本地三项版目录为 `build/abcer21` 和 `build/abcer22`，A+B 为 `build/aber21` 和 `build/aber22`。完整回归用 `script/asic/test_shift.ps1` 的本地副本，只调整脚本根目录和设计目录。
+按[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本，采用 V6.0.27 默认配置、布局 2、布线 1，再单独复核布线 2。本地三项版目录为 `build/abcer21` 和 `build/abcer22`，A+B 为 `build/aber21` 和 `build/aber22`。完整回归用 `script/fpga/test_shift.ps1` 的本地副本，只调整脚本根目录和设计目录。
 
 ~~~powershell
 $d = 'build/abcer21'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

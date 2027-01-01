@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/fpga'))
 from rvc_f2 import E_PROFILE
 from rvc_care import env
 

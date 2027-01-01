@@ -16,7 +16,7 @@
 
 没有 `000001` 等待重定向状态。EX 结束前 IRAM 保持当前指令。MEM 的读响应必须在下降沿写回前有效，重定向目标必须在该沿被接受。下一上升沿根据译码发射进入 EX 或空闲。若目标请求被拒绝，随后没有保留目标的重试机会。普通顺序取指在空闲态仍能按原 PC 加 4 再次请求。
 
-本板的 RAM、GPIO 和 Timer 都按固定时延返回。加载器接管时顶层同时复位 CPU，CPU 调试 JTAG 输入固定为零。将 CPU 接到可延迟响应的总线或允许调试暂停阻止重定向取指时，请使用 `-Ff50 acb`。保留该配置的延迟读和拒绝重定向测试。[正式构建](../../script/asic/build.ps1)只为默认 PC13、IRQ 关闭的板级配置启用 `state6`。绕过构建脚本直接生成 Scala RTL 时，未设置 `VEX_FF50` 的默认配置仍为 `acb`。
+本板的 RAM、GPIO 和 Timer 都按固定时延返回。加载器接管时顶层同时复位 CPU，CPU 调试 JTAG 输入固定为零。将 CPU 接到可延迟响应的总线或允许调试暂停阻止重定向取指时，请使用 `-Ff50 acb`。保留该配置的延迟读和拒绝重定向测试。[正式构建](../../script/fpga/build.ps1)只为默认 PC13、IRQ 关闭的板级配置启用 `state6`。绕过构建脚本直接生成 Scala RTL 时，未设置 `VEX_FF50` 的默认配置仍为 `acb`。
 
 ## FPGA 与跑分
 
@@ -44,7 +44,7 @@ CPU 独占 CLS 从 179 降到 176，共用从 25 增至 28。整机 343 个 CLS 
 
 不套用旧版计数器和 phase 的例外。首轮未排除串行路径时为 20.612 MHz，54 个建立违例。布线网表中 `system_fetchRamEnable_s2` 对状态位 5 和 2 求 NOR。PC 占用加法器时此信号为 1，`execute_FazySrc_rs_s3` 的 I3 为 1，真值表 000D 使其输出为 0。下一级 `rs_s0` 的 I3 为 0，真值表 1000 使输出与 I0 无关。`rs_s1/F` 仅驱动该 I0。
 
-因此仅排除从六位状态 Q 经 `execute_FazySrc_rs_s1/F` 到 IRAM 地址或 PC 基址 D 的建立路径。保留状态到 PC 选择、重定向、乘移反馈和保持检查。自动布局 2、布线 1 为 24.151 MHz。将 PC 选择与操作数选择的四个 LUT 固定到 R12C13、R12C14 后通过 25 MHz。最终首条建立路径从状态位 0 到 IRAM AD[10]，数据延迟 19.395 ns，按半周期检查。[构建检查](../../script/asic/ff50.py)验证网表指纹、六个状态 FF、例外生效、关键 LUT 位置及违例数。
+因此仅排除从六位状态 Q 经 `execute_FazySrc_rs_s1/F` 到 IRAM 地址或 PC 基址 D 的建立路径。保留状态到 PC 选择、重定向、乘移反馈和保持检查。自动布局 2、布线 1 为 24.151 MHz。将 PC 选择与操作数选择的四个 LUT 固定到 R12C13、R12C14 后通过 25 MHz。最终首条建立路径从状态位 0 到 IRAM AD[10]，数据延迟 19.395 ns，按半周期检查。[构建检查](../../script/fpga/ff50.py)验证网表指纹、六个状态 FF、例外生效、关键 LUT 位置及违例数。
 
 ## 标准单元 GE
 
@@ -66,14 +66,14 @@ Yosys + ABC，各库按各自 NAND2 折算。单列时不含 32×32 寄存器堆
 按照[环境说明](../environment.md)，在正式工作树根目录执行。V6.0.37 重新生成的 `MuraxJtag.v` SHA256 为 `d9102e6ed97154c5cdbfe426f8562a48c955d2413f8d3c549c50d800fd9dc189`，与实验版一致。FPGA 报告与三库映射结果均来自 `build/asic_v6037_soc`。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6037_soc --coremark-o3
-./script/asic/test_shift.ps1
-./script/asic/test_pc_width.ps1 -PcWidth 13
+python -B script/fpga/benchmark.py build/asic_v6037_soc --coremark-o3
+./script/fpga/test_shift.ps1
+./script/fpga/test_pc_width.ps1 -PcWidth 13
 python -B tests/asic/feedback_guard.py
-python -B script/asic/ff50.py state6 build/asic_v6037_soc check
+python -B script/fpga/ff50.py state6 build/asic_v6037_soc check
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py build/asic_v6037_soc --tech $lib
 }

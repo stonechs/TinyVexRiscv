@@ -10,7 +10,7 @@
 
 ## FPGA 实测
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。使用 [25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。CPU 指整机中的 `system_cpu`，LUT、ALU、FF 取综合层级，MUX 来自布线网表。[CPU CLS](../../script/asic/cls_audit.py) 按物理位置估算，含共享位置。整机取布线报告，已包含 CPU。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。使用 [25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。CPU 指整机中的 `system_cpu`，LUT、ALU、FF 取综合层级，MUX 来自布线网表。[CPU CLS](../../script/fpga/cls_audit.py) 按物理位置估算，含共享位置。整机取布线报告，已包含 CPU。
 
 | CPU / 整机 | 基线 | 1 · AX | 2 · B | 1+2 · AXB |
 |---|---:|---:|---:|---:|
@@ -124,4 +124,4 @@ AX 在 Nangate45 单列口径下节省 44 / 43 GE，在 SAED32/28 增加 10 / 10
 
 ### T 方案留档
 
-在本地实验分支 `exp/asic6025-memshift` 保留 T 源码。补跑 `./script/asic/test_shift.ps1`，使用 `zrT21` 对应的 RTL、仿真程序及布线网表，20 项检查均通过，包括 5 项布线后仿真。其余变体仍为筛选记录。
+在本地实验分支 `exp/asic6025-memshift` 保留 T 源码。补跑 `./script/fpga/test_shift.ps1`，使用 `zrT21` 对应的 RTL、仿真程序及布线网表，20 项检查均通过，包括 5 项布线后仿真。其余变体仍为筛选记录。

@@ -19,7 +19,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，布局 2、布线 1，IRQ �
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 | DSP | 0 / 0 | 0 / 0 | 0 / 0 |
 
-V6.0.23 使用 27 MHz 约束，整机 Fmax 为 27.300 MHz。V6.0.24 使用[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)，两版时序条件不同。新版布局 2、布线 1 的整机 Fmax 为 25.028 MHz，建立 / 保持余量为 +0.023 / +0.708 ns。布线 2 达到 26.076 MHz，余量为 +0.825 / +0.709 ns。两种布线均无建立或保持违例。板级 PLL 仍为 27 MHz，本版未完成 27 MHz 时序签核或实板验证。
+V6.0.23 使用 27 MHz 约束，整机 Fmax 为 27.300 MHz。V6.0.24 使用[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)，两版时序条件不同。新版布局 2、布线 1 的整机 Fmax 为 25.028 MHz，建立 / 保持余量为 +0.023 / +0.708 ns。布线 2 达到 26.076 MHz，余量为 +0.825 / +0.709 ns。两种布线均无建立或保持违例。板级 PLL 仍为 27 MHz，本版未完成 27 MHz 时序签核或实板验证。
 
 ## 仿真与跑分
 
@@ -47,4 +47,4 @@ Yosys 和 ABC 综合估算，GE 四舍五入为整数。单列时排除 32×32 �
 
 ## 复现
 
-[构建](../../script/asic/build.ps1)、[固件](../../script/asic/firmware.ps1)及[回归](../../script/asic/test_shift.ps1)脚本从根目录 `VERSION` 读取版本。默认输出为 `build/asic_v6024_soc`。按[第五轮复现步骤](asic6023-cls5.md#复现)建立独立 25 MHz 工程副本，在回归目录使用与该次布线匹配的 RTL 及网表。第五轮归档中的 `best21` 和 `best22` 分别对应布局 2 的两种布线，原报告和旧版构建目录保留原名。
+[构建](../../script/fpga/build.ps1)、[固件](../../script/fpga/firmware.ps1)及[回归](../../script/fpga/test_shift.ps1)脚本从根目录 `VERSION` 读取版本。默认输出为 `build/asic_v6024_soc`。按[第五轮复现步骤](asic6023-cls5.md#复现)建立独立 25 MHz 工程副本，在回归目录使用与该次布线匹配的 RTL 及网表。第五轮归档中的 `best21` 和 `best22` 分别对应布局 2 的两种布线，原报告和旧版构建目录保留原名。

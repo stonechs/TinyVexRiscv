@@ -13,7 +13,7 @@
 | A+B 配对单 LUT | 164 | 28 | 192 | 331 | 25.579 | +0.061 | +0.453 |
 | **V6.0.38 A+B+C 调整共享位置** | **168** | **18** | **186** | **328** | **25.917** | **+0.180** | **+0.708** |
 
-整机取 Gowin 布线报告。CPU 按 [位置审计](../../script/asic/cls_audit.py)估算，共享 CLS 在 CPU 合计中计一次。四组各有 5 个整机位置未归属。最终 CPU 减少 18（8.82%），整机减少 15（4.37%）。比较已定位坐标，原有 15 个位置腾空，没有新增占用位置。C 相对 B 的 CPU 合计减少 6，其中独占增加 4、共享减少 10，整机实际减少 3。
+整机取 Gowin 布线报告。CPU 按 [位置审计](../../script/fpga/cls_audit.py)估算，共享 CLS 在 CPU 合计中计一次。四组各有 5 个整机位置未归属。最终 CPU 减少 18（8.82%），整机减少 15（4.37%）。比较已定位坐标，原有 15 个位置腾空，没有新增占用位置。C 相对 B 的 CPU 合计减少 6，其中独占增加 4、共享减少 10，整机实际减少 3。
 
 | CPU 位置分类 | 基线 | A | A+B | A+B+C |
 |---|---:|---:|---:|---:|
@@ -27,7 +27,7 @@
 
 ## 位置与时序
 
-[布局脚本](../../script/asic/compact_state6.py)从参考布局的 `cls.csv` 提取 749 个 LUT、FF 与 ALU 的位置，修改其中 20 个 LUT 和 12 个 FF，专用 MUX 随 LUT 放置，布线仍自动完成。脚本检查基线位置摘要、布线后网表指纹、时序约束和所有指定位置。器件、映射或工具版本改变后应重新审计。
+[布局脚本](../../script/fpga/compact_state6.py)从参考布局的 `cls.csv` 提取 749 个 LUT、FF 与 ALU 的位置，修改其中 20 个 LUT 和 12 个 FF，专用 MUX 随 LUT 放置，布线仍自动完成。脚本检查基线位置摘要、布线后网表指纹、时序约束和所有指定位置。器件、映射或工具版本改变后应重新审计。
 
 - A 将 PC[11,12]、PC[9,6]、PC[7]、PC[4,3]、PC[2,5] 分别放进已有双 LUT 的 `R12C17[2]`、`R12C16[2]`、`R8C12[0]`、`R12C12[1]`、`R12C14[0]`。最初 PC[2,5] 的候选 `R12C16[3]` 被 Gowin 以 CT1005 拒绝。A1 虽显示 25.463 MHz，却有一个建立违例，已淘汰。
 - B 合并 7 个离散 LUT，覆盖移位索引、Load 选择、反馈和控制逻辑。保留原来 4 个已约束的 LUT 位置。
@@ -63,16 +63,16 @@
 
 ## 验证与复现
 
-按[环境说明](../environment.md)在工作树根目录执行，使用尚不存在的输出目录。默认[构建脚本](../../script/asic/build.ps1)先生成参考布局 `build/asic_v6038_soc_guide`，再应用三组位置调整。固件、跑分和面积工具使用最终目录。显式指定 `-Ff50 state6` 可单独构建未压缩的参考布局。
+按[环境说明](../environment.md)在工作树根目录执行，使用尚不存在的输出目录。默认[构建脚本](../../script/fpga/build.ps1)先生成参考布局 `build/asic_v6038_soc_guide`，再应用三组位置调整。固件、跑分和面积工具使用最终目录。显式指定 `-Ff50 state6` 可单独构建未压缩的参考布局。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $packed = 'build/asic_v6038_soc'
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $packed --coremark-o3
-./script/asic/test_shift.ps1 -Design $packed
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $packed
+python -B script/fpga/benchmark.py $packed --coremark-o3
+./script/fpga/test_shift.ps1 -Design $packed
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $packed
 python -B tests/asic/feedback_guard.py
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $packed --tech $lib
@@ -83,8 +83,8 @@ foreach ($lib in 'nangate45','saed32','sky130') {
 
 ```powershell
 $guide = 'build/asic_v6038_soc_guide'
-python -B script/asic/compact_state6.py $guide build/asic_v6038_A --stage A
-python -B script/asic/compact_state6.py $guide build/asic_v6038_B --stage B
+python -B script/fpga/compact_state6.py $guide build/asic_v6038_A --stage A
+python -B script/fpga/compact_state6.py $guide build/asic_v6038_B --stage B
 ```
 
 参考布局与 V6.0.37、正式布局与实验 C10 的 `cls.csv`、二进制位流、RTL、SDC 及构建 TCL 分别逐字节一致。两组 VO、SDF 和 FS 剔除生成时间注释后也分别一致。三库的 `area.json` 均与 V6.0.37 一致。

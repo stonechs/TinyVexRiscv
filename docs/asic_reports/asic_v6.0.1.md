@@ -49,8 +49,8 @@ CPU 数据来自综合报告 `MuraxV4_syn_rsc.xml` 的 `system_cpu` 子树，整
 在空的版本输出目录上按 [README](../../README.md) 运行构建、固件、跑分和移位测试。V6.0.0 的产物保留在 `build/asic_soc`，V6.0.1 使用 `build/asic_v601_soc`。检查 CPU 寄存器分组可运行以下命令。
 
 ```powershell
-python -B script/asic/ff_inventory.py build/asic_soc/impl/pnr/MuraxV4.vo
-python -B script/asic/ff_inventory.py build/asic_v601_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/ff_inventory.py build/asic_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/ff_inventory.py build/asic_v601_soc/impl/pnr/MuraxV4.vo
 ```
 
 V6.0.1 本次生成的 `impl/pnr/MuraxV4.fs` SHA-256 为 `72ff3dc7a49828c173d29833df887800d531c1f245cba13a130da95a3afdca42`。

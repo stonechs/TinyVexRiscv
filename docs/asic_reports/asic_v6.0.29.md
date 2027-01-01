@@ -10,7 +10,7 @@
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、32 位计时器、IRQ 关闭、RV32I + Zmmul。CPU 的 LUT、FF、ALU、BSRAM 取整机综合层级 `system_cpu`，专用 MUX 按布线网表统计。CPU CLS 由[物理位置审计](../../script/asic/cls_audit.py)估算，包含共享位置。整机 CLS 取 Gowin 布线报告。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、32 位计时器、IRQ 关闭、RV32I + Zmmul。CPU 的 LUT、FF、ALU、BSRAM 取整机综合层级 `system_cpu`，专用 MUX 按布线网表统计。CPU CLS 由[物理位置审计](../../script/fpga/cls_audit.py)估算，包含共享位置。整机 CLS 取 Gowin 布线报告。
 
 | 资源，CPU / 整机 | V6.0.28 | V6.0.29 | 变化 |
 |---|---:|---:|---:|
@@ -29,7 +29,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、32 位计时器�
 | 2 / 1 | 25.028 | 25.451 | +0.355 / +0.709 |
 | 2 / 2 | 25.574 | 25.552 | +0.433 / +0.709 |
 
-两种布线沿用[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)，均无建立或保持违例。布局 2、布线 1 的最紧路径从取指响应有效位到乘移最高位与重定向共用的寄存器。约束覆盖范围见[网表审计](asic6028-cls.md#fpga-实测)。
+两种布线沿用[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)，均无建立或保持违例。布局 2、布线 1 的最紧路径从取指响应有效位到乘移最高位与重定向共用的寄存器。约束覆盖范围见[网表审计](asic6028-cls.md#fpga-实测)。
 
 **板级默认约束单独复核。** 默认工程保留 27 MHz PLL，未使用上述分阶段约束。该次布局的 CPU / 整机为 200 / 344 CLS，STA 报告 Fmax 15.813 MHz，建立违例 161 条，最差余量 −13.099 ns。默认约束将指令 RAM 到执行结果的路径按半周期检查。未完成 27 MHz 时序签核，未上板。
 
@@ -63,12 +63,12 @@ Yosys + ABC 映射，Nangate45 按 NAND2_X1、SAED32/28 RVT SS 按 NAND2X0_RVT �
 
 ## 复现
 
-运行 `./script/asic/build.ps1 -SkipArea` 生成默认板级工程 `build/asic_v6029_soc`。按[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本 `build/asic_v6029_25_soc`，采用本版初始化文件和 25 MHz 分阶段约束，保留布局 2、布线 1。第二种布线另用独立副本。
+运行 `./script/fpga/build.ps1 -SkipArea` 生成默认板级工程 `build/asic_v6029_soc`。按[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本 `build/asic_v6029_25_soc`，采用本版初始化文件和 25 MHz 分阶段约束，保留布局 2、布线 1。第二种布线另用独立副本。
 
 ~~~powershell
 $d = 'build/asic_v6029_25_soc'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 ~~~
 
 最终版 `MuraxJtag.v` SHA256 为 `bb168f1b1b346af25cb882c9669d57c3875fb969a3038a8aefe53d43e167af32`。布线网表从首个 `module ` 之后按 LF 规范化的 SHA256 为 `ea9ffece4c1bf27c8ddcf597efd77ce586938d82c69eb05066e50417d26b05f6`。

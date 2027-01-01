@@ -57,9 +57,9 @@ CPU 取综合报告 `MuraxV4_syn_rsc.xml` 的 `system_cpu`，整机取布线报�
 按 [README](../../README.md) 运行默认构建、固件、跑分和专项测试。已有布线结果时跳过构建。另两套固件及 FF 统计可运行以下命令。
 
 ```powershell
-./script/asic/firmware.ps1 -Rv32i
-python -B script/asic/benchmark.py build/asic_v604_soc --rv32i
-./script/asic/firmware.ps1 -CoreMarkO3
-python -B script/asic/benchmark.py build/asic_v604_soc --coremark-o3
-python -B script/asic/ff_inventory.py build/asic_v604_soc/impl/pnr/MuraxV4.vo
+./script/fpga/firmware.ps1 -Rv32i
+python -B script/fpga/benchmark.py build/asic_v604_soc --rv32i
+./script/fpga/firmware.ps1 -CoreMarkO3
+python -B script/fpga/benchmark.py build/asic_v604_soc --coremark-o3
+python -B script/fpga/ff_inventory.py build/asic_v604_soc/impl/pnr/MuraxV4.vo
 ```

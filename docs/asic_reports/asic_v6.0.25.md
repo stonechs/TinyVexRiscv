@@ -7,15 +7,15 @@
 在仓库根目录运行。构建脚本保留原有的 27 MHz 板级约束。下方的 25 MHz 结果来自独立的评估工程。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/test_pc_width.ps1
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/test_pc_width.ps1
 
-./script/asic/build.ps1 -PcWidth 22 -SkipArea
-./script/asic/test_pc_width.ps1 -PcWidth 22
-./script/asic/firmware.ps1 -PcWidth 22 -CoreMarkO3
+./script/fpga/build.ps1 -PcWidth 22 -SkipArea
+./script/fpga/test_pc_width.ps1 -PcWidth 22
+./script/fpga/firmware.ps1 -PcWidth 22 -CoreMarkO3
 $b = 'build/asic_v6025_pc22_soc'
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
+python -B script/fpga/benchmark.py $b --coremark-o3
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~
@@ -40,7 +40,7 @@ PC 按 4 字节对齐。RV32 数据通路、数据地址和寄存器写回仍为
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，IRQ 关闭，32 位计时器，RV32I + Zmmul，布局 2、布线 1。使用相同的 [25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。CPU 逻辑取综合层级 system_cpu，专用 MUX 按网表计数，CPU CLS 按[物理位置审计](../../script/asic/cls_audit.py)估算并包含共享位置。整机 CLS 取布线报告，已经包含 CPU。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，IRQ 关闭，32 位计时器，RV32I + Zmmul，布局 2、布线 1。使用相同的 [25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。CPU 逻辑取综合层级 system_cpu，专用 MUX 按网表计数，CPU CLS 按[物理位置审计](../../script/fpga/cls_audit.py)估算并包含共享位置。整机 CLS 取布线报告，已经包含 CPU。
 
 | CPU / 整机 | V6.0.24 和 V6.0.25 默认 13 位 | V6.0.25 22 位 | 增量 |
 |---|---:|---:|---:|

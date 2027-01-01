@@ -49,15 +49,15 @@ V6.0.21、V6.0.22 和 V6.0.23 的两份测试固件及 `bench/o3_results.json` �
 
 ## 验证与复现
 
-在空的 `build/asic_v6023_soc` 输出目录下运行。没有旧版固件时可用 `./script/asic/firmware.ps1 -CoreMarkO3` 替代复制步骤。
+在空的 `build/asic_v6023_soc` 输出目录下运行。没有旧版固件时可用 `./script/fpga/firmware.ps1 -CoreMarkO3` 替代复制步骤。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item -LiteralPath build/asic_v6022_soc/firmware_o3 -Destination build/asic_v6023_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6023_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6023_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6023_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6023_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6023_soc --tech nangate45
 python -B script/asic/nangate45.py build/asic_v6023_soc --tech saed32
 ```

@@ -7,7 +7,7 @@
 在本工作树根目录使用新的构建目录启动。
 
 ```powershell
-./script/asic/extract_decode.ps1 -OutputDirectory build/final
+./script/fpga/extract_decode.ps1 -OutputDirectory build/final
 python -B tests/asic/auto_decode_test.py build/final
 python -B tests/asic/auto_decode_syn.py build/final
 ```
@@ -15,7 +15,7 @@ python -B tests/asic/auto_decode_syn.py build/final
 第一条命令完成 Scala 生成、A 提取和接回、B 消费条件分析及证明。第二条执行改名、新增消费、故障注入、并行选择互斥和联合无关项复核。第三条可选，只做 Gowin 综合。产物目录必须是新目录，重复试验请换目录名。已有同配置 RTL 可以跳过 Scala 生成，直接运行下列命令。
 
 ```powershell
-python -B script/asic/auto_decode.py build/final/raw/MuraxJtag.v build/from_rtl
+python -B script/fpga/auto_decode.py build/final/raw/MuraxJtag.v build/from_rtl
 ```
 
 仅在程序退出码为 0 且打印 `A/B complete` 后使用输出。保留现有正式构建入口与 Scala 源码。使用 [项目环境](../environment.md) 记录的 Java 17、sbt 1.6、Python、Yosys 0.71+50、Z3。前两步读取 Yosys 所带的 Gowin 原语定义，用于解释原始 RTL 显式例化的 ALU、LUT、MUX，不调用高云综合器，也不读取 .vg 或 .vo。

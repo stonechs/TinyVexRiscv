@@ -92,24 +92,24 @@ d6rf5 用 b11、n127、n117、b15 直接生成 c4_o70，LUT4 初值 0x008C，绕
 
 ```powershell
 New-Item -ItemType Directory -Force build
-python -B script/asic/rtl_d_care.py rtl single,joint
+python -B script/fpga/rtl_d_care.py rtl single,joint
 foreach ($k in 'd1','d2') {
-    python -B script/asic/rtl_d_model.py $k
-    python -B script/asic/rtl_d_route.py $k
+    python -B script/fpga/rtl_d_model.py $k
+    python -B script/fpga/rtl_d_route.py $k
 }
-python -B script/asic/rtl_d_care.py mapped single,joint
-python -B script/asic/rtl_d_mapped.py control
-python -B script/asic/rtl_d_search.py d3
-python -B script/asic/rtl_d_search.py d4 d3
-python -B script/asic/rtl_d_windows.py d4 d5
-python -B script/asic/rtl_d_windows.py d5 d6
-python -B script/asic/rtl_d_windows.py d6 d6wide 24
-python -B script/asic/rtl_d_search.py d6more d6
-python -B script/asic/rtl_d_alias.py
+python -B script/fpga/rtl_d_care.py mapped single,joint
+python -B script/fpga/rtl_d_mapped.py control
+python -B script/fpga/rtl_d_search.py d3
+python -B script/fpga/rtl_d_search.py d4 d3
+python -B script/fpga/rtl_d_windows.py d4 d5
+python -B script/fpga/rtl_d_windows.py d5 d6
+python -B script/fpga/rtl_d_windows.py d6 d6wide 24
+python -B script/fpga/rtl_d_search.py d6more d6
+python -B script/fpga/rtl_d_alias.py
 foreach ($k in 'd3','d4','d5','d6','d6x','d6ax','d6morex','d6rf0','d6rf3','d6rf5') {
-    python -B script/asic/rtl_d_mapped.py $k
+    python -B script/fpga/rtl_d_mapped.py $k
 }
-python -B script/asic/rtl_d_check.py
+python -B script/fpga/rtl_d_check.py
 ```
 
 搜索过程中复用的旧版 symbol_fit 和 symbol_share 打印中间规模时固定加 33，本轮在合并 O39 前应加 34。以各步结束时的统计和实际布线清点为准。

@@ -86,8 +86,8 @@ functions.json 中 roots 依 D 编号索引，节点 0、1 为常量，其余节
 
 ~~~powershell
 $base = '../asic612-dc/build/ahi_ref'
-python -B script/asic/rtl_ab.py $base build/rtl
-python -B script/asic/rtl_ab.py $base build/staged --stage
+python -B script/fpga/rtl_ab.py $base build/rtl
+python -B script/fpga/rtl_ab.py $base build/staged --stage
 $suite = Split-Path (Split-Path (Get-Command yosys).Source)
 $env:PATH = "$suite/bin;$suite/lib;" + $env:PATH
 New-Item -ItemType Directory -Force build/tester

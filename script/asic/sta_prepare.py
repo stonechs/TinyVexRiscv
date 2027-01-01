@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from urllib.request import urlopen
-from nangate45 import LIBRARIES, LOCAL
+from nangate45 import LIBRARIES, library_path
 
 HOME = Path(__file__).resolve().parent
 VM = Path('build/vm')
@@ -36,7 +36,7 @@ def prepare(fetch):
                         'share/*','*.bin','*.rom','*.efi','*.dtb','*.bmp','*.json'],cwd=VM,check=True)
     subprocess.run([VM/'qemu/qemu-system-x86_64.exe','--version'],check=True)
     lib=LIBRARIES['nangate45']
-    src=Path(os.getenv('NANGATE45_LIB',LOCAL/'Vex/nangate45'/lib['file']))
+    src=library_path('nangate45')
     if hashlib.sha256(src.read_bytes()).hexdigest()!=lib['sha256']:
         raise ValueError('Unexpected Nangate45 Liberty')
     shutil.copyfile(src,VM/'cells.lib')

@@ -106,11 +106,11 @@ Gowin Education 1.9.11.03，GW1NSR-4C。使用同一份 RF25 未压紧工程，p
 
 ~~~powershell
 $base = '../asic612-rf25/build/asic_v612_rf25_rvc_d_phase16'
-python -B script/asic/rvc_care.py $base build/check_c
-python -B script/asic/rvc_dc_route.py $base build/check_c/care.csv build/check_ref ref
-python -B script/asic/rvc_dc_fixed.py build/check_ref build/check_d
-python -B script/asic/rvc_dc_route.py $base build/check_c/care.csv build/check_best ahi_ref
-python -B script/asic/rvc_dc_proof.py build/check_ref build/check_best --strict
+python -B script/fpga/rvc_care.py $base build/check_c
+python -B script/fpga/rvc_dc_route.py $base build/check_c/care.csv build/check_ref ref
+python -B script/fpga/rvc_dc_fixed.py build/check_ref build/check_d
+python -B script/fpga/rvc_dc_route.py $base build/check_c/care.csv build/check_best ahi_ref
+python -B script/fpga/rvc_dc_proof.py build/check_ref build/check_best --strict
 ~~~
 
 可从 Gowin CSV 的 name 列选择其他变体，分别使用独立输出目录。仿真与跑分沿用 RF25 报告中的相同固件与测试入口。

@@ -41,7 +41,7 @@ def measure(root, raw, key, target):
         if target == "fpga":
             return
     for tech in ("nangate45", "saed32", "sky130"):
-        subprocess.run([sys.executable, "-B", Path(__file__).with_name("nangate45.py"), out,
+        subprocess.run([sys.executable, "-B", Path(__file__).resolve().parents[1]/"asic/nangate45.py", out,
                         "--source", "rtl", "--tech", tech], check=True)
 
 

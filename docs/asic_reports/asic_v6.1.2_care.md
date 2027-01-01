@@ -72,15 +72,15 @@ pin_M 相对原版通过 32 位展开严格 SAT、27 项局部 riscv-formal、�
 
 ~~~powershell
 $b = '../asic612-dc/build/ahi_ref'
-python -B script/asic/care_ports.py $b build/a
-python -B script/asic/care_local.py build/a
-python -B script/asic/care_joint.py $b build/c --stress
-python -B script/asic/care_max.py $b build/verified
-python -B script/asic/care_max.py $b build/second --backend yices
-python -B script/asic/care_truth.py $b build/verified
-python -B script/asic/care_run.py $b build/verified build/before g_abrfluptdjmsvc --stage B --route
-python -B script/asic/care_run.py $b build/verified build/round base g_abrfluptdjmsvc pin_PQLW pin_M --route
-python -B script/asic/care_results.py $b build/verified build
+python -B script/fpga/care_ports.py $b build/a
+python -B script/fpga/care_local.py build/a
+python -B script/fpga/care_joint.py $b build/c --stress
+python -B script/fpga/care_max.py $b build/verified
+python -B script/fpga/care_max.py $b build/second --backend yices
+python -B script/fpga/care_truth.py $b build/verified
+python -B script/fpga/care_run.py $b build/verified build/before g_abrfluptdjmsvc --stage B --route
+python -B script/fpga/care_run.py $b build/verified build/round base g_abrfluptdjmsvc pin_PQLW pin_M --route
+python -B script/fpga/care_results.py $b build/verified build
 ~~~
 
-按 CSV 的 name 列可单独复跑其他方案。g 和 q 系列按源位合并，g 同时合并可共享的字段，q 优先复用已用项。pin 系列尝试复用具体信号。分组和替换式见 `script/asic/care_cover.py`。运行器遇到拒绝的方案会返回非零，检查结果仍记录在各目录 steps.csv 中。复验脚本按 before 目录识别 B，其余目录按 C 处理。回归沿用项目的 `tests/asic/isa/formal.py`、`routed_iram_tb`、`routed_rvc_tb`、`rvc_iram_tb`、`rvc_wrap_tb` 及 `script/asic/benchmark.py --coremark-o3`。
+按 CSV 的 name 列可单独复跑其他方案。g 和 q 系列按源位合并，g 同时合并可共享的字段，q 优先复用已用项。pin 系列尝试复用具体信号。分组和替换式见 `script/fpga/care_cover.py`。运行器遇到拒绝的方案会返回非零，检查结果仍记录在各目录 steps.csv 中。复验脚本按 before 目录识别 B，其余目录按 C 处理。回归沿用项目的 `tests/asic/isa/formal.py`、`routed_iram_tb`、`routed_rvc_tb`、`rvc_iram_tb`、`rvc_wrap_tb` 及 `script/fpga/benchmark.py --coremark-o3`。

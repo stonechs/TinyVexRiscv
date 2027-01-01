@@ -12,7 +12,7 @@
 wire c4_new_n117 /* synthesis syn_keep=1 */;
 ```
 
-[生成脚本](../../script/asic/c4_keep.py)检查去除标记后 RTL 与 Bool 完全一致。没有改动布尔表达式、半字交换、后端连接、状态和指令周期，也没有增加字段 LUT 原语。每个候选独立运行 Gowin Education 1.9.11.03 综合和常规布线。使用 GW1NSR-LV4CQN48PC6/I5、place 2、route 1，逐个比对约束和构建参数。未调整布局、布线选项或种子。正式 D6 复用同源优化网表，重新布线并验证。
+[生成脚本](../../script/fpga/c4_keep.py)检查去除标记后 RTL 与 Bool 完全一致。没有改动布尔表达式、半字交换、后端连接、状态和指令周期，也没有增加字段 LUT 原语。每个候选独立运行 Gowin Education 1.9.11.03 综合和常规布线。使用 GW1NSR-LV4CQN48PC6/I5、place 2、route 1，逐个比对约束和构建参数。未调整布局、布线选项或种子。正式 D6 复用同源优化网表，重新布线并验证。
 
 完整译码按指令 RAM 数据和 PC[1] 驱动的纯组合 LUT 统计，包含半字交换和高半字门控，跨 CPU 层级，检查 10 个读地址端点。CSV 中 `pure` 与正式 170 同口径。`cpu_decode` 仅统计其中落在 CPU 层级的 LUT，`phase_luts` 还包含依赖状态的逻辑。CPU CLS 计入含 CPU 资源的共享 CLS。双数值均为 CPU / 整机。
 
@@ -42,7 +42,7 @@ wire c4_new_n117 /* synthesis syn_keep=1 */;
 - D 匹配 67 个内部函数。原先找不到的函数得到保护后，其他函数可能被重新分解或合并。
 - E43 保护 36 个字段输出和 66 个内部节点，实际匹配 74 个内部函数。相对 A，标记减少 14 个，CPU / 整机节省 4 / 1 LUT 和 3 / 6 CLS，整机 Fmax 降低 0.694 MHz。E10 比 E43 多保护 `c4_o40`，消除时间戳和该实例的自动后缀差异后，两份布线 Verilog 完全一致。
 
-[搜索脚本](../../script/asic/c4_keep_search.py)先比较字段、扇出、未匹配和输入数等组合，再尝试分组去除内部节点、去除字段、按扇出细分、缩小移除组和取候选交集。每轮在所有通过验收的已测结果中按译码 LUT、标记数、CPU LUT、整机 LUT 依次升序选择。共测量 49 个去重候选，43 个通过。E15、E17、E39 有负裕量，E05、E40、E41 的状态位 0 未通过译码边沿依赖核查，保留原约束并排除这六组。102 是本轮实测达到 181 的最少标记数，未穷举全部子集。各项最小值来自不同设计，例如 E03 的整机 CLS 为 427，E12、E20、E46 的 CPU CLS 为 280。
+[搜索脚本](../../script/fpga/c4_keep_search.py)先比较字段、扇出、未匹配和输入数等组合，再尝试分组去除内部节点、去除字段、按扇出细分、缩小移除组和取候选交集。每轮在所有通过验收的已测结果中按译码 LUT、标记数、CPU LUT、整机 LUT 依次升序选择。共测量 49 个去重候选，43 个通过。E15、E17、E39 有负裕量，E05、E40、E41 的状态位 0 未通过译码边沿依赖核查，保留原约束并排除这六组。102 是本轮实测达到 181 的最少标记数，未穷举全部子集。各项最小值来自不同设计，例如 E03 的整机 CLS 为 427，E12、E20、E46 的 CPU CLS 为 280。
 
 ## 附加验证：在 keep 之后接 D3～D6
 
@@ -96,10 +96,10 @@ $gw = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'
 $u = 'build/unified'
 New-Item -ItemType Directory $u | Out-Null
 Copy-Item build/raw $u -Recurse
-python -B script/asic/rvc_d6.py $u build/asic_v614_rvc_d6_soc --gowin $gw
-python -B script/asic/c4_boolean.py build/raw "$u/D2" "$u/Bool" --route
-python -B script/asic/c4_keep.py build
-python -B script/asic/c4_keep_search.py build --jobs 2
+python -B script/fpga/rvc_d6.py $u build/asic_v614_rvc_d6_soc --gowin $gw
+python -B script/fpga/c4_boolean.py build/raw "$u/D2" "$u/Bool" --route
+python -B script/fpga/c4_keep.py build
+python -B script/fpga/c4_keep_search.py build --jobs 2
 python -B tests/asic/c4_keep_test.py --selectors-only
 ```
 
@@ -123,12 +123,12 @@ foreach ($n in 0,1) {
 foreach ($k in 'A','E10') {
     Copy-Item "$u/$k/keep.json" "$u/$k/stats.json"
     foreach ($action in 'care','start','finish') {
-        python -B script/asic/bdd_lut.py "$u/$k" "build/$k" $action
+        python -B script/fpga/bdd_lut.py "$u/$k" "build/$k" $action
     }
-    python -B script/asic/bdd_lut.py "$u/$k" "build/$k" route d6
+    python -B script/fpga/bdd_lut.py "$u/$k" "build/$k" route d6
     python -B tests/asic/unified_sim.py --mapped --stages "${k}_d6" --fast $fast --bench-all --out "build/check_${k}_d6"
 }
-python -B script/asic/c4_keep_report.py build docs/asic_reports/asic_v6.1.4_keep.csv --post A E10
+python -B script/fpga/c4_keep_report.py build docs/asic_reports/asic_v6.1.4_keep.csv --post A E10
 python -B tests/asic/c4_keep_test.py
 ```
 

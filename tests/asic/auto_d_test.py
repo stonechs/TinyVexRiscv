@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from auto_d import Cut, aliases, emit, mapped, yosys, validate_d2
 from auto_d_cut import analyze, operands
 from rvc_dc_route import PNR, SDC

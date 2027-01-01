@@ -6,9 +6,9 @@
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。默认 13 位 PC，IRQ 关闭，32 位计时器，RV32I + Zmmul。采用[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。默认 13 位 PC，IRQ 关闭，32 位计时器，RV32I + Zmmul。采用[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。
 
-CPU LUT、FF、ALU、BSRAM 取整机综合的 `system_cpu` 层级，专用 MUX 按布线网表统计。CPU CLS 通过[位置审计](../../script/asic/cls_audit.py)估算，包含共享位置，整机 CLS 为 Gowin 报告值，已包含 CPU。
+CPU LUT、FF、ALU、BSRAM 取整机综合的 `system_cpu` 层级，专用 MUX 按布线网表统计。CPU CLS 通过[位置审计](../../script/fpga/cls_audit.py)估算，包含共享位置，整机 CLS 为 Gowin 报告值，已包含 CPU。
 
 | CPU / 整机 | V6.0.26 | V6.0.27 | 变化 |
 |---|---:|---:|---:|
@@ -62,12 +62,12 @@ Yosys SAT 对生成的 CPU 组合逻辑证明了 `drain`、`more` 与原表达�
 
 ## 复现
 
-用 `./script/asic/build.ps1 -SkipArea` 生成 `build/asic_v6027_soc`。按[分阶段约束流程](asic6023-yrx.md#复现)建立副本，改用本版目录、固件和分阶段 SDC，保留布局 2、布线 1。第二次检查只将布线改为 2。默认板级 PLL 为 27 MHz，25 MHz 约束仅用于时序分析。
+用 `./script/fpga/build.ps1 -SkipArea` 生成 `build/asic_v6027_soc`。按[分阶段约束流程](asic6023-yrx.md#复现)建立副本，改用本版目录、固件和分阶段 SDC，保留布局 2、布线 1。第二次检查只将布线改为 2。默认板级 PLL 为 27 MHz，25 MHz 约束仅用于时序分析。
 
 ~~~powershell
 $d = 'build/asic_v6027_25_soc'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 ~~~
 
 `MuraxJtag.v` 的 SHA256 为 `ee34cebcfaf6ef6917be6209f25fec35427cc70f889e6e492765fbbc026d3ad7`。布线网表从首个 `module ` 之后按 LF 规范化的 SHA256 为 `8bc5f048a7f3d8e9cc37fa986b2f8fb69021a754ea13d32249e548346f25ff22`。

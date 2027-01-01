@@ -18,7 +18,7 @@
 
 ## FPGA
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。CPU 是整机中的 `system_cpu`，整机已包含 CPU。CPU CLS 用[布线位置审计](../../script/asic/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 报告。CPU 的 LUT、FF、ALU 取综合层级，MUX 按布线网表统计。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。CPU 是整机中的 `system_cpu`，整机已包含 CPU。CPU CLS 用[布线位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 报告。CPU 的 LUT、FF、ALU 取综合层级，MUX 按布线网表统计。
 
 | CPU / 整机 | 正式版 | T | 结果 LUT 前移并简化控制 | 再合并计数初值 |
 |---|---:|---:|---:|---:|
@@ -42,7 +42,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。PC 13 位，IRQ 关闭，计
 
 ### 时序和筛选
 
-固定布局 2，沿用 [25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。表中的 Fmax 均为整机。所有候选均由 Scala 生成并运行 Yosys 结构检查和 Gowin 布线。
+固定布局 2，沿用 [25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。表中的 Fmax 均为整机。所有候选均由 Scala 生成并运行 Yosys 结构检查和 Gowin 布线。
 
 | 方案 | CPU / 整机 CLS | 布线 1 MHz | 布线 2 MHz | 建立违例数，布线 1 / 2 |
 |---|---:|---:|---:|---:|
@@ -89,7 +89,7 @@ both 相比正式版，CPU 单列口径分别节省 88 和 22 GE。展开时 Nan
 
 ## 复核方法
 
-从各自提交生成默认 13 位、IRQ 关闭的 RTL。使用 [25 MHz 时序复现说明](asic6023-yrx.md#复现)建立独立的布局 2、布线 1 和布线 2 工程，开启仿真网表与 SDF 输出。检查全局违例总数、路径表和 CPU 位置。测试目录按 `script/asic/test_shift.ps1` 预期放置同一份 RTL、仿真程序及布线网表。本地实验目录的 `build/EXPERIMENT.md` 记录具体命令。
+从各自提交生成默认 13 位、IRQ 关闭的 RTL。使用 [25 MHz 时序复现说明](asic6023-yrx.md#复现)建立独立的布局 2、布线 1 和布线 2 工程，开启仿真网表与 SDF 输出。检查全局违例总数、路径表和 CPU 位置。测试目录按 `script/fpga/test_shift.ps1` 预期放置同一份 RTL、仿真程序及布线网表。本地实验目录的 `build/EXPERIMENT.md` 记录具体命令。
 
 | 版次 | 生成的 MuraxJtag.v SHA256 |
 |---|---|

@@ -6,9 +6,9 @@
 
 ## 方法
 
-[生成器](script/asic/rvc_sat_sta.py)读取布线网表中实际的 LUT 真值表、专用 MUX 和 ALU 模式 2。以四块 IRAM 的 44 个有效地址位及 12 个 PC D 为观测点，保留使能逻辑。寄存器和存储器输出自由取值，不依赖指令白名单。用两位分别表示一根线能否为 0 和能否为 1。在候选输入上同时允许两值，向下游传播不确定性。只要 Z3 能找到一个启用的地址位可能有两种取值，就保留检查。对已选集合逐项加入候选，再从下游去掉冗余引脚，最后重新联合证明。候选顺序可能影响所选集合，没有求全局最小解。
+[生成器](script/fpga/rvc_sat_sta.py)读取布线网表中实际的 LUT 真值表、专用 MUX 和 ALU 模式 2。以四块 IRAM 的 44 个有效地址位及 12 个 PC D 为观测点，保留使能逻辑。寄存器和存储器输出自由取值，不依赖指令白名单。用两位分别表示一根线能否为 0 和能否为 1。在候选输入上同时允许两值，向下游传播不确定性。只要 Z3 能找到一个启用的地址位可能有两种取值，就保留检查。对已选集合逐项加入候选，再从下游去掉冗余引脚，最后重新联合证明。候选顺序可能影响所选集合，没有求全局最小解。
 
-[时序入口](script/asic/rvc_phase_sta.py)只对证明通过的输入生成限定起点、经过引脚和终点的 `set_false_path -setup`。不放宽保持、读地址、发射或 PC 使能。网表变化后重新提取和证明，布线后重新生成并核对 SDC、实际生效的规则、网表与位置。证明失败或求解超时会终止本次构建。物理位置锁只用于同布局比较，更新 RTL 时要提供对应的参考构建。
+[时序入口](script/fpga/rvc_phase_sta.py)只对证明通过的输入生成限定起点、经过引脚和终点的 `set_false_path -setup`。不放宽保持、读地址、发射或 PC 使能。网表变化后重新提取和证明，布线后重新生成并核对 SDC、实际生效的规则、网表与位置。证明失败或求解超时会终止本次构建。物理位置锁只用于同布局比较，更新 RTL 时要提供对应的参考构建。
 
 四种模式依次扩展候选。`mux` 只看状态位到地址之间的专用 MUX。`all` 加入 LUT 输入。`feedback` 再加入读响应标记和数据 RAM，数据 RAM 新例外只到 PC D，原有 DMEM 到 IRAM 的最大延迟保持不变。`full` 还考虑写回、计时器与 GPIO 的上升沿寄存器。表中引脚数为删去冗余后的 SDC 经过点数，非路径数。
 
@@ -51,9 +51,9 @@ SAT 证明覆盖所建模的组合逻辑及同时放宽的引脚，其他路径�
 
 ```powershell
 $ref = '../../asic_worktree/build/asic_v615_rvc_f2_soc'
-python -B script/asic/rvc_phase_sta.py $ref build/base25 --mhz 25 --lock --skip-pc-setup --probe
-python -B script/asic/rvc_phase_sta.py $ref build/confirm2375 --mhz 23.75 --route 2 --sat feedback --lock --skip-pc-setup
-python -B script/asic/rvc_phase_sta.py $ref build/full25r1 --mhz 25 --route 1 --sat full --lock --skip-pc-setup --probe
+python -B script/fpga/rvc_phase_sta.py $ref build/base25 --mhz 25 --lock --skip-pc-setup --probe
+python -B script/fpga/rvc_phase_sta.py $ref build/confirm2375 --mhz 23.75 --route 2 --sat feedback --lock --skip-pc-setup
+python -B script/fpga/rvc_phase_sta.py $ref build/full25r1 --mhz 25 --route 1 --sat full --lock --skip-pc-setup --probe
 python -B tests/asic/rvc_sat_sta_test.py build/confirm2375 build/full25r1
 ```
 
@@ -65,7 +65,7 @@ python -B tests/asic/rvc_sat_sta_test.py build/confirm2375 build/full25r1
 
 ## 目的与边界
 
-验证忽略指令输出至下次取指地址的建立检查后，整机时序是否仍受限。用 [实验脚本](script/asic/rvc_phase_sta.py) 从参考网表选择四块 IRAM 的 DO 和半字选择 PC[1]，只对这组起点到 IRAM AD 和 PC 基址 D 使用 `set_false_path -setup`。PC[1] 按完整位号匹配，不能误选 PC[10:12]。保留保持检查、PC 使能、RF 写回、上升沿到下降沿的 PC 计算以及原有执行阶段多周期约束。两份 RF 的十位 ADB 继续使用 20 ns 预算。取指有效到 RF 读使能及 EX 发射按半周期检查。
+验证忽略指令输出至下次取指地址的建立检查后，整机时序是否仍受限。用 [实验脚本](script/fpga/rvc_phase_sta.py) 从参考网表选择四块 IRAM 的 DO 和半字选择 PC[1]，只对这组起点到 IRAM AD 和 PC 基址 D 使用 `set_false_path -setup`。PC[1] 按完整位号匹配，不能误选 PC[10:12]。保留保持检查、PC 使能、RF 写回、上升沿到下降沿的 PC 计算以及原有执行阶段多周期约束。两份 RF 的十位 ADB 继续使用 20 ns 预算。取指有效到 RF 读使能及 EX 发射按半周期检查。
 
 时序规则不依赖 LUT 或 MUX 编号。布线后复查两份 RF、IRAM、PC、状态寄存器和实际生效的约束。仅用于这一配置的诊断，假定被跳过的路径能在下次取指前稳定。实验没有验证它们的实际时序余量，也没有证明所有工作模式下都可豁免。请勿将本次 Fmax 用作无条件的板级频率保证。
 
@@ -96,12 +96,12 @@ python -B tests/asic/rvc_sat_sta_test.py build/confirm2375 build/full25r1
 ```powershell
 $ref = '../../asic_worktree/build/asic_v615_rvc_f2_soc'
 foreach ($mhz in 16,25) {
-    python -B script/asic/rvc_phase_sta.py $ref build/fixedref$mhz --mhz $mhz --lock --probe
+    python -B script/fpga/rvc_phase_sta.py $ref build/fixedref$mhz --mhz $mhz --lock --probe
 }
 foreach ($mhz in 16,20,21,22,23,24,25) {
-    python -B script/asic/rvc_phase_sta.py $ref build/fixedskip$mhz --mhz $mhz --lock --skip-pc-setup --probe
+    python -B script/fpga/rvc_phase_sta.py $ref build/fixedskip$mhz --mhz $mhz --lock --skip-pc-setup --probe
 }
-python -B script/asic/rvc_phase_sta.py $ref build/regression22 --mhz 22 --lock --skip-pc-setup
+python -B script/fpga/rvc_phase_sta.py $ref build/regression22 --mhz 22 --lock --skip-pc-setup
 ```
 
 报告保留在每个实验构建的 `impl/pnr/MuraxV4.tr` 和 `MuraxV4_tr_content.html`，资源表在 `audit/data.csv`。去掉 `--lock` 可复现自由布局对照，需另选空目录。未合并或推送。
@@ -116,7 +116,7 @@ python -B script/asic/rvc_phase_sta.py $ref build/regression22 --mhz 22 --lock -
 
 2026-12-31，`exp/asic612-auto-c` 基于 `919e24c0`。[自动译码 C 阶段](docs/asic_reports/asic_v6.1.2_auto_c.md) 从原始 RTL 生成 C4、D1、D2 中间 RTL。完整译码由无表 206 降至 181 LUT，CPU / 整机为 452 / 682 LUT、286 / 432 CLS，读地址等效 25.102 MHz，整机 17.637 MHz。六组常规布线、消费端等价、独立联合掩码复核、RTL 与网表仿真、CoreMark -O3 和 Dhrystone100 通过。未做物理布局优化，未合入正式分支。
 
-2026-12-31，`exp/asic612-auto-ab` 基于 `f2996e29`。[Scala RTL 译码自动提取 A、B](docs/asic_reports/asic_v6.1.2_auto_ab.md) 可用 `./script/asic/extract_decode.ps1` 构建。自动提取 72 路输出、68 个不同函数、252 处直接连接、35 组消费端及六阶段有效条件。等价、联合掩码、改名与新增消费端测试、混合 RVC 回归、两项跑分及 Gowin 纯综合通过。CPU / 整机综合为 474 / 711 LUT。未执行布局布线或合入正式分支。
+2026-12-31，`exp/asic612-auto-ab` 基于 `f2996e29`。[Scala RTL 译码自动提取 A、B](docs/asic_reports/asic_v6.1.2_auto_ab.md) 可用 `./script/fpga/extract_decode.ps1` 构建。自动提取 72 路输出、68 个不同函数、252 处直接连接、35 组消费端及六阶段有效条件。等价、联合掩码、改名与新增消费端测试、混合 RVC 回归、两项跑分及 Gowin 纯综合通过。CPU / 整机综合为 474 / 711 LUT。未执行布局布线或合入正式分支。
 
 2026-12-31，`exp/asic612-rtl-d` 基于 `6886f91f`。[译码 D1 至 D6](docs/asic_reports/asic_v6.1.2_rtl_d.md) 在 37 个 RTL 字段和 57 路网表输出上提取联合无关项。d6rf5 完整译码 170 LUT，CPU / 整机 441 / 671 LUT、275 / 425 CLS，读地址等效 25.610 MHz，整机 18.420 MHz。相比无表原版少 36 个译码 LUT。16 组阶段等价与 32 项网表仿真通过，三个时序负对照另列。仅实验网表，未做物理优化，未合入正式版。
 
@@ -148,7 +148,7 @@ python -B script/asic/rvc_phase_sta.py $ref build/regression22 --mhz 22 --lock -
 | [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | D，半字选择与译码融合 | 302 / 449 | `09f11f4f` | `asic-v6.1.1` |
 | [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | E，物理布局及布线优化 | 276 / 427 | `6e6f6a27` | `asic-v6.1.2` |
 
-均为 PC13、RVC 开启、IRQ 关闭、16 MHz 分阶段约束的布局结果。压缩指令仍默认关闭。无中断时 `./script/asic/build.ps1 -CompressedEnable -SkipArea` 自动生成 D 参考布局并执行 E，最终输出为 `build/asic_v612_rvc_e_soc`。开启中断时仍使用 D 的单独构建流程。板级 PLL 保持 27 MHz，未上板。
+均为 PC13、RVC 开启、IRQ 关闭、16 MHz 分阶段约束的布局结果。压缩指令仍默认关闭。无中断时 `./script/fpga/build.ps1 -CompressedEnable -SkipArea` 自动生成 D 参考布局并执行 E，最终输出为 `build/asic_v612_rvc_e_soc`。开启中断时仍使用 D 的单独构建流程。板级 PLL 保持 27 MHz，未上板。
 
 以下为首版实验记录。
 

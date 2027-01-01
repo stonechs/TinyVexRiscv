@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/asic"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/fpga"))
 from state6_timing import BASE, Net, PNR, constraints, require
 
 

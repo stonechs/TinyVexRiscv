@@ -50,12 +50,12 @@ CoreMark 用 RV32I + Zmmul、ILP32、Clang 23.1.5、`-O3 -flto` 和一次迭代�
 默认输出为 `build/asic_v6012_soc`。首次构建可按 [README](../../README.md) 编译固件。本轮沿用上版固件，执行以下命令。
 
 ```powershell
-./script/asic/build.ps1
+./script/fpga/build.ps1
 Copy-Item build/asic_v6011_soc/firmware_o3 build/asic_v6012_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6012_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6012_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6012_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6012_soc/impl/pnr/MuraxV4.vo
 ```
 
 - 与 V6.0.11 对照 30,000 拍随机指令和总线等待，检查 EX 及退休指令、取指地址、数据访问与写回。退休 4,868 条，加载 1,716 次，存储 337 次，写回 4,029 次，未发现差异。临时测试台和日志保留于构建目录的 `compare_tb.v`、`ref.v` 和 `compare.log`。

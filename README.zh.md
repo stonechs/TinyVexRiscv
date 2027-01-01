@@ -20,13 +20,15 @@
 
 ## Gowin 压缩版构建
 
-执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 S36，纯译码占 **141 LUT**，含阶段控制的扩展译码占 **159 LUT**，CPU / 整机占 **400 / 630 LUT**、257 / 401 CLS。输出目录为 `build/asic_v618_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
+执行 `./script/fpga/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 S36，纯译码占 **141 LUT**，含阶段控制的扩展译码占 **159 LUT**，CPU / 整机占 **400 / 630 LUT**、257 / 401 CLS。输出目录为 `build/asic_v618_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
 
 S36 保留 C.NOP。相对 V6.1.6，等价检查排除了 362 个 HINT、0x0000 和 C.EBREAK。E 参考版在 63 个 C.LUI x0 HINT、0x0000 和 C.EBREAK 上存在内部观察差异。参数 -RvcLegacyE 选择的是早期布局方案。
 
 ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已重新映射三套工艺库，见[正式评估](docs/asic_reports/asic_v6.1.8.md)。
 
-日常构建运行默认 SAED32 评估。使用 `-EPost` 或发布选项 `-Release` 可同时运行默认配置和 E_post，结果分别写入 `saed32/` 和 `saed32/E_post/`。
+[FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中，SAED32 由用户在本机提供授权副本。
+
+已配置 SAED32 时，日常构建运行默认评估。使用 `-EPost` 或发布选项 `-Release` 可同时运行默认配置和 E_post，结果分别写入 `saed32/` 和 `saed32/E_post/`。
 
 ```powershell
 python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
@@ -148,9 +150,9 @@ V6.1.8 S36 相比 V6.1.7 F2-E，CPU 和整机各减少 **14 个 LUT**，分别�
 | [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
 | [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
 
-V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic_reports/asic_v6.0.24.md)的基线审计。V6.0.24 至 V6.0.38 采用 [25 MHz 分阶段约束](script/asic/iram_yrx_25.sdc)。V6.0.39 至 V6.0.41 的默认构建使用[网表生成的约束](script/asic/state6_timing.py)，按 25.62 MHz 验收。
+V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic_reports/asic_v6.0.24.md)的基线审计。V6.0.24 至 V6.0.38 采用 [25 MHz 分阶段约束](script/fpga/iram_yrx_25.sdc)。V6.0.39 至 V6.0.41 的默认构建使用[网表生成的约束](script/fpga/state6_timing.py)，按 25.62 MHz 验收。
 
-CPU 独占 168 个 CLS，与外设共享 18 个。整机保持 328 CLS。[布局脚本](script/asic/compact_state6.py)使用参考布局固定 749 个逻辑实例的位置，并核对网表、位置和时序约束。
+CPU 独占 168 个 CLS，与外设共享 18 个。整机保持 328 CLS。[布局脚本](script/fpga/compact_state6.py)使用参考布局固定 749 个逻辑实例的位置，并核对网表、位置和时序约束。
 
 ## ASIC 等效门数
 
@@ -261,7 +263,7 @@ V6.0.41 默认配置（PC13、关闭 IRQ）在整机 RTL 仿真和 Tang Nano 4K 
 
 ## 可选外部中断
 
-`-InterruptEnable` 在构建时启用中断，省略时关闭。默认的 13 位 PC 下，运行 `./script/asic/build.ps1 -InterruptEnable -SkipArea` 生成 `build/asic_v618_irq_soc`，自动使用六位流水状态、单 EPC 和 GPIO 共用同步器。旧版对照可加 `-IrqStage base`。
+`-InterruptEnable` 在构建时启用中断，省略时关闭。默认的 13 位 PC 下，运行 `./script/fpga/build.ps1 -InterruptEnable -SkipArea` 生成 `build/asic_v618_irq_soc`，自动使用六位流水状态、单 EPC 和 GPIO 共用同步器。旧版对照可加 `-IrqStage base`。
 
 `irq_pin` 为高电平有效输入。固件须在 `0x20` 安排中断入口，使用 `MRET` 返回。默认闪灯固件没有中断服务程序。没有软件使能位或事件锁存，外设须保持请求至响应并在返回前撤销。
 
@@ -270,15 +272,15 @@ V6.0.41 默认配置（PC13、关闭 IRQ）在整机 RTL 仿真和 Tang Nano 4K 
 以下命令适用于当前 V6.1.8 源码的默认非压缩配置。输出目录由 `VERSION` 决定。按[环境说明](docs/environment.md)配置工具。`-SkipArea` 将 FPGA 验证和三库评估分开执行。省略时，Gowin 构建成功后自动评估 Nangate45，并在本地具备 SAED32 库时评估其面积与时序。SKY130 HD 仍需单独运行。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $design = 'build/asic_v618_soc'
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $design --coremark-o3
-./script/asic/test_shift.ps1 -Design $design
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $design
+python -B script/fpga/benchmark.py $design --coremark-o3
+./script/fpga/test_shift.ps1 -Design $design
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $design
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check $design --mhz 25.62
+python -B script/fpga/state6_timing.py check $design --mhz 25.62
 python -B tests/asic/state6_timing_test.py $design
 python -B script/asic/nangate45.py $design
 python -B script/asic/nangate45.py $design --tech saed32
@@ -294,8 +296,8 @@ python -B script/asic/nangate45.py $design --tech sky130
 感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提供 OSS CAD Suite 构建流程和专用 TAP 接法。AsicNano 将其适配到 PC13 无中断配置。两条流程都在系统时钟沿采样 PLL 锁定状态。默认构建仍使用 Gowin。
 
 ```powershell
-./script/asic/build.ps1 -OssCad
-./script/asic/build.ps1 -OssCad -CompressedEnable
+./script/fpga/build.ps1 -OssCad
+./script/fpga/build.ps1 -OssCad -CompressedEnable
 ```
 
 两条命令分别在 `build/asic_v618_oss_synth/fpga` 和 `build/asic_v618_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
@@ -304,7 +306,7 @@ python -B script/asic/nangate45.py $design --tech sky130
 
 ## 源码
 
-[AsicNano V6.1.8 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/asic)
+[AsicNano V6.1.8 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [FPGA](script/fpga) · [ASIC](script/asic) · [Liberty](third_party/asic)
 
 AsicNano 从 [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29) 发布后的[源码整理提交 `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3) 分出。两个设计的差异见 [V6.0.0 基线对比](docs/asic_baseline.md)。
 

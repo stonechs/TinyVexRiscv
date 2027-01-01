@@ -42,12 +42,12 @@ Verilator 5.055，ILP32。CoreMark 用 RV32I + Zmmul、Clang 23.1.5、`-O3 -flto
 在新的实验工作树中按以下步骤运行。每轮用相同构建入口，将前一轮的输出保留在表中所列目录。最终组仍沿用基线版本号，构建路径相对于本实验工作树。
 
 ```powershell
-./script/asic/build.ps1
+./script/fpga/build.ps1
 Copy-Item D:/2026work/Vex/asic_worktree/build/asic_v609_soc/firmware_o3 build/asic_v609_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v609_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v609_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v609_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v609_soc/impl/pnr/MuraxV4.vo
 ```
 
 - 汇编移位、96 个反馈步骤、916 次乘法、10,240 次分支判断、17 条取指和 11 条固定时序测试均通过，包含命令和加载响应等待。两版 `bench/o3_results.json` 的各项数值相同。

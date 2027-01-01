@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/fpga'))
 from rvc_care import env
 from rvc_sat_sta import Rails, generate, neg
 from state6_timing import BASE, CPU, IR, PNR, SDC, Net, bits, require

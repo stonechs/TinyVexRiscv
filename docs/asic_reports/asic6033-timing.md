@@ -1,10 +1,10 @@
 # AsicNano V6.0.33 时序与 CLS 优化实验
 
-2026-12-29，基于 [V6.0.33](asic_v6.0.33.md)（`e125693c`）。[紧凑布局](../../script/asic/reuse25.py)候选 x2 将 CPU / 整机从 **188 / 337 降至 181 / 331 CLS**。25 MHz 原约束通过，27 MHz 未通过。板级 PLL 保持 27 MHz，未上板。
+2026-12-29，基于 [V6.0.33](asic_v6.0.33.md)（`e125693c`）。[紧凑布局](../../script/fpga/reuse25.py)候选 x2 将 CPU / 整机从 **188 / 337 降至 181 / 331 CLS**。25 MHz 原约束通过，27 MHz 未通过。板级 PLL 保持 27 MHz，未上板。
 
 ## 资源与位置
 
-PC13、IRQ 关闭、Zmmul、32 位计时器，Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。两版的 MuraxJtag.v、25 MHz SDC、布线选项和映射网表逻辑相同。整机 CLS 取 Gowin 报告。CPU 由[位置审计](../../script/asic/cls_audit.py)估算，共享计一次，各版均有 5 个整机位置未归属。
+PC13、IRQ 关闭、Zmmul、32 位计时器，Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。两版的 MuraxJtag.v、25 MHz SDC、布线选项和映射网表逻辑相同。整机 CLS 取 Gowin 报告。CPU 由[位置审计](../../script/fpga/cls_audit.py)估算，共享计一次，各版均有 5 个整机位置未归属。
 
 | 资源，CPU / 整机 | V6.0.33 | x2 |
 |---|---:|---:|
@@ -77,14 +77,14 @@ w0 的报告频率稍高，但最差建立余量低于基线。选用 x2 后，2
 在独立实验工作树中使用新的输出目录。保留版本号 6.0.33，构建脚本校验参考位置、映射指纹、全部位置和 25 MHz 时序，并检查 CPU / 整机上限 181 / 331 CLS。
 
 ~~~powershell
-./script/asic/build.ps1 -Compact25 -SkipArea
+./script/fpga/build.ps1 -Compact25 -SkipArea
 $d = 'build/asic_v6033_compact25_soc'
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/firmware.ps1 -CoreMarkO3
 Copy-Item build/asic_v6033_soc/firmware_o3 $d -Recurse -Force
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $d --coremark-o3
-./script/asic/test_shift.ps1 -Design $d
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
+./script/fpga/test_shift.ps1 -Design $d
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 python -B tests/asic/feedback_guard.py
 python -B tests/asic/lane_feedback_guard.py $d
 python -B script/asic/nangate45.py $d --tech nangate45

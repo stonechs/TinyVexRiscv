@@ -1,6 +1,6 @@
 # AsicNano V6.1.3 · D6 真值表化简后的 ASIC 面积
 
-2026-12-31，基于 `c06daf36` 的 PC13、RV32IC + Zmmul、无中断版本。构建入口 `./script/asic/build.ps1 -CompressedEnable` 现在将最终 `D6.v` 交给 Yosys，默认映射 Nangate45。`-SkipArea` 可跳过评估。RVI、旧 E 和中断配置仍使用各自的分层 RTL。本次复用了 [V6.1.3](asic_v6.1.3.md) 已验证的 FPGA 输入和固件，未重新生成 FPGA 位流。
+2026-12-31，基于 `c06daf36` 的 PC13、RV32IC + Zmmul、无中断版本。构建入口 `./script/fpga/build.ps1 -CompressedEnable` 现在将最终 `D6.v` 交给 Yosys，默认映射 Nangate45。`-SkipArea` 可跳过评估。RVI、旧 E 和中断配置仍使用各自的分层 RTL。本次复用了 [V6.1.3](asic_v6.1.3.md) 已验证的 FPGA 输入和固件，未重新生成 FPGA 位流。
 
 ## 结果
 

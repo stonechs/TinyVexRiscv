@@ -1,6 +1,11 @@
 """Bind a proven single-bit ADDSUB truth table to a library's dual-output FA."""
 import re
-from word_proof import yosys
+from pathlib import Path
+import sys
+
+# Shared decoder proofs live with the FPGA implementation.
+sys.path.append(str(Path(__file__).resolve().parents[1] / 'fpga'))
+from rvc_dc_proof import yosys
 
 
 CELLS={'nangate45':('FA_X1','CI','S','CO'),

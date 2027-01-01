@@ -176,4 +176,4 @@ V6.0.22 发布验证已通过 198 次移位时长检查和 916 次乘法检查�
 | 读端口保持与下降沿提交 | [FazyRegFile.scala](../src/fazy/scala/FazyRegFile.scala#L18) |
 | PC 使用加法器的条件 | [FazyFetch.scala](../src/fazy/scala/FazyFetch.scala#L138) |
 | 独立周期和结果检查 | [serial_mul_tb.v](../tests/asic/serial_mul_tb.v#L33) |
-| 专项回归入口 | [test_shift.ps1](../script/asic/test_shift.ps1) |
+| 专项回归入口 | [test_shift.ps1](../script/fpga/test_shift.ps1) |

@@ -56,15 +56,15 @@ Yosys 以各自 Gowin 工程输入 Verilog 进行标准单元映射。三套库�
 使用上轮同源构建快照。在本实验树的空 `build` 目录中，从 `../asic614-keep/build` 复制 `raw`、`prim_fast.v`、`isa`、`asic_v614_rvc_d6_soc`、`opt`、`A`、`E10` 及 `unified` 下的 D2、Bool、fields、manifest.json 和全部 53 个 keep 目录，保持目录关系。也可参考[上轮复现流程](asic_v6.1.4_keep.md)生成输入。脚本依赖该版本网表，重建后若 Gowin 在文件头写入不同时间，需先核对旧基准哈希。使用启用断言的 Python。
 
 ```powershell
-$env:PYTHONPATH = 'script/asic'
-foreach ($base in 'D2','A','E10') { python -B script/asic/joint8_search.py $base }
-python -B script/asic/joint8_choices.py
-python -B script/asic/joint8.py A fast
-python -B script/asic/joint8.py E10 guard
+$env:PYTHONPATH = 'script/fpga'
+foreach ($base in 'D2','A','E10') { python -B script/fpga/joint8_search.py $base }
+python -B script/fpga/joint8_choices.py
+python -B script/fpga/joint8.py A fast
+python -B script/fpga/joint8.py E10 guard
 $keys = Get-ChildItem build/D2/runs/c*_score.json | Where-Object {
     (Get-Content $_ -Raw | ConvertFrom-Json).luts -lt 170
 } | Sort-Object Name | ForEach-Object { $_.Name.Split('_')[0] }
-python -B script/asic/joint8.py D2 guard fold fast pool @keys
+python -B script/fpga/joint8.py D2 guard fold fast pool @keys
 python -B tests/asic/joint8_test.py
 $full = 'A_fast','E10_guard','D2_guard','D2_fold','D2_fast','D2_pool','D2_c14','D2_c20'
 foreach ($k in ($full + @($keys | ForEach-Object { "D2_$_" }) | Sort-Object -Unique)) {
@@ -79,7 +79,7 @@ foreach ($d in 'build/asic_v614_rvc_d6_soc','build/D2/runs/c14','build/D2/runs/c
         python -B script/asic/nangate45.py $d --source d6 --tech $tech
     }
 }
-python -B script/asic/joint8_report.py
+python -B script/fpga/joint8_report.py
 ```
 
 本地 `build/AsicNano-V6.1.4-Joint8.zip` 包含汇总表、节点选择清单、主要方案中间 Verilog、跑分、面积结果及 c14 和 c20 的证明日志。

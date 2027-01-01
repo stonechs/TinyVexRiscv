@@ -33,7 +33,7 @@ Gowin Education 1.9.11.03，GW1NSR-4C，PC13，RVC 开启，IRQ 关闭，六位�
 
 ## E 的物理布局收益
 
-[布局脚本](../../script/asic/rvc_compact.py)读取同一基线的 `cls.csv`，保留加法进位链和专用 MUX 组，将 PC 寄存器放到有两个 LUT 且没有 FF 的可用位置，按距离配对单个 LUT，并重新组合 CPU 与外围混放的 LUT。代价函数为行列曼哈顿距离乘 4 加上 CLS 编号差的绝对值，推荐上限 26。物理位置编号 3 不用于放置 PC FF。
+[布局脚本](../../script/fpga/rvc_compact.py)读取同一基线的 `cls.csv`，保留加法进位链和专用 MUX 组，将 PC 寄存器放到有两个 LUT 且没有 FF 的可用位置，按距离配对单个 LUT，并重新组合 CPU 与外围混放的 LUT。代价函数为行列曼哈顿距离乘 4 加上 CLS 编号差的绝对值，推荐上限 26。物理位置编号 3 不用于放置 PC FF。
 
 | 位置分类 | 原版 | E | 变化 |
 |---|---:|---:|---:|
@@ -102,14 +102,14 @@ Yosys 对各独立方案的同配置 RTL 映射。每格为 CPU / 整机整数 G
 在工作树根目录用空输出目录执行。默认关闭 RVC。指定 `-CompressedEnable` 后，无中断且未指定 `-RvcStep` 时，构建脚本会在 D 的 16 MHz 布局基础上执行 E。新增 `-InterruptEnable` 时仍采用单独的 D 中断版，不套用无中断约束。仿真所需的 ISA 镜像按[原版验证步骤](asic_v6.1.0_rvc.md)准备。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $d = 'build/asic_v612_rvc_d_soc'
 $guide = 'build/asic_v612_rvc_d_phase16'
 $e = 'build/asic_v612_rvc_e_soc'
-./script/asic/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
-./script/asic/test_rvc.ps1
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $e --coremark-o3
+./script/fpga/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
+./script/fpga/test_rvc.ps1
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $e --coremark-o3
 python -B tests/asic/isa/formal.py $e
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $e --tech $lib
@@ -121,25 +121,25 @@ foreach ($lib in 'nangate45','saed32','sky130') {
 A、B、A+B 和 A+C 分两次布局获取并应用约束，C 和 D 直接复用基线 SDC。两种流程均对最终网表重新核验时序例外。
 
 ```powershell
-python -B script/asic/rvc_compact.py $guide build/asic_v612_rvc_e_route1 --route 1
+python -B script/fpga/rvc_compact.py $guide build/asic_v612_rvc_e_route1 --route 1
 foreach ($s in 'a','b','ab','ac','c','d') {
   $p = "build/asic_v612_rvc_d_${s}_soc"
   if ($s -in 'c','d') {
-    ./script/asic/build.ps1 -CompressedEnable -SkipArea -RvcStep $s -RvcGuide $guide
+    ./script/fpga/build.ps1 -CompressedEnable -SkipArea -RvcStep $s -RvcGuide $guide
     $r = $p
   } else {
-    ./script/asic/build.ps1 -CompressedEnable -SkipArea -RvcStep $s
+    ./script/fpga/build.ps1 -CompressedEnable -SkipArea -RvcStep $s
     $r = "build/${s}16"
-    python -B script/asic/route_state6.py $p $r --mhz 16 --pc-rules rvc
+    python -B script/fpga/route_state6.py $p $r --mhz 16 --pc-rules rvc
   }
-  python -B script/asic/cls_audit.py "$r/impl/pnr" "$r/cls.csv"
+  python -B script/fpga/cls_audit.py "$r/impl/pnr" "$r/cls.csv"
   python -B tests/asic/isa/rvc_decode.py $d $p
 }
 foreach ($s in 'a','b','c','d','ab','ac') {
   $p = "build/asic_v612_rvc_d_${s}_soc"
   New-Item -ItemType Directory -Force "$p/firmware_o3" | Out-Null
   Copy-Item "$e/firmware_o3/*.bin" "$p/firmware_o3/"
-  python -B script/asic/benchmark.py $p --coremark-o3
+  python -B script/fpga/benchmark.py $p --coremark-o3
   if ($s -in 'ab','ac') { continue }
   foreach ($lib in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py $p --tech $lib

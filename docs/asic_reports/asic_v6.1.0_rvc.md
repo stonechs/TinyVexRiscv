@@ -43,7 +43,7 @@ Gowin Education 1.9.11.03，GW1NSR-4C。各单元格按 CPU / 整机排列。CPU
 
 ## 固件和性能
 
-使用 [项目编译脚本](../../script/asic/firmware.ps1)，仅切换 `rv32i_zmmul` 与 `rv32ic_zmmul`。CoreMark 采用 Clang 23.1.5、-O3、LTO、1 次迭代。Dhrystone 采用 GCC 15.2.0、-O3、100 次。统计 ELF 的 `.text`，数据段定位在 0x2020，整份 BIN 含填充，长度不代表 IRAM 需求。以下均为整机 Verilator 短测。
+使用 [项目编译脚本](../../script/fpga/firmware.ps1)，仅切换 `rv32i_zmmul` 与 `rv32ic_zmmul`。CoreMark 采用 Clang 23.1.5、-O3、LTO、1 次迭代。Dhrystone 采用 GCC 15.2.0、-O3、100 次。统计 ELF 的 `.text`，数据段定位在 0x2020，整份 BIN 含填充，长度不代表 IRAM 需求。以下均为整机 Verilator 短测。
 
 | 指标 | 关闭 RVC | 开启 RVC | 差异 |
 |---|---:|---:|---:|
@@ -95,26 +95,26 @@ Gowin Education 1.9.11.03，GW1NSR-4C。各单元格按 CPU / 整机排列。CPU
 在新的实验工作树根目录执行。使用[本机工具链](../environment.md)和[固定测试集](../../tests/asic/isa/upstream.json)。本轮从正式工作树复制已校验的四套源文件和 `build/isa/dvdeps` 到独立目录。新环境可按 V6.0.41 的流程用 `tests/asic/isa/fetch.py` 准备源文件。下列流程不访问板卡。脚本要求目标构建目录尚未包含原布线产物。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/build.ps1 -ReferenceRoute -SkipArea
-./script/asic/build.ps1 -CompressedEnable -SkipArea
-./script/asic/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/build.ps1 -ReferenceRoute -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
 $base = 'build/asic_v610_soc'
 $ref = 'build/asic_v610_ref_soc'
 $c = 'build/asic_v610_rvc_soc'
 $irq = 'build/asic_v610_rvc_irq_soc'
-python -B script/asic/route_state6.py $c build/rvc_phase16 --pc-rules rvc --mhz 16
-python -B script/asic/state6_timing.py check build/rvc_phase16 --pc-rules rvc --mhz 16
-python -B script/asic/state6_timing.py check $base --mhz 25.62
+python -B script/fpga/route_state6.py $c build/rvc_phase16 --pc-rules rvc --mhz 16
+python -B script/fpga/state6_timing.py check build/rvc_phase16 --pc-rules rvc --mhz 16
+python -B script/fpga/state6_timing.py check $base --mhz 25.62
 python -B tests/asic/state6_timing_test.py $base
 foreach ($d in $ref,$c,$irq,'build/rvc_phase16') {
-  python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls.csv"
+  python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls.csv"
 }
-./script/asic/firmware.ps1 -CoreMarkO3 -ReferenceRoute
-./script/asic/firmware.ps1 -CoreMarkO3 -CompressedEnable
+./script/fpga/firmware.ps1 -CoreMarkO3 -ReferenceRoute
+./script/fpga/firmware.ps1 -CoreMarkO3 -CompressedEnable
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $ref --coremark-o3
-python -B script/asic/benchmark.py $c --coremark-o3
+python -B script/fpga/benchmark.py $ref --coremark-o3
+python -B script/fpga/benchmark.py $c --coremark-o3
 foreach ($d in $base,$c,$irq) {
   foreach ($lib in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py $d --tech $lib
@@ -131,9 +131,9 @@ foreach ($s in 'act','dv','rvc','c-act','c-dv') {
   python -B "$isa/run.py" $s --rtl $c
 }
 python -B "$isa/check_rvc.py"
-./script/asic/test_rvc.ps1
+./script/fpga/test_rvc.ps1
 # Negative timing probe, expected to return 1.
-python -B script/asic/route_state6.py $c build/rvc_phase25 --pc-rules rvc --mhz 25
+python -B script/fpga/route_state6.py $c build/rvc_phase25 --pc-rules rvc --mhz 25
 ~~~
 
 `check_rvc.py` 生成 `build/isa/rvc-results.csv`，形式化输出为 `build/isa/formal/results.csv`。用 xPack 的 `riscv-none-elf-size -A` 核对各 `firmware_o3/*.elf` 的 .text。跑分日志位于各构建的 `bench/o3_results.json`。正式默认版和原始约束对照使用相同的 RTL。RVC 实验的原始约束和 16 MHz 布线也使用相同的 RTL。

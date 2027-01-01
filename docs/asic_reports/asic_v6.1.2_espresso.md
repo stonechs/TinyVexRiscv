@@ -82,36 +82,36 @@ New-Item -ItemType Directory -Path "$r/impl/pnr" -Force
 Copy-Item "$s/ref/impl/pnr/MuraxV4.vo" "$r/impl/pnr/"
 Copy-Item "$s/sym/mapped.v" build/mapped.v
 curl.exe -fL https://codeload.github.com/classabbyamp/espresso-logic/tar.gz/85265139e9598852f9388d293658a1977a829a01 -o build/espresso.tgz
-python -B script/asic/espresso_build.py build/espresso.tgz build/esp
+python -B script/fpga/espresso_build.py build/espresso.tgz build/esp
 foreach ($p in 'all','strict','pins','guard') {
-    python -B script/asic/espresso_pla.py $p
-    python -B script/asic/espresso_pla.py $p joint
+    python -B script/fpga/espresso_pla.py $p
+    python -B script/fpga/espresso_pla.py $p joint
 }
-python -B script/asic/espresso_map.py strict joint raw
-python -B script/asic/espresso_map.py pins input raw plain resub
-python -B script/asic/espresso_map.py pins joint raw
+python -B script/fpga/espresso_map.py strict joint raw
+python -B script/fpga/espresso_map.py pins input raw plain resub
+python -B script/fpga/espresso_map.py pins joint raw
 foreach ($p in 'pins','guard') {
     $q = if ($p -eq 'pins') { 'fast' } else { 'quick' }
-    python -B script/asic/espresso_pla.py $p $q -efast
-    python -B script/asic/espresso_map.py $p input shared plain resub
-    python -B script/asic/espresso_map.py $p joint shared
-    python -B script/asic/espresso_map.py $p $q shared resub
-    python -B script/asic/espresso_io.py $p "build/$p/joint_shared_resub.blif"
+    python -B script/fpga/espresso_pla.py $p $q -efast
+    python -B script/fpga/espresso_map.py $p input shared plain resub
+    python -B script/fpga/espresso_map.py $p joint shared
+    python -B script/fpga/espresso_map.py $p $q shared resub
+    python -B script/fpga/espresso_io.py $p "build/$p/joint_shared_resub.blif"
     foreach ($a in 'joint',$q) {
-        python -B script/asic/espresso_opt.py $p "build/$p/${a}_shared_resub.blif" "build/$p/$a"
-        python -B script/asic/espresso_io.py $p "build/$p/${a}_share.blif"
+        python -B script/fpga/espresso_opt.py $p "build/$p/${a}_shared_resub.blif" "build/$p/$a"
+        python -B script/fpga/espresso_io.py $p "build/$p/${a}_share.blif"
     }
 }
 $donor = 'build/pins/joint_shared_resub.blif'
-python -B script/asic/symbol_fit.py $r $m $donor build/d1.blif -3 1 36
-python -B script/asic/symbol_fit.py $r $m build/d1.blif build/d2.blif 2 2 120
-python -B script/asic/symbol_share.py $r $m build/d2.blif build/d3.blif 1 1 8
-python -B script/asic/espresso_io.py pins build/d3.blif
-python -B script/asic/espresso_hybrid.py "$s/fast.blif" $donor build/hfast.blif 6 0
-python -B script/asic/espresso_hybrid.py "$s/d.blif" $donor build/hd.blif 6 0
-python -B script/asic/espresso_hybrid.py build/hfast.blif build/guard/joint_share.blif build/h4.blif 6 1
-python -B script/asic/symbol_fit.py $r $m build/h4.blif build/h4fit.blif 3 2 150
-python -B script/asic/symbol_share.py $r $m build/h4fit.blif build/h4share.blif 3 -1 6
+python -B script/fpga/symbol_fit.py $r $m $donor build/d1.blif -3 1 36
+python -B script/fpga/symbol_fit.py $r $m build/d1.blif build/d2.blif 2 2 120
+python -B script/fpga/symbol_share.py $r $m build/d2.blif build/d3.blif 1 1 8
+python -B script/fpga/espresso_io.py pins build/d3.blif
+python -B script/fpga/espresso_hybrid.py "$s/fast.blif" $donor build/hfast.blif 6 0
+python -B script/fpga/espresso_hybrid.py "$s/d.blif" $donor build/hd.blif 6 0
+python -B script/fpga/espresso_hybrid.py build/hfast.blif build/guard/joint_share.blif build/h4.blif 6 1
+python -B script/fpga/symbol_fit.py $r $m build/h4.blif build/h4fit.blif 3 2 150
+python -B script/fpga/symbol_share.py $r $m build/h4fit.blif build/h4share.blif 3 -1 6
 $cases = [ordered]@{
     ec424='pins/joint_shared_resub_io'
     ed263='d3_io'
@@ -125,10 +125,10 @@ $cases = [ordered]@{
     eh183='hd'
 }
 foreach ($k in $cases.Keys) {
-    python -B script/asic/symbol_route.py $b $r $m "build/$($cases[$k]).blif" "build/$k" build/mapped.v
+    python -B script/fpga/symbol_route.py $b $r $m "build/$($cases[$k]).blif" "build/$k" build/mapped.v
 }
 ~~~
 
 参考 VO 的 SHA-256 为 `0d1456d4285edb6a90cfa26d7062d35e715daca55679a255aaa1549b7a46cecd`，mapped.v 为 `a69ace50d4b48ef832759af11cdd484ca42ea951b5f9ea0800d7efde07ce8ea7`。换参考设计时需重新生成 care 和观察模型。ABC 的 fast 映射流程与 Espresso 的 -efast 选项分别由 CSV 中的后缀和前缀表示。
 
-仿真沿用上轮 OSS CAD Suite 20261118，bin 和 lib 置于子进程 PATH 首位。Icarus 用 `-g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>`，输入为每组 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v、tests/asic/routed_iram_tb.v 或 routed_rvc_tb.v。vvp 在含 build/isa/rtl/rvc/images.hex 的测试目录执行。参考 RTL 使用同一份 firmware_o3、MuraxJtag.v 及其初始化文件和 gw_jtag.v，运行 `python -B script/asic/benchmark.py build/tester/reference --coremark-o3`，Verilator 编译并行度限制为 1。
+仿真沿用上轮 OSS CAD Suite 20261118，bin 和 lib 置于子进程 PATH 首位。Icarus 用 `-g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>`，输入为每组 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v、tests/asic/routed_iram_tb.v 或 routed_rvc_tb.v。vvp 在含 build/isa/rtl/rvc/images.hex 的测试目录执行。参考 RTL 使用同一份 firmware_o3、MuraxJtag.v 及其初始化文件和 gw_jtag.v，运行 `python -B script/fpga/benchmark.py build/tester/reference --coremark-o3`，Verilator 编译并行度限制为 1。

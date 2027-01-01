@@ -32,3 +32,4 @@
 - SAED32 同时评估 CPU 和整机的面积与时序。普通版本只跑默认配置。用户明确要求时加 `-EPost`，正式 release 加 `-Release`（或用 `package_rvc.py --release`），对同一输入同时报告默认和 E_post 的 GE、时序估算及差异。保留默认基线，注明寄存器堆和布线前估算假设。见 docs/asic_reports/asic_v6.1.8_timing.md。
 - 基线构建和 FF 归属见 README.md 与 docs/asic_baseline.md。
 - Nangate45 分层 RTL / C2 默认使用自动修复后的 GE。RF 单列和展开均报告 CPU、整机。已配置 OpenSTA 时默认运行 0.50 ns 阵列预算加 SRAM 输出驱动，按需用 `--sram-sweep` 评估阵列。修复前对照用 `--no-repair`，详见 docs/asic_nangate45.md。
+- FPGA 板级流程在 `script/fpga/`，标准单元评估在 `script/asic/`。工艺库放在 `third_party/asic/<tech>/`。只随仓库提供已核对来源和许可的 Nangate45 及 SKY130 HD 文件。SAED32 必须保持本地，禁止提交。

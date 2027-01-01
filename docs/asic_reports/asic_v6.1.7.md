@@ -6,7 +6,7 @@
 
 ## 正式构建
 
-从 Scala 重新生成 C2，经 C4 和 D2 后加载 `script/asic/rvc_f2_e_seed.json`。用新 D2 的散列和消费端检查候选，重新进行状态归纳、导出验证和布线后 SAT。原 F2 种子保留供实验复现。正式构建不依赖实验工作树或 Atto 的 Git 对象。去除生成时间后，正式 FPGA 输入 F2.v 与实验 E 一致。文件名和 `_rvc_f2_soc` 目录规则保持兼容。旧参数 `-RvcLegacyE` 仍指早期的布局方案。
+从 Scala 重新生成 C2，经 C4 和 D2 后加载 `script/fpga/rvc_f2_e_seed.json`。用新 D2 的散列和消费端检查候选，重新进行状态归纳、导出验证和布线后 SAT。原 F2 种子保留供实验复现。正式构建不依赖实验工作树或 Atto 的 Git 对象。去除生成时间后，正式 FPGA 输入 F2.v 与实验 E 一致。文件名和 `_rvc_f2_soc` 目录规则保持兼容。旧参数 `-RvcLegacyE` 仍指早期的布局方案。
 
 [实验过程](asic_v6.1.6_f2_cde.md)中，先投影再删除将 150 LUT 降至 149。交替迭代后，反相共享节省 2 LUT，四处双 LUT 分解再节省 4 LUT。正式版保留 57 路逻辑输出，o2 与 o1、o39 与 o42 分别复用驱动，物理输出 55 路。
 
@@ -63,15 +63,15 @@ RTL 和布线后 IRAM、混合指令、跨字取指、移位及乘法测试通�
 在构建目录尚未生成的工作树根目录执行。交付包验证可使用新的输出路径，避免覆盖已归档文件。最后一组命令以此前保存的指令测试固件和本地快速仿真库为输入。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $design = 'build/asic_v617_rvc_f2_soc'
 python -B tests/asic/rvc_e_domain_test.py
 python -B tests/asic/f2_windows_check.py
-./script/asic/test_rvc.ps1 -SkipIrq
+./script/fpga/test_rvc.ps1 -SkipIrq
 python -B tests/asic/rvc_sat_sta_test.py $design
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $design --coremark-o3
-python -B script/asic/package_rvc.py --out build/verify_v617
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $design --coremark-o3
+python -B script/fpga/package_rvc.py --out build/verify_v617
 python -B tests/asic/rvc_d6_test.py --dist build/verify_v617
 New-Item -ItemType Directory build/isa617
 Copy-Item -Path build/isa615/build/isa/*.bin,build/isa615/build/isa/zca.txt -Destination build/isa617/

@@ -4,6 +4,8 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from c4_keep import Sweep
 from joint8 import ROOT, U, context, metrics, save
 from joint8_choices import combine, index

@@ -35,7 +35,7 @@ PC 偏移位 3 至 11 的九个专用 MUX 在顺序取指时需要零输入。�
 
 ## FPGA 资源
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，32 位计时器，IRQ 关闭，下降沿取指，RV32I + Zmmul。两版均使用[同一份 25 MHz SDC](../../script/asic/iram_yrx_25.sdc)。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，32 位计时器，IRQ 关闭，下降沿取指，RV32I + Zmmul。两版均使用[同一份 25 MHz SDC](../../script/fpga/iram_yrx_25.sdc)。
 
 | CPU / 整机 | 第四轮 | 第五轮 | 变化 |
 |---|---:|---:|---:|
@@ -48,7 +48,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，32 位计时器，IRQ 关闭
 | DSP | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-整机 CLS 取 Gowin 布线报告。CPU CLS 使用[位置审计脚本](../../script/asic/cls_audit.py)按 `.db` 与 `.vo` 的物理位置去重估算，计入共享位置。CPU 各类资源取综合层级 `system_cpu`，专用 MUX 按布线网表实例统计。
+整机 CLS 取 Gowin 布线报告。CPU CLS 使用[位置审计脚本](../../script/fpga/cls_audit.py)按 `.db` 与 `.vo` 的物理位置去重估算，计入共享位置。CPU 各类资源取综合层级 `system_cpu`，专用 MUX 按布线网表实例统计。
 
 | 位置归属 | 第四轮 | 第五轮 | 变化 |
 |---|---:|---:|---:|
@@ -75,7 +75,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，32 位计时器，IRQ 关闭
 
 乘法的 4 种操作、2 种 running 状态和 32 个计数值共 256 种组合，继续和减法条件均与原式一致。[串行乘移测试](../../tests/asic/serial_mul_tb.v)新增逐拍检查，分别用操作数、指令类型和执行步数推导选位索引、排空时机与减法使能。916 次乘法中，8、16、32 和 33 拍分别出现 32、10、190 和 684 次，共检查 29068 拍。移位时长覆盖 198 次。
 
-[完整回归](../../script/asic/test_shift.ps1)还覆盖 8192 个直接跳转目标和重试、互连、JTAG 以及 5 项布线后功能仿真。随机仿真运行 108978 周期，退休 18000 条，40716 条事件与第四轮逐行一致。
+[完整回归](../../script/fpga/test_shift.ps1)还覆盖 8192 个直接跳转目标和重试、互连、JTAG 以及 5 项布线后功能仿真。随机仿真运行 108978 周期，退休 18000 条，40716 条事件与第四轮逐行一致。
 
 使用相同固件运行 Verilator，跑分 JSON 与第四轮逐字节一致。CoreMark Zmmul -O3 短测退休 250881 条，其中 9468 次乘法。Dhrystone 100 次退休 36213 条。总分根据仿真周期与整机时序频率折算。
 
@@ -107,10 +107,10 @@ Yosys 0.71+50 和 ABC 按同一套脚本映射。两套 Liberty 与第四轮的�
 
 ~~~powershell
 $b = 'build/best21'
-python -B script/asic/cls_audit.py "$b/impl/pnr" build/audit.csv
+python -B script/fpga/cls_audit.py "$b/impl/pnr" build/audit.csv
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~

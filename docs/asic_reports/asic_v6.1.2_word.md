@@ -71,21 +71,21 @@ $b = '../asic612-dc/build/ahi_ref'
 $r = 'build/ref'
 New-Item -ItemType Directory -Path "$r/impl/pnr" -Force
 Copy-Item ../asic612-phase/build/runs/base/impl/pnr/MuraxV4.vo "$r/impl/pnr/"
-python -B script/asic/phase_mapped.py $r build/nets
-python -B script/asic/word_care.py build/nets/mapped.v build/all
+python -B script/fpga/phase_mapped.py $r build/nets
+python -B script/fpga/word_care.py build/nets/mapped.v build/all
 $f = 'build/all/free.csv'
-python -B script/asic/word_map.py $r $f build/m2
-python -B script/asic/word_local.py $r $f build/m2 build/local
-python -B script/asic/word_local.py $r $f build/local build/obs obs
-python -B script/asic/word_local.py $r $f build/local build/div div
-python -B script/asic/word_route.py $b build/repack "$r/impl/pnr/MuraxV4.vo"
-python -B script/asic/word_audit.py $b $r $f build/repack
+python -B script/fpga/word_map.py $r $f build/m2
+python -B script/fpga/word_local.py $r $f build/m2 build/local
+python -B script/fpga/word_local.py $r $f build/local build/obs obs
+python -B script/fpga/word_local.py $r $f build/local build/div div
+python -B script/fpga/word_route.py $b build/repack "$r/impl/pnr/MuraxV4.vo"
+python -B script/fpga/word_audit.py $b $r $f build/repack
 foreach ($n in 'd0g1l40','d0g1x40','d1g1x40') {
     $dir = if ($n.Contains('x')) { 'div' } else { 'local' }
     $mode = if ($n.StartsWith('d1')) { 'jump' } else { 'strict' }
-    python -B script/asic/word_audit.py $b $r $f "build/$n" "build/$dir/$n.blif"
-    python -B script/asic/word_proof.py $r build/all/joint.v "build/$n/audit" $mode
+    python -B script/fpga/word_audit.py $b $r $f "build/$n" "build/$dir/$n.blif"
+    python -B script/fpga/word_proof.py $r build/all/joint.v "build/$n/audit" $mode
 }
 ~~~
 
-布线仿真使用每个构建的 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v 和 tests/asic 下对应测试台。用 `iverilog -g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>` 编译，运行目录下准备 build/isa/rtl/rvc/images.hex。参考 RTL 跑分用 `python -B script/asic/benchmark.py <设计副本> --coremark-o3`。
+布线仿真使用每个构建的 audit/impl/pnr/MuraxV4.vo、gw_jtag.v、Gowin gw1n/prim_sim.v 和 tests/asic 下对应测试台。用 `iverilog -g2012 -DSYNTHESIS -DRVC_TEST -s <测试台>` 编译，运行目录下准备 build/isa/rtl/rvc/images.hex。参考 RTL 跑分用 `python -B script/fpga/benchmark.py <设计副本> --coremark-o3`。

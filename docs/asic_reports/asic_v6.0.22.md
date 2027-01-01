@@ -60,17 +60,17 @@ FPGA 回归通过后，用 Yosys 0.71+50 和 ABC 映射同一组默认 RTL。按
 正式版在 `asic_worktree/build/asic_v6022_soc` 从 Scala 重新构建，使用 V6.0.21 的相同固件。生成的 `MuraxJtag.v` 与 248 LUT 实验逐字节相同，布线网表仅生成时间注释不同。RTL 的 SHA-256 为 `c337c5d9347e7ef21c610677e962ee203cd2e8a635a7a6059a2767e275dffea2`。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item -LiteralPath build/asic_v6021_soc/firmware_o3 -Destination build/asic_v6022_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6022_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6022_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6022_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6022_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6022_soc --tech nangate45
 python -B script/asic/nangate45.py build/asic_v6022_soc --tech saed32
 ```
 
-没有上一版固件时，可用 `./script/asic/firmware.ps1 -CoreMarkO3` 替代复制步骤。构建脚本会保护已有输出目录。
+没有上一版固件时，可用 `./script/fpga/firmware.ps1 -CoreMarkO3` 替代复制步骤。构建脚本会保护已有输出目录。
 
 - 随机等待下与 V6.0.21 的 CPU RTL 逐拍对照 100,000 拍，退休 15,843 条，5,749 次加载、1,065 次存储和 13,244 次写回一致。临时对照文件及日志在构建目录的 `compare_tb.v`、`ref.v`、`compare.log`。
 - 198 次移位时长、916 次乘法、10,240 次分支、28,672 次比较与逻辑检查通过。共享 PC、立即数、交替 EX/MEM、互连、加载器和 JTAG 回归通过。

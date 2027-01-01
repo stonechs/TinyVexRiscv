@@ -56,12 +56,12 @@ Yosys 0.71+50 和 ABC 使用相同的默认整机 RTL，保留 CPU 层级。Nang
 ## 复现与验证
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item build/asic_v6014_soc/firmware_o3 build/asic_v6015_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6015_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6015_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6015_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6015_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6015_soc
 python -B script/asic/nangate45.py build/asic_v6015_soc --tech saed32
 ```

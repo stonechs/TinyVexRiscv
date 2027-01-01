@@ -4,6 +4,11 @@ import json
 import re
 import shutil
 
+from pathlib import Path
+import sys
+
+# Shared decoder proofs live with the FPGA implementation.
+sys.path.append(str(Path(__file__).resolve().parents[1] / 'fpga'))
 from dc8_search import setup
 from dc8_care import WORK, ROOT, RUNS, REF
 from rtl_d_mapped import aliases

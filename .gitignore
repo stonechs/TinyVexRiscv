@@ -11,3 +11,15 @@ __pycache__/
 /third_party/riscv-arch-test/
 /third_party/riscv-dv/
 /third_party/riscv-formal/
+
+# Only redistribute the two reviewed Apache-2.0 libraries and their licenses.
+/third_party/asic/*/
+!/third_party/asic/nangate45/
+!/third_party/asic/sky130/
+/third_party/asic/nangate45/*
+/third_party/asic/sky130/*
+!/third_party/asic/nangate45/LICENSE
+!/third_party/asic/nangate45/NangateOpenCellLibrary_typical.lib
+!/third_party/asic/sky130/LICENSE
+!/third_party/asic/sky130/sky130_fd_sc_hd__tt_025C_1v80.lib
+**/saed32*.lib

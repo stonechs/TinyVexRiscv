@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/asic"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/fpga"))
 from state6_timing import IR, RF, PNR, SDC, Net, bits, commands, require
 
 SOURCE = RF + "_RegFilePlugin_regFile_0_0_s0/DO[4]"

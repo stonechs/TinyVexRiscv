@@ -75,7 +75,7 @@ A 和 B 是两个独立基准。C、D、E 在同一 F2 板级外壳内替换纯�
 
 ```powershell
 python -B script/asic/ge_run.py
-$env:PYTHONPATH='script/asic'
+$env:PYTHONPATH='script/asic;script/fpga'
 python -B tests/asic/ge_test.py
 ```
 

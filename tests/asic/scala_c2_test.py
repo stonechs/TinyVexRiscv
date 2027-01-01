@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from auto_decode import run
 from care_ports import line
 from rtl_ab import module

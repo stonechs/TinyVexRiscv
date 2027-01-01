@@ -86,16 +86,16 @@ J1 的 CPU 逻辑对比 V6.1.7 分别为 +47、+60、−94 GE。不能把 FPGA �
 
 ```powershell
 $env:PATH="$env:LOCALAPPDATA/oss-cad-suite/bin;$env:LOCALAPPDATA/oss-cad-suite/lib;$env:PATH"
-python -Bu script/asic/phase617_class.py
-python -Bu script/asic/phase617_sinks.py G
-python -Bu script/asic/phase617_cross.py
-python -Bu script/asic/phase617_probe.py
-python -Bu script/asic/phase617_local.py
-python -Bu script/asic/phase617_subset.py H1 H2 H3 H4 J1 J2 J3 J4
-python -Bu script/asic/phase617_local.py --amount
-python -Bu script/asic/phase617_local.py --feedback
-python -Bu script/asic/phase617_subset.py L1
-python -B script/asic/phase617.py report A D G H J H1 H2 H3 H4 J1 J2 J3 J4 L L1 M
+python -Bu script/fpga/phase617_class.py
+python -Bu script/fpga/phase617_sinks.py G
+python -Bu script/fpga/phase617_cross.py
+python -Bu script/fpga/phase617_probe.py
+python -Bu script/fpga/phase617_local.py
+python -Bu script/fpga/phase617_subset.py H1 H2 H3 H4 J1 J2 J3 J4
+python -Bu script/fpga/phase617_local.py --amount
+python -Bu script/fpga/phase617_local.py --feedback
+python -Bu script/fpga/phase617_subset.py L1
+python -B script/fpga/phase617.py report A D G H J H1 H2 H3 H4 J1 J2 J3 J4 L L1 M
 foreach ($n in 'H','J','J1','L','L1') {
     $design="build/D2/runs/$n"
     python -Bu tests/asic/unified_sim.py --mapped --stages "D2_$n" --fast build/prim_fast.v --bench-all --out "build/reg617$n"

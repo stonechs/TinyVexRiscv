@@ -72,20 +72,20 @@ FPGA 资源优先推荐 F2。若读地址裕量优先，F1 与 F2 使用相同�
 从同一 c20 实验树的构建快照复制匹配的输入。运行目录为本实验工作树，使用全新 `build`。Python 3.12.10，MinGW-w64 g++ 16.2.0 x64。C++ 动态库仅加速固定环境下的 AIG 到 BDD 投影，最终证明仍由 Z3 和 Yosys 独立完成。未改变全局环境。F1、F2 在脚本中的名字分别为 `F`、`Short`。
 
 ```powershell
-$env:PYTHONPATH = 'script/asic'
+$env:PYTHONPATH = 'script/fpga'
 $src = '../asic614-joint8/build'
 New-Item -ItemType Directory build,build/unified,build/D2/runs | Out-Null
 foreach ($p in 'unified/D2','unified/fields','opt','D2/runs/c20','D2/runs/c20.json','prim_fast.v','isa','asic_v614_rvc_d6_soc') {
     Copy-Item "$src/$p" "build/$p" -Recurse
 }
-g++ -O3 -shared -static -o build/fast.dll script/asic/dc8_engine.cpp
+g++ -O3 -shared -static -o build/fast.dll script/fpga/dc8_engine.cpp
 foreach ($k in 'A','B','C','D','E') {
-    python -B script/asic/dc8_care.py $k
-    python -B script/asic/dc8_search.py $k
-    python -B script/asic/dc8_route.py $k
+    python -B script/fpga/dc8_care.py $k
+    python -B script/fpga/dc8_search.py $k
+    python -B script/fpga/dc8_route.py $k
 }
-python -B script/asic/dc8_finish.py
-foreach ($k in 'F','Short') { python -B script/asic/dc8_route.py $k }
+python -B script/fpga/dc8_finish.py
+foreach ($k in 'F','Short') { python -B script/fpga/dc8_route.py $k }
 foreach ($k in 'A','B','C','D','E','F','Short') {
     python -B tests/asic/unified_sim.py --mapped --stages "D2_dc$k" --fast build/prim_fast.v --bench-all --out "build/full_$k"
 }
@@ -97,7 +97,7 @@ foreach ($k in 'B','F','Short') {
     }
 }
 python -B tests/asic/dc8_test.py
-python -B script/asic/dc8_report.py
+python -B script/fpga/dc8_report.py
 ```
 
 本轮复用了同源的 A～C 消费端模型文件，投影未复用旧掩码。D、E 复用 C 的单独掩码。部分仿真复用同一工具链的 Verilator 通用运行时目标文件，各网表独立生成并编译仿真模型。若更换输入、投影条件或工具配置，应在空目录中重建。实验包 `build/AsicNano-V6.1.4-DC8.zip` 保存中间 Verilog、掩码、SAT 日志、资源、跑分与面积数据。

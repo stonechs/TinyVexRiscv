@@ -80,12 +80,12 @@ CPU 专用 MUX2_LUT5/6/7/8 从 150/35/13/2 变为 138/29/10/1。LUT+ALU+MUX 仅�
 在本实验根目录执行，固件目录取自同机原实验。生成物保留在 build/asic_v6023_soc，独立回归日志在 build/independent_regression.log。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 $b = 'build/asic_v6023_soc'
 Copy-Item -LiteralPath ../asic6023-iram/build/second/firmware_o3 -Destination "$b/" -Recurse
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 python -B ../asic6023-zero/build/cls_audit6023/cls_audit.py "$b/impl/pnr" build/auto_cls.csv

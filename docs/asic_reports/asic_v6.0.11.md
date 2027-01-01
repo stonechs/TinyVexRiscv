@@ -44,12 +44,12 @@ CoreMark 使用 RV32I + Zmmul、ILP32、Clang 23.1.5、`-O3 -flto` 和一次迭�
 正式输出目录为 `build/asic_v6011_soc`。首次构建可以用 [README](../../README.md) 中的固件生成命令。本次直接使用上版固件。
 
 ```powershell
-./script/asic/build.ps1
+./script/fpga/build.ps1
 Copy-Item build/asic_v6010_soc/firmware_o3 build/asic_v6011_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6011_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6011_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6011_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6011_soc/impl/pnr/MuraxV4.vo
 ```
 
 - [地址遍历测试](../../tests/asic/pc_sweep_tb.v)遍历所有 2,048 个指令字地址两次，覆盖预取成功和阻塞，检查 4,096 条 AUIPC 的 EX、MEM 地址和写回值。另通过 17 条取指及 12 拍跳转重试、11 条固定时序指令、96 个移位反馈步骤、916 次乘法和 10,240 次分支检查。

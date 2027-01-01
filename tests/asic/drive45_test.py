@@ -135,7 +135,7 @@ if __name__=='__main__':
         for suffix in ['array.json','dout.lib']:
             assert (root/'build/ram45'/suffix).read_text()==(script/('sram45_'+suffix)).read_text()
         print('PASS: SPICE outputs match stored model')
-    os.environ.setdefault('NANGATE45_LIB',str(ng.LOCAL/'Vex/nangate45'/ng.LIBRARIES['nangate45']['file']))
+    os.environ.setdefault('NANGATE45_LIB',str(ng.library_path('nangate45')))
     complete = []
     for build,repair,sweep in [(args.default,True,False),(args.sweep,True,True),(args.before,False,False)]:
         if build:

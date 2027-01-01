@@ -8,7 +8,7 @@ import re
 import sys
 
 ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT/'script/asic'))
+sys.path.insert(0,str(ROOT/'script/fpga'))
 from phase617_exact import choose,Net,TOP,RUN,PNR,physical,write_candidate
 
 

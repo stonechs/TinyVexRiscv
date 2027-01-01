@@ -8,7 +8,7 @@
 
 原始 C4 有 117 个显式字段 LUT。按要求选用经过 D2 联合无关项优化后保留的 **116 个**，包括 95 个 LUT4、11 个 LUT3 和 10 个 LUT2。表中 D2 和 Bool 是隔离本次改动的直接对照。两者输入均为同一份 D2，只有 116 个实例所在行变化。D2 文件 SHA-256 为 `959db502b87db9e31581fa3275dc32cec7825e72a322b29e52304c46b3a7d6de`。
 
-[转换脚本](../../script/asic/c4_boolean.py)按 I0 为最低位解释 INIT，在每个节点内尝试各输入的 Shannon 分解，合并常量、相同及互补余因子，用与、或、异或、反相和条件运算表达。每个原节点保留一根同名线和一条赋值，不跨节点展开。例如下列三输入函数的 INIT 为 `8'hb0`。
+[转换脚本](../../script/fpga/c4_boolean.py)按 I0 为最低位解释 INIT，在每个节点内尝试各输入的 Shannon 分解，合并常量、相同及互补余因子，用与、或、异或、反相和条件运算表达。每个原节点保留一根同名线和一条赋值，不跨节点展开。例如下列三输入函数的 INIT 为 `8'hb0`。
 
 ```verilog
 assign c4_new_n153 = (c4_new_n127 & (FazyFetch_firstHalf[11] | ~c4_new_n117));
@@ -33,7 +33,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC13、RVC 开、IRQ 关，R
 
 ### 综合后是否保留原结构
 
-[对照脚本](../../script/asic/c4_boolean_report.py)在实际布线网表中，按布尔函数查找与 D2 源节点相同或反相的驱动。对同一个逻辑指令，两种 PC[1] 位置必须匹配同一物理驱动和同一极性。字段边界有 38 位，展开指令最低两位同源，故共有 37 个输出节点，其余 79 个为内部节点。
+[对照脚本](../../script/fpga/c4_boolean_report.py)在实际布线网表中，按布尔函数查找与 D2 源节点相同或反相的驱动。对同一个逻辑指令，两种 PC[1] 位置必须匹配同一物理驱动和同一极性。字段边界有 38 位，展开指令最低两位同源，故共有 37 个输出节点，其余 79 个为内部节点。
 
 | 方案 | 字段节点匹配数 / 37 | 内部节点匹配数 / 79 |
 | --- | ---: | ---: |
@@ -85,11 +85,11 @@ A、D2、Bool、G 以各自分层 `MuraxJtag.v` 为输入。正式 D6 和 G+D6 �
 3. 四组分层 RTL 各执行两项短测，六组 VO 各执行两项短测。六组 VO 各自编译并运行 CoreMark RV32IC Zmmul `-O3` 及 Dhrystone 100 次。所有网表的计分 / 含启动周期分别为 700,598 / 730,287 和 73,826 / 77,449，即 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。跑分采用 Verilator 和索引式 LUT 模型，无 SDF 延迟。
 4. [回归脚本](../../tests/asic/c4_boolean_test.py)核对 C2、G、正式 D6 的既有 FPGA、ASIC 及跑分结果。正式 D6 文件去除创建时间并统一换行后与上轮相同。所有 GE 报告均核对源文件、库文件和校验值。
 
-复现本次转换可直接使用 [V6.1.4 构建](asic_v6.1.4.md) 的工作目录。先运行 `./script/asic/build.ps1 -CompressedEnable -SkipArea`。以下命令使用空的布尔版输出目录。
+复现本次转换可直接使用 [V6.1.4 构建](asic_v6.1.4.md) 的工作目录。先运行 `./script/fpga/build.ps1 -CompressedEnable -SkipArea`。以下命令使用空的布尔版输出目录。
 
 ```powershell
 $w = 'build/asic_v614_rvc_d6_soc_work'
-python -B script/asic/c4_boolean.py "$w/raw" "$w/d2" build/unified/Bool --route
+python -B script/fpga/c4_boolean.py "$w/raw" "$w/d2" build/unified/Bool --route
 foreach ($tech in 'nangate45','saed32','sky130') {
     python -B script/asic/nangate45.py build/unified/Bool --source rtl --tech $tech
 }
@@ -112,7 +112,7 @@ foreach ($k in 'A','D2','Bool','G','G_d6','D6') {
     python -B tests/asic/unified_sim.py @mapped --stages $k --fast $fast --bench-all --out "build/check_$k"
 }
 python -B tests/asic/c4_boolean_test.py
-python -B script/asic/c4_boolean_report.py build docs/asic_reports/asic_v6.1.4_c4_boolean.csv
+python -B script/fpga/c4_boolean_report.py build docs/asic_reports/asic_v6.1.4_c4_boolean.csv
 ```
 
 单独复现布尔版后如需运行 `--cells-only`，也需先把对应 D2 目录复制到 `build/unified/D2`。实验包 `build/AsicNano-V6.1.4-C4-Boolean.zip` 包含布尔版独立字段模块、完整 RTL、寄存器堆初值、节点映射、证明日志、六组功能和跑分结果及 18 份 GE 评估。

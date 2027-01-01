@@ -7,7 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from auto_decode import prepare, run
 from auto_functions import truth
 from auto_consumers import probe, Solver, EVENTS

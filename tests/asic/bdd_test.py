@@ -3,7 +3,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"script/asic"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"script/fpga"))
 from bdd_network import load, Network
 from bdd_windows import OPS
 from unified_emit import decoder

@@ -45,8 +45,8 @@ V5.0.29 发布时使用含硬件乘法的固件，CoreMark 为 345,058 周期、
 在工作树根目录运行以下命令。已有布线结果时无需重新构建。
 
 ```powershell
-./script/asic/firmware.ps1
-python -B script/asic/benchmark.py build/asic_soc
+./script/fpga/firmware.ps1
+python -B script/fpga/benchmark.py build/asic_soc
 ```
 
 本次同固件对照使用 `build/asic_compare_fazy` 中的 V5.0.29 RTL 和同一组固件。结果见两个目录的 `bench/results.json` 与 `bench/*.log`。未进行实板测试。
@@ -70,9 +70,9 @@ V5 的乘积寄存器位于 DSP 原语内部，不计入上述 FF。V6 将普通
 复核命令如下。
 
 ```powershell
-python -B script/asic/ff_inventory.py build/asic_soc/impl/pnr/MuraxV4.vo
-python -B script/asic/ff_inventory.py build/v5029_socdsp0_soc/impl/pnr/MuraxV4.vo
-./script/asic/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/ff_inventory.py build/v5029_socdsp0_soc/impl/pnr/MuraxV4.vo
+./script/fpga/test_shift.ps1
 ```
 
 移位专项仿真覆盖 128 组输入和移位量，分别检查 SLL、SRL、SRA，共 384 次结果比较。

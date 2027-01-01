@@ -69,12 +69,12 @@ V5.0.29 同时使用 DSP 加速乘法和移位。V6.0.2 的乘法和移位均逐
 按 [README](../../README.md) 运行默认构建、固件、跑分和专项测试。已有布线结果时跳过构建。另两组对照和 FF 统计命令如下。
 
 ```powershell
-./script/asic/firmware.ps1 -Rv32i
-python -B script/asic/benchmark.py build/asic_v602_soc --rv32i
-./script/asic/firmware.ps1 -CoreMarkO3
-python -B script/asic/benchmark.py build/asic_v602_soc --coremark-o3
-python -B script/asic/ff_inventory.py build/asic_v601_soc/impl/pnr/MuraxV4.vo
-python -B script/asic/ff_inventory.py build/asic_v602_soc/impl/pnr/MuraxV4.vo
+./script/fpga/firmware.ps1 -Rv32i
+python -B script/fpga/benchmark.py build/asic_v602_soc --rv32i
+./script/fpga/firmware.ps1 -CoreMarkO3
+python -B script/fpga/benchmark.py build/asic_v602_soc --coremark-o3
+python -B script/fpga/ff_inventory.py build/asic_v601_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/ff_inventory.py build/asic_v602_soc/impl/pnr/MuraxV4.vo
 ```
 
 - [乘法专项](../../tests/asic/serial_mul_tb.v) 通过 64 组边界值和 128 组固定种子随机数，每组覆盖四种乘法。连同移位与乘法交错、目标与源寄存器重叠、x0 丢弃等，共检查 772 条乘法的执行拍数和 1,160 次寄存器写回。

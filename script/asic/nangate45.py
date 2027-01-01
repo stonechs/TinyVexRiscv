@@ -39,6 +39,20 @@ INPUTS = ["MuraxJtag.v", "MuraxJtag.v_toplevel_system_cpu_RegFilePlugin_regFile.
           "rtl/jtag_user1_word_loader_sync_ip.v", "rtl/top.v"]
 
 
+TECH_ROOT = Path(__file__).resolve().parents[2] / "third_party" / "asic"
+
+
+def library_path(tech, override=None):
+    """Explicit option, environment, worktree then old machine-local cache."""
+    name = LIBRARIES[tech]["file"]
+    explicit = override or os.environ.get(tech.upper() + "_LIB")
+    if explicit:
+        return Path(explicit)
+    local = TECH_ROOT / tech / name
+    legacy = LOCAL / "Vex" / tech / name
+    return local if local.is_file() or not legacy.is_file() else legacy
+
+
 def saed_abc_view(data, work):
     # ABC cannot read this library's compact CCS timing tables. Strip timing
     # only for ABC. dfflibmap, stat and the independent audit use the original.
@@ -201,6 +215,8 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("--tech", choices=LIBRARIES, default="nangate45")
     parser.add_argument("--lib", type=Path)
+    parser.add_argument("--skip-if-missing", action="store_true",
+                        help="Allow a board build without the optional local SAED32 library")
     parser.add_argument("--source", choices=("auto", "rtl", "d6", "c2-ge"), default="auto",
                         help="F2 builds default to C2 with FA and SAT mapping. rtl selects plain hierarchical RTL.")
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
@@ -241,8 +257,12 @@ def main():
         parser.error("Legacy D6 has no hierarchical CPU timing interface. Use --source rtl.")
     print("ASIC source:", source, args.build, flush=True)
     library = LIBRARIES[args.tech]
-    default = LOCAL / "Vex" / args.tech / library["file"]
-    lib = args.lib or Path(os.environ.get(args.tech.upper() + "_LIB", default))
+    lib = library_path(args.tech, args.lib)
+    if args.skip_if_missing and (args.tech != "saed32" or args.also_epost or args.release):
+        parser.error("--skip-if-missing only applies to optional default SAED32 evaluation.")
+    if not lib.is_file() and args.skip_if_missing and not args.lib and not os.getenv("SAED32_LIB"):
+        print(f"Optional SAED32 library missing at {lib}. Skipping SAED32. See docs/environment.md.")
+        return
     if not lib.is_file():
         parser.error(f"Missing {lib}. See docs/environment.md for {args.tech} setup.")
     out = (args.out or args.build).resolve() / args.tech

@@ -20,7 +20,7 @@
 
 ## FPGA 资源
 
-同为布局 2、布线 1 和上一轮的 [25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)。
+同为布局 2、布线 1 和上一轮的 [25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)。
 
 | CPU / 整机 | 上轮 | 本轮 | 变化 |
 |---|---:|---:|---:|
@@ -33,7 +33,7 @@
 | DSP | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-整机是 Gowin 布线报告值。CPU LUT、FF、ALU 和 BSRAM 取综合层级 `system_cpu`，MUX 按 `.vo` 计数。CPU CLS 用[位置审计脚本](../../script/asic/cls_audit.py)对 `.db` 和 `.vo` 中的位置去重估算，包含共用位置。
+整机是 Gowin 布线报告值。CPU LUT、FF、ALU 和 BSRAM 取综合层级 `system_cpu`，MUX 按 `.vo` 计数。CPU CLS 用[位置审计脚本](../../script/fpga/cls_audit.py)对 `.db` 和 `.vo` 中的位置去重估算，包含共用位置。
 
 | CLS 归属 | 上轮 | 本轮 | 变化 |
 |---|---:|---:|---:|
@@ -88,10 +88,10 @@ Yosys + ABC 对同一份 Scala 产出的 RTL 映射，使用与上轮相同的�
 
 ~~~powershell
 $b = 'build/edge21'
-python -B script/asic/cls_audit.py "$b/impl/pnr" build/audit.csv
+python -B script/fpga/cls_audit.py "$b/impl/pnr" build/audit.csv
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~

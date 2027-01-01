@@ -26,7 +26,7 @@
 
 ## FPGA 资源
 
-使用 Gowin Education 1.9.11.03、32 位计时器、IRQ 关闭、下降沿取指和 RV32I + Zmmul。两版均采用布局 2、布线 1 和[同一份 25 MHz SDC](../../script/asic/iram_yrx_25.sdc)。
+使用 Gowin Education 1.9.11.03、32 位计时器、IRQ 关闭、下降沿取指和 RV32I + Zmmul。两版均采用布局 2、布线 1 和[同一份 25 MHz SDC](../../script/fpga/iram_yrx_25.sdc)。
 
 | CPU / 整机 | [第三轮](asic6023-cls3.md) | 第四轮 | 变化 |
 |---|---:|---:|---:|
@@ -39,7 +39,7 @@
 | DSP | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-整机 CLS 为 Gowin 布线报告值。CPU CLS 用[位置审计脚本](../../script/asic/cls_audit.py)对 `.db` 与 `.vo` 的实例位置去重估算，含共享位置。CPU 的 LUT、FF、ALU、BSRAM 取综合层级 `system_cpu`，专用 MUX 在布线网表中计数。
+整机 CLS 为 Gowin 布线报告值。CPU CLS 用[位置审计脚本](../../script/fpga/cls_audit.py)对 `.db` 与 `.vo` 的实例位置去重估算，含共享位置。CPU 的 LUT、FF、ALU、BSRAM 取综合层级 `system_cpu`，专用 MUX 在布线网表中计数。
 
 | 位置归属 | 第三轮 | 第四轮 |
 |---|---:|---:|
@@ -62,7 +62,7 @@
 
 ## 回归和跑分
 
-[回归脚本](../../script/asic/test_shift.ps1)覆盖乘移、分支、互连、JTAG 和 5 项布线后功能仿真。右移反馈断言覆盖 21888 拍高半乘法和 2049 拍移位。随机仿真运行 108978 周期，退休 18000 条指令，40716 条事件与基线逐行一致。
+[回归脚本](../../script/fpga/test_shift.ps1)覆盖乘移、分支、互连、JTAG 和 5 项布线后功能仿真。右移反馈断言覆盖 21888 拍高半乘法和 2049 拍移位。随机仿真运行 108978 周期，退休 18000 条指令，40716 条事件与基线逐行一致。
 
 Verilator 运行相同固件，跑分 JSON 逐字节一致。CoreMark 使用 Zmmul -O3 短测，退休 250881 条，其中 9468 次乘法。Dhrystone 100 次退休 36213 条。总分按仿真周期和整机时序频率折算。
 
@@ -107,10 +107,10 @@ Yosys 0.71+50 和 ABC 使用相同版本的 Liberty。单列时排除 32×32 寄
 
 ~~~powershell
 $b = 'build/final21'
-python -B script/asic/cls_audit.py "$b/impl/pnr" build/audit.csv
+python -B script/fpga/cls_audit.py "$b/impl/pnr" build/audit.csv
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~

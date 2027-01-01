@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from f2_project import Projection, read_a
 from f2_scope import BDD, BASE
 

@@ -6,24 +6,24 @@
 
 - 在 [FazyPipeline.scala](../../src/fazy/scala/FazyPipeline.scala) 中，C2 复用展开指令 `di` 和整数译码的 `op`。OP 类且第 25 位为 1 时，由第 31 至 26 位及第 14 位筛掉不支持的运算，保留 MUL、MULH、MULHSU 和 MULHU。乘移状态机、整数加法器、流水和周期数不变。
 - [FazyFetch.scala](../../src/fazy/scala/FazyFetch.scala) 给解压器的首半字和门控原生指令命名。C2 不再直接使用原先的 `execute_NATIVE`，因此 SpinalHDL 会消除这个别名。新增的两个名字只标识已有组合信号。
-- [build.ps1](../../script/asic/build.ps1) 的独立实验参数 `-CompressedEnable -RvcStep m` 可单独构建 C2。默认压缩配置仍保留并行原生译码及原有布局入口，复建的默认 RVC RTL 与上轮无表基线逐字节相同。非压缩路径继续使用原来的整数译码。
-- [extract_decode.ps1](../../script/asic/extract_decode.ps1) 默认生成上述 C2 设计。其 raw 目录的 RTL 与独立构建的 Verilog 逐字节相同。[auto_c.py](../../script/asic/auto_c.py) 只执行 plain、C4、D1 和 D2 四组。删除了原有 Python 的 mul 改写和 mul_c4 分支。禁止在候选比较器中切换乘法控制，只有展开指令、短指令标志和低立即数可改。回归中即便只给乘法判定多加一层括号也会被拒绝。
+- [build.ps1](../../script/fpga/build.ps1) 的独立实验参数 `-CompressedEnable -RvcStep m` 可单独构建 C2。默认压缩配置仍保留并行原生译码及原有布局入口，复建的默认 RVC RTL 与上轮无表基线逐字节相同。非压缩路径继续使用原来的整数译码。
+- [extract_decode.ps1](../../script/fpga/extract_decode.ps1) 默认生成上述 C2 设计。其 raw 目录的 RTL 与独立构建的 Verilog 逐字节相同。[auto_c.py](../../script/fpga/auto_c.py) 只执行 plain、C4、D1 和 D2 四组。删除了原有 Python 的 mul 改写和 mul_c4 分支。禁止在候选比较器中切换乘法控制，只有展开指令、短指令标志和低立即数可改。回归中即便只给乘法判定多加一层括号也会被拒绝。
 
 ## 构建和验证
 
 在新的工作树根目录运行，使用互不覆盖的输出目录。前两条命令可独立使用，完全跳过真值表。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -RvcStep m -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -RvcStep m -SkipArea
 python -B tests/asic/scala_c2_test.py build/asic_v612_rvc_d_m_soc/MuraxJtag.v
 ```
 
 独立入口沿用单项实验默认的 27 MHz 板级约束，生成位流，建立违例 186 个、保持违例 0 个。未对该配置放宽约束。下列四组统一采用前一轮 RF25 实验配置，使用 16 MHz 系统时钟与 20 ns 读地址预算，普通布线，未指定物理位置。
 
 ```powershell
-./script/asic/extract_decode.ps1 -OutputDirectory build/scala
+./script/fpga/extract_decode.ps1 -OutputDirectory build/scala
 python -B tests/asic/auto_decode_test.py build/scala
-python -B script/asic/auto_c.py build/scala --out build/scala/final --measure
+python -B script/fpga/auto_c.py build/scala --out build/scala/final --measure
 python -B tests/asic/auto_c_test.py build/scala build/scala/final
 ```
 

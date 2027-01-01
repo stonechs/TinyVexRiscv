@@ -30,7 +30,7 @@ Tang Nano 4K，GW1NSR-LV4CQN48PC6/I5，Gowin Education 1.9.11.03，PC13，IRQ �
 
 ## 如何判定
 
-- [约束生成器](../../script/asic/state6_timing.py)从网表重新查找引脚，最终布线后再生成并核对 SDC、实际激活的规则、时钟沿、例外预算与违例端点。新规则只影响到 IRAM AD、PC 基址 D 的建立检查。保留保持检查、真实寄存器写回、MUX 选择、IRAM 使能及取指到译码的半周期检查。
+- [约束生成器](../../script/fpga/state6_timing.py)从网表重新查找引脚，最终布线后再生成并核对 SDC、实际激活的规则、时钟沿、例外预算与违例端点。新规则只影响到 IRAM AD、PC 基址 D 的建立检查。保留保持检查、真实寄存器写回、MUX 选择、IRAM 使能及取指到译码的半周期检查。
 - A 从状态位 0 启动，只经过 9 个 PC 增量 MUX 的 I0 数据脚。枚举指令位 [6,4,3,2] 的 16 种组合。普通情况下在 PC 槽内逐脚验证输入与状态位 0 无关。间接跳转类 1001 另查 EX 的 000100 转入重定向 MEM 的 000011，再把相应 MUX 输出视作任意值，核对它不能影响取指地址。依赖该架构在 EX 到 MEM 期间保持指令的约定。
 - B 只选同时连接寄存器堆写回和地址逻辑、且在 PC 槽内不可能影响地址的外设寄存器。本版命中 Timer 的 28 个计数位及一个读选择信号。GPIO 没有对应路径，不生成 GPIO 例外。
 - C 沿用 A 的判据检查另 6 个 I1 数据脚，仅在 `--pc-rules offsets` 下打开。三个选项均不依赖固定的 MUX 序号。变异测试覆盖实例改名、数据门控失效、JALR 旁路、重定向状态改变和 Timer 接入真实 PC 路径。
@@ -77,11 +77,11 @@ CPU 按位置审计估算，独占 168 个 CLS，另共享 18 个。整机取布
 
 ```powershell
 $out = 'build/asic_v6039_soc'
-python -B script/asic/route_state6.py $out build/recheck25 --mhz 25.62
-python -B script/asic/route_state6.py $out build/recheck_best --mhz 25.75 --route-maxfan 6
-python -B script/asic/route_state6.py $out build/recheck27 --mhz 27
-python -B script/asic/route_state6.py $out build/recheck27fan9 --mhz 27 --route-maxfan 9
-python -B script/asic/route_state6.py $out build/recheck27fan6 --mhz 27 --pc-rules offsets --route-maxfan 6
+python -B script/fpga/route_state6.py $out build/recheck25 --mhz 25.62
+python -B script/fpga/route_state6.py $out build/recheck_best --mhz 25.75 --route-maxfan 6
+python -B script/fpga/route_state6.py $out build/recheck27 --mhz 27
+python -B script/fpga/route_state6.py $out build/recheck27fan9 --mhz 27 --route-maxfan 9
+python -B script/fpga/route_state6.py $out build/recheck27fan6 --mhz 27 --pc-rules offsets --route-maxfan 6
 ```
 
 本地记录保留在 `build/asic_v6039_soc`、`build/verifybest`、`build/verify27`、`build/rt1_9_ab27`、`build/rt1_6_abc27` 的 `impl/pnr/MuraxV4.tr`。实验提交为 `c7ae83a8`、`122ffa6f` 和 `40b5464b`。下文的本地路径均相对于实验工作树。
@@ -193,7 +193,7 @@ python -B tests/asic/iram_ad3_audit.py build/rt1_9_ab27 build/u9_r4a
 python -B tests/asic/iram_ad3_audit.py build/rt1_6_abc27 build/u6_r4a
 ```
 
-[审计脚本](../../tests/asic/iram_ad3_audit.py) 只适用于这两组冻结网表。将第二组探针换为已改变走线的 `build/u6_aux3`，会按预期拒绝。仿真沿用 [test_shift.ps1](../../script/asic/test_shift.ps1) 中的工具和环境变量，在各原版构建目录下执行，`$root` 指向实验工作树。
+[审计脚本](../../tests/asic/iram_ad3_audit.py) 只适用于这两组冻结网表。将第二组探针换为已改变走线的 `build/u6_aux3`，会按预期拒绝。仿真沿用 [test_shift.ps1](../../script/fpga/test_shift.ps1) 中的工具和环境变量，在各原版构建目录下执行，`$root` 指向实验工作树。
 
 ```powershell
 & "$suite/bin/iverilog.exe" -g2012 -DSYNTHESIS -s iram_ad3_tb -o ad3.vvp impl/pnr/MuraxV4.vo "$ide/simlib/gw1n/prim_sim.v" "$root/tests/asic/routed_iram_tb.v" "$root/tests/asic/iram_ad3_tb.v" gw_jtag.v

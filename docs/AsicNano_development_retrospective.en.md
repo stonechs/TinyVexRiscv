@@ -143,7 +143,7 @@ The first falling-edge fetch build reported an Fmax of just 14.272 MHz. To meet 
 
 After [checking all 16 constant selects](asic_reports/asic6023-iram-sta.md) and excluding the unselected inputs, we saw 17.295 MHz. [Letting Gowin map the tree automatically](asic_reports/asic6023-auto-mux.md) produced 16.832 MHz, saved 21 CLSs relative to the manually constrained design and removed the need to track those 16 instance names. We kept automatic mapping.
 
-The remaining paths between opposite edges needed to be classified by when the destination actually sampled the signal. An instruction arrives on the falling edge in MEM. The register file reads on the very next rising edge, leaving half a cycle for decode and read addresses. A result captured only after EX completes can have a cycle and a half if the instruction remains stable. In the other direction, a change in EX valid may have just half a cycle to reach the next instruction RAM address sample. The [timing constraints](../script/asic/iram_yrx_25.sdc) pair multicycle setup and hold adjustments only for the qualifying endpoints.
+The remaining paths between opposite edges needed to be classified by when the destination actually sampled the signal. An instruction arrives on the falling edge in MEM. The register file reads on the very next rising edge, leaving half a cycle for decode and read addresses. A result captured only after EX completes can have a cycle and a half if the instruction remains stable. In the other direction, a change in EX valid may have just half a cycle to reach the next instruction RAM address sample. The [timing constraints](../script/fpga/iram_yrx_25.sdc) pair multicycle setup and hold adjustments only for the qualifying endpoints.
 
 After [five rounds of CLS optimization](asic_reports/asic6023-cls5.md), [V6.0.24](asic_reports/asic_v6.0.24.md) brought the CPU from 264 to 211 CLSs and the SoC from 406 to 353. The CPU used 18 more LUTs but 102 fewer dedicated MUXes. Setup slack was only +0.023 ns at 25 MHz. The acceptance clock had also changed from 27 to 25 MHz, so these Fmax figures come from different timing conditions.
 
@@ -231,7 +231,7 @@ Starting with the [V6.0.23 placement and MUX audit](asic_reports/asic6023-iram.m
 | DSP Core | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 2 / 8 | 0 / 0 |
 
-Ordinary CPU resource counts come from the `system_cpu` synthesis hierarchy. We count dedicated MUX instances in the netlist and estimate CPU CLS usage by counting distinct sites in the [routed placement audit](../script/asic/cls_audit.py). The Gowin SoC total already includes the CPU. Each shared site counts once toward CPU occupancy. Five SoC sites in the final build could not be attributed to a hierarchy. Summing LUTs, ALUs and MUXes helps track how mapping changes, but there is no fixed conversion from that sum to CLSs or GE.
+Ordinary CPU resource counts come from the `system_cpu` synthesis hierarchy. We count dedicated MUX instances in the netlist and estimate CPU CLS usage by counting distinct sites in the [routed placement audit](../script/fpga/cls_audit.py). The Gowin SoC total already includes the CPU. Each shared site counts once toward CPU occupancy. Five SoC sites in the final build could not be attributed to a hierarchy. Summing LUTs, ALUs and MUXes helps track how mapping changes, but there is no fixed conversion from that sum to CLSs or GE.
 
 ### Which workloads recovered their performance?
 

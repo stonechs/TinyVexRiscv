@@ -30,7 +30,7 @@
 | DSP | 0 / 0 | 0 / 0 | 0 / 0 |
 | BSRAM | 2 / 8 | 2 / 8 | 0 / 0 |
 
-整机 CLS 为 Gowin 布线报告值。CPU CLS 用[位置审计脚本](../../script/asic/cls_audit.py)对 `.db` 与 `.vo` 去重估算，含共享位置。CPU 其他资源取综合层级 `system_cpu`，专用 MUX 取布线网表。
+整机 CLS 为 Gowin 布线报告值。CPU CLS 用[位置审计脚本](../../script/fpga/cls_audit.py)对 `.db` 与 `.vo` 去重估算，含共享位置。CPU 其他资源取综合层级 `system_cpu`，专用 MUX 取布线网表。
 
 | 位置归属 | 基线 | 本轮 | 变化 |
 |---|---:|---:|---:|
@@ -49,7 +49,7 @@
 
 额外检查的 1/1、1/2 分别与 2/1、2/2 相同。2/0 得到 215 / 358 CLS、23.653 MHz，有 13 个建立违例。保留 2/1。时序余量很小，更换布局、器件或工具版本后需重新检查。
 
-默认布线最差路径从 EX 有效位经过 rs、upperFill、新增控制 LUT、B[25]、偏移 MUX、加法器到指令 RAM 地址 AD[10]。这是上升沿到下降沿的半周期路径，数据延迟 19.968 ns。未修改 [SDC](../../script/asic/iram_yrx_25.sdc)，11 条约束均生效。SDF 复核 221 个指令 RAM 上升沿端点，179 个使用分阶段约束，42 个仍检查半周期，无漏选或多选。板级 PLL 仍为 27 MHz，存在 TA1123 警告。未做 27 MHz 签核和实板测试。
+默认布线最差路径从 EX 有效位经过 rs、upperFill、新增控制 LUT、B[25]、偏移 MUX、加法器到指令 RAM 地址 AD[10]。这是上升沿到下降沿的半周期路径，数据延迟 19.968 ns。未修改 [SDC](../../script/fpga/iram_yrx_25.sdc)，11 条约束均生效。SDF 复核 221 个指令 RAM 上升沿端点，179 个使用分阶段约束，42 个仍检查半周期，无漏选或多选。板级 PLL 仍为 27 MHz，存在 TA1123 警告。未做 27 MHz 签核和实板测试。
 
 ## 功能与跑分
 
@@ -83,10 +83,10 @@ Verilator 使用相同固件，两个版本的跑分 JSON 逐字节相同。Core
 
 ~~~powershell
 $b = 'build/mask21'
-python -B script/asic/cls_audit.py "$b/impl/pnr" "$b/cls.csv"
+python -B script/fpga/cls_audit.py "$b/impl/pnr" "$b/cls.csv"
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~

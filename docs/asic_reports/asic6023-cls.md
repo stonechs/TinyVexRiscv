@@ -6,7 +6,7 @@
 
 [FazyDatapath.scala](../../src/fazy/scala/FazyDatapath.scala) 将分支相等判断和 MUL 提前结束共用的非零检测改为三段 `orR`。位段仍为 31..15、14..7、6..0，去掉 7 个强制 MUX2_LUT5。[FazyPipeline.scala](../../src/fazy/scala/FazyPipeline.scala) 的不支持指令判断和 rd 非零判断各去掉 1 个强制 MUX2_LUT5。无需额外流水级、寄存器或周期。
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。以下两组均使用同一份 [25 MHz SDC](../../script/asic/iram_yrx_25.sdc)。上一版报告采用布局 0、布线 1，工程默认布局 2、布线 1。建议保留工程默认布局和布线选项，另加载实验用 25 MHz SDC 验证。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。以下两组均使用同一份 [25 MHz SDC](../../script/fpga/iram_yrx_25.sdc)。上一版报告采用布局 0、布线 1，工程默认布局 2、布线 1。建议保留工程默认布局和布线选项，另加载实验用 25 MHz SDC 验证。
 
 | 25 MHz 实测 | 原版 0/1 | 新版 0/1 | 原版 2/1 | **新版 2/1** |
 |---|---:|---:|---:|---:|
@@ -21,7 +21,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。以下两组均使用同一�
 
 同布局 0/1 时 CPU 少 8 个位置，整机少 3 个。布局 2/1 时 CPU 独占少 6 个，共用多 5 个，净少 1 个，整机少 9 个。与上轮选用的 0/1 对比，本轮 2/1 整机少 12 个，其中 0/1 下改 RTL 节省 3 个，新 RTL 换布局再省 9 个。布线选项也会影响时序，另测新版 0/2，CPU / 整机为 232 / 380 CLS，24.714 MHz，建立违例 4 个，未选。
 
-整机 CLS 取 Gowin PNR 报告。CPU 为[位置统计脚本](../../script/asic/cls_audit.py)根据 `.db` 和 `.vo` 对 CPU 实例的物理位置去重后估算，共用位置只算一次。新版 2/1 的 917 条数据库记录中，时序报告可交叉核对的 148 个位置记录全部一致，含 97 个 CPU 实例。仍有 5 个整机位置未归属，细小差异需结合独占数和整机总数看。0/1 下，CPU 独占且只放一个 LUT 和一个 MUX 的位置从 56 减到 47，只放两个 LUT 的位置从 48 增至 54。2/1 下对应为 56 到 47、54 到 58。
+整机 CLS 取 Gowin PNR 报告。CPU 为[位置统计脚本](../../script/fpga/cls_audit.py)根据 `.db` 和 `.vo` 对 CPU 实例的物理位置去重后估算，共用位置只算一次。新版 2/1 的 917 条数据库记录中，时序报告可交叉核对的 148 个位置记录全部一致，含 97 个 CPU 实例。仍有 5 个整机位置未归属，细小差异需结合独占数和整机总数看。0/1 下，CPU 独占且只放一个 LUT 和一个 MUX 的位置从 56 减到 47，只放两个 LUT 的位置从 48 增至 54。2/1 下对应为 56 到 47、54 到 58。
 
 ## 逻辑资源
 
@@ -76,10 +76,10 @@ Yosys + ABC 使用同一份新生成的 Verilog，按各自基准门换算并取
 在独立的干净工作树按[上一轮命令](asic6023-yrx.md#复现)生成默认工程。为保留布局 2，复制工程时不执行 `.Replace('place_option 2','place_option 0')`。两种布局都使用同一个 25 MHz SDC，仅修改实验副本。每次使用新的输出目录。下列命令核对位置、跑分、回归及 GE，要求 `$b` 为已准备好相同 `firmware_o3` 的构建目录，`$d` 为 25 MHz 工程。若需验证 25 MHz 布线网表功能，将其 `.vo` 与生成 RTL 在单独测试树的 `build/asic_v6023_soc` 对应路径配套使用。
 
 ~~~powershell
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls.csv"
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls.csv"
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ~~~

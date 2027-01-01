@@ -9,7 +9,7 @@ import sys
 from ge_map import ROOT, DEFAULT, mapped
 from ge_sat import sweep
 from nangate45 import INPUTS
-from unified_report import digest
+from ge_map import digest
 
 TECHS=('saed32','nangate45','sky130')
 STAGES=('A','B','C0','C','D0','D','E0','Efull','Er','E')
@@ -49,7 +49,7 @@ def prepare(dc8,raw):
 
 def call(script,*args):
     subprocess.run([sys.executable,'-B',script,*args],check=True,
-                   env=dict(os.environ,PYTHONPATH='script/asic'))
+                   env=dict(os.environ,PYTHONPATH=os.pathsep.join(['script/asic','script/fpga'])))
 
 
 def main():

@@ -8,7 +8,7 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from package_rvc import BUILD, DIST, PREFIX, ROOT, assets, checksums
 from rvc_dc_route import GOWIN, PNR
 from rvc_care import env

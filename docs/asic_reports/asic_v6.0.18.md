@@ -85,12 +85,12 @@ FPGA 回归通过后，用 Yosys 0.71+50 和 ABC 映射同一组默认 RTL。按
 ## 验证及复现
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 Copy-Item build/asic_v6017_soc/firmware_o3 build/asic_v6018_soc/ -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6018_soc --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py build/asic_v6018_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/benchmark.py build/asic_v6018_soc --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py build/asic_v6018_soc/impl/pnr/MuraxV4.vo
 python -B script/asic/nangate45.py build/asic_v6018_soc
 python -B script/asic/nangate45.py build/asic_v6018_soc --tech saed32
 ```

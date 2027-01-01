@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 from phase_stats import HEADER, stats, SDC
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[1] / "asic"))
 from nangate45 import LIBRARIES
 
 

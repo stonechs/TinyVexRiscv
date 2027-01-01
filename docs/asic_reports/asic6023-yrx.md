@@ -12,7 +12,7 @@
 
 ## FPGA 布线对照
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。两版使用同一个 [25 MHz 分阶段 SDC](../../script/asic/iram_yrx_25.sdc)，布局 0、布线 1。下表从各自生成的 Verilog 重新布线。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。两版使用同一个 [25 MHz 分阶段 SDC](../../script/fpga/iram_yrx_25.sdc)，布局 0、布线 1。下表从各自生成的 Verilog 重新布线。
 
 | CPU / 整机 | 基线 | 组合方案 | 变化 |
 |---|---:|---:|---:|
@@ -75,19 +75,19 @@ Verilator 使用同一份固件，两版 `o3_results.json` 逐字节一致。Cor
 
 ## 复现
 
-在干净的实验工作树按项目环境运行。基线和新版分开构建，25 MHz 只在副本中加载本次 SDC。默认板级工程保持不变。若缺少本机的基线固件目录，将复制固件的一行换成 `./script/asic/firmware.ps1 -CoreMarkO3`，并在两版使用同一组二进制文件。基线需使用新版提供的 SDC。
+在干净的实验工作树按项目环境运行。基线和新版分开构建，25 MHz 只在副本中加载本次 SDC。默认板级工程保持不变。若缺少本机的基线固件目录，将复制固件的一行换成 `./script/fpga/firmware.ps1 -CoreMarkO3`，并在两版使用同一组二进制文件。基线需使用新版提供的 SDC。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 $b = 'build/asic_v6023_soc'
 Copy-Item -LiteralPath ../asic6023-auto-mux/build/asic_v6023_soc/firmware_o3 -Destination "$b/" -Recurse
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
 $d = 'build/verify_yrx25'
 New-Item -ItemType Directory -Path $d -ErrorAction Stop
 Copy-Item -Path "$b/MuraxJtag.v*","$b/gw_jtag.v","$b/MuraxV4.8.44.gprj","$b/rtl" -Destination $d -Recurse
-Copy-Item script/asic/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
+Copy-Item script/fpga/iram_yrx_25.sdc "$d/rtl/murax_tangnano4k_jtag.sdc" -Force
 $t = [IO.File]::ReadAllText("$pwd/$b/build_gowin.tcl").Replace('place_option 2','place_option 0')
 [IO.File]::WriteAllText("$pwd/$d/sta.tcl",$t.Replace('run all',"set_option -gen_text_timing_rpt 1`nset_option -gen_sdf 1`nrun all"))
 Push-Location $d

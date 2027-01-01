@@ -4,8 +4,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from nangate45 import stage,report,LOCAL,LIBRARIES
-from unified_report import digest
+from nangate45 import stage,report,LOCAL,LIBRARIES,library_path
+import hashlib
+
+
+def digest(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
 
 ROOT=Path('build')
 SUITE=Path(os.environ.get('OSS_CAD_SUITE',LOCAL/'oss-cad-suite'))
@@ -16,7 +21,7 @@ DEFAULT='strash; &get -n; &fraig -x; &put; scorr; dc2; dretime; strash; &get -n;
 
 
 def library(tech):
-    return Path(os.environ.get(tech.upper()+'_LIB',LOCAL/'Vex'/tech/LIBRARIES[tech]['file']))
+    return library_path(tech)
 
 
 def run(work,cmd,log):

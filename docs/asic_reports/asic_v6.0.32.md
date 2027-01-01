@@ -10,7 +10,7 @@
 - 反向移位的 RS1 选位方向由指令位 14 决定，无需等待 RS2 的移位量比较。
 - 16 位移位改走反向通路，省去对低四位的归约。计数到 15 时结束。六种移位的 EX 周期仍为 1 + min(N, 32−N)。
 
-[复用对照](asic6031-reuse.md)中的 adPcFive21 给出 196 / 344 CLS。直接以 25 MHz 重新布局得到 203 / 348 CLS 和 11 个建立违例。为保留面积收益，[构建脚本](../../script/asic/reuse25.py)先在 27 MHz 分阶段约束下生成位置，再使用 Gowin 导出的 BSRAM 位置与 [CLS 审计](../../script/asic/cls_audit.py)提取的 757 个 LUT、FF、ALU 位置，在 25 MHz 下重新布线。两个阶段均采用布局 2、布线 1。脚本逐项核对逻辑位置、去头网表指纹、例外生效状态及验收时钟的建立和保持违例总数。没有修改公共板级约束。
+[复用对照](asic6031-reuse.md)中的 adPcFive21 给出 196 / 344 CLS。直接以 25 MHz 重新布局得到 203 / 348 CLS 和 11 个建立违例。为保留面积收益，[构建脚本](../../script/fpga/reuse25.py)先在 27 MHz 分阶段约束下生成位置，再使用 Gowin 导出的 BSRAM 位置与 [CLS 审计](../../script/fpga/cls_audit.py)提取的 757 个 LUT、FF、ALU 位置，在 25 MHz 下重新布线。两个阶段均采用布局 2、布线 1。脚本逐项核对逻辑位置、去头网表指纹、例外生效状态及验收时钟的建立和保持违例总数。没有修改公共板级约束。
 
 新增的例外只作用于从 readPending、读源选择位、计时器计数器、数据 RAM 输出出发，经过写回位 8 至 12 对应的 wideMux 48、51、54、57、60 的 I1，到 IRAM 地址或 PC 基址 D 的建立检查。PC 取指要求 EX 空闲，此时 running 为 0，I1 不会被选中。乘移迭代期间，指令保持且不是 Load，写回 LUT 传递累加器。保留累加器到移位反馈、选择信号、Load 到 RF 写口和全部保持检查。逻辑网表变动后需要重新验证实例与门控。
 
@@ -67,14 +67,14 @@ Yosys 0.71+50 与 ABC 按 NAND2_X1、NAND2X0_RVT 归一化。单列 RF 排除寄
 使用全新的构建目录。布局参考目录为 `build/asic_v6032_25_soc_guide27`，验收工程为 `build/asic_v6032_25_soc`。生成的 MuraxJtag.v SHA256 为 `e808e344cd8d1f293e728087d5632d6de0f3ad937da3fd9e7ca540543d257689`。
 
 ~~~powershell
-./script/asic/build.ps1 -Reuse25 -SkipArea
+./script/fpga/build.ps1 -Reuse25 -SkipArea
 $d = 'build/asic_v6032_25_soc'
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/firmware.ps1 -CoreMarkO3
 Copy-Item build/asic_v6032_soc/firmware_o3 $d -Recurse -Force
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $d --coremark-o3
-./script/asic/test_shift.ps1 -Design $d
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
+./script/fpga/test_shift.ps1 -Design $d
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 python -B tests/asic/feedback_guard.py
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32

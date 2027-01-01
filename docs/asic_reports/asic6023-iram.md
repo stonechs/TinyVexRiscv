@@ -75,13 +75,13 @@ CPU 的 MUX2_LUT5/6/7/8 从 172/52/13/2 变为 150/35/13/2。LUT+ALU+MUX 是实�
 在空实验工作树构建，以下命令使用相同基线固件。修正版原始报告位于 `build/second`，默认目录 `build/asic_v6023_soc` 保存相同构建产物。首轮错误结果隔离在 `build/rejected_first_mul`，不参与比较。修正版 MuraxJtag.v 的 SHA-256 为 `df2e23d62e1b5b3c7626287718d2905e3cedd23f0b414b341adb4e759f010f48`。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
+./script/fpga/build.ps1 -SkipArea
 $b = 'build/asic_v6023_soc'
 Copy-Item -LiteralPath ../../asic_worktree/build/asic_v6023_soc/firmware_o3 -Destination $b -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $b --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py "$b/impl/pnr/MuraxV4.vo"
+python -B script/fpga/benchmark.py $b --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py "$b/impl/pnr/MuraxV4.vo"
 python -B script/asic/nangate45.py $b --tech nangate45
 python -B script/asic/nangate45.py $b --tech saed32
 ```

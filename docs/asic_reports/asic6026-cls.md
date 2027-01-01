@@ -11,7 +11,7 @@
 
 ### 为什么组合实施
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。均用[同一份 25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)，布局 2、布线 1。初筛直接改生成的 Verilog，选定组合从 Scala 重新生成、综合、布局布线。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC 13 位，IRQ 关闭，计时器 32 位，RV32I + Zmmul。均用[同一份 25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)，布局 2、布线 1。初筛直接改生成的 Verilog，选定组合从 Scala 重新生成、综合、布局布线。
 
 | 方案 | CPU 独占 + 共享 | CPU / 整机 CLS | 整机 Fmax MHz | 25 MHz |
 |---|---:|---:|---:|---|
@@ -27,7 +27,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，PC 13 位，IRQ 关闭，计
 
 ## 资源与时序
 
-CPU LUT、FF、ALU、BSRAM 取整机综合的 `system_cpu` 层级，专用 MUX 按布线网表统计。CPU CLS 通过[位置审计](../../script/asic/cls_audit.py)估算，包含共享位置，整机 CLS 为 Gowin 报告值，已包含 CPU。
+CPU LUT、FF、ALU、BSRAM 取整机综合的 `system_cpu` 层级，专用 MUX 按布线网表统计。CPU CLS 通过[位置审计](../../script/fpga/cls_audit.py)估算，包含共享位置，整机 CLS 为 Gowin 报告值，已包含 CPU。
 
 | CPU / 整机 | V6.0.26 | 本轮 | 变化 |
 |---|---:|---:|---:|
@@ -81,13 +81,13 @@ Yosys SAT 对生成的 CPU 组合逻辑证明了 `drain`、`more` 与原表达�
 
 ## 复现
 
-用 `./script/asic/build.ps1 -SkipArea` 生成默认设计，按[分阶段流程](asic6023-yrx.md#复现)准备副本，改用本版目录和固件，固定布局 2、布线 1，再用布线 2 交叉检查。本地默认和交叉检查目录分别为 `build/idxrtl21`、`build/idxrtl22`。完整回归入口为 `./script/asic/test_shift.ps1`，默认读取 `build/asic_v6026_soc`。实验副本仅调整脚本中的根目录和设计目录。
+用 `./script/fpga/build.ps1 -SkipArea` 生成默认设计，按[分阶段流程](asic6023-yrx.md#复现)准备副本，改用本版目录和固件，固定布局 2、布线 1，再用布线 2 交叉检查。本地默认和交叉检查目录分别为 `build/idxrtl21`、`build/idxrtl22`。完整回归入口为 `./script/fpga/test_shift.ps1`，默认读取 `build/asic_v6026_soc`。实验副本仅调整脚本中的根目录和设计目录。
 
 ~~~powershell
 $d = 'build/idxrtl21'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/benchmark.py $d --coremark-o3
 python -B script/asic/nangate45.py $d --tech nangate45
 python -B script/asic/nangate45.py $d --tech saed32
 ~~~

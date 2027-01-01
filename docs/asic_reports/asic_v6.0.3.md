@@ -60,10 +60,10 @@ V6.0.2 与 V6.0.3 的六个固件镜像和三份跑分 JSON 逐一比较 SHA-256
 按 [README](../../README.md) 运行默认构建、固件、跑分和专项测试。已有布线结果时跳过构建。另两套固件和 FF 统计可运行以下命令。
 
 ```powershell
-./script/asic/firmware.ps1 -Rv32i
-python -B script/asic/benchmark.py build/asic_v603_soc --rv32i
-./script/asic/firmware.ps1 -CoreMarkO3
-python -B script/asic/benchmark.py build/asic_v603_soc --coremark-o3
-python -B script/asic/ff_inventory.py build/asic_v602_soc/impl/pnr/MuraxV4.vo
-python -B script/asic/ff_inventory.py build/asic_v603_soc/impl/pnr/MuraxV4.vo
+./script/fpga/firmware.ps1 -Rv32i
+python -B script/fpga/benchmark.py build/asic_v603_soc --rv32i
+./script/fpga/firmware.ps1 -CoreMarkO3
+python -B script/fpga/benchmark.py build/asic_v603_soc --coremark-o3
+python -B script/fpga/ff_inventory.py build/asic_v602_soc/impl/pnr/MuraxV4.vo
+python -B script/fpga/ff_inventory.py build/asic_v603_soc/impl/pnr/MuraxV4.vo
 ```

@@ -1,6 +1,6 @@
 """Estimate AsicNano CPU CLS from a routed Gowin 1.9.11.03 GW1NSR-4C design.
 
-Usage: python script/asic/cls_audit.py BUILD/impl/pnr NEW.csv
+Usage: python script/fpga/cls_audit.py BUILD/impl/pnr NEW.csv
 The DB layout is empirical. Check every instance type and the locations in
 the timing report before reporting an estimate. The PNR total is authoritative.
 """

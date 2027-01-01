@@ -57,7 +57,7 @@ AsicNano 用一条 32 位加减链和一组 32 位写回寄存器，完成整数
 
 ### 2.3 66 个 FF 具体保存什么
 
-对 V6.0.23 的布线网表运行 [ff_inventory.py](../script/asic/ff_inventory.py)，按物理 FF 归属分组。两个寄存器堆读口由 2 块 BSRAM 实现，32 × 32 位通用寄存器不计入这 66 个 FF。
+对 V6.0.23 的布线网表运行 [ff_inventory.py](../script/fpga/ff_inventory.py)，按物理 FF 归属分组。两个寄存器堆读口由 2 块 BSRAM 实现，32 × 32 位通用寄存器不计入这 66 个 FF。
 
 | 物理存储 | FF | 数据在不同阶段的用途 |
 |---|---:|---|
@@ -166,7 +166,7 @@ V6.0.23 的 Nangate45 CPU 从单列到展开相差约 **13,601 GE**，远大于�
 
 ~~~powershell
 $build = 'build/asic_v6023_soc'
-python -B script/asic/ff_inventory.py "$build/impl/pnr/MuraxV4.vo"
+python -B script/fpga/ff_inventory.py "$build/impl/pnr/MuraxV4.vo"
 Get-Content "$build/bench/o3_results.json"
 Get-Content "$build/nangate45/area.json", "$build/saed32/area.json"
 ~~~

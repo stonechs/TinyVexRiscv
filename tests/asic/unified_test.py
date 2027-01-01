@@ -6,7 +6,7 @@ import json
 import shutil
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"script/asic"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"script/fpga"))
 from auto_decode import run, prove
 from unified_emit import proof, storage
 

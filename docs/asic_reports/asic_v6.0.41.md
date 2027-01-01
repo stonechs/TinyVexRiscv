@@ -90,18 +90,18 @@ ABC 的 Verilog SHA256 为 `f4714265a795979bd758fd3b0dacb6dce2ea24e0c5ff9cca1fac
 在新工作树运行以下两组正式构建。脚本会先构建参考网表，再用网表确定时序例外，重新布线并验证目标时钟。省略 `-SkipArea` 时还会运行 Nangate45 映射。
 
 ~~~powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/build.ps1 -InterruptEnable -SkipArea
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/build.ps1 -InterruptEnable -SkipArea
 $plain = 'build/asic_v6041_soc'
 $irq = 'build/asic_v6041_irq_soc'
-python -B script/asic/state6_timing.py check $plain --mhz 25.62
+python -B script/fpga/state6_timing.py check $plain --mhz 25.62
 python -B tests/asic/state6_timing_test.py $plain
-python -B script/asic/state6_timing.py check $irq --mhz 21.75
-python -B script/asic/cls_audit.py "$irq/impl/pnr" "$irq/cls.csv"
-./script/asic/firmware.ps1 -CoreMarkO3
+python -B script/fpga/state6_timing.py check $irq --mhz 21.75
+python -B script/fpga/cls_audit.py "$irq/impl/pnr" "$irq/cls.csv"
+./script/fpga/firmware.ps1 -CoreMarkO3
 Copy-Item "$plain/firmware_o3" $irq -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $irq --coremark-o3
+python -B script/fpga/benchmark.py $irq --coremark-o3
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $irq --tech $lib
 }
@@ -125,10 +125,10 @@ try {
 显式设置 `-IrqStage base`、`a`、`ab`、`abc` 时只做原始约束对照，输出到对应的独立目录。以下 25 MHz 检查为负向测试，预期因建立违例返回非零。
 
 ~~~powershell
-./script/asic/build.ps1 -InterruptEnable -IrqStage base -SkipArea
+./script/fpga/build.ps1 -InterruptEnable -IrqStage base -SkipArea
 foreach ($s in 'a','ab','abc') {
-  ./script/asic/build.ps1 -InterruptEnable -IrqStage $s -SkipArea
+  ./script/fpga/build.ps1 -InterruptEnable -IrqStage $s -SkipArea
   $d = "build/asic_v6041_irq_${s}_soc"
-  python -B script/asic/route_state6.py $d "build/${s}25" --irq --mhz 25
+  python -B script/fpga/route_state6.py $d "build/${s}25" --irq --mhz 25
 }
 ~~~

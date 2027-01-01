@@ -100,15 +100,15 @@ Copy-Item -Recurse $ref build/ref
 Copy-Item "$prior/prim_fast.v" build/prim_fast.v
 Copy-Item "$prior/isa/rtl/rvc/images.hex" build/isa/rtl/rvc/images.hex
 Copy-Item -Recurse "$prior/asic_v614_rvc_d6_soc/bench" build/asic_v614_rvc_d6_soc/bench
-python -Bu script/asic/phase617.py A B
+python -Bu script/fpga/phase617.py A B
 foreach ($n in 'C','D') {
-    python -Bu script/asic/phase617_opt.py $n
-    python -Bu script/asic/phase617_check.py $n --route
+    python -Bu script/fpga/phase617_opt.py $n
+    python -Bu script/fpga/phase617_check.py $n --route
 }
-python -Bu script/asic/phase617_state.py E
-python -Bu script/asic/phase617_state.py F
-python -Bu script/asic/phase617_ablate.py WS IS IW S W I
-python -B script/asic/phase617.py report A B C D E F I W S IW IS WS
+python -Bu script/fpga/phase617_state.py E
+python -Bu script/fpga/phase617_state.py F
+python -Bu script/fpga/phase617_ablate.py WS IS IW S W I
+python -B script/fpga/phase617.py report A B C D E F I W S IW IS WS
 python -Bu tests/asic/unified_sim.py --mapped --stages D2_A --fast build/prim_fast.v --bench-all --out build/reg617A
 python -Bu tests/asic/unified_sim.py --mapped --stages D2_C --fast build/prim_fast.v --bench-all --out build/reg617C2
 python -Bu tests/asic/unified_sim.py --mapped --stages D2_E D2_F --fast build/prim_fast.v --bench-all --out build/reg617EF

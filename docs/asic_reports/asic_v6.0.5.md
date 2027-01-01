@@ -61,7 +61,7 @@ CoreMark 仅报告 Zmmul、Clang 23.1.5、`-O3 -flto`、ILP32、单次迭代。D
 
 ## 验证与复现
 
-按 [README](../../README.md) 运行构建、固件、跑分和专项测试。已有布线目录时跳过构建。CPU 寄存器分组可用 `python -B script/asic/ff_inventory.py build/asic_v605_soc/impl/pnr/MuraxV4.vo` 检查。
+按 [README](../../README.md) 运行构建、固件、跑分和专项测试。已有布线目录时跳过构建。CPU 寄存器分组可用 `python -B script/fpga/ff_inventory.py build/asic_v605_soc/impl/pnr/MuraxV4.vo` 检查。
 
 - 汇编移位测试通过 384 次比较。[乘移测试](../../tests/asic/serial_mul_tb.v) 通过 900 次乘法及 2,088 次写回，包含新增的 192 个寄存器和立即数移位用例，覆盖所有移位量及移位后的 ADD。
 - [反馈测试](../../tests/asic/shift_feedback_tb.v) 通过 2 次延迟加载、8 次写回和 91 个中间步骤检查。[分支测试](../../tests/asic/branch_shared_tb.v) 通过 10,240 次判断，覆盖六种条件分支、两种跳转和两种不跳转的运算指令。

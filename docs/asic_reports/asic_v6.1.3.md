@@ -69,15 +69,15 @@ GE 统计使用 `MuraxJtag.v` 的 Scala C2 分层 RTL。D6 的 170 LUT 属于 FP
 从根目录使用空构建目录执行。混合指令镜像按 [RVC 验证步骤](asic_v6.1.0_rvc.md) 准备。本次复用已验证镜像。另行复建时用新的打包路径，避免覆盖正式交付件。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable
-./script/asic/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
-./script/asic/test_rvc.ps1
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
+./script/fpga/build.ps1 -CompressedEnable
+./script/fpga/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
+./script/fpga/test_rvc.ps1
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
 $d = 'build/asic_v613_rvc_d6_soc'
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/benchmark.py $d --coremark-o3
 python -B script/asic/nangate45.py $d --tech saed32
 python -B script/asic/nangate45.py $d --tech sky130
-python -B script/asic/package_rvc.py --out build/repacked613
+python -B script/fpga/package_rvc.py --out build/repacked613
 python -B tests/asic/rvc_d6_test.py --dist build/repacked613
 ```
 

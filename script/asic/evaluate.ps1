@@ -1,0 +1,27 @@
+# Evaluate a previously generated board design without invoking Gowin.
+param(
+  [Parameter(Mandatory)][string]$Design,
+  [string]$Out,
+  [switch]$NoSta,
+  [switch]$EPost,
+  [switch]$Release,
+  [switch]$RvcLegacyD6
+)
+$ErrorActionPreference = 'Stop'
+if ($RvcLegacyD6 -and ($EPost -or $Release)) {
+  throw 'E_post requires RTL or a C2 build.'
+}
+$common = @()
+if ($Out) { $common += @('--out', $Out) }
+$ngOptions = @()
+if ($NoSta) { $ngOptions += '--no-sta' }
+& python -B "$PSScriptRoot/nangate45.py" $Design @common @ngOptions
+if ($LASTEXITCODE) { throw "Nangate45 evaluation failed: $Design" }
+if ($RvcLegacyD6) { return }
+
+$saedOptions = @()
+if ($Release) { $saedOptions += '--release' }
+elseif ($EPost) { $saedOptions += '--also-epost' }
+else { $saedOptions += '--skip-if-missing' }
+& python -B "$PSScriptRoot/nangate45.py" $Design --tech saed32 @common @saedOptions
+if ($LASTEXITCODE) { throw "SAED32 evaluation failed: $Design" }

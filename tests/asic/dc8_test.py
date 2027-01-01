@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from auto_c_fields import unpack
 from dc8_care import WORK, RUNS
 from dc8_domain import domain

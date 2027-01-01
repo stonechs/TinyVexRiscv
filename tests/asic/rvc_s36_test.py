@@ -5,7 +5,8 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+FPGA = Path(__file__).resolve().parents[2]/'script/fpga'
+sys.path.insert(0, str(FPGA))
 from package_rvc import BUILD
 from phase617_sinks import prove
 from rvc_dc_proof import yosys
@@ -17,7 +18,7 @@ from state6_timing import CPU, Net, PNR
 def check():
     work = BUILD.with_name(BUILD.name+'_work')
     src = (work/'e_guide/audit'/PNR/'MuraxV4.vo').read_text()
-    seed = json.loads((Path(sys.path[0])/'rvc_s36_seed.json').read_text())
+    seed = json.loads((FPGA/'rvc_s36_seed.json').read_text())
     assert digest(src) == seed['base']
     assert digest((BUILD/'F2.v').read_text().replace('__H__', '/')) == seed['target']
     assert len(seed['edits']) == 61 and list(seed['edits'].values()).count(None) == 14

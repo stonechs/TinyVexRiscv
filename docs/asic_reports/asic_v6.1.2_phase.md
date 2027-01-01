@@ -99,14 +99,14 @@ xu、xbc、xbcq 分别通过两项 RTL 和两项布线功能测试。覆盖 100 
 
 ~~~powershell
 $b = '../asic612-dc/build/ahi_ref'
-python -B script/asic/phase_table.py $b build/truth z3
-python -B script/asic/phase_run.py $b build/runs base a b c d r s ra bc bd bs p --route
-python -B script/asic/phase_mapped.py build/runs/base build/nets
-python -B script/asic/phase_run.py $b build/back x xu xv xd xj xk xjk xb xc xbc xbd xbs --route
-python -B script/asic/phase_run.py $b build/mix xbct xbcf xbce xbcj xbck xbcjk xbcg xbcft xbceft xbcfg xge xg --route
-python -B script/asic/phase_run.py $b build/final xbc xu xbcm xbcq xbcfq xbcn xbcnt xbcqk --route
-python -B script/asic/phase_stats.py $b build/runs build/back build/mix build/final
-python -B script/asic/phase_formal.py build/verify/final/xbcq build/final/xbcq ../asic610-rvc/third_party/riscv-formal/insns
+python -B script/fpga/phase_table.py $b build/truth z3
+python -B script/fpga/phase_run.py $b build/runs base a b c d r s ra bc bd bs p --route
+python -B script/fpga/phase_mapped.py build/runs/base build/nets
+python -B script/fpga/phase_run.py $b build/back x xu xv xd xj xk xjk xb xc xbc xbd xbs --route
+python -B script/fpga/phase_run.py $b build/mix xbct xbcf xbce xbcj xbck xbcjk xbcg xbcft xbceft xbcfg xge xg --route
+python -B script/fpga/phase_run.py $b build/final xbc xu xbcm xbcq xbcfq xbcn xbcnt xbcqk --route
+python -B script/fpga/phase_stats.py $b build/runs build/back build/mix build/final
+python -B script/fpga/phase_formal.py build/verify/final/xbcq build/final/xbcq ../asic610-rvc/third_party/riscv-formal/insns
 ~~~
 
-批量运行包含失败候选时会返回非零，逐项检查 routed.csv 的 audit。仿真入口为 tests/asic 下的 routed_iram_tb、routed_rvc_tb、rvc_iram_tb 和 rvc_wrap_tb，使用 Icarus 的 -g2012 -DSYNTHESIS -DRVC_TEST。跑分使用 `python -B script/asic/benchmark.py <设计副本> --coremark-o3`。
+批量运行包含失败候选时会返回非零，逐项检查 routed.csv 的 audit。仿真入口为 tests/asic 下的 routed_iram_tb、routed_rvc_tb、rvc_iram_tb 和 rvc_wrap_tb，使用 Icarus 的 -g2012 -DSYNTHESIS -DRVC_TEST。跑分使用 `python -B script/fpga/benchmark.py <设计副本> --coremark-o3`。

@@ -6,7 +6,7 @@
 
 [FazyDatapath.scala](../../src/fazy/scala/FazyDatapath.scala) 的 `Cells.leaf` 用常量选择专用 MUX 的 I1。逐个核对布线网表，16 个 MUX2_LUT5 的 S0 均由 VCC 驱动，I1 连接寄存器堆读端口 RS1[0..15]，I0 连接写回 DI[16..31]。Gowin 的 prim_sim.v 真值表表明 S0 为 1 时 I0 的任何变化均不影响 O。此结论只适用于对应的未选中输入。写回总线、I1、选择树输出、跨边沿路径和时钟仍正常检查。
 
-[iram_sta.py](../../script/asic/iram_sta.py) 从已布线网表查找实例，向独立副本追加 16 条逐引脚命令。例如本次的 RS1[6] 对应以下一条。
+[iram_sta.py](../../script/fpga/iram_sta.py) 从已布线网表查找实例，向独立副本追加 16 条逐引脚命令。例如本次的 RS1[6] 对应以下一条。
 
 ```tcl
 set_false_path -through [get_pins {murax/system_cpu/wideMux_167/I0}]
@@ -48,7 +48,7 @@ Gowin 用同一份 RTL 重做布局布线和 STA。前后去掉文件头的 .vo 
 从工作树根目录运行，第二个参数必须是新目录。命令只写输出目录，保留原工程。运行前按 [原实验说明](asic6023-iram.md) 准备默认构建。
 
 ```powershell
-python -B script/asic/iram_sta.py build/second build/sta_leaf/verified
+python -B script/fpga/iram_sta.py build/second build/sta_leaf/verified
 ```
 
 本机主报告位于 `build/sta_leaf/verified/impl/pnr/MuraxV4.tr.html`，例外清单在同目录的 `MuraxV4.tr` 末尾，约束位于 `build/sta_leaf/verified/rtl/murax_tangnano4k_jtag.sdc`。原布线 SDF 和固定延迟核对结果位于 `build/sta_leaf/orig_sdf`，辅助代码在 `build/sta_leaf/sdf_audit.py`。原约束和新约束均复跑，分别复现两组布局和时序报告。

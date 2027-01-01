@@ -26,7 +26,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。资源按 CPU / 整机列出
 
 ## 构建与等价性
 
-从 Scala 生成 C2，经 C4、D2 后重建并验证 E。对新 E 网表核对去时间戳后的散列，按 [S36 编辑表](../../script/asic/rvc_s36_seed.json)重写 47 个 LUT、删除 14 个 LUT，再核对目标散列。正式构建不读取实验工作树。S36 提取的纯译码有 55 路输出，扩展译码有 67 路。交付的独立译码器只覆盖纯译码，跨阶段和写回逻辑包含在 F2.v 中。
+从 Scala 生成 C2，经 C4、D2 后重建并验证 E。对新 E 网表核对去时间戳后的散列，按 [S36 编辑表](../../script/fpga/rvc_s36_seed.json)重写 47 个 LUT、删除 14 个 LUT，再核对目标散列。正式构建不读取实验工作树。S36 提取的纯译码有 55 路输出，扩展译码有 67 路。交付的独立译码器只覆盖纯译码，跨阶段和写回逻辑包含在 F2.v 中。
 
 Load 指令判定及总线控制保留。原来的 `memory_FazyDBus_pick_4` 被删除，`memory_FazyDBus_pick` 复用写回 bit15 并结合指令和阶段控制生成。布线前后分别以 E 为参考，在有效时钟边沿比较寄存器及存储器输入，另验证导出的译码器。反例测试在内存中将 pick 的 INIT 从 0x5040 改为 0x5000，SAT 在 MEM 识别到 `LH x1,0(x0)` 的符号扩展错误。
 
@@ -62,7 +62,7 @@ RTL 和布线后 IRAM、跨字取指、PC+2 / PC+4、移位和乘法测试通过
 在工作树根目录使用 OSS CAD Suite 的 bin 和 lib 路径。构建与验证包输出目录需尚未创建。指令测试复用此前的固件及快速仿真库。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $design = 'build/asic_v618_rvc_f2_soc'
 foreach ($tech in 'saed32','nangate45','sky130') {
     python -B script/asic/nangate45.py $design --tech $tech
@@ -71,11 +71,11 @@ python -B tests/asic/rvc_s36_test.py
 python -B tests/asic/phase617_exact_test.py
 python -B tests/asic/rvc_e_domain_test.py
 python -B tests/asic/f2_windows_check.py
-./script/asic/test_rvc.ps1 -SkipIrq
+./script/fpga/test_rvc.ps1 -SkipIrq
 python -B tests/asic/rvc_sat_sta_test.py $design
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $design --coremark-o3
-python -B script/asic/package_rvc.py --out build/verify_v618
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $design --coremark-o3
+python -B script/fpga/package_rvc.py --out build/verify_v618
 python -B tests/asic/rvc_d6_test.py --dist build/verify_v618
 New-Item -ItemType Directory build/isa618
 Copy-Item -Path build/isa617/*.bin,build/isa617/zca.txt -Destination build/isa618/

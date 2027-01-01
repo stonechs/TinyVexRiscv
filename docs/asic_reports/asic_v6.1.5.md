@@ -53,15 +53,15 @@ RTL 及布线后 IRAM、RVC 四项仿真通过。去除时间戳后，正式版 
 在正式工作树根目录执行。工具、库和镜像准备见 [环境说明](../environment.md) 和 [V6.1.4 验证记录](asic_v6.1.4.md)。本次将 FPGA 构建和三库映射分开运行。省略 `-SkipArea` 会自动运行 Nangate45。F2 构建目录自动选择 `c2-ge`，用 `--source rtl --out build/plain_c2` 可单独测量原始 C2。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
 $design = 'build/asic_v615_rvc_f2_soc'
 foreach ($tech in 'saed32','nangate45','sky130') {
     python -B script/asic/nangate45.py $design --tech $tech
 }
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $design --coremark-o3
-./script/asic/test_rvc.ps1 -SkipIrq
-python -B script/asic/package_rvc.py --out build/verify_v615
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $design --coremark-o3
+./script/fpga/test_rvc.ps1 -SkipIrq
+python -B script/fpga/package_rvc.py --out build/verify_v615
 python -B tests/asic/rvc_d6_test.py --dist build/verify_v615
 ```
 

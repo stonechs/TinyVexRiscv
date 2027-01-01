@@ -6,7 +6,7 @@
 
 ## 合入范围
 
-- `c7ae83a8` 更新[约束生成器](../../script/asic/state6_timing.py)和[布线复核脚本](../../script/asic/route_state6.py)。默认启用 `--pc-rules both`。本版识别 9 个 PC 增量 MUX 的 I0 数据脚和 29 个 Timer 反馈源，只豁免经过验证的取址建立路径。保留选择脚、真实写回和保持检查。没有新增 GPIO 例外。
+- `c7ae83a8` 更新[约束生成器](../../script/fpga/state6_timing.py)和[布线复核脚本](../../script/fpga/route_state6.py)。默认启用 `--pc-rules both`。本版识别 9 个 PC 增量 MUX 的 I0 数据脚和 29 个 Timer 反馈源，只豁免经过验证的取址建立路径。保留选择脚、真实写回和保持检查。没有新增 GPIO 例外。
 - `122ffa6f` 记录 JALR 对 useA 的实际依赖。移位与跳转共用 ALU，不能把整条 useA 网络排除。
 - `40b5464b` 增加 [SDF 与 STA 审计](../../tests/asic/iram_ad3_audit.py)和 [AD3 仿真](../../tests/asic/iram_ad3_tb.v)。两组特殊布线在 27 MHz 各有两个建立违例。起点均为 RS2[4]，终点为指令 RAM 1 和 RAM 0 的 AD[3]。功能检查证明允许取指时地址不依赖该位。这两个端点仍保留在 STA 检查中。默认 27 MHz 的四个违例没有全部按此归类。
 
@@ -65,26 +65,26 @@ CPU CLS 为位置审计估算，含 168 个独占和 18 个共享位置。整机
 按[环境说明](../environment.md)使用空闲的输出目录。默认回归覆盖乘移、分支、访存、PMB、加载器、JTAG、PC13、反馈控制和时序脚本变异检查，以及五项布线后功能仿真。两组 AD3 专项仿真各验证 100 次取指和 100 次禁读保持。正式版两份扇出对照的位流与探针一致，重新运行定位脚本都能解释两个原始负余量端点。
 
 ```powershell
-./script/asic/build.ps1 -SkipArea
-./script/asic/firmware.ps1 -CoreMarkO3
+./script/fpga/build.ps1 -SkipArea
+./script/fpga/firmware.ps1 -CoreMarkO3
 $out = 'build/asic_v6040_soc'
 $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $out --coremark-o3
-./script/asic/test_shift.ps1 -Design $out
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $out
+python -B script/fpga/benchmark.py $out --coremark-o3
+./script/fpga/test_shift.ps1 -Design $out
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $out
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check $out --mhz 25.62
+python -B script/fpga/state6_timing.py check $out --mhz 25.62
 python -B tests/asic/state6_timing_test.py $out
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $out --tech $lib
 }
-python -B script/asic/route_state6.py $out build/asic_v6040_check25.75 --mhz 25.75 --route-maxfan 6
+python -B script/fpga/route_state6.py $out build/asic_v6040_check25.75 --mhz 25.75 --route-maxfan 6
 ```
 
 以下为预期返回非零的 27 MHz 检查。脚本在输出目录保留原始报告。
 
 ```powershell
-python -B script/asic/route_state6.py $out build/asic_v6040_check27 --mhz 27
-python -B script/asic/route_state6.py $out build/asic_v6040_check27fan9 --mhz 27 --route-maxfan 9
-python -B script/asic/route_state6.py $out build/asic_v6040_check27fan6 --mhz 27 --pc-rules offsets --route-maxfan 6
+python -B script/fpga/route_state6.py $out build/asic_v6040_check27 --mhz 27
+python -B script/fpga/route_state6.py $out build/asic_v6040_check27fan9 --mhz 27 --route-maxfan 9
+python -B script/fpga/route_state6.py $out build/asic_v6040_check27fan6 --mhz 27 --pc-rules offsets --route-maxfan 6
 ```

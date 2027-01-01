@@ -133,9 +133,9 @@ $design='build/asic_v6021_soc'
 Copy-Item -LiteralPath $out -Destination $design -Recurse
 Copy-Item -LiteralPath "$base/firmware_o3" -Destination $design -Recurse
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py $design --coremark-o3
-./script/asic/test_shift.ps1
-python -B script/asic/ff_inventory.py "$design/impl/pnr/MuraxV4.vo"
+python -B script/fpga/benchmark.py $design --coremark-o3
+./script/fpga/test_shift.ps1
+python -B script/fpga/ff_inventory.py "$design/impl/pnr/MuraxV4.vo"
 python -B script/asic/nangate45.py $design --tech nangate45
 python -B script/asic/nangate45.py $design --tech saed32
 ```

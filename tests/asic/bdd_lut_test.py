@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/asic'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'script/fpga'))
 from auto_d_test import certify
 from bdd_lut import model, validate, aliases, mapped, emit, stats, HEADER
 from rtl_d_check import check

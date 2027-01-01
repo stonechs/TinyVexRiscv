@@ -8,11 +8,11 @@
 
 ## 2027-01-01 V6.1.7 扩展译码初版 C 的额外写回（实验已修复）
 
-扩大优化边界至 RF 写使能后，仅在 MEM 检查写回会漏掉 EX 中的错误写入。`routed_iram_tb.v` 在 845 ns 报告 `bad x28 00000018 at 0`。使用加强后的检查运行 `python -B script/asic/phase617_check.py C_rejected`，旧候选在 phase=4、rsp=1 出现反例。最终版按正负沿检查包括禁写时段在内的使能，恢复原写使能逻辑，SAT、IRAM、RVC、跑分回归通过。C、D、E 仍有独立的 RF 延迟违例，见[实验报告](asic_reports/asic_v6.1.7_phase.md)。
+扩大优化边界至 RF 写使能后，仅在 MEM 检查写回会漏掉 EX 中的错误写入。`routed_iram_tb.v` 在 845 ns 报告 `bad x28 00000018 at 0`。使用加强后的检查运行 `python -B script/fpga/phase617_check.py C_rejected`，旧候选在 phase=4、rsp=1 出现反例。最终版按正负沿检查包括禁写时段在内的使能，恢复原写使能逻辑，SAT、IRAM、RVC、跑分回归通过。C、D、E 仍有独立的 RF 延迟违例，见[实验报告](asic_reports/asic_v6.1.7_phase.md)。
 
 ## 2026-12-31 V6.1.4 开源 FPGA 时序
 
-PC13 无中断版运行 `./script/asic/build.ps1 -OssCad -OssRoute`，以及追加 `-CompressedEnable` 的配置，均未通过 27 MHz。nextpnr 报告系统时钟仅部分走专用资源，两组各列出 10 条保持违例。保留完整检查和非零退出状态。不要用诊断位流上板。仅输出 Yosys FPGA 网表可省略 `-OssRoute`。见[实测与日志位置](asic_reports/asic_v6.1.4.md)。
+PC13 无中断版运行 `./script/fpga/build.ps1 -OssCad -OssRoute`，以及追加 `-CompressedEnable` 的配置，均未通过 27 MHz。nextpnr 报告系统时钟仅部分走专用资源，两组各列出 10 条保持违例。保留完整检查和非零退出状态。不要用诊断位流上板。仅输出 Yosys FPGA 网表可省略 `-OssRoute`。见[实测与日志位置](asic_reports/asic_v6.1.4.md)。
 
 V6.1.4 已在顶层分开异步外部复位和同步 PLL 失锁判断，解决下文 2026-12-28 的 Yosys 复位识别问题。旧版临时转换仍可用于历史输入。
 
@@ -63,7 +63,7 @@ Windows OSS CAD Suite 20261118 的 `yosys-abc.exe -c "read_lib saed32rvt_ss0p75v
 
 ## 2026-12-27 ASIC V6.0.12 立即数字段与加法结果的专用选择器
 
-在 Gowin Education 1.9.11.03 默认配置中，将写回位 15 至 19 分成两路 MUX2_LUT5，再用 MUX2_LUT6 选择。第一路直接连接加法器 SUM 与指令 RAM 的 Decode 输出，第二路连接逻辑运算结果与 Decode 输出。运行 `./script/asic/build.ps1` 时，第一路的 `wideMux_47` 在位 15 报 CK3001，两个数据输入中至少一个需要由 LUT 驱动。失败构建和补丁保留在本机 `build/asic_v6012_mux_fail`。改回原有的加法与逻辑结果选择，在反馈寄存器输入端用普通选择逻辑装入 5 位立即数。
+在 Gowin Education 1.9.11.03 默认配置中，将写回位 15 至 19 分成两路 MUX2_LUT5，再用 MUX2_LUT6 选择。第一路直接连接加法器 SUM 与指令 RAM 的 Decode 输出，第二路连接逻辑运算结果与 Decode 输出。运行 `./script/fpga/build.ps1` 时，第一路的 `wideMux_47` 在位 15 报 CK3001，两个数据输入中至少一个需要由 LUT 驱动。失败构建和补丁保留在本机 `build/asic_v6012_mux_fail`。改回原有的加法与逻辑结果选择，在反馈寄存器输入端用普通选择逻辑装入 5 位立即数。
 
 ## 2026-12-27 ASIC V6.0.8 的专用选择器接线
 
@@ -77,7 +77,7 @@ Windows OSS CAD Suite 20261118 的 `yosys-abc.exe -c "read_lib saed32rvt_ss0p75v
 $oldFlags = $env:MAKEFLAGS
 try {
   $env:MAKEFLAGS = 'VM_PARALLEL_BUILDS=0'
-  python -B script/asic/benchmark.py build/asic_v607_soc --coremark-o3
+  python -B script/fpga/benchmark.py build/asic_v607_soc --coremark-o3
 } finally {
   $env:MAKEFLAGS = $oldFlags
 }
@@ -89,13 +89,13 @@ try {
 
 将右移移到反馈端后，原来的右移写回覆盖逻辑被移除。MULHSU 和 MULHU 与 SLT 和 SLTU 共用 funct3，首版仍按比较指令选择输出。在 serial_mul_tb 的第一组零操作数上，第 5 次写回 x3 得到 1，预期为 0。失败产物保存在本机 `build/asic_v606_slt_failed`。
 
-FazyAlu 在寄存器运算的 bit 25 为 1 时排除 SLT/SLTU，立即数指令保留 bit 25。运行 `./script/asic/test_shift.ps1`，回归覆盖四类乘法、SLTI/SLTIU 的立即数位、符号位复用及物理写回端口。
+FazyAlu 在寄存器运算的 bit 25 为 1 时排除 SLT/SLTU，立即数指令保留 bit 25。运行 `./script/fpga/test_shift.ps1`，回归覆盖四类乘法、SLTI/SLTIU 的立即数位、符号位复用及物理写回端口。
 
 ## 2026-12-27 ASIC V6.0.5 开发版 SRAI 错加 0x400（已修复）
 
 移位复用整数加法器后，第一版仅屏蔽了寄存器输入和立即数低 5 位，SRAI 编码的 bit 30 仍进入加法器 B 端的 bit 10。对 `0x89abcdef` 执行 `srai x3,x1,0` 得到 `0x89abd1ef`。CoreMark 的 RAM 状态检查也失败。
 
-修复后移位指令禁用整条 I/S 立即数通路，移位量直接取指令位 24 至 20 或 rs2 低 5 位。运行 `./script/asic/test_shift.ps1` 的 `serial_mul_tb` 可回归六种移位编码和全部 32 个移位量。旧的失败版输出保留在本机 `build/asic_v605_soc_srai_failed`。
+修复后移位指令禁用整条 I/S 立即数通路，移位量直接取指令位 24 至 20 或 rs2 低 5 位。运行 `./script/fpga/test_shift.ps1` 的 `serial_mul_tb` 可回归六种移位编码和全部 32 个移位量。旧的失败版输出保留在本机 `build/asic_v605_soc_srai_failed`。
 
 ## 2026-12-17 V2.3 单板 RAM 回读不一致
 

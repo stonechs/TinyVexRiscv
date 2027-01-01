@@ -58,7 +58,7 @@ SERV 和 QERV 均使用 [`serv_rf_top`](https://github.com/olofk/serv/blob/1.4.0
 | QERV（RV32I） | 11,533,848 | 0.086701 | 646,392 | 0.088051 |
 | QERV（RV32IC） | 11,754,868 | 0.085071 | 679,402 | 0.083772 |
 
-**软件口径。** 使用 AsicNano [正式构建参数](../script/asic/firmware.ps1)、[裁剪后的主程序](../tests/benchmarks/sources/coremark/coremark_main_compact.c)与原有 list、matrix、state 和 CRC 逻辑。CoreMark 用 Clang 23.1.5、ILP32、`-O3 -flto`，一次迭代。Dhrystone 用 xPack GCC 15.2.0、`-O3 -fno-inline`，100 次。最终结果未加 `-fno-unroll-loops`。两项都是 RTL 短测，CoreMark 未满足正式计分时长。
+**软件口径。** 使用 AsicNano [正式构建参数](../script/fpga/firmware.ps1)、[裁剪后的主程序](../tests/benchmarks/sources/coremark/coremark_main_compact.c)与原有 list、matrix、state 和 CRC 逻辑。CoreMark 用 Clang 23.1.5、ILP32、`-O3 -flto`，一次迭代。Dhrystone 用 xPack GCC 15.2.0、`-O3 -fno-inline`，100 次。最终结果未加 `-fno-unroll-loops`。两项都是 RTL 短测，CoreMark 未满足正式计分时长。
 
 - AsicNano RVI 采用 `rv32i_zmmul`，固件与正式版逐字节相同，计时段执行 9,468 条乘法指令。RVC 引用正式 `rv32ic_zmmul` 结果。
 - Micro、SERV RVI 和 QERV RVI 共用 `rv32i` 镜像。SERV RVC 和 QERV RVC 共用 `rv32ic` 镜像。两组均由 libgcc 提供软件乘法。Dhrystone 的 RVI、RVC 镜像分别与 AsicNano 对应模式的二进制逐字节相同。
@@ -200,7 +200,7 @@ Arm 数据手册的 PPA 章节把最小配置与性能数字分开列出。M0 �
 ```powershell
 ./official.ps1 -CoreMarkO3
 ./strict.ps1 -Rv32i
-python -B ../../asic_worktree/script/asic/benchmark.py strict --coremark-o3
+python -B ../../asic_worktree/script/fpga/benchmark.py strict --coremark-o3
 python -B strictbench.py micro qerv
 python -B map.py saed32 nangate45 sky130
 python -B buf.py

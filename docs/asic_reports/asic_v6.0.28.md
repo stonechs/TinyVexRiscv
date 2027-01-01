@@ -12,7 +12,7 @@ CPU 的 52 个 FF 分别用于 32 位结果、11 位字地址、5 位乘移计�
 
 ## FPGA 资源与时序
 
-Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。[25 MHz 分阶段约束](../../script/asic/iram_yrx_25.sdc)未改动。CPU LUT、FF、ALU 和 BSRAM 取整机综合层级 system_cpu，专用 MUX 按布线网表统计。CPU CLS 用[物理位置审计](../../script/asic/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，含 CPU。
+Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5，13 位 PC、IRQ 关闭、32 位计时器、RV32I + Zmmul。[25 MHz 分阶段约束](../../script/fpga/iram_yrx_25.sdc)未改动。CPU LUT、FF、ALU 和 BSRAM 取整机综合层级 system_cpu，专用 MUX 按布线网表统计。CPU CLS 用[物理位置审计](../../script/fpga/cls_audit.py)估算，含共享位置。整机 CLS 取 Gowin 布线报告，含 CPU。
 
 | CPU / 整机 | V6.0.27 | V6.0.28 | 变化 |
 |---|---:|---:|---:|
@@ -65,12 +65,12 @@ Yosys + ABC 映射，Nangate45 用 NAND2_X1、SAED32/28 RVT SS 用 NAND2X0_RVT �
 
 ## 复现
 
-用 `./script/asic/build.ps1 -SkipArea` 生成 `build/asic_v6028_soc`，按照[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本，使用本版目录、固件和 25 MHz 分阶段 SDC，保留布局 2、布线 1，另用布线 2 交叉检查。正式复核目录为 `build/asic_v6028_25_soc`。
+用 `./script/fpga/build.ps1 -SkipArea` 生成 `build/asic_v6028_soc`，按照[分阶段约束流程](asic6023-yrx.md#复现)建立独立副本，使用本版目录、固件和 25 MHz 分阶段 SDC，保留布局 2、布线 1，另用布线 2 交叉检查。正式复核目录为 `build/asic_v6028_25_soc`。
 
 ~~~powershell
 $d = 'build/asic_v6028_25_soc'
-python -B script/asic/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $d
+python -B script/fpga/cls_audit.py "$d/impl/pnr" "$d/cls_review.csv"
+./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $d
 ~~~
 
 正式版 `MuraxJtag.v` SHA256 为 `0d26ac172b8c8600ad7692cee1d433d7b04d813bbb282e0d12c62dd1b939dcc6`。布线网表从首个 `module ` 之后按 LF 规范化的 SHA256 为 `5da4852ddab0be43a6577d2cc14f751309450d642bbe040cbdf754010150faf1`。

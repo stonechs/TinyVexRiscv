@@ -67,13 +67,13 @@ Verilator 用相同的 `isa_tb.v` 一次运行 177 份镜像，175 通过。沿�
 在工作树根目录执行。为保留原版构建，压缩版硬件及固件统一使用 `_rvc_d` 目录后缀。上一版 RTL 用于译码对照，若本机没有可从旧标签独立构建。仿真需要按[原版验证步骤](asic_v6.1.0_rvc.md)准备 ISA 镜像和参考模型。下面使用仓库的 Icarus 分组入口复核同一套用例。`directed` 预期报告两项失败，最后以 `check_rvc.py` 核验。
 
 ```powershell
-./script/asic/build.ps1 -CompressedEnable -SkipArea
-./script/asic/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -SkipArea
+./script/fpga/build.ps1 -CompressedEnable -InterruptEnable -SkipArea
 $d = 'build/asic_v611_rvc_d_soc'
-python -B script/asic/route_state6.py $d build/asic_v611_rvc_d_phase16 --pc-rules rvc --mhz 16
-python -B script/asic/cls_audit.py build/asic_v611_rvc_d_phase16/impl/pnr build/asic_v611_rvc_d_phase16/cls.csv
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py $d --coremark-o3
+python -B script/fpga/route_state6.py $d build/asic_v611_rvc_d_phase16 --pc-rules rvc --mhz 16
+python -B script/fpga/cls_audit.py build/asic_v611_rvc_d_phase16/impl/pnr build/asic_v611_rvc_d_phase16/cls.csv
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py $d --coremark-o3
 foreach ($lib in 'nangate45','saed32','sky130') {
   python -B script/asic/nangate45.py $d --tech $lib
 }
@@ -83,7 +83,7 @@ foreach ($s in 'directed','act','dv','c-act','c-dv','rvc') {
   python -B tests/asic/isa/run.py $s --rtl $d
 }
 python -B tests/asic/isa/check_rvc.py
-./script/asic/test_rvc.ps1
+./script/fpga/test_rvc.ps1
 # Negative timing probe, expected to return 1.
-python -B script/asic/route_state6.py $d build/asic_v611_rvc_d_phase25 --pc-rules rvc --mhz 25
+python -B script/fpga/route_state6.py $d build/asic_v611_rvc_d_phase25 --pc-rules rvc --mhz 25
 ```

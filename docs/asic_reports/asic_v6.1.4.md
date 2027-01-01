@@ -9,15 +9,15 @@
 在空输出目录下从仓库根目录运行。环境见[工具链记录](../environment.md)。设备为 GW1NSR-LV4CQN48PC6/I5，PC13，关闭中断。开源流程不调用 Gowin，单独运行 Icarus 仿真时才需要 Gowin 原语模型。
 
 ```powershell
-./script/asic/build.ps1 -OssCad
-./script/asic/build.ps1 -OssCad -CompressedEnable
+./script/fpga/build.ps1 -OssCad
+./script/fpga/build.ps1 -OssCad -CompressedEnable
 ```
 
 输出位于 `build/asic_v614_oss_synth` 和 `build/asic_v614_oss_rvc_synth`。每个目录下 `raw/` 存放 Scala 生成的分层 RTL 和初始化文件，`fpga/` 中的 `synth.json` 可交给 nextpnr，`gate.v` 是由该 JSON 导出的原语网表。仿真需要配套的 `gw_jtag.v` 与原语库。开源 RVC 从 C2 开始，不需要先生成专供 Gowin 使用的 D6。两版的分层 RTL 都与相应 Gowin 构建中的 `MuraxJtag.v` 逐字节相同。
 
 ```powershell
-./script/asic/build.ps1 -OssCad -OssRoute
-./script/asic/build.ps1 -OssCad -OssRoute -CompressedEnable
+./script/fpga/build.ps1 -OssCad -OssRoute
+./script/fpga/build.ps1 -OssCad -OssRoute -CompressedEnable
 ```
 
 布线单独生成到相应的 `_pnr/fpga` 目录。这两个命令在本版均因未满足 27 MHz 而返回错误。查看 `pnr.log`、`pnr.json` 和 `report.json`。未使用 `--timing-allow-fail`。只有通过时序检查才会打包 `AsicNano.fs`。已验证严格模式未生成位流，额外的诊断模式只写 `TIMING_FAILED.fs` 并保持失败状态。重复输出目录、非 PC13、中断、旧 E 配置及单独使用 `-OssRoute` 均会被拒绝。
@@ -25,7 +25,7 @@
 ## 设计与测量
 
 - [板级顶层](../../src/board/tangnano4k/rtl/top.v) 将外部异步复位和同步 PLL 失锁判断分开，沿用原 ASIC 面积脚本的语义。两条流程都在锁定后两拍释放复位。`OSS_CAD` 仅切换 JTAG PAD 连接，Gowin 的端口与 SDC 保留。
-- [FPGA 脚本](../../script/asic/oss_board.py) 通过 [techmap](../../script/asic/oss_mux.v) 将显式宽 MUX 还原为二选一函数，再执行 `synth_gowin -nolutram -nowidelut`。原 PR 命令直接用于当前 RVC 设计时，nextpnr 在 `pack_luts.cc:127` 发生聚类断言。新流程能完成布线，检查 TAP 位置、内部连接和 RAM 数量。
+- [FPGA 脚本](../../script/fpga/oss_board.py) 通过 [techmap](../../script/fpga/oss_mux.v) 将显式宽 MUX 还原为二选一函数，再执行 `synth_gowin -nolutram -nowidelut`。原 PR 命令直接用于当前 RVC 设计时，nextpnr 在 `pack_luts.cc:127` 发生聚类断言。新流程能完成布线，检查 TAP 位置、内部连接和 RAM 数量。
 - 两份布线结果均将专用 TAP 绑定到 `X0Y0/GW_JTAG`。两个时钟均保留，PLL 输出经 LUT1 反相给 IRAM。nextpnr 报告主时钟部分走专用全局资源。仅沿用 IO 约束，未转用 Gowin 的物理约束和时序例外。没有将违例认定为假路径。
 
 各格为 CPU / 整机。开源 CPU 仅按 `murax.system_cpu.` 实例名前缀估计，整机统计单元总数。Gowin 采用项目原口径。两套流程的映射和时序模型不同。全部配置均为 0 / 0 DSP，2 / 8 BSRAM。开源版禁用宽 LUT 映射，不提供 Gowin CLS 数。
@@ -52,21 +52,21 @@
 
 ```powershell
 $prim = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/simlib/gw1n/prim_sim.v'
-python -B script/asic/oss_board.py build/asic_v614_oss_synth/raw build/check-base --sim $prim
-python -B script/asic/oss_board.py build/asic_v614_oss_rvc_synth/raw build/check-rvc --sim $prim
+python -B script/fpga/oss_board.py build/asic_v614_oss_synth/raw build/check-base --sim $prim
+python -B script/fpga/oss_board.py build/asic_v614_oss_rvc_synth/raw build/check-rvc --sim $prim
 ```
 
 本次在两条仿真命令上另加 `--route --diagnostic` 验证失败处理。两次均在仿真通过后因时序返回 2。两组重新生成的 `gate.v`、`synth.json` 与综合入口输出逐字节一致。[板级仿真](../../tests/asic/oss_board_tb.v) 对 Gowin 顶层 RTL、开源顶层 RTL、Yosys 综合网表分别运行，共 6 组通过。仅驱动 PLL 和 TAP 硬宏输出，检查 USER1 写入程序、CPU 执行、暂停后读回地址 0x2004 的值 123 以及 USER2 状态。两种 RTL 另测外部异步复位、PLL 失锁和重新锁定，不覆盖硬宏内部与引脚电气行为。
 
 ```powershell
-./script/asic/build.ps1
-./script/asic/build.ps1 -CompressedEnable
-./script/asic/firmware.ps1 -CoreMarkO3
-./script/asic/firmware.ps1 -CompressedEnable -CoreMarkO3
-python -B script/asic/benchmark.py build/asic_v614_soc --coremark-o3
-python -B script/asic/benchmark.py build/asic_v614_rvc_d6_soc --coremark-o3
-./script/asic/test_rvc.ps1 -SkipIrq
-python -B script/asic/package_rvc.py
+./script/fpga/build.ps1
+./script/fpga/build.ps1 -CompressedEnable
+./script/fpga/firmware.ps1 -CoreMarkO3
+./script/fpga/firmware.ps1 -CompressedEnable -CoreMarkO3
+python -B script/fpga/benchmark.py build/asic_v614_soc --coremark-o3
+python -B script/fpga/benchmark.py build/asic_v614_rvc_d6_soc --coremark-o3
+./script/fpga/test_rvc.ps1 -SkipIrq
+python -B script/fpga/package_rvc.py
 python -B tests/asic/rvc_d6_test.py
 ```
 

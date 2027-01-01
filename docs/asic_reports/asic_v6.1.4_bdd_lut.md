@@ -50,7 +50,7 @@ PC13、RVC 开、IRQ 关。两路起点均为上轮通过验证的通用 Verilog
 
 ## 接口和证明
 
-原 D6 对 D2 的 32 位标准化指令做绑定，保留 34 个交换与门控 LUT。F、G 的反相、半字选择、字段门控已经部分融合，无法套用这一边界。[新入口](../../script/asic/bdd_lut.py) 将两个物理半字和 PC[1] 放入同一 BDD。按同一逻辑指令检查两种半字位置。完整输出中 F 有 80 路、275 处外部连接，G 有 69 路、284 处。各含 10 根寄存器堆读地址线。正式 D6 的 57 路逻辑输出最后共用 56 个物理驱动。没有为了对齐路数删掉消费端。
+原 D6 对 D2 的 32 位标准化指令做绑定，保留 34 个交换与门控 LUT。F、G 的反相、半字选择、字段门控已经部分融合，无法套用这一边界。[新入口](../../script/fpga/bdd_lut.py) 将两个物理半字和 PC[1] 放入同一 BDD。按同一逻辑指令检查两种半字位置。完整输出中 F 有 80 路、275 处外部连接，G 有 69 路、284 处。各含 10 根寄存器堆读地址线。正式 D6 的 57 路逻辑输出最后共用 56 个物理驱动。没有为了对齐路数删掉消费端。
 
 - 分别提取六种阶段的单路和联合掩码。EX 同时覆盖两种响应状态，迭代保留任意计数。两份网表的 `execute_FazySrc_pcAdd_7` 在单路投影达到 48 个反例后仍未收敛，均将该输出全域保留。其余输出完成投影。这个保守处理可能损失优化机会。没有按操作码排除异常值。
 - 本机搜索使用实验目录内的临时 C++ BDD 加速器（MinGW-w64 GCC 16.2.0，x64，`-std=c++17 -O3 -shared -static`）计算投影与替代候选。初次尝试达到临时节点上限。改为回收临时节点，并对兼容性判断做短路遍历。最终脚本保留 Python 实现，可从头计算，无需加载本地 DLL。对完整候选重新用 Python BDD 回放。没有对纯 Python 版从头搜索单独计时。
@@ -75,11 +75,11 @@ $u = 'build/unified'
 $gw = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'
 New-Item -ItemType Directory build/d6ref | Out-Null
 Copy-Item $raw build/d6ref/raw -Recurse
-python -B script/asic/rvc_d6.py build/d6ref build/reference --gowin $gw
-python -B script/asic/unified_measure.py $u $raw F G --target fpga
+python -B script/fpga/rvc_d6.py build/d6ref build/reference --gowin $gw
+python -B script/fpga/unified_measure.py $u $raw F G --target fpga
 foreach ($k in 'F','G') {
     foreach ($action in 'care','start','finish','route') {
-        python -B script/asic/bdd_lut.py "$u/$k" "build/$k" $action
+        python -B script/fpga/bdd_lut.py "$u/$k" "build/$k" $action
     }
 }
 python -B tests/asic/bdd_lut_test.py --masks
@@ -104,7 +104,7 @@ foreach ($name in $groups.Keys) {
 foreach ($k in 'F','G') {
     python -B tests/asic/unified_sim.py --mapped --out "build/short$k" --stages "${k}_d4" "${k}_d5" "${k}_d6sat" "${k}_d6wide"
 }
-python -B script/asic/bdd_lut_report.py build docs/asic_reports/asic_v6.1.4_bdd_lut.csv build/early build/finalF build/finalG build/shortF build/shortG build/extraF build/extraG
+python -B script/fpga/bdd_lut_report.py build docs/asic_reports/asic_v6.1.4_bdd_lut.csv build/early build/finalF build/finalG build/shortF build/shortG build/extraF build/extraG
 ```
 
 输出包为 `build/AsicNano-V6.1.4-FG-LUT.zip`，含 F、G 通用 RTL、逐步原语 Verilog、独立译码模块、掩码、证明日志、正式 D6 对照和测量记录。实验产物留在本地。
