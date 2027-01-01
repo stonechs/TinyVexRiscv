@@ -1,3 +1,50 @@
+# AsicNano V6.1.5 F2 取指时序实验
+
+2027-01-01 01:26（本机时间），实验分支 `exp/asic615-phase`，基于 AsicNano 的 `c092d9184ca75e5419d44ba8fe28c5bac8d9f6fe`。硬件来自 `asic-v6.1.5`，PC13，压缩指令开启，IRQ 关闭。Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。
+
+## 目的与边界
+
+验证忽略指令输出至下次取指地址的建立检查后，整机时序是否仍受限。用 [实验脚本](script/asic/rvc_phase_sta.py) 从参考网表选择四块 IRAM 的 DO 和半字选择 PC[1]，只对这组起点到 IRAM AD 和 PC 基址 D 使用 `set_false_path -setup`。PC[1] 按完整位号匹配，不能误选 PC[10:12]。保留保持检查、PC 使能、RF 写回、上升沿到下降沿的 PC 计算以及原有执行阶段多周期约束。两份 RF 的十位 ADB 继续使用 20 ns 预算。取指有效到 RF 读使能及 EX 发射按半周期检查。
+
+时序规则不依赖 LUT 或 MUX 编号。布线后复查两份 RF、IRAM、PC、状态寄存器和实际生效的约束。仅用于这一配置的诊断，假定被跳过的路径能在下次取指前稳定。实验没有验证它们的实际时序余量，也没有证明所有工作模式下都可豁免。请勿将本次 Fmax 用作无条件的板级频率保证。
+
+## 固定布局测量
+
+各行 CPU / 整机为 268 / 414 CLS、429 / 659 LUT、50 / 178 FF、32 / 67 ALU、99 / 123 MUX、560 / 849 LUT+ALU+MUX、2 / 8 BSRAM、0 / 0 DSP。CPU 包含 31 个共享位置。逻辑位置和 RAM 位置按正式版锁定，每次重布线。去掉注释后各版 VO 与正式版一致。原约束 16 MHz 重建的 SDF 去掉注释后也与正式版一致。
+
+| 约束 | 目标 MHz | 整机 Fmax MHz | 首条建立裕量 ns | RF 20 ns 裕量 ns | 建立 / 保持违例端点 |
+|---|---:|---:|---:|---:|---:|
+| 原版 | 16 | 20.136 | +7.747 | +0.094 | 0 / 0 |
+| 修改 | 16 | 20.558 | +6.929 | +0.207 | 0 / 0 |
+| 修改 | 20 | 20.908 | +1.086 | +0.351 | 0 / 0 |
+| 修改 | 21 | 21.288 | +0.322 | +0.618 | 0 / 0 |
+| 修改 | 22 | 22.057 | +0.059 | +0.297 | 0 / 0 |
+| 修改 | 23 | 22.615 | −0.369 | −0.204 | 4 / 0 |
+| 修改 | 24 | 22.326 | −1.562 | +0.318 | 15 / 0 |
+| 原版 | 25 | 21.440 | −5.853 | −0.057 | 57 / 0 |
+| 修改 | 25 | 22.237 | −2.484 | −0.407 | 25 / 0 |
+
+22 MHz 通过，23 至 25 MHz 未通过。修改后 22 MHz 和 25 MHz 的首条路径均从 state[5] 上升沿经乘数选位、upperFill、偏移选择和 ALU 到 IRAM bank 1 的 AD[11] 下降沿。前述互斥的偏移选择链仍在检查范围内。25 MHz 下 RF 读地址也有违例。布线随约束改变，不能将差异全部归于时序例外。未改 RTL 或 PLL，未重新跑固件、ASIC 面积或实板验证。
+
+不锁定布局时，原约束 25 MHz 为 272 / 413 CLS，Fmax 18.856 MHz，55 个建立违例。修改后 25 MHz 为 267 / 413 CLS，20.231 MHz，42 个建立违例。修改后 16 MHz 为 274 / 419 CLS，18.382 MHz，0 个违例。三者保持违例均为零。
+
+## 复现
+
+在本实验工作树根目录运行，输入为正式版已有构建和 audit 目录。下列命令使用新的实验输出路径。对已有目录加 `--verify-only` 复查。`--probe` 允许记录超频组的负裕量，常规模式遇到违例会失败。
+
+```powershell
+$ref = '../../asic_worktree/build/asic_v615_rvc_f2_soc'
+foreach ($mhz in 16,25) {
+    python -B script/asic/rvc_phase_sta.py $ref build/fixedref$mhz --mhz $mhz --lock --probe
+}
+foreach ($mhz in 16,20,21,22,23,24,25) {
+    python -B script/asic/rvc_phase_sta.py $ref build/fixedskip$mhz --mhz $mhz --lock --skip-pc-setup --probe
+}
+python -B script/asic/rvc_phase_sta.py $ref build/regression22 --mhz 22 --lock --skip-pc-setup
+```
+
+报告保留在每个实验构建的 `impl/pnr/MuraxV4.tr` 和 `MuraxV4_tr_content.html`，资源表在 `audit/data.csv`。去掉 `--lock` 可复现自由布局对照，需另选空目录。未合并或推送。
+
 # AsicNano V6.1.2 压缩指令基线
 
 2026-12-31，基于 `df466fc1` 发布本地 [V6.1.3](docs/asic_reports/asic_v6.1.3.md)。`-CompressedEnable` 在 PC13 无中断时默认走 D6，`-RvcLegacyE` 保留旧版。实测完整译码 170 LUT，CPU / 整机 441 / 671 LUT、275 / 425 CLS。16 MHz 验收通过，整机 Fmax 18.420 MHz，未满足板载 27 MHz。默认及 E 版仿真、两项跑分、中间 Verilog 校验和独立重建通过。交付包位于 `dist/V6.1.3`。

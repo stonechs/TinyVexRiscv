@@ -63,7 +63,10 @@ def measure(out):
     rpt = (out/PNR/'MuraxV4.rpt.txt').read_text()
     t = (out/PNR/'MuraxV4.tr').read_text()
     h = (out/PNR/'MuraxV4_tr_content.html').read_text()
-    rf = float(re.search(r'Slack\s+: ([-0-9.]+)', t.split(': '+RF25)[1])[1])
+    # The PC[1] register suffix can change after remapping.
+    rf_pattern = re.escape(RF25).replace('FazyFetch_base_1_s0/', r'FazyFetch_base_1_\w+/')
+    rf_section = re.split(r'Timing Path Constraint\[\d+\]: ' + rf_pattern, t, maxsplit=1)[1]
+    rf = float(re.search(r'Slack\s+: ([-0-9.]+)', rf_section)[1])
     cpu = collections.Counter(k[:3] for n, (k, p) in v.cells.items() if n.startswith(CPU))
     whole = collections.Counter(k[:3] for n, (k, p) in v.cells.items())
     with (out/'cls.csv').open(encoding='utf-8-sig') as f:
