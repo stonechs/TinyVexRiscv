@@ -1,8 +1,23 @@
-# AsicNano V6.1.3
+# AsicNano V6.1.4
 
-[Intermediate Verilog](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.3/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.3.md)
+[Intermediate Verilog](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.4/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.4.md)
 
-RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 D6 build with interrupts disabled. The decoder uses **170 LUTs**. The CPU / SoC use **441 / 671 LUTs** and 275 / 425 CLS. The output directory is `build/asic_v613_rvc_d6_soc`. Add `-RvcLegacyE` to reproduce the previous E flow. IRQ builds keep their separate implementation.
+## Experimental Yosys FPGA output
+
+Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflow and dedicated TAP wiring in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). AsicNano adapts that work to PC13 with interrupts disabled. Both paths sample PLL lock on the system clock. Gowin remains the default.
+
+```powershell
+./script/asic/build.ps1 -OssCad
+./script/asic/build.ps1 -OssCad -CompressedEnable
+```
+
+These commands generate `synth.json` and `gate.v` under `build/asic_v614_oss_synth/fpga` and `build/asic_v614_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or the mapped D6 netlist.
+
+Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
+
+## Gowin RVC build
+
+RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 D6 build with interrupts disabled. The decoder uses **170 LUTs**. The CPU / SoC use **441 / 671 LUTs** and 275 / 425 CLS. The output directory is `build/asic_v614_rvc_d6_soc`. Add `-RvcLegacyE` to reproduce the previous E flow. IRQ builds keep their separate implementation.
 
 **ASIC area** now uses the final `D6.v` in D6 builds. Yosys restores the CPU hierarchy and a shared 32×32 register file. See the [three-library comparison and C2 option](docs/asic_reports/asic_v6.1.3_d6_area.md).
 

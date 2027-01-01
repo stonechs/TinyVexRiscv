@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4
+
+基于 `4972e565`，适配 [@tansiret 的 PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1)。`-OssCad` 生成 PC13 无中断默认版或压缩版 FPGA 网表，复位语义与 Gowin 一致。六组 JTAG 仿真、原有两种 Gowin 构建、RVC 回归、两项跑分和交付包重建通过。实验性 `-OssRoute` 仍有 27 MHz 时序违例，已确认失败时拒绝输出正式位流。未上板。见[验证报告](asic_reports/asic_v6.1.4.md)和[交付包](../dist/V6.1.4/)。
+
 ## 2026-12-31 AsicNano V6.1.3 D6 网表面积评估
 
 D6 压缩构建改用最终 `D6.v` 做 ASIC 评估。可通过 `--source rtl` 重现 C2 对照。[三种工艺回归](asic_reports/asic_v6.1.3_d6_area.md)与适配后两项固件仿真通过。单列寄存器堆时，D6 的 CPU / 整机在 Nangate45 为 2074 / 3732 GE，SAED32/28 RVT 为 1943 / 3509 GE，SkyWater 130 HD 为 2098 / 3691 GE。未更改 FPGA 交付件。

@@ -1,5 +1,11 @@
 # 已知问题
 
+## 2026-12-31 V6.1.4 开源 FPGA 时序
+
+PC13 无中断版运行 `./script/asic/build.ps1 -OssCad -OssRoute`，以及追加 `-CompressedEnable` 的配置，均未通过 27 MHz。nextpnr 报告系统时钟仅部分走专用资源，两组各列出 10 条保持违例。保留完整检查和非零退出状态。不要用诊断位流上板。仅输出 Yosys FPGA 网表可省略 `-OssRoute`。见[实测与日志位置](asic_reports/asic_v6.1.4.md)。
+
+V6.1.4 已在顶层分开异步外部复位和同步 PLL 失锁判断，解决下文 2026-12-28 的 Yosys 复位识别问题。旧版临时转换仍可用于历史输入。
+
 ## 2026-12-31 V6.1.2 自动提取译码 A、B
 
 - Gowin EX0345。Yosys 生成的 `.ALU_MODE(32'd2)` 在 Gowin Education 1.9.11.03 无法综合。auto_decode.py 在 CPU 等价检查前将 32 位十进制 ALU_MODE 还原成无宽度整数。原版与中间 RTL 分别执行 `python -B tests/asic/auto_decode_syn.py build/final` 已通过。中间版 EX1998 的 8 个无驱动别名在 split.json 无输入负载和输出引用，EX3826 的 parallel_case 经 assertpmux 和 SAT 验证互斥。

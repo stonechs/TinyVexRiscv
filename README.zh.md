@@ -1,8 +1,23 @@
-# AsicNano V6.1.3
+# AsicNano V6.1.4
 
-[中间 Verilog](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.3/AsicNano-V6.1.3-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.3/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.3.md)
+[中间 Verilog](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.4/AsicNano-V6.1.4-RVC-D6-Gowin.zip) · [SHA-256](dist/V6.1.4/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.4.md)
 
-执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C，PC13 无中断配置默认采用 D6。完整译码 **170 LUT**，CPU / 整机 **441 / 671 LUT**、275 / 425 CLS。输出目录为 `build/asic_v613_rvc_d6_soc`。加 `-RvcLegacyE` 可复建旧 E 方案。中断版沿用独立实现，不加压缩开关时仍关闭 RV32C。
+## 实验性 Yosys FPGA 输出
+
+感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提供 OSS CAD Suite 构建流程和专用 TAP 接法。AsicNano 将其适配到 PC13 无中断配置。两条流程都在系统时钟沿采样 PLL 锁定状态。默认构建仍使用 Gowin。
+
+```powershell
+./script/asic/build.ps1 -OssCad
+./script/asic/build.ps1 -OssCad -CompressedEnable
+```
+
+两条命令分别在 `build/asic_v614_oss_synth/fpga` 和 `build/asic_v614_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 D6 映射网表。
+
+加 `-OssRoute` 后运行 nextpnr，按 27 MHz 检查时序再打包。**两个配置目前均未通过时序**，命令会返回错误并停止生成位流。上方下载包由 Gowin 构建。详见[验证报告](docs/asic_reports/asic_v6.1.4.md)。
+
+## Gowin 压缩版构建
+
+执行 `./script/asic/build.ps1 -CompressedEnable` 即可启用 RV32C，PC13 无中断配置默认采用 D6。完整译码 **170 LUT**，CPU / 整机 **441 / 671 LUT**、275 / 425 CLS。输出目录为 `build/asic_v614_rvc_d6_soc`。加 `-RvcLegacyE` 可复建旧 E 方案。中断版沿用独立实现，不加压缩开关时仍关闭 RV32C。
 
 **时序按 16 MHz 验收，整机 Fmax 为 18.420 MHz。** 板载 PLL 仍为 27 MHz，当前设计未达到该频率。Verilog 包含独立译码模块、各阶段中间文件和实际送入 Gowin 的 `D6.v`。
 

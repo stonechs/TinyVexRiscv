@@ -15,12 +15,34 @@ param(
   [switch]$Phased27,
   [switch]$Reuse25,
   [switch]$Compact25,
-  [ValidateSet("base","a","ac","acb","state6")][string]$Ff50
+  [ValidateSet("base","a","ac","acb","state6")][string]$Ff50,
+  [switch]$OssCad,
+  [switch]$OssRoute
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $version = (Get-Content "$root/VERSION" -Raw).Trim()
 Write-Output "ASIC V$version PC=$PcWidth"
+if ($OssRoute -and !$OssCad) { throw '-OssRoute requires -OssCad' }
+if ($OssCad) {
+  if ($InterruptEnable -or $PcWidth -ne 13 -or $IrqStage -or $Ff50 -or $Phased27 -or
+      $Reuse25 -or $Compact25 -or $RvcStep -or $RvcGuide -or $RvcRf25 -or $RvcLegacyE -or $ReferenceRoute) {
+    throw 'Experimental OSS CAD builds support PC13 without IRQ, with optional -CompressedEnable only.'
+  }
+  # Generate the hierarchical RTL without invoking any Gowin tools or D6 mapping.
+  $profile = if ($CompressedEnable) { 'oss_rvc' } else { 'oss' }
+  $target = if ($OssRoute) { 'pnr' } else { 'synth' }
+  $out = "$root/build/asic_v$($version.Replace('.',''))_${profile}_$target"
+  & "$PSScriptRoot/extract_decode.ps1" -GenerateOnly -Uncompressed:(!$CompressedEnable) `
+      -OutputDirectory $out -Java $Java -Launcher $Launcher
+  $options = @()
+  if ($OssRoute) { $options += '--route' }
+  & python -B -u "$PSScriptRoot/oss_board.py" "$out/raw" "$out/fpga" @options
+  if ($LASTEXITCODE -eq 2) { throw "OSS 27 MHz timing failed. See $out/fpga/pnr.log" }
+  if ($LASTEXITCODE) { throw "OSS FPGA build failed. See $out/fpga" }
+  Write-Output "Experimental OSS FPGA output: $out/fpga"
+  return
+}
 $suffix = if ($InterruptEnable) { '_irq_soc' } else { '_soc' }
 if ($RvcLegacyE -and (!$CompressedEnable -or $InterruptEnable -or $RvcStep -or $RvcRf25 -or $ReferenceRoute)) {
   throw 'RvcLegacyE requires -CompressedEnable without IRQ or other profiles'

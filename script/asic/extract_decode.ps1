@@ -1,9 +1,10 @@
-# Generate the PC13 state6 RVC profile and stop before FPGA synthesis.
+# Generate the PC13 state6 profile and stop before FPGA synthesis.
 param(
     [switch]$GenerateOnly,
     [string]$OutputDirectory = 'build/auto_decode',
     [string]$Java = (Get-Command java.exe).Source,
-    [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar'
+    [string]$Launcher = 'C:/Program Files (x86)/sbt/bin/sbt-launch.jar',
+    [switch]$Uncompressed
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -15,6 +16,11 @@ if (Test-Path -LiteralPath $OutputDirectory) {
 }
 $raw = Join-Path $OutputDirectory 'raw'
 $profile = @{VEX_FF50='state6'; VEX_RVC_RF25='0'; VEX_COMPRESSED='1'; VEX_RVC_STEP='m'; VEX_IRQ_STAGE=''}
+if ($Uncompressed) {
+    if (!$GenerateOnly) { throw '-Uncompressed requires -GenerateOnly' }
+    $profile.VEX_COMPRESSED = '0'
+    $profile.VEX_RVC_STEP = ''
+}
 $previous = @{}
 foreach ($key in @($profile.Keys) + @('VEX_OUT','VEX_BOOT_HEX')) {
     $previous[$key] = [Environment]::GetEnvironmentVariable($key)

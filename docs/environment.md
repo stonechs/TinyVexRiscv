@@ -1,5 +1,9 @@
 # 已验证工具链
 
+## 2026-12-31 AsicNano V6.1.4 开源 FPGA 构建
+
+Windows x64 实测 OSS CAD Suite 20261118，Yosys 0.71+50（583f380c6），nextpnr-himbaechel 0.11.1-103-ge811ba48，随包 gowin_pack。脚本优先读取 `OSS_CAD_SUITE`，Windows 默认 `%LOCALAPPDATA%\oss-cad-suite`，也可使用现有 PATH。仅子进程修改 PATH。Scala 生成沿用项目的 Java 17 和 sbt 1.6.0。综合和布线不调用 Gowin IDE，单独运行 Icarus 板级仿真需 Gowin Education 1.9.11.03 的 GW1N `prim_sim.v`。详见[验证命令](asic_reports/asic_v6.1.4.md)。
+
 ## 2026-12-31 AsicNano V6.1.2 Espresso
 
 实验工作树内的 `build/esp/espresso.exe` 为 [Berkeley Espresso 2.3 移植源码](https://github.com/classabbyamp/espresso-logic/tree/85265139e9598852f9388d293658a1977a829a01) 的 Windows x64 构建。MinGW-w64 GCC 16.2.0，`-std=gnu89 -O2 -fcommon -I.`。用 `script/asic/espresso_build.py` 校验归档 SHA-256，局部适配资源计时和随机接口，使用系统 strdup。未安装至系统 PATH。验证包括 32 输入、73 输出 PLA 的 F/D/R 集合读回、Espresso 默认和 -efast 的逐位 BDD 检查、ABC CEC 与布线后 Yosys SAT。详见[命令和数据](asic_reports/asic_v6.1.2_espresso.md)。
