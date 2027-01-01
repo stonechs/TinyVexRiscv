@@ -1,5 +1,7 @@
 # Atto V7.1.17 压缩展开无关项表
 
+[输入无关项复核](inputs.md) · [逐码可省输入](inputs_codes.csv) · [逐组输入输出位串](inputs_groups.csv) · [逐输出全部最小输入组合](inputs_y.csv)。
+
 [逐编码复核](sweep.md) · [37 组位串](sweep.csv) · [输入支持集](sweep_support.csv)。相对上一轮再增加 1,136 个局部无关位项。
 
 [无关项复查](audit.md) · [32 组新旧位串](audit.csv) · [各输出的最少输入](audit_support.csv)。正常区新增 15,410 个位项，含 8,128 个依赖整机总线的位项。
