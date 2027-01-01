@@ -8,11 +8,11 @@ proc
 setattr -unset keep_hierarchy
 setattr -mod -set keep_hierarchy 1 VexRiscv
 flatten
-opt -full
+opt
 opt_hier
-opt -full
+opt
 memory -nomap
-opt -full
+opt
 check -assert
 design -save common
 
@@ -28,7 +28,7 @@ write_json logic_netlist.json
 # Map the same register file, its two read ports and write decoder to gates.
 design -load common
 memory_map
-opt -full
+opt
 techmap
 opt -fast
 dfflibmap -liberty cells.lib
