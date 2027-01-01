@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 字段 LUT 布尔表达式还原
+
+`exp/asic614-c4bool` 基于 `bf3d9449`。将 D2 保留的 116 个 C4 原语逐节点改为普通布尔表达式。完整译码 218 LUT，CPU / 整机 482 / 720 LUT、308 / 449 CLS，整机 16.403 MHz。六组独立布线和固件仿真、18 次标准单元映射、SAT 与局部真值表遍历见[实验报告](asic_reports/asic_v6.1.4_c4_boolean.md)。保留正式 D6，未做物理调优或上板。
+
 ## 2026-12-31 AsicNano V6.1.4 通用 F/G 接入 D3～D6
 
 实验分支 `exp/asic614-lut`，基于 `09c49e28`。[分步报告](asic_reports/asic_v6.1.4_bdd_lut.md)与[实测 CSV](asic_reports/asic_v6.1.4_bdd_lut.csv)覆盖 17 组常规布线。F、G 由 211 个完整译码 LUT 降至 188、183，仍高于同源重建的正式 D6 的 170。G 最终 CPU / 整机 454 / 692 LUT、296 / 432 CLS，整机 Fmax 16.080 MHz。保留正式 D6。未做物理调优、ASIC 评估或上板。

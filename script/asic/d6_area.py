@@ -55,6 +55,12 @@ def adapt(text):
         require(all(compact(p[k]) == value for k,value in RF_FIXED.items()), "RF enables or clock")
         for pin, low in (("ADA", ["GND"]+["VCC"]*4), ("ADB", ["GND"]*5)):
             addr = compact(p[pin]).strip("{}").split(",")
+            # A contiguous five-bit RF index may be printed as one vector
+            # instead of five scalar wires. Only the address field can vary.
+            if len(addr) == 10:
+                part = re.fullmatch(r"(\w+)\[(\d+):(\d+)\]", addr[4])
+                require(part and int(part[2])-int(part[3]) == 4, "RF index width")
+                addr[4:5] = [f"{part[1]}[{i}]" for i in range(int(part[2]), int(part[3])-1, -1)]
             require(len(addr) == 14 and addr[:4] == ["GND"]*4 and addr[9:] == low,
                     "RF address range or byte enables")
         ports.append(p)
