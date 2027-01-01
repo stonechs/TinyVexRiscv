@@ -1,8 +1,8 @@
 # AsicNano V6.1.8
 
-![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
+![AsicNano V6.1.8 RV32I CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvi_soc_cpu.svg)
 
-*V6.1.8 默认关闭压缩指令和中断。图中为 V6.0.41 的 RVI 参考数据，[V6.1.4 复测](docs/asic_reports/asic_v6.1.4.md)确认 FPGA 资源和跑分相同。前两张图统计正式 SoC 中归属 CPU 的资源，ASIC 等效门数不含寄存器堆。*
+*V6.1.8 默认关闭压缩指令和中断。前两张图统计 SoC 中归属 CPU 的资源，ASIC 等效门数不含寄存器堆。详见 [RVI 数据来源](#v618-rvi)。*
 
 ![AsicNano V6.1.8 压缩模式 CPU。Nangate45 1,825 GE、SKY130 HD 1,882 GE。FPGA 使用 400 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
 
@@ -30,9 +30,11 @@ ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已�
 
 **压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 仍为 27 MHz，未上板。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
 
+<a id="v618-rvi"></a>
+
 ## V6.1.8 默认配置（RVI）
 
-V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。本文沿用 [V6.1.4 的非压缩版 Gowin 布线与 RTL 跑分](docs/asic_reports/asic_v6.1.4.md)，ASIC 等效门数 和实板验证引用 [V6.0.41](docs/asic_reports/asic_v6.0.41.md)。V6.1.8 本轮重新构建、映射和验证的是 RV32C 配置。
+V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。RVI 顶图沿用 [V6.1.4 的 Gowin 布线与 RTL 跑分](docs/asic_reports/asic_v6.1.4.md)和 [V6.0.41 的 ASIC 等效门数](docs/asic_reports/asic_v6.0.41.md)。V6.1.8 的两种配置均已重新进行[独立 CPU 综合](docs/AsicNano_cpu_comparison.md)，整机仅重新构建了 RV32C 配置。
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
@@ -42,9 +44,9 @@ V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。本文沿用 [V6.1.4 的非压
 
 AsicNano 是以 **ASIC 面积优化**为目标的 RV32I + Zmmul 处理器。采用三级流水线，普通指令每 2 拍发射 1 条。乘法与移位共用 32 位整数加减法器和写回寄存器，**FPGA 实现不使用 DSP Core**。
 
-V6.0.41 默认关闭中断，CPU 保持 **186 CLS、49 FF**。开启外部中断后，CPU 使用 64 FF，比 V6.0.40 中断版少 14 个。
+V6.1.8 默认 RVI 配置的 CPU 使用 **186 CLS、49 FF**。V6.0.41 外部中断版使用 64 FF，比 V6.0.40 中断版少 14 个。
 
-**[默认配置通过 25.62 MHz 时序检查](docs/asic_reports/asic_v6.0.41.md)**，中断版通过 21.75 MHz。板级 PLL 仍输出 27 MHz，两种配置均未通过 27 MHz 时序验收。[实板跑分及中断回环测试通过](docs/asic_reports/asic_v6.0.41_board.md)。
+[V6.1.4 RVI 通过 25.62 MHz 时序检查](docs/asic_reports/asic_v6.1.4.md)，[V6.0.41 中断版](docs/asic_reports/asic_v6.0.41.md)通过 21.75 MHz。板级 PLL 仍输出 27 MHz，两种配置均未通过 27 MHz 时序验收。[V6.0.41 实板跑分及中断回环测试通过](docs/asic_reports/asic_v6.0.41_board.md)。
 
 *V6.0.23 流水线示意图*
 

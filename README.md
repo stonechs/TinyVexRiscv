@@ -1,8 +1,8 @@
 # AsicNano V6.1.8
 
-![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
+![AsicNano V6.1.8 RV32I CPU. ASIC estimates are 1,635 GE for Nangate45 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvi_soc_cpu.svg)
 
-*V6.1.8 defaults to RVI with interrupts disabled. The chart shows the V6.0.41 reference build. [V6.1.4 testing](docs/asic_reports/asic_v6.1.4.md) matched its FPGA counts and benchmark cycles. The first two charts count the CPU within each SoC and exclude the register file from ASIC gate counts.*
+*V6.1.8 defaults to RVI with interrupts disabled. The first two charts show the CPU within the SoC. ASIC gate counts exclude the register file. See the [RVI measurement sources](#v618-rvi) below.*
 
 ![AsicNano V6.1.8 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45 and 1,882 GE for SKY130 HD. The CPU uses 400 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
 
@@ -30,9 +30,11 @@ ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization.
 
 **The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
 
+<a id="v618-rvi"></a>
+
 ## V6.1.8 default configuration (RVI)
 
-The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI figures below reuse [V6.1.4 Gowin and RTL benchmark results](docs/asic_reports/asic_v6.1.4.md) and [V6.0.41](docs/asic_reports/asic_v6.0.41.md) ASIC and board results. The new V6.1.8 build, mapping and verification covered RV32C.
+The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI chart uses [V6.1.4 Gowin and RTL benchmark results](docs/asic_reports/asic_v6.1.4.md) and [V6.0.41 ASIC estimates](docs/asic_reports/asic_v6.0.41.md). We reran [standalone CPU synthesis](docs/AsicNano_cpu_comparison.md) for both V6.1.8 configurations. Only RV32C received a new full SoC build for this release.
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
@@ -42,9 +44,9 @@ The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI figures below re
 
 AsicNano is an RV32I + Zmmul CPU optimized for **ASIC area**. Its three-stage pipeline issues one ordinary instruction every two cycles. Multiplication and shifts share the 32-bit integer adder/subtractor and writeback register. **The FPGA implementation uses zero DSP cores.**
 
-V6.0.41 keeps interrupts off by default at **186 CPU CLS and 49 FFs**. Enabling the external interrupt uses 64 CPU FFs, down 14 from the V6.0.40 IRQ build.
+The default V6.1.8 RVI configuration uses **186 CPU CLS and 49 FFs**. The V6.0.41 external interrupt build used 64 CPU FFs, down 14 from the V6.0.40 IRQ build.
 
-**[The default build passes STA at 25.62 MHz](docs/asic_reports/asic_v6.0.41.md)**. The IRQ build passes at 21.75 MHz. The board PLL remains at 27 MHz. Neither configuration has passed 27 MHz timing. [Board benchmarks and an internal IRQ loopback test passed](docs/asic_reports/asic_v6.0.41_board.md).
+[V6.1.4 RVI passed STA at 25.62 MHz](docs/asic_reports/asic_v6.1.4.md). The [V6.0.41 IRQ build](docs/asic_reports/asic_v6.0.41.md) passed at 21.75 MHz. Neither passed STA at the 27 MHz board PLL frequency. [V6.0.41 board benchmarks and IRQ loopback](docs/asic_reports/asic_v6.0.41_board.md) passed.
 
 *V6.0.23 pipeline diagram*
 
