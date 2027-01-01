@@ -31,7 +31,8 @@ LIBRARIES = {
         "exclude_prefixes": ("sky130_fd_sc_hd__probe", "sky130_fd_sc_hd__lpflow_"),
     },
 }
-GE_SOURCES = ("c2-ge", "c2-dc")
+DC_SOURCES = ("c2-dc", "c2-bdd-sta")
+GE_SOURCES = ("c2-ge", *DC_SOURCES)
 CPU = "VexRiscv"
 TOP = "murax_tangnano4k_jtag"
 MACROS = {"SP": 6, "GW_JTAG": 1, "PLLVR": 1}
@@ -217,7 +218,7 @@ def select_source(build, source):
     manifest = build / "intermediate/manifest.json"
     info = json.loads(manifest.read_bytes()) if manifest.exists() else {}
     if info.get("f2", {}).get("variant") == "S36":
-        return "c2-dc"
+        return "c2-bdd-sta"
     if not manifest.exists() and not (build / "D6.v").exists():
         # A stand-alone Scala build has no FPGA manifest. Only auto-select
         # the known PC13, IRQ-off C2 input, never infer it from a path name.
@@ -225,7 +226,7 @@ def select_source(build, source):
         if rtl.is_file():
             seed = Path(__file__).resolve().parents[1] / "fpga/rvc_d6_rtl.json"
             if seed.is_file() and hashlib.sha256(rtl.read_bytes()).hexdigest() == json.loads(seed.read_bytes())["sha256"]:
-                return "c2-dc"
+                return "c2-bdd-sta"
     if (build / "F2.v").exists() or "f2" in info:
         return "c2-ge"
     if (build / "D6.v").exists() or manifest.exists():
@@ -233,9 +234,14 @@ def select_source(build, source):
     return "rtl"
 
 
-def prepare_dc(work, env):
+def prepare_dc(work, env, source, report):
     tool = Path(__file__).with_name("c2_dc.py")
-    subprocess.run([sys.executable, "-B", tool, work], env=env, check=True)
+    cmd = [sys.executable, "-B", tool, work]
+    if source == "c2-bdd-sta":
+        cmd.append("--bdd-sta")
+        if report:
+            cmd.extend(["--bdd-sta-report", report])
+    subprocess.run(cmd, env=env, check=True)
     dc = work / "rvc_dc"
     for src in work.glob("MuraxJtag.v*"):
         shutil.copy2(src, dc / src.name)
@@ -250,7 +256,8 @@ def main():
     parser.add_argument("--skip-if-missing", action="store_true",
                         help="Allow a board build without the optional local SAED32 library")
     parser.add_argument("--source", choices=("auto", "rtl", "d6", *GE_SOURCES), default="auto",
-                        help="S36 defaults to c2-dc with verified RVC care masks. c2-ge bypasses masks, rtl uses plain RTL.")
+                        help="S36 defaults to c2-bdd-sta. c2-dc keeps X masks, c2-ge bypasses masks, rtl uses plain RTL.")
+    parser.add_argument("--bdd-sta-report", type=Path, help="Prior Nangate45 area.json for BDD input ordering")
     parser.add_argument("--out", type=Path, help="Output root instead of the build folder")
     parser.add_argument("--also-epost", action="store_true", help="Also run SAED32 post-map optimization")
     parser.add_argument("--release", action="store_true", help="Require both SAED32 profiles for release")
@@ -270,6 +277,8 @@ def main():
         if not __debug__:
             parser.error("E_post requires Python assertions for equivalence checks.")
     source = select_source(args.build, args.source)
+    if args.bdd_sta_report and source != "c2-bdd-sta":
+        parser.error("--bdd-sta-report requires c2-bdd-sta")
     if source in GE_SOURCES and not __debug__:
         parser.error("C2 GE mapping requires Python assertions for the SAT and CEC checks.")
     if source == "d6" and (args.release or args.also_epost):
@@ -355,8 +364,8 @@ def evaluate(args, source, library, lib, out, profile):
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
         hashes = stage(args.build, lib, work, args.tech, source)
-        if source == "c2-dc":
-            care = prepare_dc(work, env)
+        if source in DC_SOURCES:
+            care = prepare_dc(work, env, source, args.bdd_sta_report)
         if source in GE_SOURCES or profile == "E_post":
             from ge_map import configure, cec
             choice, script = recipe(args.tech, source, profile)
@@ -371,7 +380,7 @@ def evaluate(args, source, library, lib, out, profile):
         result = report(work, hashes, library)
         result["source"] = source
         result["profile"] = profile
-        if source == "c2-dc":
+        if source in DC_SOURCES:
             result["rvc_dc"] = care
             dc = work / "rvc_dc"
             for f in [*dc.glob("MuraxJtag.v*"), dc/"care.json", dc/"proof/compare.log", dc/"proof/progress.log"]:

@@ -39,7 +39,7 @@ def assets(build):
             or int(row['phase_luts']) != 159 or manifest['f2'].get('expanded') != 159
             or manifest['f2'].get('compressed_encodings') != 28460):
         raise ValueError('Expected the verified S36 network and encoding profile')
-    if max(sum(manifest['f2']['ports'], [])) > 8 or manifest['f2']['asic'] not in ('c2-ge', 'c2-dc'):
+    if max(sum(manifest['f2']['ports'], [])) > 8 or manifest['f2']['asic'] not in ('c2-ge', 'c2-dc', 'c2-bdd-sta'):
         raise ValueError('F2 RF depth or ASIC profile mismatch')
     common = {name:(build/name).read_bytes() for name in ['F2.v','gw_jtag.v','routed.csv',*LICENSES]}
     board = dict(common)
@@ -89,7 +89,7 @@ MuraxV4.fs is the corresponding bitstream. No board programming is performed.
     sources['README.md'] = (intro+"""
 Compile one design at a time. Several files intentionally define the same module.
 * C2/MuraxJtag.v is the hierarchical Scala output for simulation and ASIC mapping.
-  The ASIC flow derives verified per-bit RVC don't-cares before Yosys mapping.
+  The ASIC flow resolves RVC don't-cares with timing-guided BDDs before Yosys mapping.
   Run script/asic/nangate45.py on the original S36 build. Use --source c2-ge for the baseline.
 * C4/MuraxJtag.v and d2/MuraxJtag.v are intermediate LUT-based RTL.
   Use top MuraxJtag in each directory with its included RF image and Gowin primitives.

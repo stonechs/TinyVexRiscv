@@ -43,7 +43,7 @@ def expression(cubes, inverse):
     return ("~" if inverse else "") + "(" + data + ")"
 
 
-def decode(b, fields, valid, masks):
+def decode(b, fields, valid, masks, completions=None):
     """Project ON/OFF sets onto the first halfword and share the original native path."""
     model = SimpleNamespace(b=b)
     neg, both, either = boolean(model)
@@ -85,6 +85,9 @@ def decode(b, fields, valid, masks):
                 choices.append((sum(map(len, cubes)) + len(cubes), inv, cubes, value))
         _, inv, cubes, value = min(choices)
         changed = b.vector(both(valid, b.lut(6, (v, value)))).bit_count()
+        if completions is not None:
+            # Keep the original factored network when no legal fill changes.
+            completions.append(value if changed else None)
         required = either(c, native)
         if required not in guards:
             mask, _ = solve(required, required)
@@ -137,7 +140,7 @@ def prove(out, raw, gold, lines):
         "sat -verify -set flips[32] 1 -prove bad 0 -show banks,half,rsp,phase,flips,changed")
 
 
-def apply(work):
+def apply(work, *, bdd_sta=False, report=None):
     if not __debug__:
         raise RuntimeError("RVC care proofs require Python assertions")
     src = work / "MuraxJtag.v"
@@ -151,16 +154,40 @@ def apply(work):
     valid = producer(out / "domain", b)
     seed = (FPGA / "rvc_d6_rtl.json").read_bytes()
     hints = json.loads(seed)
-    lines, rows = decode(b, unpack(b, fields), valid, unpack(b, hints, "care"))
+    values = []
+    lines, rows = decode(b, unpack(b, fields), valid, unpack(b, hints, "care"), values)
+    if bdd_sta:
+        from bdd_sta import launches, optimize
+        source = hashlib.sha256(src.read_bytes()).hexdigest()
+        data, stats = optimize(b, values, launches(source, report))
+        # Keep independent perturbations for the joint consumer proof only.
+        lines = [s for s in lines if not s.startswith("  assign dc_data[")] + data
     prove(out / "proof", work, gold, lines)
-    rtl = rewrite(gold, lines)
+    if bdd_sta:
+        original = f"  assign {FIELD} = {line(gold, FIELD)};"
+        replacement = [f"  wire [31:0] dc_original = {line(gold, FIELD)};",
+                       "  wire [15:0] dc_h = FazyFetch_firstHalf;",
+                       "  wire [31:0] dc_data;", *data, f"  assign {FIELD} = dc_data;"]
+        rtl = gold.replace(original, "\n".join(replacement))
+        if rtl == gold or "dc_care[" in rtl:
+            raise ValueError("Failed to replace compressed expansion")
+    else:
+        rtl = rewrite(gold, lines)
     src.write_text(rtl)
     info = dict(sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
                 mask_sha256=hashlib.sha256(seed).hexdigest(), compressed=28460,
                 consumer_sat=True, independent_x=32, fields=rows)
+    if bdd_sta:
+        info.update(bdd_sta=stats, independent_x=0, proof_perturbations=32)
     dump(out / "care.json", info)
     return info
 
 
 if __name__ == "__main__":
-    apply(Path(sys.argv[1]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("work", type=Path)
+    parser.add_argument("--bdd-sta", action="store_true")
+    parser.add_argument("--bdd-sta-report", type=Path)
+    args = parser.parse_args()
+    apply(args.work, bdd_sta=args.bdd_sta, report=args.bdd_sta_report)

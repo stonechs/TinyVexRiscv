@@ -24,7 +24,7 @@ RV32C remains opt-in. Run `./script/fpga/build.ps1 -CompressedEnable` for the PC
 
 The build proves F2-E against D2, then checks S36 at CPU register and memory inputs before and after routing. The proof retains C.NOP and excludes 362 HINTs, 0x0000 and C.EBREAK relative to V6.1.6. The E reference showed internal differences for 63 C.LUI x0 HINTs, 0x0000 and C.EBREAK. DIV remains unsupported. Use `-RvcLegacyD6` or `-RvcLegacyE` only to reproduce earlier designs. The latter selects the older layout flow.
 
-The S36 ASIC flow now defaults to `c2-dc`. It passes SAT-verified per-bit decoder don't-cares to Yosys and retains library full adders. The figures above use the [V6.1.8 release](docs/asic_reports/asic_v6.1.8.md) baseline, `c2-ge`. See the [flow comparison](docs/asic_nangate45.md).
+The S36 ASIC flow defaults to `c2-bdd-sta`. Timing-guided BDD ordering resolves compressed decoder don't-cares before Yosys mapping. SAT checks the consumer logic. Only Nangate45 has been validated for this configuration. The figures above use the [V6.1.8 release](docs/asic_reports/asic_v6.1.8.md) baseline, `c2-ge`. See the [flow comparison](docs/asic_nangate45.md).
 
 [FPGA scripts](script/fpga) handle board builds, routing, firmware and benchmarks. Use `-SkipArea` for FPGA only. With generated RTL available, run `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` for [ASIC evaluation](script/asic) alone. This repository includes [Nangate45 and SKY130 HD](third_party/asic/README.md).
 

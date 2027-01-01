@@ -2,10 +2,11 @@
 param(
   [Parameter(Mandatory)][string]$Design,
   [string]$Out,
+  [string]$BddStaReport,
   [switch]$NoSta,
   [switch]$EPost,
   [switch]$Release,
-  [ValidateSet('auto', 'rtl', 'c2-ge', 'c2-dc')][string]$Source = 'auto',
+  [ValidateSet('auto', 'rtl', 'c2-ge', 'c2-dc', 'c2-bdd-sta')][string]$Source = 'auto',
   [switch]$RvcLegacyD6
 )
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,7 @@ if ($RvcLegacyD6 -and ($EPost -or $Release)) {
   throw 'E_post requires RTL or a C2 build.'
 }
 $common = @('--source', $Source)
+if ($BddStaReport) { $common += @('--bdd-sta-report', $BddStaReport) }
 if ($Out) { $common += @('--out', $Out) }
 $ngOptions = @()
 if ($NoSta) { $ngOptions += '--no-sta' }
