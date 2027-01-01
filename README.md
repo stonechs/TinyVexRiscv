@@ -1,18 +1,20 @@
 # AsicNano V6.1.8
 
-![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_resources.svg)
+![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
 
-*V6.0.41 default CPU with compression and interrupts disabled. Gate counts exclude the register file.*
+*V6.1.8 defaults to RVI with interrupts disabled. The chart shows the V6.0.41 reference build. [V6.1.4 testing](docs/asic_reports/asic_v6.1.4.md) matched its FPGA counts and benchmark cycles. The first two charts count the CPU within each SoC and exclude the register file from ASIC gate counts.*
 
-![AsicNano V6.1.8 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 400 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvc_resources.svg)
+![AsicNano V6.1.8 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 400 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
 
-*V6.1.8 CPU with RV32C enabled and interrupts disabled. Gowin implements S36 for FPGA. ASIC mapping uses Yosys and ABC on C2 and excludes the register file from gate counts.*
+*V6.1.8 with compression enabled and interrupts disabled. The FPGA build uses S36 and the ASIC flow uses C2 with the default SAED32 mapping.*
 
-### Standalone CPU comparison
+### CPU resources and performance
 
-![Seven configurations of AsicNano, VexRiscv Micro, SERV and QERV. AsicNano RVI has the lowest SKY130 HD logic count at 1,715 GE and the fewest FFs at 49. Both AsicNano configurations lead at 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+![Standalone synthesis of seven CPU configurations. AsicNano RVI uses 1,715 SKY130 HD GE and 331 LUTs. AsicNano RVC (C2) uses 2,077 GE and 528 LUTs. Both score 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
 
-Red marks the best result for each metric, including ties. These standalone builds use the same synthesis flow and exclude the register file from GE. The banners above show the optimized SoC builds, so the CPU counts differ. Scores come from short RTL simulations. [Full results and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
+**Standalone synthesis** uses the same flow and generic bus interfaces for all seven CPU configurations. AsicNano RVC uses C2 for both FPGA and ASIC. Gate counts exclude the register file. Red marks the best value for each metric, including ties.
+
+Scores come from short RTL simulations. AsicNano ran in its SoC testbench with hardware multiplication. Micro, SERV and QERV used software multiplication. [Full comparison and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
 
 [Intermediate Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.8.md)
 
@@ -22,17 +24,19 @@ RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC
 
 The build proves F2-E against D2, then checks S36 at CPU register and memory inputs before and after routing. The proof retains C.NOP and excludes 362 HINTs, 0x0000 and C.EBREAK relative to V6.1.6. The E reference showed internal differences for 63 C.LUI x0 HINTs, 0x0000 and C.EBREAK. DIV remains unsupported. Use `-RvcLegacyD6` or `-RvcLegacyE` only to reproduce earlier designs. The latter selects the older layout flow.
 
-**ASIC area** uses the hierarchical C2 RTL with library full adders and SAT-based mapping. The SAED32 result is **1644 GE for the CPU and 3113 GE for the SoC** with the register file accounted for separately. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md).
+ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization. All three libraries were mapped again for [V6.1.8](docs/asic_reports/asic_v6.1.8.md).
+
+Routine builds use the default SAED32 profile. Use `-EPost` or the release option `-Release` to run both profiles. Results go to `saed32/` and `saed32/E_post/`.
 
 ```powershell
 python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
 ```
 
-Routine builds use the default SAED32 profile for area and pre-layout timing estimates. Use `-EPost` on request or `-Release` for a release to run both profiles. Results go to `saed32/` and `saed32/E_post/`. See [comparison and assumptions](docs/asic_reports/asic_v6.1.8_timing.md) for the limits of the fixed-slew model.
-
 **The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
 
-## V6.0.41 reference configuration
+## V6.1.8 default configuration (RVI)
+
+The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI figures below reuse [V6.1.4 Gowin and RTL benchmark results](docs/asic_reports/asic_v6.1.4.md) and [V6.0.41](docs/asic_reports/asic_v6.0.41.md) three-library and board results. The new V6.1.8 build, mapping and verification covered RV32C.
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
@@ -52,46 +56,50 @@ V6.0.41 keeps interrupts off by default at **186 CPU CLS and 49 FFs**. Enabling 
 
 ## Choosing a branch
 
-All four cores use three stages for decode (ID), execution (EX), and memory access with writeback (MEM). The issue interval measures the cycles between independent ordinary instructions entering EX when fetch is ready and there are no stalls. The tables compare this version with the default builds of the other branches as of 2026-12-29.
+The comparison uses the GitHub branch versions checked on 2027-01-01. All four branches use three stages (ID, EX and MEM). The issue interval counts cycles between independent instructions entering EX when fetch is ready and there are no stalls. The tables include each default build and the optional AsicNano RV32C build.
 
 | Branch | Best fit | Issue interval | Pipeline behavior |
 |---|---|---|---|
 | **AsicNano** | Small ASIC core or an FPGA with no spare DSPs | 2 cycles | Alternates EX and MEM to share the integer adder and writeback register |
 | [area](https://github.com/stonechs/TinyVexRiscv/tree/area) | High FPGA throughput | 1 cycle | Forwards a ready MEM result to either source operand of the next instruction |
 | [fazy](https://github.com/stonechs/TinyVexRiscv/tree/fazy) | Small FPGA core with single-cycle issue | 1 cycle | Overlaps EX and MEM and waits for writeback on read-after-write dependencies |
-| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | Minimize FPGA flip-flops | 2 cycles | Alternates EX and MEM. Instruction RAM holds the instruction and DSP registers hold the decoded fields |
+| [atto](https://github.com/stonechs/TinyVexRiscv/tree/atto) | Minimize FPGA flip-flops | 2 cycles | EX and MEM alternate. Instruction RAM holds the instruction, combinational decode feeds EX and MEM, and the DSP updates when EX advances |
 
 ### FPGA resources and Fmax
 
-The resource columns cover the CPU on Tang Nano 4K. **LUT4** counts each Gowin LUT1 through LUT4 instance as one unit. Fmax comes from whole-design post-route timing analysis. AsicNano uses phased constraints at 25.62 MHz. The other branches use 27 MHz constraints.
+These are the official Tang Nano 4K SoC builds for each branch. The CPU column counts the core within each SoC. LUT includes Gowin LUT1 through LUT4. Fmax comes from post-route SoC timing analysis.
 
-| Branch and version | LUT4 | FF | ALU | DSP primitives | Fmax (MHz) |
-|---|---:|---:|---:|---|---:|
-| [AsicNano V6.0.41](docs/asic_reports/asic_v6.0.41.md) | **303** | 49 | 32 | **0** | 26.382 |
-| [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/a9f053bfec1358d1090ccff6c5ce7ef3291714a5/docs/v4_reports/official_v4862.md) | 487 | 102 | **11** | 2 × MULTALU36X18 | 27.007 |
-| [fazy V5.0.36](https://github.com/stonechs/TinyVexRiscv/blob/e92c2c2ff7bcdacc9d0dd148abf2097d9d44143c/docs/fazy_reports/fazy_v5.0.36.md) | 310 | 55 | **11** | 2 × MULTALU36X18 | 29.431 |
-| [atto V7.1.7](https://github.com/stonechs/TinyVexRiscv/blob/7c49fd9cc8b656450e9dee4b9544a1513b080e63/EXPERIMENT.md) | 339 | **15** | **11** | 2 × MULTALU36X18 | **33.452** |
+| Branch and version | CPU LUT/FF/ALU | SoC LUT/FF/ALU | SoC CLS | DSP blocks | SoC Fmax (MHz) |
+|---|---:|---:|---:|---:|---:|
+| [AsicNano V6.1.8 RVC](docs/asic_reports/asic_v6.1.8.md) | 400/50/32 | 630/178/67 | 401 | **0** | 23.757 |
+| [AsicNano V6.1.8 RVI¹](docs/asic_reports/asic_v6.1.4.md) | 303/49/32 | 516/177/67 | 328 | **0** | 26.382 |
+| [area V4.8.62](https://github.com/stonechs/TinyVexRiscv/blob/8f5be5c4e003e613003e0f5b18baae31837243d5/docs/v4_reports/official_v4862.md) | 487/102/11 | 693/231/44 | 549 | 1 | 27.007 |
+| [fazy V5.0.38](https://github.com/stonechs/TinyVexRiscv/blob/c2040c7f3908b8a25455b1f39c2ae453b6601df0/docs/fazy_reports/fazy_v5.0.38.md) | 360/55/11 | 586/185/45 | 377 | 1 | 29.600 |
+| [atto V7.1.16](https://github.com/stonechs/TinyVexRiscv/blob/8cdf8cb642b398bfdc72f0a95bf6dab65ec0151a/README.md) | 312/13/11 | 499/142/45 | **327** | 1 | **33.320** |
 
-Area, Fazy and Atto each use two `MULTALU36X18` primitives in one physical DSP block. **AsicNano uses no DSP cores** and saves 36 LUT4s compared with Atto V7.1.7, at the cost of 34 more FFs.
+¹ Both branch tables use the V6.1.4 measurements for V6.1.8 RVI.
+
+Area, Fazy and Atto each pack two `MULTALU36X18` primitives into one physical DSP block. **AsicNano uses no DSP cores.** Compared with Atto V7.1.16, the AsicNano RVI CPU uses 9 fewer LUTs and 36 more FFs. Its SoC uses one more CLS.
 
 ### Scores per MHz and at 27 MHz
 
-The scores come from RTL simulations of one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations. The 27 MHz columns project all four cores to the same frequency. AsicNano passed timing at 25.62 MHz and the other three passed at 27 MHz.
+The 27 MHz columns project one CoreMark iteration (Zmmul `-O3`) and 100 Dhrystone iterations from RTL simulation. Area, Fazy and Atto passed STA at 27 MHz. AsicNano RVI and RVC passed at 25.62 and 23.75 MHz respectively, so their 27 MHz numbers are for comparison only.
 
 | Branch and version | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
-| AsicNano V6.0.41 | 1.427352 | 0.770937 | 38.54 | 20.82 |
+| AsicNano V6.1.8 RVC | 1.427352 | 0.770937 | 38.54 | 20.82 |
+| AsicNano V6.1.8 RVI¹ | 1.427352 | 0.770937 | 38.54 | 20.82 |
 | area V4.8.62 | **3.844483** | **1.489342** | **103.80** | **40.21** |
-| fazy V5.0.36 | 2.898064 | 1.190296 | 78.25 | 32.14 |
-| atto V7.1.7 | 1.992973 | 0.785828 | 53.81 | 21.22 |
+| fazy V5.0.38 | 2.898064 | 1.190296 | 78.25 | 32.14 |
+| atto V7.1.16 | 1.992977 | 0.785839 | 53.81 | 21.22 |
 
-For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, x5`, area forwards the sum directly to the subtraction. Fazy waits for writeback. In these builds, area uses 177 more LUT4s and 47 more FFs than fazy and delivers 32.7% higher CoreMark/MHz.
+For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, x5`, area forwards the sum directly to the subtraction. Fazy waits for writeback. In these builds, area uses 127 more LUT4s and 47 more FFs than fazy and delivers 32.7% higher CoreMark/MHz.
 
 ### Recent changes by branch
 
 - **Area V4.8.62** revised the carry chain in the shared PC adder. Whole-design Fmax rose from 25.608 to 27.007 MHz, with only 0.010 ns of setup slack at 27 MHz.
-- **Fazy V5.0.36** keeps the default IRQ-disabled RTL unchanged from V5.0.35. The IRQ build now also shares one physical DSP block across integer addition, subtraction, multiplication and shifts. Compared with the V5.0.35 IRQ build, CPU usage fell from 43 to 11 ALUs and from 80 to 69 FFs, while LUT4s rose from 316 to 333. Whole-design Fmax for the IRQ build is 29.365 MHz.
-- **Atto V7.1.7** reuses the PC base and reorders the DSP preload fields. Compared with V7.1.6, the CPU uses one fewer LUT4 and two fewer dedicated multiplexers, with the same 15 logic FFs. Fmax rose from 30.568 to 33.452 MHz. Benchmark cycle counts stayed the same.
+- **Fazy V5.0.38** pairs 11 PC ALUs with FFs and simplifies operand selection for multiply and shift. CPU and SoC occupancy each fell by 10 CLS from V5.0.37. SoC Fmax went from 29.981 to 29.600 MHz with unchanged benchmark cycles.
+- **Atto V7.1.16** adds [Yosys FPGA synthesis and board-level netlist simulation](https://github.com/stonechs/TinyVexRiscv/blob/8cdf8cb642b398bfdc72f0a95bf6dab65ec0151a/docs/oss_fpga.md). The default Gowin rebuild uses 327 CLS at 33.320 MHz. CoreMark and Dhrystone took 501,762 and 72,426 cycles respectively.
 
 ## FPGA resources
 
@@ -111,7 +119,7 @@ Each resource column shows **CPU / SoC** with interrupts disabled. All nine buil
 | [V6.1.1 D](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 302 / 449 | 476 / 715 | 50 / 178 | 32 / 67 | 99 / 123 | 607 / 905 | 16.495 |
 | [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 320 / 460 | 507 / 742 | 50 / 178 | 32 / 67 | 99 / 123 | 638 / 932 | 16.509 |
 
-V6.1.5 F2 saves 12 LUT4s in both the CPU and the SoC compared with V6.1.4 D6. CPU and SoC occupancy fell by 7 and 11 CLS, respectively. SoC Fmax rose from 18.420 to **20.136 MHz**, below the board PLL frequency of 27 MHz.
+Compared with V6.1.7 F2-E, V6.1.8 S36 saves **14 LUTs** in both the CPU and the SoC. Occupancy fell by **6 CPU CLS and 9 SoC CLS**. SoC Fmax fell from 23.883 to 23.757 MHz. Timing still passes at 23.75 MHz and both benchmark cycle counts are unchanged.
 
 ### RV32C disabled (default)
 
@@ -119,7 +127,8 @@ Each CPU uses two BSRAM blocks and **zero DSP cores**. MUX counts dedicated mult
 
 | Version | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.0.41](docs/asic_reports/asic_v6.0.41.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.382** |
+| **[V6.1.4 (also used for V6.1.8)](docs/asic_reports/asic_v6.1.4.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.382** |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | [V6.0.40](docs/asic_reports/asic_v6.0.40.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | [V6.0.39](docs/asic_reports/asic_v6.0.39.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.038 |
 | [V6.0.38](docs/asic_reports/asic_v6.0.38.md) | 186 | 303 | 49 | 32 | 98 | 433 | 25.917 |
@@ -184,14 +193,29 @@ The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 R
 
 After Yosys and ABC mapping, one GE corresponds to `NAND2X0_RVT` in SAED32, `NAND2_X1` in Nangate45 and `sky130_fd_sc_hd__nand2_1` in SKY130 HD. GE ratios across libraries do not predict die area ratios.
 
+### V6.1.8 SAED32 area and timing
+
+Each cell shows **CPU / SoC**. The default profile matches the three-library tables above. Setup estimates use the netlist with the register file accounted for separately.
+
+| Mapping | GE excluding RF | GE including RF | Pre-layout setup estimate (MHz) | Setup slack at 25 MHz (ns) |
+|---|---:|---:|---:|---:|
+| Default | 1,644 / 3,113 | 11,430 / 12,900 | 40.77 / 40.96 | +7.737 / +7.794 |
+| E_post | 1,593 / 3,047 | 11,366 / 12,820 | 39.35 / 39.76 | +7.293 / +7.425 |
+
+E_post saves 51 CPU GE and 66 SoC GE excluding the RF, with a longer critical half-cycle path. The model assumes fixed input slew and omits routing parasitics. These estimates do not establish timing signoff. See [the matched comparison and model limits](docs/asic_reports/asic_v6.1.8_timing.md).
+
 ## Benchmarks
 
-| Benchmark | Cycles | Instructions retired | Per MHz | 25.62 MHz | Fmax (26.382 MHz) |
-|---|---:|---:|---:|---:|---:|
-| CoreMark (Zmmul `-O3`) | 700,598 | 250,881 | 1.427352 | 36.57 | 37.66 |
-| Dhrystone (100 iterations, DMIPS) | 73,826 | 36,213 | 0.770937 | 19.75 | 20.34 |
+Both configurations have identical RTL simulation cycle counts. Totals are projections at the verified STA target and the Gowin SoC Fmax. A single CoreMark iteration is too short for an official score.
 
-One CoreMark iteration is too short for an official score. Both totals are projections from RTL simulation. Timing passed at 25.62 MHz. Gowin reports an Fmax of 26.382 MHz.
+| Version | Benchmark | Cycles | Retired | Per MHz | At STA target | At Fmax |
+|---|---|---:|---:|---:|---:|---:|
+| V6.1.8 RVC | CoreMark Zmmul `-O3` | 700,598 | 250,881 | 1.427352 | 33.900 | 33.910 |
+| V6.1.8 RVC | Dhrystone × 100 (DMIPS) | 73,826 | 36,213 | 0.770937 | 18.310 | 18.315 |
+| V6.1.8 RVI¹ | CoreMark Zmmul `-O3` | 700,598 | 250,881 | 1.427352 | 36.569 | 37.656 |
+| V6.1.8 RVI¹ | Dhrystone × 100 (DMIPS) | 73,826 | 36,213 | 0.770937 | 19.751 | 20.339 |
+
+[V6.1.8 RVC](docs/asic_reports/asic_v6.1.8.md) passed STA at 23.75 MHz with a reported Fmax of 23.757 MHz. It has no board run. ¹ RVI uses the [V6.1.4 measurements](docs/asic_reports/asic_v6.1.4.md) of 25.62 and 26.382 MHz. [V6.0.41 board tests](docs/asic_reports/asic_v6.0.41_board.md) matched the RTL cycle counts. Neither build passed STA at the nominal 27 MHz board clock.
 
 ## Earlier ASIC timing estimate (`e55e3af8`)
 
@@ -210,9 +234,11 @@ The default board build requires MEM to complete in one cycle. Load data must be
 
 ## ISA tests and waivers
 
-### V6.1.5 compressed build
+### V6.1.8 compressed build
 
-C2 RTL and the routed F2 SoC matched on **237 firmware images** including status, test ID and cycle count. Both passed 235 images and reproduced the two existing PC13 failures listed below. The new Zca checks ran 3,127 cases at each halfword position. All 27 bounded C2 instruction checks passed. This was a simulation and formal regression. [Coverage and limits](docs/asic_reports/asic_v6.1.5_isa.md) · [Per-image results](docs/asic_reports/asic_v6.1.5_isa.csv) · [Formal results](docs/asic_reports/asic_v6.1.5_formal.csv)
+The [routed S36 SoC](docs/asic_reports/asic_v6.1.8.md) replayed **237 firmware images with 235 passes and 2 waivers**. Its results CSV matched V6.1.7 byte for byte. Cross-word fetch, PC+2 / PC+4, multiply and shift tests passed in RTL and on the routed netlist. S36 equivalence checks also passed. This build has no board run.
+
+The earlier [V6.1.5 C2 and F2 comparison](docs/asic_reports/asic_v6.1.5_isa.md) covered 3,127 Zca cases at each halfword position. All 27 bounded C2 instruction checks passed in that version. [Per-image results](docs/asic_reports/asic_v6.1.5_isa.csv) · [Formal results](docs/asic_reports/asic_v6.1.5_formal.csv)
 
 ### V6.0.41 uncompressed build
 
@@ -234,30 +260,31 @@ This run did not cover the full ACT4/Sail, UVM or whole-core RVFI flows and does
 
 ## Optional external interrupt
 
-`-InterruptEnable` is a build-time switch. Omit it to disable IRQs. With the default 13-bit PC, `./script/asic/build.ps1 -InterruptEnable -SkipArea` writes `build/asic_v6041_irq_soc` using the six-bit pipeline state, a single EPC and a synchronizer shared with GPIO. Add `-IrqStage base` for the legacy comparison.
+`-InterruptEnable` is a build-time switch. Omit it to disable IRQs. With the default 13-bit PC, `./script/asic/build.ps1 -InterruptEnable -SkipArea` writes `build/asic_v618_irq_soc` using the six-bit pipeline state, a single EPC and a synchronizer shared with GPIO. Add `-IrqStage base` for the legacy comparison.
 
 The active-high `irq_pin` requires firmware with an entry at `0x20` and a handler that returns with `MRET`. The default blink image has no handler. There is no software enable bit or event latch. Hold the input high until the CPU responds and deassert it before return.
 
 ## Build and test
 
-Follow the [environment setup](docs/environment.md). Use `-SkipArea` to build and verify the FPGA design first, then map the same RTL to all three libraries. Omitting this flag runs Nangate45 mapping automatically after a successful Gowin build.
+These commands build the default uncompressed configuration from the V6.1.8 source tree. Output directories follow `VERSION`. Follow the [environment setup](docs/environment.md). The example uses `-SkipArea` to separate FPGA verification from mapping to all three libraries. Without it, a successful Gowin build runs Nangate45 and, when the library is available, SAED32 area and timing. Run SKY130 HD separately.
 
 ```powershell
 ./script/asic/build.ps1 -SkipArea
 ./script/asic/firmware.ps1 -CoreMarkO3
+$design = 'build/asic_v618_soc'
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
-python -B script/asic/benchmark.py build/asic_v6041_soc --coremark-o3
-./script/asic/test_shift.ps1 -Design build/asic_v6041_soc
-./script/asic/test_pc_width.ps1 -PcWidth 13 -Design build/asic_v6041_soc
+python -B script/asic/benchmark.py $design --coremark-o3
+./script/asic/test_shift.ps1 -Design $design
+./script/asic/test_pc_width.ps1 -PcWidth 13 -Design $design
 python -B tests/asic/feedback_guard.py
-python -B script/asic/state6_timing.py check build/asic_v6041_soc --mhz 25.62
-python -B tests/asic/state6_timing_test.py build/asic_v6041_soc
-python -B script/asic/nangate45.py build/asic_v6041_soc
-python -B script/asic/nangate45.py build/asic_v6041_soc --tech saed32
-python -B script/asic/nangate45.py build/asic_v6041_soc --tech sky130
+python -B script/asic/state6_timing.py check $design --mhz 25.62
+python -B tests/asic/state6_timing_test.py $design
+python -B script/asic/nangate45.py $design
+python -B script/asic/nangate45.py $design --tech saed32
+python -B script/asic/nangate45.py $design --tech sky130
 ```
 
-The default build first generates a 25 MHz reference placement in `build/asic_v6041_soc_guide` and then derives the 25.62 MHz constraints and writes the compact design to `build/asic_v6041_soc`. Use fresh output directories. To build only the reference layout, pass `-Ff50 state6`. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
+The default build first generates a 25 MHz reference placement in `build/asic_v618_soc_guide` and then derives the 25.62 MHz constraints and writes the compact design to `build/asic_v618_soc`. Use fresh output directories. To build only the reference layout, pass `-Ff50 state6`. Script parameters can override the local Java 17, sbt, and Gowin paths. See the [low-disk-space instructions](docs/known_failures.md) if Verilator runs out of space when compiling precompiled headers.
 
 Benchmark results go to `bench/o3_results.json`. The default PC13 build with IRQs disabled uses `state6` and 49 CPU FFs. The `-Compact25` and `-Reuse25` switches retain the V6.0.36 configuration with 50 FFs. Use tag `asic-v6.0.35` to reproduce the APB design. See the [reproduction steps](docs/asic_reports/asic_v6.0.41.md#验证与复现).
 
@@ -272,11 +299,11 @@ Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflo
 
 These commands generate `synth.json` and `gate.v` under `build/asic_v618_oss_synth/fpga` and `build/asic_v618_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
 
-Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
+With `-OssRoute`, nextpnr checks 27 MHz before packing and withholds the bitstream on failure. The [V6.1.4 tests](docs/asic_reports/asic_v6.1.4.md) reported 18.687 MHz for the default build and 10.500 MHz for RVC, with hold violations in both. The V6.1.8 bitstream and timing results above use Gowin.
 
 ## Source code
 
-[AsicNano V6.0.41 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
+[AsicNano V6.1.8 hardware sources](src) · [CPU and SoC Scala sources](src/fazy/scala) · [Tang Nano 4K RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/asic)
 
 AsicNano started from [Fazy commit `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3), shortly after [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29). The [V6.0.0 baseline](docs/asic_baseline.md) compares the two designs.
 

@@ -2,17 +2,24 @@
 
 ## 独立 CPU 总览
 
-| CPU 配置与版本 | ASIC · SKY130 HD（GE） | FPGA · LUT/FF/ALU | 跑分 · CoreMark/MHz / DMIPS/MHz |
-|---|---:|---:|---:|
-| **AsicNano RVI**<br>V6.0.41 | $\color{red}{\mathbf{1{,}715}}$ | 331/$\color{red}{\mathbf{49}}$/32 | $\color{red}{\mathbf{1.427352}}$ / 0.770937 |
-| **AsicNano RVC（C2）**<br>V6.1.8 | 2,077 | 528/50/32 | $\color{red}{\mathbf{1.427352}}$ / 0.770937 |
-| VexRiscv Micro（RV32I）<br>2.1.0 · baf7dc82 | 5,733 | 701/373/115 | 0.616570 / $\color{red}{\mathbf{0.816351}}$ |
-| SERV（RV32I）<br>1.4.0 | 1,839 | $\color{red}{\mathbf{208}}$/164/$\color{red}{\mathbf{0}}$ | 0.026386 / 0.027522 |
-| SERV（RV32IC）<br>1.4.0 | 2,497 | 467/182/$\color{red}{\mathbf{0}}$ | 0.026233 / 0.027089 |
-| QERV（RV32I）<br>SERV 1.4.0 | 2,349 | 278/193/16 | 0.086701 / 0.088051 |
-| QERV（RV32IC）<br>SERV 1.4.0 | 3,009 | 562/211/16 | 0.085071 / 0.083772 |
+![独立 CPU 对比。AsicNano RVI 的 SKY130 HD 逻辑门数和 FF 最少，SERV RVI 的 LUT 最少。两种 SERV 的专用 ALU 均为零。两种 AsicNano 的 CoreMark/MHz 并列最高，Micro 的 DMIPS/MHz 最高。](asic_reports/asic_v6.1.8_standalone_comparison.svg)
 
 红色标出七组配置中各项资源的最低值和各项跑分的最高值，含并列。跑分依次为 CoreMark 和 Dhrystone 的每 MHz 得分。
+
+<details>
+<summary>展开可复制的文字表格（最优值加粗）</summary>
+
+| CPU 配置与版本 | ASIC · SKY130 HD（GE） | FPGA · LUT/FF/ALU | 跑分 · CoreMark/MHz / DMIPS/MHz |
+|---|---:|---:|---:|
+| **AsicNano RVI V6.0.41** | **1,715** | 331/**49**/32 | **1.427352** / 0.770937 |
+| **AsicNano RVC（C2） V6.1.8** | 2,077 | 528/50/32 | **1.427352** / 0.770937 |
+| VexRiscv Micro（RV32I） 2.1.0 · baf7dc82 | 5,733 | 701/373/115 | 0.616570 / **0.816351** |
+| SERV（RV32I） 1.4.0 | 1,839 | **208**/164/**0** | 0.026386 / 0.027522 |
+| SERV（RV32IC） 1.4.0 | 2,497 | 467/182/**0** | 0.026233 / 0.027089 |
+| QERV（RV32I） SERV 1.4.0 | 2,349 | 278/193/16 | 0.086701 / 0.088051 |
+| QERV（RV32IC） SERV 1.4.0 | 3,009 | 562/211/16 | 0.085071 / 0.083772 |
+
+</details>
 
 ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**AsicNano RVI 在该库中面积最小**，SAED32 和 Nangate45 下则是 SERV RVI 最小。三库及展开 RF 后的数据见第 3.1 节。FPGA 采用 Gowin 独立综合结果。Cortex-M 的厂商数据另列于第 5 节。
 

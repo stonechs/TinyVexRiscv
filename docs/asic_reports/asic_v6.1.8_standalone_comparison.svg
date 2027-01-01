@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="402" viewBox="0 0 1110 402" role="img" aria-labelledby="title desc">
+  <title id="title">独立 CPU 资源与每 MHz 跑分</title>
+  <desc id="desc">七组 CPU 独立综合结果。SKY130 HD 等效门数不含寄存器堆。资源最低值和跑分最高值均用红色粗体表示，包括并列最优值。</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, "Microsoft YaHei", sans-serif; text-anchor: middle; font-size: 19px; font-variant-numeric: tabular-nums; }
+    .panel { fill: #fff; stroke: #cbd5df; }
+    .stripe { fill: #f4f7fa; }
+    .grid { fill: none; stroke: #cbd5df; }
+    .head { font-size: 20px; font-weight: 700; }
+    .sub { font-size: 16px; fill: #45576c; }
+    .name { text-anchor: start; font-size: 17px; }
+    .best { fill: #c71931; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      .panel { fill: #0d1117; stroke: #3d4754; }
+      .stripe { fill: #151b23; }
+      .grid { stroke: #3d4754; }
+      .ink { fill: #f0f6fc; }
+      .sub { fill: #c8d1db; }
+      .best { fill: #ff727b; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="1108" height="400" rx="12"/>
+  <path class="stripe" d="M2 65V13Q2 2 13 2H1097Q1108 2 1108 13V65Z M2 113H1108V161H2Z M2 209H1108V257H2Z M2 305H1108V353H2Z"/>
+  <path class="grid" d="M380 2V400 M546 2V400 M797 2V400 M2 65H1108 M2 113H1108 M2 161H1108 M2 209H1108 M2 257H1108 M2 305H1108 M2 353H1108"/>
+  <g class="ink" fill="#24292f">
+    <text class="head" x="190" y="39">CPU 配置与版本</text>
+    <text class="head" x="463" y="27">ASIC</text>
+    <text class="sub" x="463" y="51">SKY130 HD (GE)</text>
+    <text class="head" x="672" y="27">FPGA</text>
+    <text class="sub" x="594" y="51">LUT</text>
+    <text class="sub" x="674" y="51">FF</text>
+    <text class="sub" x="751" y="51">ALU</text>
+    <text class="head" x="953" y="27">每 MHz 跑分</text>
+    <text class="sub" x="875" y="51">CoreMark</text>
+    <text class="sub" x="1030" y="51">DMIPS</text>
+    <g transform="translate(0 96)">
+      <text class="name" text-anchor="start" x="16" y="0">AsicNano RVI V6.0.41</text>
+      <text x="463" y="0" class="best" fill="#c71931" font-weight="700">1,715</text>
+      <text x="594" y="0">331</text>
+      <text x="674" y="0" class="best" fill="#c71931" font-weight="700">49</text>
+      <text x="751" y="0">32</text>
+      <text x="875" y="0" class="best" fill="#c71931" font-weight="700">1.427352</text>
+      <text x="1030" y="0">0.770937</text>
+    </g>
+    <g transform="translate(0 144)">
+      <text class="name" text-anchor="start" x="16" y="0">AsicNano RVC (C2) V6.1.8</text>
+      <text x="463" y="0">2,077</text>
+      <text x="594" y="0">528</text>
+      <text x="674" y="0">50</text>
+      <text x="751" y="0">32</text>
+      <text x="875" y="0" class="best" fill="#c71931" font-weight="700">1.427352</text>
+      <text x="1030" y="0">0.770937</text>
+    </g>
+    <g transform="translate(0 192)">
+      <text class="name" text-anchor="start" x="16" y="0">VexRiscv Micro (RV32I) 2.1.0 · baf7dc82</text>
+      <text x="463" y="0">5,733</text>
+      <text x="594" y="0">701</text>
+      <text x="674" y="0">373</text>
+      <text x="751" y="0">115</text>
+      <text x="875" y="0">0.616570</text>
+      <text x="1030" y="0" class="best" fill="#c71931" font-weight="700">0.816351</text>
+    </g>
+    <g transform="translate(0 240)">
+      <text class="name" text-anchor="start" x="16" y="0">SERV (RV32I) 1.4.0</text>
+      <text x="463" y="0">1,839</text>
+      <text x="594" y="0" class="best" fill="#c71931" font-weight="700">208</text>
+      <text x="674" y="0">164</text>
+      <text x="751" y="0" class="best" fill="#c71931" font-weight="700">0</text>
+      <text x="875" y="0">0.026386</text>
+      <text x="1030" y="0">0.027522</text>
+    </g>
+    <g transform="translate(0 288)">
+      <text class="name" text-anchor="start" x="16" y="0">SERV (RV32IC) 1.4.0</text>
+      <text x="463" y="0">2,497</text>
+      <text x="594" y="0">467</text>
+      <text x="674" y="0">182</text>
+      <text x="751" y="0" class="best" fill="#c71931" font-weight="700">0</text>
+      <text x="875" y="0">0.026233</text>
+      <text x="1030" y="0">0.027089</text>
+    </g>
+    <g transform="translate(0 336)">
+      <text class="name" text-anchor="start" x="16" y="0">QERV (RV32I) SERV 1.4.0</text>
+      <text x="463" y="0">2,349</text>
+      <text x="594" y="0">278</text>
+      <text x="674" y="0">193</text>
+      <text x="751" y="0">16</text>
+      <text x="875" y="0">0.086701</text>
+      <text x="1030" y="0">0.088051</text>
+    </g>
+    <g transform="translate(0 384)">
+      <text class="name" text-anchor="start" x="16" y="0">QERV (RV32IC) SERV 1.4.0</text>
+      <text x="463" y="0">3,009</text>
+      <text x="594" y="0">562</text>
+      <text x="674" y="0">211</text>
+      <text x="751" y="0">16</text>
+      <text x="875" y="0">0.085071</text>
+      <text x="1030" y="0">0.083772</text>
+    </g>
+  </g>
+</svg>

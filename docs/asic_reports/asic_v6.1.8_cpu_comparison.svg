@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="446" viewBox="0 0 960 446" role="img" aria-labelledby="title desc">
   <title id="title">Standalone RISC-V CPU comparison</title>
-  <desc id="desc">SKY130 HD gate equivalents exclude register files. FPGA counts come from Gowin synthesis. Scores are per MHz from short RTL simulations. Red marks all best values, including ties.</desc>
+  <desc id="desc">All seven configurations use standalone CPU synthesis. SKY130 HD gate equivalents exclude register files. Scores come from short RTL simulations, including the SoC testbench for AsicNano. Red marks the best values, including ties.</desc>
   <style>
     text { fill: #24292f; font: 600 19px "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; text-anchor: middle; }
     .panel { fill: #fff; stroke: #d1d9e0; }
@@ -22,7 +22,7 @@
   <rect class="panel" x="1" y="1" width="958" height="444" rx="14"/>
   <path class="shade" d="M2 67V15Q2 2 15 2H945Q958 2 958 15V67Z M2 121H958V175H2Z M2 229H958V283H2Z M2 337H958V391H2Z"/>
   <path class="grid" d="M265 2V444 M445 2V444 M645 2V444 M2 67H958 M2 121H958 M2 175H958 M2 229H958 M2 283H958 M2 337H958 M2 391H958"/>
-  <text class="heading name" x="20" y="29">CPU</text>
+  <text class="heading name" x="20" y="29">Standalone CPU</text>
   <text class="version" x="20" y="52">Version</text>
   <text class="heading" x="355" y="29">ASIC</text>
   <text class="unit" x="355" y="52">SKY130 HD (GE)</text>
