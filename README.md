@@ -199,6 +199,12 @@ After Yosys and ABC mapping, one GE corresponds to `NAND2X0_RVT` in SAED32, `NAN
 
 **Research experiment only.** Both CPU layouts passed the 100 MHz post-route timing check at the typical corner. This experiment covers the RV32C CPU (13-bit PC, interrupts off). It excludes the SoC and the instruction and data SRAM arrays. [Nangate45](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/81d3e8f335dfeac866a6e60726a3b3be13dd0e12/flow/platforms/nangate45/README.md) is a non-manufacturable research library. LVS and multi-corner signoff were outside the scope of this experiment.
 
+| RF ports only · 66 × 66 µm | RF in standard cells · 172 × 172 µm |
+|:---:|:---:|
+| [![CPU metal routing with RF ports only](docs/asic_reports/asic_v6.1.8_ng45_route_rf_ports_preview.png)](docs/asic_reports/asic_v6.1.8_ng45_route_rf_ports.png) | [![CPU metal routing with the RF mapped to standard cells](docs/asic_reports/asic_v6.1.8_ng45_route_rf_cells_preview.png)](docs/asic_reports/asic_v6.1.8_ng45_route_rf_cells.png) |
+
+These metal routing views come from the two GDS layouts. The previews have equal widths and different physical scales. Click either image to open the 2,000 × 2,000 original.
+
 | CPU metric | RF ports only | RF mapped to standard cells |
 |---|---:|---:|
 | Mapped logic before drive repair (GE) | 1,825 | 15,209 |

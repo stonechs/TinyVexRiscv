@@ -199,6 +199,12 @@ Yosys + ABC 映射后，SAED32、Nangate45、SKY130 HD 分别以 `NAND2X0_RVT`�
 
 **仅供研究。** 两份 CPU 版图均通过典型工艺角下的 100 MHz 布线后时序复查。本次仅验证开启 RV32C 的 CPU（13 位 PC，关闭中断），未对整机、指令 SRAM 和数据 SRAM 阵列做物理实现。[Nangate45](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/81d3e8f335dfeac866a6e60726a3b3be13dd0e12/flow/platforms/nangate45/README.md) 是不可流片的研究库，本次未做版图与原理图一致性检查（LVS）或多工艺角签核。
 
+| RF 单列 · 66 × 66 µm | RF 展开 · 172 × 172 µm |
+|:---:|:---:|
+| [![CPU 金属层布线图，RF 仅保留接口](docs/asic_reports/asic_v6.1.8_ng45_route_rf_ports_preview.png)](docs/asic_reports/asic_v6.1.8_ng45_route_rf_ports.png) | [![CPU 金属层布线图，RF 展开为标准单元](docs/asic_reports/asic_v6.1.8_ng45_route_rf_cells_preview.png)](docs/asic_reports/asic_v6.1.8_ng45_route_rf_cells.png) |
+
+两图由各自的 GDS 版图生成，按等宽显示，物理比例不同。点击图片查看 2,000 × 2,000 像素原图。
+
 | CPU 指标 | RF 单列，仅保留读写接口 | RF 展开为标准单元 |
 |---|---:|---:|
 | 映射后、驱动修复前（GE） | 1,825 | 15,209 |
