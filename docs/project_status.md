@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 读地址限制为 8 级
+
+`exp/asic614-joint8` 从 `2ea8692c` 开展 [keep 与 D6 联合实验](asic_reports/asic_v6.1.4_joint8.md)。27 份新布线通过功能仿真和 SAT。单独折叠高半字时 RF25 超时 1.397 ns。推荐 c20，译码 170 → 169 LUT，读地址 9 → 8 级，CPU / 整机 440 / 670 LUT、277 / 422 CLS，RF25 裕量 +1.290 ns，整机 Fmax 18.684 MHz。跑分周期不变，三库 GE 见[实测表](asic_reports/asic_v6.1.4_joint8.csv)。未调物理布局、未上板、未合入正式分支。
+
 ## 2026-12-31 AsicNano V6.1.4 选择性 keep
 
 `exp/asic614-keep` 从 `7f3f7077` 开展[选择性 keep 实验](asic_reports/asic_v6.1.4_keep.md)。A～D 和 E 的 49 个候选逐组综合、布线和仿真。只加属性最低 181 LUT，E43 保护 102 个节点，CPU / 整机 454 / 686 LUT、281 / 430 CLS。另接 D6 后 A 为 174 LUT，E10 为 172 LUT 但读地址超时 1.198 ns。三套库共 24 次标准单元映射与布尔版 GE 一致。保留正式 D6 的 170 LUT，未做物理调优或上板。详见[实测表](asic_reports/asic_v6.1.4_keep.csv)。
