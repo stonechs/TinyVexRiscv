@@ -24,6 +24,7 @@ param(
     [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
     [switch]$CheckArithmeticOverflow,
     [switch]$DisableExplicitMuxLut,
+    [switch]$OssCad,
     [switch]$V4862,
     [switch]$V4861,
     [switch]$V4860,
@@ -104,6 +105,7 @@ $ErrorActionPreference = 'Stop'
 if ($args.Count) { throw 'Unknown build argument' }
 $versions = @($PSBoundParameters.Keys | Where-Object { ($_ -like 'V*') -and $PSBoundParameters[$_] })
 if ($versions.Count -gt 1) { throw 'Select one build version' }
+if ($OssCad -and $versions.Count -and !$V4862) { throw '-OssCad requires Area V4.8.62' }
 if ($DisableExplicitMuxLut -and $versions.Count -and !$V4858 -and !$V4859 -and !$V4860 -and !$V4861 -and !$V4862) {
     throw '-DisableExplicitMuxLut is supported by the Area builds -V4858, -V4859, -V4860, -V4861 and -V4862 only.'
 }
@@ -116,7 +118,7 @@ if ($V4817) {
     return
 }
 if (!$versions.Count -or $V4862) {
-    & "$PSScriptRoot/script/release_v4862/build.ps1" -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -OutputDirectory $OutputDirectory
+    & "$PSScriptRoot/script/release_v4862/build.ps1" -OssCad:$OssCad -GenerateOnly:$GenerateOnly -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut -OutputDirectory $OutputDirectory
     return
 }
 if ($V4861) {

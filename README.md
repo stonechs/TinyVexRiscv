@@ -101,6 +101,16 @@ python -B script/release_v4862/test.py
 
 可追加 `-GenerateOnly` 只生成 RTL。直接调用 `GenerateArea` 时，第 8 个参数 `useExplicitMuxLut` 默认为 `true`。关闭显式实例化后，综合器仍可自行推断专用选择器。本版未重测推断配置。可参考 [V4.8.58 实测对照](docs/v4_reports/official_v4858.md#专用选择器开关对照)
 
+### Yosys FPGA 综合
+
+在本分支源码根目录运行以下命令。沿用现有 Scala 环境，另需 Python 3 和 OSS CAD Suite。若 Yosys 不在 `PATH` 中，可将 `OSS_CAD_SUITE` 指向套件根目录。
+
+```powershell
+./build.ps1 -V4862 -OssCad
+```
+
+输出为 `build/v4862_soc_oss/` 下的 `synth.json`、`gate.v` 和 `yosys.log`。该入口只做综合。需要布局布线和位流时，去掉 `-OssCad` 使用 Gowin。感谢 [@tansiret](https://github.com/tansiret) 在 [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1) 中提出开源 FPGA 构建方案。详见[仿真命令与验证结果](docs/oss_fpga.md)。
+
 ## 源码与鸣谢
 
 [V4.8.62 完整源码](https://github.com/stonechs/TinyVexRiscv/tree/V4.8.62) · [CPU 与 SoC](src/area/scala) · [板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [构建与测试脚本](script/release_v4862)

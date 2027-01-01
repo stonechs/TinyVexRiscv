@@ -1,14 +1,17 @@
 param([switch]$GenerateOnly, [switch]$CheckBounds, [switch]$SkipLoaderAlignmentCheck,
       [switch]$DisableDataAddressDecode, [ValidateSet('RAM','GPIO','TIMER')][string]$FixedDataTarget='RAM',
       [switch]$CheckArithmeticOverflow, [string]$OutputDirectory='', [string]$Gowin=$env:GOWIN_SH,
-      [switch]$DisableExplicitMuxLut)
+      [switch]$DisableExplicitMuxLut, [switch]$OssCad)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
+if ($OssCad -and $GenerateOnly) { throw 'Choose either -OssCad or -GenerateOnly' }
 if (!$OutputDirectory) {
     $OutputDirectory = if ($DisableExplicitMuxLut) { 'build/v4862_inferred' } else { 'build/v4862_soc' }
+    if ($OssCad) { $OutputDirectory += '_oss' }
 }
 if ([IO.Path]::IsPathRooted($OutputDirectory)) { $out=$OutputDirectory }
 else { $out=Join-Path $root $OutputDirectory }
+if ($OssCad -and (Test-Path -LiteralPath $out)) { throw "Use a fresh OSS output directory: $out" }
 $source = "$root/src/firmware/murax"
 New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$root/src/board/tangnano4k/rtl","$root/src/board/tangnano4k/gw_jtag.v","$PSScriptRoot/MuraxV4.8.62.gprj","$PSScriptRoot/build_gowin.tcl" -Destination $out -Recurse -Force
@@ -29,6 +32,11 @@ if ($SkipLoaderAlignmentCheck) {
     [IO.File]::WriteAllText("$out/rtl/top.v", $top.Replace("parameter CHECK_ALIGNMENT = 1", "parameter CHECK_ALIGNMENT = 0"))
 }
 & "$PSScriptRoot/generate.ps1" -OutputDirectory $out -CheckBounds:$CheckBounds -SkipLoaderAlignmentCheck:$SkipLoaderAlignmentCheck -DisableDataAddressDecode:$DisableDataAddressDecode -FixedDataTarget $FixedDataTarget -CheckArithmeticOverflow:$CheckArithmeticOverflow -DisableExplicitMuxLut:$DisableExplicitMuxLut
+if ($OssCad) {
+    & python -B "$root/script/oss_fpga.py" $out
+    if ($LASTEXITCODE) { throw "Yosys FPGA synthesis failed: $out" }
+    return
+}
 if ($GenerateOnly) { Write-Output "V4.8.62 project ready in $out"; return }
 if (!$Gowin) {
     $version='Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'

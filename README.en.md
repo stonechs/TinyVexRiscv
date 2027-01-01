@@ -101,6 +101,16 @@ The default build instantiates both Gowin primitives in the CPU and SoC and writ
 
 Append `-GenerateOnly` for RTL only. The eighth argument to `GenerateArea`, `useExplicitMuxLut`, defaults to `true`. Synthesis may still infer dedicated multiplexers. The inferred V4.8.62 build has not been measured. See the [V4.8.58 comparison](docs/v4_reports/official_v4858.md#专用选择器开关对照)
 
+### Yosys FPGA synthesis
+
+Run the following command from this branch with the usual Scala toolchain, Python 3 and OSS CAD Suite. Set `OSS_CAD_SUITE` to the suite directory if Yosys is outside `PATH`.
+
+```powershell
+./build.ps1 -V4862 -OssCad
+```
+
+The build writes `synth.json`, `gate.v` and `yosys.log` to `build/v4862_soc_oss/`. It stops after synthesis. Omit `-OssCad` for Gowin place and route and bitstream generation. Thanks to [@tansiret](https://github.com/tansiret) for proposing the open-source FPGA flow in [PR #1](https://github.com/stonechs/TinyVexRiscv/pull/1). See the [simulation commands and results](docs/oss_fpga.md).
+
 ## Source and credits
 
 [V4.8.62 source](https://github.com/stonechs/TinyVexRiscv/tree/V4.8.62) · [CPU and SoC](src/area/scala) · [Board RTL and constraints](src/board/tangnano4k/rtl) · [JTAG loader](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [Build and test scripts](script/release_v4862)

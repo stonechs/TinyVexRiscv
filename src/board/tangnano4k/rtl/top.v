@@ -4,10 +4,12 @@
 module murax_tangnano4k_jtag #(parameter CHECK_BOUNDS = 0, parameter CHECK_ALIGNMENT = 1) (
     input wire clk27M,
     input wire reset_n,
+`ifndef OSS_CAD
     input wire tck_pad_i,
     input wire tms_pad_i,
     input wire tdi_pad_i,
     output wire tdo_pad_o,
+`endif
     output wire LED
 );
     // 27 MHz input, 27 MHz PLL output.
@@ -36,14 +38,21 @@ module murax_tangnano4k_jtag #(parameter CHECK_BOUNDS = 0, parameter CHECK_ALIGN
     wire [7:0] loader_status;
     reg [1:0] reset_sync = 2'b00;
     always @(posedge sys_clk or negedge reset_n) begin
-        if (!reset_n || !pll_lock) reset_sync <= 2'b00;
+        if (!reset_n) reset_sync <= 2'b00;
+        else if (!pll_lock) reset_sync <= 2'b00;
         else reset_sync <= {reset_sync[0], 1'b1};
     end
     wire sys_rst = !reset_sync[1];
 
     GW_JTAG tap (
+`ifdef OSS_CAD
+        // Dedicated TAP pads do not consume general-purpose IO buffers.
+        .tck_pad_i(), .tms_pad_i(), .tdi_pad_i(), .tdo_pad_o(),
+        .tck_o(tap_tck), .tdi_o(tap_tdi),
+`else
         .tck_pad_i(tck_pad_i), .tms_pad_i(tms_pad_i), .tdi_pad_i(tdi_pad_i),
         .tdo_pad_o(tdo_pad_o), .tck_o(tap_tck), .tdi_o(tap_tdi),
+`endif
         .test_logic_reset_o(), .run_test_idle_er1_o(), .run_test_idle_er2_o(),
         .shift_dr_capture_dr_o(tap_shift), .pause_dr_o(), .update_dr_o(tap_update),
         .enable_er1_o(tap_user1), .enable_er2_o(tap_user2),
