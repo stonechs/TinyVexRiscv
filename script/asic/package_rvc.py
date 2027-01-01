@@ -25,7 +25,7 @@ def checksums(files):
 
 def assets(build):
     work = build.with_name(build.name+'_work')
-    for log in ('audit/sat.log', 'audit/export.log'):
+    for log in ('audit/sinks.log', 'audit/export.log'):
         if 'no model found: SUCCESS' not in (build/log).read_text():
             raise ValueError(f'Unverified F2 build: {log}')
     with (build/'routed.csv').open() as f:
@@ -33,9 +33,10 @@ def assets(build):
     manifest = json.loads((build/'intermediate/manifest.json').read_text())
     if row['name'] != 'f2' or row['audit'] != 'pass' or int(row['pure']) != manifest['f2']['luts']:
         raise ValueError('F2 metrics do not match the verified network')
-    if (manifest['f2'].get('variant') != 'E' or int(row['pure']) != 143
+    if (manifest['f2'].get('variant') != 'S36' or int(row['pure']) != 141
+            or int(row['phase_luts']) != 159 or manifest['f2'].get('expanded') != 159
             or manifest['f2'].get('compressed_encodings') != 28460):
-        raise ValueError('Expected the verified F2-E network and encoding profile')
+        raise ValueError('Expected the verified S36 network and encoding profile')
     if max(sum(manifest['f2']['ports'], [])) > 8 or manifest['f2']['asic'] != 'c2-ge':
         raise ValueError('F2 RF depth or ASIC profile mismatch')
     common = {name:(build/name).read_bytes() for name in ['F2.v','gw_jtag.v','routed.csv',*LICENSES]}
@@ -56,6 +57,8 @@ def assets(build):
     sources['C4/MuraxJtag.v'] = (work/'c4.v').read_bytes()
     for src in build.glob('MuraxJtag.v*.bin'):
         sources['C4/'+src.name] = src.read_bytes()
+    for name in ('e.v', 'e_decoder.v'):
+        sources['stages/'+name] = (work/'opt/runs'/name).read_bytes()
     for key in manifest:
         for suffix in ('.v', '_decoder.v'):
             if key=='f2' and suffix=='_decoder.v':
@@ -65,10 +68,10 @@ def assets(build):
     intro = f"""# {PREFIX}
 
 PC13, RV32IC + Zmmul, interrupts off. Gowin GW1NSR-LV4CQN48PC6/I5.
-F2-E checks 28,460 normal compressed encodings. C.NOP (0x0001) is retained.
+S36 checks 28,460 normal compressed encodings. C.NOP (0x0001) is retained.
 Relative to V6.1.6, the proof excludes 362 HINTs, 0x0000 and C.EBREAK.
-63 C.LUI x0 HINTs, 0x0000 and C.EBREAK can differ at internal observation
-points. Avoid relying on those encodings. DIV remains unsupported.
+The E reference has known internal differences on 65 excluded encodings.
+Avoid relying on excluded encodings. DIV remains unsupported.
 Timing was checked at 23.75 MHz with a 20 ns RF address budget.
 The SAT feedback proof covers the new setup exceptions through selected pins.
 It assumes the separate next-fetch setup exception used in the phase study.
@@ -89,8 +92,9 @@ Compile one design at a time. Several files intentionally define the same module
   Use top MuraxJtag in each directory with its included RF image and Gowin primitives.
 * f2_decoder.v is the standalone combinational module decoder(banks,half,y).
   boundary.json lists y in ascending order and the corresponding consumers.
-  manifest.json records the shared drivers. banks holds the two RAM halfwords.
-* stages/ contains the decoder and unflattened instance-name views of each step.
+  manifest.json records the RF depths. banks holds the two RAM halfwords.
+* stages/e.v and stages/e_decoder.v are the verified E reference.
+* stages/f2.v is S36 before flattening instance names.
   These are alternative snapshots. Do not add them all to a single project.
 * F2.v and gw_jtag.v match the companion FPGA package byte for byte.
   Only these two Verilog files belong in the final Gowin project.

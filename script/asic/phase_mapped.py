@@ -11,9 +11,9 @@ from rvc_dc_proof import yosys
 from phase_table import EVENT
 
 
-def observe(base,out,full=False,width=73,*,rf_effects=False):
+def observe(base,out,full=False,width=73,*,rf_effects=False,custom_cone=None):
     out.mkdir(parents=True,exist_ok=False)
-    v,pc,g,users=cone(base)
+    v,pc,g,users=custom_cone or cone(base)
     keys=sorted(users)
     assert len(keys)==width and (full or width==73)
     wires=[]
@@ -96,7 +96,8 @@ def observe(base,out,full=False,width=73,*,rf_effects=False):
         next_bits = [f"({pair(state[q]['CE'])[0]} ? {pair(state[q]['D'])[0]} : phase[{i}])"
                      for i,q in enumerate(v.q)]
         wires.append('wire [5:0] phase_next = {' + ','.join(reversed(next_bits)) + '};')
-        obs['read'] = []
+        if custom_cone is None:
+            obs['read'] = []
     for key,terms in obs.items():
         wires.append('wire '+key+'_diff = '+(' || '.join(terms) or "1'b0")+';')
     top=f"""module check(input [{len(leaves)}:0] other, input [{width-1}:0] flips,input [31:0] banks,

@@ -64,6 +64,10 @@ def emit(m, net, dest):
 def prove_export(m, net, folder, decoder):
     shared = aliases(m, net)
     outputs = [shared.get(w, w) for w in m.o]
+    prove_outputs(outputs, folder, decoder)
+
+
+def prove_outputs(outputs, folder, decoder):
     routed, _ = logic(folder, 'routed', outputs)
     top = f"""
 module compare(input [31:0] banks,input half,output fail);

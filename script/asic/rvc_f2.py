@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 import shutil
 
-from auto_d import HEADER, prove_export, validate_d2
+from auto_d import HEADER, prove_export, prove_outputs, validate_d2
+from phase_stats import stats
+from rvc_dc_route import cone
+from word_proof import logic
 from bdd_lut import BankCut, emit
 from dc8_domain import domain, PROFILE
 from joint8 import physical
@@ -66,13 +69,22 @@ def build(work, dest, gowin):
     assert max(rf) <= 8
     stages = work/'opt/runs'
     stages.mkdir(parents=True)
-    emit(m, net, stages/'f2_decoder.v')
-    mapped(m, net, stages/'f2.v')
-    # Recreate the reference placement from this build. No saved experiment
-    # directory or prior version is needed to generate or verify exceptions.
+    # Prove the original E boundary before crossing it. S36 also edits
+    # downstream LUTs, so its second proof compares observable CPU sinks.
+    emit(m, net, stages/'e_decoder.v')
+    mapped(m, net, stages/'e.v')
+    base = work/'e_guide'
+    run(ref, base, stages/'e.v', gowin=gowin, design='F2.v')
+    audit(base, ref)
+    prove_export(m, net, base/'audit', stages/'e_decoder.v')
+    verify(m, base/'audit', net, model, strict=False)
+    from rvc_s36 import apply_s36, verify_s36
+    apply_s36(base/'audit', stages/'f2.v', work/'s36_proof')
     guide = work/'f2_guide'
     run(ref, guide, stages/'f2.v', gowin=gowin, design='F2.v')
     audit(guide, ref)
+    decoder, outputs = logic(guide/'audit', 'decoder')
+    (stages/'f2_decoder.v').write_text(decoder)
     phase.run(guide, dest, 23.75, True, gowin, True, 'feedback', route=2)
 
     def timing():
@@ -81,10 +93,11 @@ def build(work, dest, gowin):
     view = dest/'audit'
     ports = physical(view)
     assert sorted(sum(ports, [])) == sorted(rf)
-    prove_export(m, net, view, stages/'f2_decoder.v')
-    row = verify(m, view, net, model, strict=False, timing=timing)
+    verify_s36(base/'audit', view)
+    prove_outputs(outputs, view, stages/'f2_decoder.v')
+    row = stats(view, timing=timing)
     row[0] = 'f2'
-    assert row[1] == 143 and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
+    assert row[1:5] == [141, 55, 159, 67] and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
     with (dest/'routed.csv').open('w', newline='') as f:
         csv.writer(f).writerows([HEADER, row])
     inter = dest/'intermediate'
@@ -94,10 +107,13 @@ def build(work, dest, gowin):
             shutil.copy2(path, target/path.name)
     shutil.copy2(stages/'f2_decoder.v', inter)
     shutil.copy2(view/'cls.csv', dest)
-    boundary = dict(inputs=m.keys, outputs=m.o, consumers=m.u, rf=m.rf)
-    manifest = dict(f2=dict(luts=row[1], aliases=shared, ports=ports, d2=seed['d2'],
+    _, _, _, consumers = cone(view)
+    rf_outputs = [i for i, w in enumerate(outputs) if any('/ADB' in p for p in consumers[w])]
+    assert len(rf_outputs) == 10
+    boundary = dict(inputs=m.keys, outputs=outputs, consumers=consumers, rf=rf_outputs)
+    manifest = dict(f2=dict(luts=row[1], expanded=row[3], ports=ports, d2=seed['d2'],
                             profile='PC13 RVC Zmmul, IRQ off, E normal encodings only',
-                            variant='E', compressed_encodings=28460,
+                            variant='S36', compressed_encodings=28460,
                             excluded_from_f2=['362 HINTs', '0x0000', 'C.EBREAK'],
                             asic='c2-ge', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
     (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))

@@ -101,7 +101,7 @@ def joint_care(m,net,u,w,inv):
         return fail[0],b.lut(14,tuple(fail))
 
 
-def coalesce(m,net):
+def coalesce(m,net,*,focus=None):
     b=m.b
     score=rank(m,net)
     v,d,y=m.evaluate(net)
@@ -114,6 +114,8 @@ def coalesce(m,net):
     outputs=set(m.outputs)
     pairs=[]
     for u,w in combinations(care,2):
+        if focus is not None and u not in focus and w not in focus:
+            continue
         if w in outputs and u not in outputs:
             u,w=w,u
         for inv in range(1+int(w not in outputs)):

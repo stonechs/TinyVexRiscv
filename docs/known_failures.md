@@ -1,5 +1,9 @@
 # 已知问题
 
+## 2027-01-01 V6.1.7 扩展译码初版 C 的额外写回（实验已修复）
+
+扩大优化边界至 RF 写使能后，仅在 MEM 检查写回会漏掉 EX 中的错误写入。`routed_iram_tb.v` 在 845 ns 报告 `bad x28 00000018 at 0`。使用加强后的检查运行 `python -B script/asic/phase617_check.py C_rejected`，旧候选在 phase=4、rsp=1 出现反例。最终版按正负沿检查包括禁写时段在内的使能，恢复原写使能逻辑，SAT、IRAM、RVC、跑分回归通过。C、D、E 仍有独立的 RF 延迟违例，见[实验报告](asic_reports/asic_v6.1.7_phase.md)。
+
 ## 2026-12-31 V6.1.4 开源 FPGA 时序
 
 PC13 无中断版运行 `./script/asic/build.ps1 -OssCad -OssRoute`，以及追加 `-CompressedEnable` 的配置，均未通过 27 MHz。nextpnr 报告系统时钟仅部分走专用资源，两组各列出 10 条保持违例。保留完整检查和非零退出状态。不要用诊断位流上板。仅输出 Yosys FPGA 网表可省略 `-OssRoute`。见[实测与日志位置](asic_reports/asic_v6.1.4.md)。

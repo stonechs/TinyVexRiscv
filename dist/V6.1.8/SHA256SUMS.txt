@@ -1,0 +1,2 @@
+8350612916a0d69aadc3b3acb7cec91b9517af9063bbc8db72d72d6a2578dcf6  AsicNano-V6.1.8-RVC-F2-Gowin.zip
+96f2d9899a7ecbe9c610cef16fbb6f756ba63dc0e15150aa5e63816631e33b4e  AsicNano-V6.1.8-RVC-F2-Verilog.zip
