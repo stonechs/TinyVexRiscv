@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1110" height="402" viewBox="0 0 1110 402" role="img" aria-labelledby="title desc">
   <title id="title">独立 CPU 资源与每 MHz 跑分</title>
-  <desc id="desc">七组 CPU 独立综合结果。SKY130 HD 等效门数不含寄存器堆。资源最低值和跑分最高值均用红色粗体表示，包括并列最优值。</desc>
+  <desc id="desc">七组 CPU 独立综合结果。AsicNano V6.1.8 关闭压缩指令时使用 331 LUT，开启压缩指令（C2）时使用 528 LUT。SKY130 HD 等效门数不含寄存器堆。资源最低值和跑分最高值均用红色粗体表示，包括并列最优值。</desc>
   <style>
     text { font-family: "Segoe UI", Arial, "Microsoft YaHei", sans-serif; text-anchor: middle; font-size: 19px; font-variant-numeric: tabular-nums; }
     .panel { fill: #fff; stroke: #cbd5df; }
@@ -34,7 +34,7 @@
     <text class="sub" x="875" y="51">CoreMark</text>
     <text class="sub" x="1030" y="51">DMIPS</text>
     <g transform="translate(0 96)">
-      <text class="name" text-anchor="start" x="16" y="0">AsicNano RVI V6.0.41</text>
+      <text class="name" text-anchor="start" x="16" y="0">AsicNano RVI V6.1.8</text>
       <text x="463" y="0" class="best" fill="#c71931" font-weight="700">1,715</text>
       <text x="594" y="0">331</text>
       <text x="674" y="0" class="best" fill="#c71931" font-weight="700">49</text>

@@ -10,11 +10,11 @@
 
 ### CPU resources and performance
 
-![Standalone synthesis of seven CPU configurations. AsicNano RVI uses 1,715 SKY130 HD GE and 331 LUTs. AsicNano RVC (C2) uses 2,077 GE and 528 LUTs. Both score 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+![Standalone synthesis of seven CPU configurations. AsicNano V6.1.8 RVI uses 1,715 SKY130 HD GE and 331 LUTs. AsicNano V6.1.8 RVC (C2) uses 2,077 GE and 528 LUTs. Both score 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
 
-**Standalone synthesis** uses the same flow and generic bus interfaces for all seven CPU configurations. AsicNano RVC uses C2 for both FPGA and ASIC. Gate counts exclude the register file. Red marks the best value for each metric, including ties.
+**Standalone synthesis** uses generic bus interfaces for all seven CPU configurations. Both AsicNano rows use V6.1.8 with a 13-bit PC and interrupts disabled. Enabling compression (C2) adds **197 LUTs and 1 FF** in Gowin synthesis. The ALU count stays at 32. Gate counts exclude the register file. Red marks the best value for each metric, including ties.
 
-Scores come from short RTL simulations. AsicNano ran in its SoC testbench with hardware multiplication. Micro, SERV and QERV used software multiplication. [Full comparison and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
+The chart uses the same ASIC mapping flow for all seven configurations. With AsicNano-specific area optimization, the V6.1.8 standalone cores use **1,654 GE (RVI)** and **1,943 GE (RVC)** on SKY130 HD. Scores come from earlier short RTL simulations. AsicNano ran in its SoC testbench with hardware multiplication. Micro, SERV and QERV used software multiplication. [Full comparison and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
 
 [Intermediate Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.8.md)
 

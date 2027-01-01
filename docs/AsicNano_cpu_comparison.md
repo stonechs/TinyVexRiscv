@@ -11,7 +11,7 @@
 
 | CPU 配置与版本 | ASIC · SKY130 HD（GE） | FPGA · LUT/FF/ALU | 跑分 · CoreMark/MHz / DMIPS/MHz |
 |---|---:|---:|---:|
-| **AsicNano RVI V6.0.41** | **1,715** | 331/**49**/32 | **1.427352** / 0.770937 |
+| **AsicNano RVI V6.1.8** | **1,715** | 331/**49**/32 | **1.427352** / 0.770937 |
 | **AsicNano RVC（C2） V6.1.8** | 2,077 | 528/50/32 | **1.427352** / 0.770937 |
 | VexRiscv Micro（RV32I） 2.1.0 · baf7dc82 | 5,733 | 701/373/115 | 0.616570 / **0.816351** |
 | SERV（RV32I） 1.4.0 | 1,839 | **208**/164/**0** | 0.026386 / 0.027522 |
@@ -38,8 +38,8 @@ ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**As
 
 | CPU | 来源与取值 | 运算及存储特征 |
 |---|---|---|
-| AsicNano RVI | [V6.0.41 默认配置](asic_reports/asic_v6.0.41.md)，沿用 [V6.0.40](asic_reports/asic_v6.0.40.md) 无中断 RTL，本轮复测 | RV32I + Zmmul，PC13，普通指令两周期，乘法与移位共用数据通路 |
-| AsicNano RVC | [V6.1.8](asic_reports/asic_v6.1.8.md)，无中断，独立综合取 C2，跑分引用同版本 C2 验证记录 | RV32IC + Zmmul，PC13，正式 Gowin 采用 S36，正式 ASIC 采用 C2-GE |
+| AsicNano RVI | [V6.1.8](asic_reports/asic_v6.1.8.md)，关闭压缩指令和中断，独立 FPGA 和 ASIC 综合复测，跑分沿用 [V6.0.41 默认配置](asic_reports/asic_v6.0.41.md) 的测量结果 | RV32I + Zmmul，PC13，普通指令两周期，乘法与移位共用数据通路 |
+| AsicNano RVC | [V6.1.8](asic_reports/asic_v6.1.8.md)，开启压缩指令，关闭中断，独立综合采用 C2，跑分引用同版本 C2 验证记录 | RV32IC + Zmmul，PC13，正式 Gowin 采用 S36，正式 ASIC 采用 C2-GE |
 | VexRiscv Micro（RV32I） | [上游 GenMicroNoCsr](https://github.com/SpinalHDL/VexRiscv/blob/baf7dc82f855eddaf5b0a20a6802c526f127e38a/src/main/scala/vexriscv/demo/GenMicroNoCsr.scala)，本地 upstream 为 `baf7dc82`，SpinalHDL 1.13.0 | RV32I，无独立 MEM/WB 级，无旁路、CSR、硬件乘法及压缩扩展，顺序移位。为匹配固件仅将复位入口从 0x80000000 改到 0 |
 | SERV（RV32I / RV32IC） | [SERV 1.4.0](https://github.com/olofk/serv/blob/1.4.0/serv.core)，本地标签指向 `7d9cde4e` | 每拍处理 1 位，W=1，RF_WIDTH=2 |
 | QERV（RV32I / RV32IC） | 同一版本的 4 位模式 | 每拍处理 4 位，W=4，RF_WIDTH=8 |
@@ -89,6 +89,19 @@ SERV 和 QERV 均使用 [`serv_rf_top`](https://github.com/olofk/serv/blob/1.4.0
 
 以 SAED32 为例，AsicNano RVI 的逻辑 GE 比 Micro 少 66.0%，比 QERV RVI 少 16.9%，比 SERV RVI 多 4.6%。展开 RF 后，比 Micro 少 23.0%，比 QERV RVI 多 11.0%，比 SERV RVI 多 9.5%。只看压缩配置时，AsicNano C2 的逻辑 GE 在三种库中均最少，展开 RF 后则都高于 SERV 和 QERV。
 
+#### V6.1.8 独立 CPU 面积优化对照
+
+2027-01-01 复测，PC13、无中断。每格为 **RF 单列 / RF 展开**，单位为 GE。七核对比图统一采用通用映射。下表在相同的 `qcore` 接口、RTL 和工艺库下，单独测量 AsicNano 专用映射的收益。
+
+| 工艺库 | 配置 | 通用映射 | 开启面积优化 | RF 单列降幅 |
+|---|---|---:|---:|---:|
+| SKY130 HD | RVI | 1,715 / 15,613 | 1,654 / 15,430 | 3.5% |
+| SKY130 HD | RVC（C2） | 2,077 / 16,097 | 1,943 / 15,891 | 6.5% |
+| Nangate45 | RVI | 1,743 / 15,397 | 1,578 / 15,181 | 9.5% |
+| Nangate45 | RVC（C2） | 2,043 / 15,492 | 1,870 / 15,262 | 8.5% |
+
+通用映射使用 Yosys 默认 ABC 流程。开启优化时，两种模式都复用项目的 [C2-GE 映射策略](../script/asic/nangate45.py)，将 32 位加减器绑定到库内全加器，SKY130 HD 使用 `k5_area_full`，Nangate45 使用 `k4_depth_full`。RVI 仍关闭压缩指令。全加器通过单比特 SAT 验证，两种 RF 配置均通过 ABC 组合等价检查。数据取自标准单元映射后，未做驱动修复或布局布线。降幅按未取整面积计算。
+
 ### 3.2 独立 CPU 资源与同频跑分
 
 Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。七组都运行独立 CPU 的 `run syn`，读取 `cpu_syn_rsc.xml` 中 `cpu` 子层次的递归合计。
@@ -104,6 +117,10 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。七组都运行独立 CPU �
 | QERV（RV32IC） | 562/211/16 | 1 | 2,537 | 0.085071 | 0.083772 |
 
 七组配置均未使用 DSP Core。SAED32 GE 采用第 3.1 节的 RF 单列口径，跑分来自第 2 节的 RTL 仿真。
+
+**V6.1.8 独立 CPU 复测（2027-01-01）。** 从同一份 Scala 源码生成 PC13、无中断的两组 RTL，使用相同的 `qcore` 顶层。关闭压缩指令时，顶层共 363 LUT，CPU 占 331 LUT。开启压缩指令（C2）时，顶层共 560 LUT，CPU 占 528 LUT。开启压缩指令增加 **197 LUT、1 FF**，两组均使用 32 ALU、2 BSRAM。正式 SoC 的 S36 优化见第 4 节。
+
+与原独立综合输入逐项核对后，RVI 的 `VexRiscv` 模块仅有一个自动生成的信号改名（`when_FazyFetch_l166` → `when_FazyFetch_l178`），RVC 的 Verilog 逐字节相同。两组寄存器堆初始化文件也分别相同，表中跑分沿用原测试记录。
 
 AsicNano 的读数据通路使用 Gowin 专用 MUX。直接把数据接到独立顶层输入会触发 CK3001。全部独立测试顶层均用 32 个恒等 LUT1 驱动读数据，表中只取 CPU 子层次，已排除这 32 个顶层 LUT。SERV 和 QERV 的 `serv_rf_ram_if.v` 第 100 行分别有截断至 5 位、3 位的告警，保留标签原始 RTL。SERV 的 ALU 栏为 0 表示未使用 Gowin 专用算术单元。结果为综合统计，未针对独立顶层做布局布线或频率签核，因此不列独立核 CLS、专用 MUX 数和 Fmax。
 
@@ -195,7 +212,16 @@ Arm 数据手册的 PPA 章节把最小配置与性能数字分开列出。M0 �
 
 ## 6. 核验与复测
 
-本轮使用本地独立目录 `D:\2026work\Vex\experiments\compare618`。下列命令在该目录执行，依赖已生成的 Micro RTL、本地 SERV 1.4.0 源码、AsicNano 正式构建和本机工具链。辅助脚本与日志保留在实验目录，本文未将其安装到正式构建流程。
+V6.1.8 独立 FPGA 复测在项目根目录运行以下命令。两组分别将生成的 `raw/MuraxJtag.v` 和寄存器堆初始化文件放入对应的 `syn/`，复用下述实验目录中 `buf/<模式>/` 的 `top.v`、`cpu.gprj`、`cpu.tcl`，在 `syn/` 运行 `gw_sh.exe cpu.tcl`。报告位于 `build/standalone618/<模式>/syn/impl/gwsynthesis/cpu_syn_rsc.xml`。
+
+```powershell
+./script/fpga/extract_decode.ps1 -GenerateOnly -Uncompressed -OutputDirectory build/standalone618/rvi
+./script/fpga/extract_decode.ps1 -GenerateOnly -OutputDirectory build/standalone618/rvc
+```
+
+独立 ASIC 复测使用同一份 `raw/` 输入和原实验 `cell/<工艺>/<模式>/` 的 `top.v`、`map.ys`。优化组在执行 `yosys -Q -s map.ys` 前使用 `nangate45.recipe(tech, "c2-ge", "default")` 选择脚本并调用 `ge_map.configure(..., fa=True)`。本地测量结果保存在 `build/standalone618/area/<工艺>/<模式>/{base,ge}/result.json`。
+
+原对比测试使用本地独立目录 `D:\2026work\Vex\experiments\compare618`。下列命令在该目录执行，依赖已生成的 Micro RTL、本地 SERV 1.4.0 源码、AsicNano 正式构建和本机工具链。辅助脚本与日志保留在实验目录，本文未将其安装到正式构建流程。
 
 ```powershell
 ./official.ps1 -CoreMarkO3

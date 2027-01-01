@@ -10,11 +10,11 @@
 
 ### CPU 资源与性能对比
 
-![七组 CPU 独立综合对比。AsicNano RVI 使用 1,715 SKY130 HD GE、331 LUT，AsicNano RVC（C2）使用 2,077 GE、528 LUT。两者均为 1.427352 CoreMark/MHz。](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+![七组 CPU 独立综合对比。AsicNano V6.1.8 RVI 使用 1,715 SKY130 HD GE、331 LUT，AsicNano V6.1.8 RVC（C2）使用 2,077 GE、528 LUT。两者均为 1.427352 CoreMark/MHz。](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
 
-横向对比统一采用 **独立 CPU 综合（Standalone）**。七组配置使用相同的综合流程和通用总线接口，AsicNano RVC 的 FPGA 和 ASIC 均使用 C2。等效门数不含寄存器堆。红色标出各项最优值，含并列。
+横向对比统一采用 **独立 CPU 综合（Standalone）**。七组配置均使用通用总线接口。两组 AsicNano 均用 V6.1.8，PC 为 13 位，关闭中断。Gowin 综合实测，开启压缩指令（C2）增加 **197 LUT 和 1 FF**，ALU 仍为 32 个。等效门数不含寄存器堆。红色标出各项最优值，含并列。
 
-跑分来自 RTL 仿真短测。AsicNano 在 SoC 测试台中运行，支持硬件乘法。Micro、SERV 和 QERV 使用软件乘法。[完整对比与测试方法](docs/AsicNano_cpu_comparison.md)
+图中 ASIC 数据采用通用映射。单独开启 AsicNano 面积优化后，V6.1.8 独立 CPU 在 SKY130 HD 上降至 **1,654 GE（RVI）** 和 **1,943 GE（RVC）**。跑分沿用已有 RTL 仿真短测结果。AsicNano 在 SoC 测试台中运行，支持硬件乘法。Micro、SERV 和 QERV 使用软件乘法。[完整对比与测试方法](docs/AsicNano_cpu_comparison.md)
 
 [中间 Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [验证报告](docs/asic_reports/asic_v6.1.8.md)
 
