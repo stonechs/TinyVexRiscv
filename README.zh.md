@@ -101,25 +101,25 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，每个设计占一个�
 
 | 版本 | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax（MHz） |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
-| [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
-| [V6.0.25](docs/asic_reports/asic_v6.0.25.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
-| [V6.0.26](docs/asic_reports/asic_v6.0.26.md) | 199 | 275 | 55 | 32 | 106 | 413 | 25.286 |
-| [V6.0.27](docs/asic_reports/asic_v6.0.27.md) | 197 | 276 | 55 | 32 | 106 | 414 | 25.987 |
-| [V6.0.28](docs/asic_reports/asic_v6.0.28.md) | 195 | 277 | 52 | 32 | 106 | 415 | 25.028 |
-| [V6.0.29](docs/asic_reports/asic_v6.0.29.md) | 189 | 281 | 52 | 32 | 98 | 411 | 25.451 |
-| [V6.0.30](docs/asic_reports/asic_v6.0.30.md) | 188 | 281 | 52 | 32 | 98 | 411 | 25.458 |
-| [V6.0.31](docs/asic_reports/asic_v6.0.31.md) | 201 | 292 | 52 | 32 | 98 | 422 | 19.391 |
-| [V6.0.32](docs/asic_reports/asic_v6.0.32.md) | 196 | 294 | 52 | 32 | 98 | 424 | 27.440 |
-| [V6.0.33](docs/asic_reports/asic_v6.0.33.md) | 188 | 294 | 52 | 32 | 98 | 424 | 26.354 |
-| [V6.0.34](docs/asic_reports/asic_v6.0.34.md) | 181 | 294 | 52 | 32 | 98 | 424 | 27.635 |
-| [V6.0.35](docs/asic_reports/asic_v6.0.35.md) | 200 | 298 | 50 | 32 | 98 | 428 | 25.012 |
-| [V6.0.36](docs/asic_reports/asic_v6.0.36.md) | 204 | 308 | 50 | 32 | 98 | 438 | 25.507 |
-| [V6.0.37](docs/asic_reports/asic_v6.0.37.md) | 204 | 303 | 49 | 32 | 98 | 433 | 25.747 |
-| [V6.0.38](docs/asic_reports/asic_v6.0.38.md) | 186 | 303 | 49 | 32 | 98 | 433 | 25.917 |
-| [V6.0.39](docs/asic_reports/asic_v6.0.39.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.038 |
-| [V6.0.40](docs/asic_reports/asic_v6.0.40.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | **[V6.0.41](docs/asic_reports/asic_v6.0.41.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.382** |
+| [V6.0.40](docs/asic_reports/asic_v6.0.40.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
+| [V6.0.39](docs/asic_reports/asic_v6.0.39.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.038 |
+| [V6.0.38](docs/asic_reports/asic_v6.0.38.md) | 186 | 303 | 49 | 32 | 98 | 433 | 25.917 |
+| [V6.0.37](docs/asic_reports/asic_v6.0.37.md) | 204 | 303 | 49 | 32 | 98 | 433 | 25.747 |
+| [V6.0.36](docs/asic_reports/asic_v6.0.36.md) | 204 | 308 | 50 | 32 | 98 | 438 | 25.507 |
+| [V6.0.35](docs/asic_reports/asic_v6.0.35.md) | 200 | 298 | 50 | 32 | 98 | 428 | 25.012 |
+| [V6.0.34](docs/asic_reports/asic_v6.0.34.md) | 181 | 294 | 52 | 32 | 98 | 424 | 27.635 |
+| [V6.0.33](docs/asic_reports/asic_v6.0.33.md) | 188 | 294 | 52 | 32 | 98 | 424 | 26.354 |
+| [V6.0.32](docs/asic_reports/asic_v6.0.32.md) | 196 | 294 | 52 | 32 | 98 | 424 | 27.440 |
+| [V6.0.31](docs/asic_reports/asic_v6.0.31.md) | 201 | 292 | 52 | 32 | 98 | 422 | 19.391 |
+| [V6.0.30](docs/asic_reports/asic_v6.0.30.md) | 188 | 281 | 52 | 32 | 98 | 411 | 25.458 |
+| [V6.0.29](docs/asic_reports/asic_v6.0.29.md) | 189 | 281 | 52 | 32 | 98 | 411 | 25.451 |
+| [V6.0.28](docs/asic_reports/asic_v6.0.28.md) | 195 | 277 | 52 | 32 | 106 | 415 | 25.028 |
+| [V6.0.27](docs/asic_reports/asic_v6.0.27.md) | 197 | 276 | 55 | 32 | 106 | 414 | 25.987 |
+| [V6.0.26](docs/asic_reports/asic_v6.0.26.md) | 199 | 275 | 55 | 32 | 106 | 413 | 25.286 |
+| [V6.0.25](docs/asic_reports/asic_v6.0.25.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.24](docs/asic_reports/asic_v6.0.24.md) | 211 | 270 | 55 | 32 | 137 | 439 | 25.028 |
+| [V6.0.23](docs/asic_reports/asic_v6.0.23.md) | 264 | 252 | 66 | 32 | 239 | 523 | 27.300 |
 
 V6.0.23 采用 27 MHz 约束，其 CLS 和 MUX 来自 [V6.0.24 报告](docs/asic_reports/asic_v6.0.24.md)的基线审计。V6.0.24 至 V6.0.38 采用 [25 MHz 分阶段约束](script/asic/iram_yrx_25.sdc)。V6.0.39 至 V6.0.41 的默认构建使用[网表生成的约束](script/asic/state6_timing.py)，按 25.62 MHz 验收。
 
