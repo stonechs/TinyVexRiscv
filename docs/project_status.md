@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-31 AsicNano V6.1.4 选择性 keep
+
+`exp/asic614-keep` 从 `7f3f7077` 开展[选择性 keep 实验](asic_reports/asic_v6.1.4_keep.md)。A～D 和 E 的 49 个候选逐组综合、布线和仿真。只加属性最低 181 LUT，E43 保护 102 个节点，CPU / 整机 454 / 686 LUT、281 / 430 CLS。另接 D6 后 A 为 174 LUT，E10 为 172 LUT 但读地址超时 1.198 ns。三套库共 24 次标准单元映射与布尔版 GE 一致。保留正式 D6 的 170 LUT，未做物理调优或上板。详见[实测表](asic_reports/asic_v6.1.4_keep.csv)。
+
 ## 2026-12-31 AsicNano V6.1.4 字段 LUT 布尔表达式还原
 
 `exp/asic614-c4bool` 基于 `bf3d9449`。将 D2 保留的 116 个 C4 原语逐节点改为普通布尔表达式。完整译码 218 LUT，CPU / 整机 482 / 720 LUT、308 / 449 CLS，整机 16.403 MHz。六组独立布线和固件仿真、18 次标准单元映射、SAT 与局部真值表遍历见[实验报告](asic_reports/asic_v6.1.4_c4_boolean.md)。保留正式 D6，未做物理调优或上板。

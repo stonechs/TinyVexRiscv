@@ -15,7 +15,7 @@ from word_net import Diagram
 from c4_boolean import FIELDS, line
 
 
-def matches(design, ref, nodes):
+def matches(design, ref, nodes, *, missing=None):
     # Logical word coordinates. Allow either polarity but require the same
     # routed driver and polarity under both physical bank orders.
     b = Diagram()
@@ -48,8 +48,12 @@ def matches(design, ref, nodes):
     mapped = {value(q, 0) for q in g if value(q, 0) == value(q, 1)}
     boundary = set(re.findall(r'c4_\w+', ' '.join(line(ref, k) for k in FIELDS)))
     assert len(boundary) == 37 and boundary <= nodes.keys()
+    unmatched = {q for q in nodes if field(q) not in mapped and b.lut(1, (field(q),)) not in mapped}
+    if missing is not None:
+        missing.update(unmatched - boundary)
+
     def hits(group):
-        return sum(field(q) in mapped or b.lut(1, (field(q),)) in mapped for q in group)
+        return len(group - unmatched)
     return dict(cpu_decode=sum(n.startswith(CPU) for n in g.values()),
                 field_hits=hits(boundary), internal_hits=hits(nodes.keys()-boundary))
 
