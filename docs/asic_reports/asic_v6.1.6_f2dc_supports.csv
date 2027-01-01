@@ -1,0 +1,172 @@
+port,name,domain,before,minimum,solutions,inputs
+o0,murax/c4_o2,all,15,14,1,0 1 2 3 4 5 6 7 9 10 11 13 14 15
+o0,murax/c4_o2,short,15,13,2,0 2 3 4 5 6 7 9 10 11 13 14 15 / 1 2 3 4 5 6 7 9 10 11 13 14 15
+o0,murax/c4_o2,native,15,1,1,2
+o1,murax/execute_FazyShift_state_5_9,all,6,5,1,0 1 4 6 14
+o1,murax/execute_FazyShift_state_5_9,short,6,2,1,0 14
+o1,murax/execute_FazyShift_state_5_9,native,6,2,1,4 6
+o2,murax/system_cpu/c4_o1,all,10,0,1,-
+o2,murax/system_cpu/c4_o1,short,10,0,1,-
+o2,murax/system_cpu/c4_o1,native,10,0,1,-
+o3,murax/system_cpu/c4_o10,all,17,16,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15 18
+o3,murax/system_cpu/c4_o10,short,17,15,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15
+o3,murax/system_cpu/c4_o10,native,17,1,1,18
+o4,murax/system_cpu/c4_o11,all,17,16,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15 19
+o4,murax/system_cpu/c4_o11,short,17,15,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15
+o4,murax/system_cpu/c4_o11,native,17,1,1,19
+o5,murax/system_cpu/c4_o12,all,13,5,1,0 1 2 14 20
+o5,murax/system_cpu/c4_o12,short,13,3,1,0 2 14
+o5,murax/system_cpu/c4_o12,native,13,1,1,20
+o6,murax/system_cpu/c4_o13,all,13,5,1,0 1 3 14 21
+o6,murax/system_cpu/c4_o13,short,13,3,1,0 3 14
+o6,murax/system_cpu/c4_o13,native,13,1,1,21
+o7,murax/system_cpu/c4_o14,all,14,5,1,0 1 4 14 22
+o7,murax/system_cpu/c4_o14,short,14,3,1,0 4 14
+o7,murax/system_cpu/c4_o14,native,14,1,1,22
+o8,murax/system_cpu/c4_o15,all,13,6,1,0 1 5 11 14 23
+o8,murax/system_cpu/c4_o15,short,13,5,1,0 1 5 11 14
+o8,murax/system_cpu/c4_o15,native,13,1,1,23
+o9,murax/system_cpu/c4_o16,all,13,6,1,0 1 6 11 14 24
+o9,murax/system_cpu/c4_o16,short,13,4,1,1 6 11 14
+o9,murax/system_cpu/c4_o16,native,13,1,1,24
+o10,murax/system_cpu/c4_o17,all,13,12,1,0 1 2 7 9 10 11 12 13 14 15 25
+o10,murax/system_cpu/c4_o17,short,13,10,1,0 2 7 9 10 11 12 13 14 15
+o10,murax/system_cpu/c4_o17,native,13,1,1,25
+o11,murax/system_cpu/c4_o18,all,14,13,1,0 1 2 5 7 9 10 11 12 13 14 15 26
+o11,murax/system_cpu/c4_o18,short,14,12,1,0 1 2 5 7 9 10 11 12 13 14 15
+o11,murax/system_cpu/c4_o18,native,14,1,1,26
+o12,murax/system_cpu/c4_o19,all,14,14,1,0 1 3 6 7 8 9 10 11 12 13 14 15 27
+o12,murax/system_cpu/c4_o19,short,14,13,1,0 1 3 6 7 8 9 10 11 12 13 14 15
+o12,murax/system_cpu/c4_o19,native,14,1,1,27
+o13,murax/system_cpu/c4_o20,all,15,12,1,0 1 4 7 9 10 11 12 13 14 15 28
+o13,murax/system_cpu/c4_o20,short,15,10,1,0 4 7 9 10 11 12 13 14 15
+o13,murax/system_cpu/c4_o20,native,15,1,1,28
+o14,murax/system_cpu/c4_o21,all,8,7,1,0 1 10 12 13 14 29
+o14,murax/system_cpu/c4_o21,short,8,6,2,0 1 10 12 13 14 / 0 10 12 13 14 15
+o14,murax/system_cpu/c4_o21,native,8,1,1,29
+o15,murax/system_cpu/c4_o22,all,12,9,1,0 1 8 10 12 13 14 15 30
+o15,murax/system_cpu/c4_o22,short,12,7,1,0 8 10 12 13 14 15
+o15,murax/system_cpu/c4_o22,native,12,1,1,30
+o16,murax/system_cpu/c4_o23,all,6,4,1,0 1 12 31
+o16,murax/system_cpu/c4_o23,short,6,2,1,0 12
+o16,murax/system_cpu/c4_o23,native,6,1,1,31
+o17,murax/system_cpu/c4_o24,all,12,12,1,0 1 2 3 4 5 6 7 12 13 14 15
+o17,murax/system_cpu/c4_o24,short,12,12,1,0 1 2 3 4 5 6 7 12 13 14 15
+o17,murax/system_cpu/c4_o24,native,12,1,1,7
+o18,murax/system_cpu/c4_o25,all,11,10,1,0 1 2 3 4 5 6 8 13 14
+o18,murax/system_cpu/c4_o25,short,11,10,1,0 1 2 3 4 5 6 8 13 14
+o18,murax/system_cpu/c4_o25,native,11,1,1,8
+o19,murax/system_cpu/c4_o26,all,11,10,1,0 1 2 3 4 5 6 9 13 14
+o19,murax/system_cpu/c4_o26,short,11,10,1,0 1 2 3 4 5 6 9 13 14
+o19,murax/system_cpu/c4_o26,native,11,1,1,9
+o20,murax/system_cpu/c4_o3,all,10,4,2,0 1 6 14 / 1 2 6 14
+o20,murax/system_cpu/c4_o3,short,10,1,1,14
+o20,murax/system_cpu/c4_o3,native,10,1,1,6
+o21,murax/system_cpu/c4_o4,all,11,11,1,0 1 2 3 4 5 6 10 13 14 15
+o21,murax/system_cpu/c4_o4,short,11,11,1,0 1 2 3 4 5 6 10 13 14 15
+o21,murax/system_cpu/c4_o4,native,11,1,1,10
+o22,murax/system_cpu/c4_o40,all,17,13,1,0 1 2 5 7 9 10 11 12 13 14 15 20
+o22,murax/system_cpu/c4_o40,short,17,10,1,0 2 7 9 10 11 12 13 14 15
+o22,murax/system_cpu/c4_o40,native,17,4,1,2 5 7 20
+o23,murax/system_cpu/c4_o41,all,17,15,1,0 1 2 3 5 7 8 9 10 11 12 13 14 15 21
+o23,murax/system_cpu/c4_o41,short,17,10,1,0 3 7 9 10 11 12 13 14 15
+o23,murax/system_cpu/c4_o41,native,17,4,1,2 5 8 21
+o24,murax/system_cpu/c4_o42,all,17,15,1,0 1 2 4 5 6 7 9 10 11 12 13 14 15 22
+o24,murax/system_cpu/c4_o42,short,17,12,1,0 1 4 6 7 9 10 11 12 13 14 15
+o24,murax/system_cpu/c4_o42,native,17,4,1,2 5 9 22
+o25,murax/system_cpu/c4_o43,all,17,13,1,0 1 2 5 7 9 10 11 12 13 14 15 23
+o25,murax/system_cpu/c4_o43,short,17,11,1,0 1 5 7 9 10 11 12 13 14 15
+o25,murax/system_cpu/c4_o43,native,17,4,1,2 5 10 23
+o26,murax/system_cpu/c4_o44,all,17,14,1,0 1 2 5 6 7 9 10 11 12 13 14 15 24
+o26,murax/system_cpu/c4_o44,short,17,11,1,0 1 6 7 9 10 11 12 13 14 15
+o26,murax/system_cpu/c4_o44,native,17,4,1,2 5 11 24
+o27,murax/system_cpu/c4_o5,all,11,11,1,0 1 2 3 4 5 6 11 13 14 15
+o27,murax/system_cpu/c4_o5,short,11,11,1,0 1 2 3 4 5 6 11 13 14 15
+o27,murax/system_cpu/c4_o5,native,11,1,1,11
+o28,murax/system_cpu/c4_o6,all,14,4,1,1 4 14 15
+o28,murax/system_cpu/c4_o6,short,14,3,1,4 14 15
+o28,murax/system_cpu/c4_o6,native,14,1,1,14
+o29,murax/system_cpu/c4_o64,all,2,2,1,0 1
+o29,murax/system_cpu/c4_o64,short,2,0,1,-
+o29,murax/system_cpu/c4_o64,native,2,0,1,-
+o30,murax/system_cpu/c4_o7,all,16,15,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15
+o30,murax/system_cpu/c4_o7,short,16,15,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15
+o30,murax/system_cpu/c4_o7,native,16,1,1,15
+o31,murax/system_cpu/c4_o8,all,17,17,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+o31,murax/system_cpu/c4_o8,short,17,16,1,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+o31,murax/system_cpu/c4_o8,native,17,1,1,16
+o32,murax/system_cpu/c4_o9,all,17,16,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15 17
+o32,murax/system_cpu/c4_o9,short,17,15,1,0 1 2 3 4 5 6 7 9 10 11 12 13 14 15
+o32,murax/system_cpu/c4_o9,native,17,1,1,17
+o33,murax/system_cpu/execute_FazyAlu_bit0_5,all,13,3,3,4 12 13 / 6 12 13 / 12 13 14
+o33,murax/system_cpu/execute_FazyAlu_bit0_5,short,13,0,1,-
+o33,murax/system_cpu/execute_FazyAlu_bit0_5,native,13,3,3,4 12 13 / 6 12 13 / 12 13 14
+o34,murax/system_cpu/execute_FazyAlu_hi,all,12,8,1,1 2 6 10 11 13 14 15
+o34,murax/system_cpu/execute_FazyAlu_hi,short,12,7,2,0 6 10 11 13 14 15 / 1 6 10 11 13 14 15
+o34,murax/system_cpu/execute_FazyAlu_hi,native,12,4,2,2 4 13 14 / 2 6 13 14
+o35,murax/system_cpu/execute_FazyAlu_lo,all,13,11,1,0 1 2 4 5 10 11 12 13 14 15
+o35,murax/system_cpu/execute_FazyAlu_lo,short,13,7,2,0 5 10 11 13 14 15 / 1 5 10 11 13 14 15
+o35,murax/system_cpu/execute_FazyAlu_lo,native,13,5,1,2 4 12 13 14
+o36,murax/system_cpu/execute_FazyShift_index_4_6,all,17,4,1,0 12 13 14
+o36,murax/system_cpu/execute_FazyShift_index_4_6,short,17,1,3,0 / 1 / 15
+o36,murax/system_cpu/execute_FazyShift_index_4_6,native,17,3,1,12 13 14
+o37,murax/system_cpu/execute_FazySrc_pcAdd_7,all,10,9,1,0 1 2 3 4 5 6 14 15
+o37,murax/system_cpu/execute_FazySrc_pcAdd_7,short,10,8,1,0 2 3 4 5 6 14 15
+o37,murax/system_cpu/execute_FazySrc_pcAdd_7,native,10,3,1,3 4 6
+o38,murax/system_cpu/execute_FazySrc_pc_5,all,15,4,2,1 4 5 14 / 1 5 6 14
+o38,murax/system_cpu/execute_FazySrc_pc_5,short,15,1,1,14
+o38,murax/system_cpu/execute_FazySrc_pc_5,native,15,2,2,4 5 / 5 6
+o39,murax/system_cpu/execute_FazySrc_rs_4,all,10,9,1,0 1 4 11 12 13 14 15 25
+o39,murax/system_cpu/execute_FazySrc_rs_4,short,10,4,1,1 11 14 15
+o39,murax/system_cpu/execute_FazySrc_rs_4,native,10,4,1,4 12 13 25
+o40,murax/system_cpu/execute_FazySrc_sub_4,all,15,11,1,0 1 2 4 5 6 10 13 14 15 30
+o40,murax/system_cpu/execute_FazySrc_sub_4,short,15,7,1,0 5 6 10 13 14 15
+o40,murax/system_cpu/execute_FazySrc_sub_4,native,15,7,1,2 4 5 6 13 14 30
+o41,murax/system_cpu/execute_FazySrc_upperFill_4,all,12,3,1,1 4 14
+o41,murax/system_cpu/execute_FazySrc_upperFill_4,short,12,1,1,14
+o41,murax/system_cpu/execute_FazySrc_upperFill_4,native,12,1,1,4
+o42,murax/system_cpu/execute_FazySrc_useA_7,all,10,10,1,0 1 2 4 11 12 13 14 15 25
+o42,murax/system_cpu/execute_FazySrc_useA_7,short,10,5,1,1 11 13 14 15
+o42,murax/system_cpu/execute_FazySrc_useA_7,native,10,5,1,2 4 12 13 25
+o43,murax/system_cpu/execute_FazySrc_useA_9,all,16,11,1,0 1 4 5 6 10 11 12 13 14 15
+o43,murax/system_cpu/execute_FazySrc_useA_9,short,16,7,2,0 5 6 10 11 14 15 / 1 5 6 10 11 14 15
+o43,murax/system_cpu/execute_FazySrc_useA_9,native,16,4,1,4 12 13 14
+o44,murax/system_cpu/lastStageRegFileWrite_valid_12,all,14,13,2,0 1 2 3 4 5 6 8 9 10 11 13 14 / 0 1 2 3 4 5 6 8 9 10 11 13 15
+o44,murax/system_cpu/lastStageRegFileWrite_valid_12,short,14,10,1,0 2 3 4 5 6 12 13 14 15
+o44,murax/system_cpu/lastStageRegFileWrite_valid_12,native,14,4,1,8 9 10 11
+o45,murax/system_cpu/lastStageRegFileWrite_valid_4,all,11,6,1,0 1 2 4 5 25
+o45,murax/system_cpu/lastStageRegFileWrite_valid_4,short,11,0,1,-
+o45,murax/system_cpu/lastStageRegFileWrite_valid_4,native,11,4,1,2 4 5 25
+o46,murax/system_cpu/lastStageRegFileWrite_valid_5,all,11,7,1,0 1 2 4 6 14 15
+o46,murax/system_cpu/lastStageRegFileWrite_valid_5,short,11,2,1,14 15
+o46,murax/system_cpu/lastStageRegFileWrite_valid_5,native,11,3,1,2 4 6
+o47,murax/system_cpu/memory_FazyDBus_bottom_0_4,all,10,7,2,0 1 2 4 5 14 15 / 0 1 3 4 5 14 15
+o47,murax/system_cpu/memory_FazyDBus_bottom_0_4,short,10,3,1,0 14 15
+o47,murax/system_cpu/memory_FazyDBus_bottom_0_4,native,10,3,2,2 4 5 / 3 4 5
+o48,murax/system_cpu/memory_FazyDBus_ext,all,11,9,1,0 1 2 4 5 12 13 14 25
+o48,murax/system_cpu/memory_FazyDBus_ext,short,11,0,1,-
+o48,murax/system_cpu/memory_FazyDBus_ext,native,11,7,1,2 4 5 12 13 14 25
+o49,murax/system_cpu/memory_FazyDBus_fill,all,10,8,1,0 1 2 4 5 13 14 25
+o49,murax/system_cpu/memory_FazyDBus_fill,short,10,0,1,-
+o49,murax/system_cpu/memory_FazyDBus_fill,native,10,6,1,2 4 5 13 14 25
+o50,murax/system_cpu/memory_FazyDBus_fill_4,all,9,7,1,1 2 4 5 13 14 25
+o50,murax/system_cpu/memory_FazyDBus_fill_4,short,9,0,1,-
+o50,murax/system_cpu/memory_FazyDBus_fill_4,native,9,6,1,2 4 5 13 14 25
+o51,murax/system_cpu/n8692_15,all,6,2,1,1 14
+o51,murax/system_cpu/n8692_15,short,6,0,1,-
+o51,murax/system_cpu/n8692_15,native,6,1,1,14
+o52,murax/system_cpu/wideMux_64_I1_5,all,10,9,1,0 1 2 3 4 5 6 13 14
+o52,murax/system_cpu/wideMux_64_I1_5,short,10,8,1,1 2 3 4 5 6 13 14
+o52,murax/system_cpu/wideMux_64_I1_5,native,10,2,1,2 6
+o53,murax/system_cpu_dBus_cmd_payload_size[0],all,13,6,1,1 2 12 13 14 15
+o53,murax/system_cpu_dBus_cmd_payload_size[0],short,13,5,1,2 12 13 14 15
+o53,murax/system_cpu_dBus_cmd_payload_size[0],native,13,1,1,12
+o54,murax/system_cpu_dBus_cmd_payload_size[1],all,12,5,1,0 1 3 13 15
+o54,murax/system_cpu_dBus_cmd_payload_size[1],short,12,3,1,0 3 15
+o54,murax/system_cpu_dBus_cmd_payload_size[1],native,12,1,1,13
+o55,murax/system_cpu_dBus_cmd_payload_wr,all,11,7,1,0 1 5 10 11 14 15
+o55,murax/system_cpu_dBus_cmd_payload_wr,short,11,5,2,0 10 11 14 15 / 1 10 11 14 15
+o55,murax/system_cpu_dBus_cmd_payload_wr,native,11,1,1,5
+o56,murax/system_takeByte_6,all,13,4,1,0 1 12 13
+o56,murax/system_takeByte_6,short,13,0,1,-
+o56,murax/system_takeByte_6,native,13,2,1,12 13

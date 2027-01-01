@@ -130,7 +130,8 @@ if ($rvcMapped) {
   if ($RvcLegacyD6) {
     Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
   } else {
-    Write-Warning 'F2 STA checks 23.75 MHz with a 20 ns RF budget and the next-fetch setup exception. Board PLL remains 27 MHz.'
+    Write-Warning 'F2-E excludes 362 HINTs, 0x0000 and C.EBREAK from the F2 proof. C.NOP is retained.'
+    Write-Warning 'F2-E STA checks 23.75 MHz with a 20 ns RF budget and the next-fetch setup exception. Board PLL remains 27 MHz.'
   }
   if (!$SkipArea) {
     & python -B "$PSScriptRoot/nangate45.py" $out

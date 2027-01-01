@@ -8,13 +8,28 @@ import shutil
 
 from auto_d import HEADER, prove_export, validate_d2
 from bdd_lut import BankCut, emit
-from dc8_domain import domain
+from dc8_domain import domain, PROFILE
 from joint8 import physical
 from phase_mapped import observe
 from rtl_d_mapped import aliases, audit, mapped, verify
 from rvc_d6 import build_d2
 from word_route import PNR, run
 import rvc_phase_sta as phase
+
+
+# E uses the Atto normal RV32C domain. Preserve the native predicate, C.NOP
+# and the independent startup PC check. No external Atto tree is needed.
+E_PROFILE = PROFILE.replace(
+    '    wire supported = native_ok || compressed_ok;',
+    """
+    wire rd_zero = h[11:7]==0;
+    wire imm_zero = {h[12],h[6:2]}==0;
+    wire e_skip = h==0 || (k==8 && (rd_zero ^ imm_zero)) ||
+      ((k==10 || k==11 || k==20) && rd_zero) ||
+      (k==12 && !h[11] && imm_zero) ||
+      (k==16 && (rd_zero || imm_zero));
+    wire atto_normal = compressed_ok && !e_skip;
+    wire supported = native_ok || atto_normal;""")
 
 
 def build(work, dest, gowin):
@@ -24,7 +39,7 @@ def build(work, dest, gowin):
         raise FileExistsError(dest)
     ref = build_d2(work, gowin)
     validate_d2(ref)
-    seed = json.loads(Path(__file__).with_name('rvc_f2_seed.json').read_text())
+    seed = json.loads(Path(__file__).with_name('rvc_f2_e_seed.json').read_text())
     if hashlib.sha256((ref/'MuraxJtag.v').read_text().encode()).hexdigest() != seed['d2']:
         raise ValueError('D2 changed. Regenerate the F2 cut or build with -RvcLegacyD6.')
     m = BankCut('mapped', 'exact', ref=ref)
@@ -36,7 +51,8 @@ def build(work, dest, gowin):
     observe(ref, proof, True, len(m.o), rf_effects=True)
     raw = (proof/'mapped.v').read_text()
     assert raw.count('wire ex=!rsp &&') == 1
-    src = domain(raw.replace('wire ex=!rsp &&', 'wire ex='), 'C', proof)
+    assert E_PROFILE.count('wire supported = native_ok || atto_normal;') == 1
+    src = domain(raw.replace('wire ex=!rsp &&', 'wire ex='), 'C', proof, profile=E_PROFILE)
     assert 'supported && (id || reachable)' in src
     model = proof/'proof.v'
     model.write_text(src)
@@ -45,7 +61,7 @@ def build(work, dest, gowin):
     m.y = []
     _, depth, m.y = m.evaluate(net)
     shared = aliases(m, net)
-    assert len(net)-len(shared) == 158 and len(shared) == 1
+    assert len(net)-len(shared) == 143 and len(shared) == 2
     rf = [depth[f'o{i}'] for i in m.rf]
     assert max(rf) <= 8
     stages = work/'opt/runs'
@@ -68,7 +84,7 @@ def build(work, dest, gowin):
     prove_export(m, net, view, stages/'f2_decoder.v')
     row = verify(m, view, net, model, strict=False, timing=timing)
     row[0] = 'f2'
-    assert row[1] == 158 and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
+    assert row[1] == 143 and row[-1] == 'pass' and (dest/PNR/'MuraxV4.fs').stat().st_size
     with (dest/'routed.csv').open('w', newline='') as f:
         csv.writer(f).writerows([HEADER, row])
     inter = dest/'intermediate'
@@ -80,7 +96,9 @@ def build(work, dest, gowin):
     shutil.copy2(view/'cls.csv', dest)
     boundary = dict(inputs=m.keys, outputs=m.o, consumers=m.u, rf=m.rf)
     manifest = dict(f2=dict(luts=row[1], aliases=shared, ports=ports, d2=seed['d2'],
-                            profile='PC13 RVC Zmmul, IRQ off, supported encodings only',
+                            profile='PC13 RVC Zmmul, IRQ off, E normal encodings only',
+                            variant='E', compressed_encodings=28460,
+                            excluded_from_f2=['362 HINTs', '0x0000', 'C.EBREAK'],
                             asic='c2-ge', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
     (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))
     (inter/'manifest.json').write_text(json.dumps(manifest, indent=2))

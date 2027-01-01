@@ -1,28 +1,28 @@
-# AsicNano V6.1.6
+# AsicNano V6.1.7
 
 ![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_resources.svg)
 
 *V6.0.41 default CPU with compression and interrupts disabled. Gate counts exclude the register file.*
 
-![AsicNano V6.1.6 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 429 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.6_rvc_resources.svg)
+![AsicNano V6.1.7 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 414 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.7_rvc_resources.svg)
 
-*V6.1.6 CPU with RV32C enabled and interrupts disabled. FPGA uses F2. ASIC uses C2 and excludes the register file from gate counts.*
+*V6.1.7 CPU with RV32C enabled and interrupts disabled. FPGA uses F2-E. ASIC uses C2 and excludes the register file from gate counts.*
 
-[Intermediate Verilog](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.6/AsicNano-V6.1.6-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.6/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.6.md)
+[Intermediate Verilog](dist/V6.1.7/AsicNano-V6.1.7-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.7/AsicNano-V6.1.7-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.7/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.7.md)
 
 ## Gowin RVC build
 
-RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 F2 build with interrupts disabled. The decoder uses **158 LUTs**. The CPU / SoC use **429 / 659 LUTs** and 268 / 414 CLS. Output goes to `build/asic_v616_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
+RV32C remains opt-in. Run `./script/asic/build.ps1 -CompressedEnable` for the PC13 F2-E build with interrupts disabled. The decoder uses **143 LUTs**. The CPU / SoC use **414 / 644 LUTs** and 263 / 410 CLS. Output goes to `build/asic_v617_rvc_f2_soc`. IRQ and uncompressed builds retain their own flows.
 
-F2 rechecks a saved decoder against the new D2 consumers. Only supported instruction encodings and reachable pipeline states are covered. Unsupported encodings such as DIV may differ. Use `-RvcLegacyD6` for the previous D6 flow or `-RvcLegacyE` for E.
+F2-E rechecks the 143-LUT candidate against the current D2 consumers. The proof retains C.NOP and excludes 362 HINTs, 0x0000 and C.EBREAK relative to V6.1.6. Internal differences remain possible for 63 C.LUI x0 HINTs, 0x0000 and C.EBREAK. DIV remains unsupported. Use `-RvcLegacyD6` or `-RvcLegacyE` only to reproduce earlier designs. The latter selects the older layout flow.
 
 **ASIC area** uses the hierarchical C2 RTL with library full adders and SAT-based mapping. The SAED32 result is **1644 GE for the CPU and 3113 GE for the SoC** with the register file accounted for separately. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md).
 
 ```powershell
-python -B script/asic/nangate45.py build/asic_v616_rvc_f2_soc --tech saed32
+python -B script/asic/nangate45.py build/asic_v617_rvc_f2_soc --tech saed32
 ```
 
-**The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 24.571 MHz, but the 24 MHz run still has setup violations. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.6.md).
+**The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.883 MHz. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.7.md).
 
 ## V6.0.41 reference configuration
 
@@ -89,11 +89,12 @@ For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, 
 
 ### RV32C enabled
 
-Each resource column shows **CPU / SoC** with interrupts disabled. All seven builds use 2 / 8 BSRAM blocks and **0 / 0 DSP cores**. CPU CLS includes locations shared with peripherals. MUX counts dedicated multiplexers. Fmax comes from Gowin post-route timing analysis of the full SoC. V6.1.6 uses a 23.75 MHz constraint. Earlier rows use 16 MHz.
+Each resource column shows **CPU / SoC** with interrupts disabled. All eight builds use 2 / 8 BSRAM blocks and **0 / 0 DSP cores**. CPU CLS includes locations shared with peripherals. MUX counts dedicated multiplexers. Fmax comes from Gowin post-route timing analysis of the full SoC. V6.1.6 and V6.1.7 use a 23.75 MHz constraint. Earlier rows use 16 MHz.
 
 | Version | CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.1.6 F2](docs/asic_reports/asic_v6.1.6.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **24.571** |
+| **[V6.1.7 F2-E](docs/asic_reports/asic_v6.1.7.md)** | **263 / 410** | **414 / 644** | **50 / 178** | **32 / 67** | **99 / 123** | **545 / 834** | **23.883** |
+| [V6.1.6 F2](docs/asic_reports/asic_v6.1.6.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 24.571 |
 | [V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 20.136 |
 | [V6.1.4 D6](docs/asic_reports/asic_v6.1.4.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
 | [V6.1.3 D6](docs/asic_reports/asic_v6.1.3.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
@@ -139,7 +140,8 @@ Each cell gives **CPU / SoC** in whole gate equivalents (GE). V6.1.x enables RV3
 
 | Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
 |---|---:|---:|---:|
-| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
+| **[V6.1.7](docs/asic_reports/asic_v6.1.7.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
 | [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
 | [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 1,943 / 3,509 | 2,074 / 3,732 | 2,098 / 3,691 |
 | [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,868 / 3,399 | 1,988 / 3,662 | 2,077 / 3,723 |
@@ -148,16 +150,17 @@ Each cell gives **CPU / SoC** in whole gate equivalents (GE). V6.1.x enables RV3
 | [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 1,878 / 3,408 | 2,004 / 3,678 | 2,107 / 3,753 |
 | [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 1,504 / 2,945 | 1,635 / 3,236 | 1,699 / 3,267 |
 
-From V6.1.0 to V6.1.6, the SAED32 CPU fell from 1,878 to **1,644 GE** (down 12.46%) and the SoC from 3,408 to **3,113 GE**. The V6.1.6 CPU uses 140 GE more than V6.0.41 with RV32C disabled.
+From V6.1.0 to V6.1.7, the SAED32 CPU fell from 1,878 to **1,644 GE** (down 12.46%) and the SoC from 3,408 to **3,113 GE**. The V6.1.7 CPU uses 140 GE more than V6.0.41 with RV32C disabled.
 
-The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 RTL results at release. V6.1.4 used the D6 netlist. V6.1.5 switched to hierarchical C2 RTL, library full adders and SAT optimization. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md). V6.1.6 reuses the V6.1.5 measurements because the C2 RTL is byte-for-byte identical.
+The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 RTL results at release. V6.1.4 used the D6 netlist. V6.1.5 switched to hierarchical C2 RTL, library full adders and SAT optimization. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md). V6.1.6 and V6.1.7 reuse the V6.1.5 measurements because the C2 RTL is byte-for-byte identical.
 
 <details>
 <summary>Including the register file mapped to standard cells (CPU / SoC, GE)</summary>
 
 | Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
 |---|---:|---:|---:|
-| **[V6.1.6](docs/asic_reports/asic_v6.1.6.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
+| **[V6.1.7](docs/asic_reports/asic_v6.1.7.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
 | [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
 | [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 11,869 / 13,434 | 15,453 / 17,111 | 16,095 / 17,688 |
 | [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 11,654 / 13,185 | 15,449 / 17,123 | 16,086 / 17,732 |
@@ -256,7 +259,7 @@ Thanks to [@tansiret](https://github.com/tansiret) for the OSS CAD Suite workflo
 ./script/asic/build.ps1 -OssCad -CompressedEnable
 ```
 
-These commands generate `synth.json` and `gate.v` under `build/asic_v616_oss_synth/fpga` and `build/asic_v616_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
+These commands generate `synth.json` and `gate.v` under `build/asic_v617_oss_synth/fpga` and `build/asic_v617_oss_rvc_synth/fpga` respectively. Set `OSS_CAD_SUITE` to your suite directory if needed. The RVC flow uses hierarchical C2 RTL. It does not require Gowin or a mapped RVC netlist.
 
 Adding `-OssRoute` runs nextpnr and checks 27 MHz before packing. **Both configurations currently fail timing.** The command returns an error and withholds the bitstream. The downloads above use Gowin. See the [verification report](docs/asic_reports/asic_v6.1.4.md) for test coverage and limitations.
 

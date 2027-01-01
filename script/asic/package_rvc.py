@@ -33,6 +33,9 @@ def assets(build):
     manifest = json.loads((build/'intermediate/manifest.json').read_text())
     if row['name'] != 'f2' or row['audit'] != 'pass' or int(row['pure']) != manifest['f2']['luts']:
         raise ValueError('F2 metrics do not match the verified network')
+    if (manifest['f2'].get('variant') != 'E' or int(row['pure']) != 143
+            or manifest['f2'].get('compressed_encodings') != 28460):
+        raise ValueError('Expected the verified F2-E network and encoding profile')
     if max(sum(manifest['f2']['ports'], [])) > 8 or manifest['f2']['asic'] != 'c2-ge':
         raise ValueError('F2 RF depth or ASIC profile mismatch')
     common = {name:(build/name).read_bytes() for name in ['F2.v','gw_jtag.v','routed.csv',*LICENSES]}
@@ -62,8 +65,10 @@ def assets(build):
     intro = f"""# {PREFIX}
 
 PC13, RV32IC + Zmmul, interrupts off. Gowin GW1NSR-LV4CQN48PC6/I5.
-Only the supported instructions in the PC13 RVC profile are verified.
-Unsupported encodings such as DIV can differ from the original RTL.
+F2-E checks 28,460 normal compressed encodings. C.NOP (0x0001) is retained.
+Relative to V6.1.6, the proof excludes 362 HINTs, 0x0000 and C.EBREAK.
+63 C.LUI x0 HINTs, 0x0000 and C.EBREAK can differ at internal observation
+points. Avoid relying on those encodings. DIV remains unsupported.
 Timing was checked at 23.75 MHz with a 20 ns RF address budget.
 The SAT feedback proof covers the new setup exceptions through selected pins.
 It assumes the separate next-fetch setup exception used in the phase study.
