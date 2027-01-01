@@ -87,6 +87,23 @@ For back-to-back instructions such as `ADD x3, x1, x2` followed by `SUB x4, x3, 
 
 ## FPGA resources
 
+### RV32C enabled
+
+Each resource column shows **CPU / SoC** with interrupts disabled. All six builds use 2 / 8 BSRAM blocks and **0 / 0 DSP cores**. CPU CLS includes locations shared with peripherals. MUX counts dedicated multiplexers. Fmax comes from Gowin post-route timing analysis of the full SoC under 16 MHz constraints.
+
+| Version | CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **[V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md)** | **268 / 414** | **429 / 659** | **50 / 178** | **32 / 67** | **99 / 123** | **560 / 849** | **20.136** |
+| [V6.1.4 D6](docs/asic_reports/asic_v6.1.4.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
+| [V6.1.3 D6](docs/asic_reports/asic_v6.1.3.md) | 275 / 425 | 441 / 671 | 50 / 178 | 32 / 67 | 99 / 123 | 572 / 861 | 18.420 |
+| [V6.1.2 E](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 276 / 427 | 476 / 715 | 50 / 178 | 32 / 67 | 99 / 123 | 607 / 905 | 17.239 |
+| [V6.1.1 D](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 302 / 449 | 476 / 715 | 50 / 178 | 32 / 67 | 99 / 123 | 607 / 905 | 16.495 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 320 / 460 | 507 / 742 | 50 / 178 | 32 / 67 | 99 / 123 | 638 / 932 | 16.509 |
+
+V6.1.5 F2 saves 12 LUT4s in both the CPU and the SoC compared with V6.1.4 D6. CPU and SoC occupancy fell by 7 and 11 CLS, respectively. SoC Fmax rose from 18.420 to **20.136 MHz**, below the board PLL frequency of 27 MHz.
+
+### RV32C disabled (default)
+
 Each CPU uses two BSRAM blocks and **zero DSP cores**. MUX counts dedicated multiplexers in the routed netlist. The sum counts logic primitives. CPU CLS estimates occupied locations, including shared ones. Fmax covers the full design.
 
 | Version | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax (MHz) |
