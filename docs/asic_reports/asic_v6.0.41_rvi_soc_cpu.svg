@@ -26,9 +26,8 @@
   </g>
   <g class="unit">
     <text x="81" y="68">V6.0.41</text>
-    <text x="236" y="76">Nangate45 GE</text>
-    <text x="383" y="76">SAED32 GE</text>
-    <text x="530" y="76">SKY130 HD GE</text>
+    <text x="273" y="76">Nangate45 GE</text>
+    <text x="493" y="76">SKY130 HD GE</text>
     <text x="650" y="76">LUT4</text>
     <text x="731" y="76">FF</text>
     <text x="804" y="76">ALU</text>
@@ -41,9 +40,8 @@
     <text x="81" y="198">RTL</text>
   </g>
   <g class="value" id="integrated">
-    <text x="236" y="135">1,635</text>
-    <text x="383" y="135">1,504</text>
-    <text x="530" y="135">1,699</text>
+    <text x="273" y="135">1,635</text>
+    <text x="493" y="135">1,699</text>
     <text x="650" y="135">303</text>
     <text x="731" y="135">49</text>
     <text x="804" y="135">32</text>

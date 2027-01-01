@@ -1,12 +1,12 @@
 # AsicNano V6.1.8
 
-![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SAED32 1,504 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
+![AsicNano V6.0.41 CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
 
 *V6.1.8 默认关闭压缩指令和中断。图中为 V6.0.41 的 RVI 参考数据，[V6.1.4 复测](docs/asic_reports/asic_v6.1.4.md)确认 FPGA 资源和跑分相同。前两张图统计正式 SoC 中归属 CPU 的资源，ASIC 等效门数不含寄存器堆。*
 
-![AsicNano V6.1.8 压缩模式 CPU。Nangate45 1,825 GE、SAED32 1,644 GE、SKY130 HD 1,882 GE。FPGA 使用 400 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
+![AsicNano V6.1.8 压缩模式 CPU。Nangate45 1,825 GE、SKY130 HD 1,882 GE。FPGA 使用 400 LUT4、50 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
 
-*V6.1.8 开启压缩指令，关闭中断。FPGA 使用 S36，ASIC 使用 C2，SAED32 采用默认映射。*
+*V6.1.8 开启压缩指令，关闭中断。FPGA 使用 S36，ASIC 使用 C2。*
 
 ### CPU 资源与性能对比
 
@@ -24,21 +24,15 @@
 
 S36 保留 C.NOP。相对 V6.1.6，等价检查排除了 362 个 HINT、0x0000 和 C.EBREAK。E 参考版在 63 个 C.LUI x0 HINT、0x0000 和 C.EBREAK 上存在内部观察差异。参数 -RvcLegacyE 选择的是早期布局方案。
 
-ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已重新映射三套工艺库，见[正式评估](docs/asic_reports/asic_v6.1.8.md)。
+ASIC 使用分层 C2 RTL、标准单元库全加器和 SAT 优化。V6.1.8 已重新运行标准单元映射，见[正式评估](docs/asic_reports/asic_v6.1.8.md)。
 
-[FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中，SAED32 由用户在本机提供授权副本。
-
-已配置 SAED32 时，日常构建运行默认评估。使用 `-EPost` 或发布选项 `-Release` 可同时运行默认配置和 E_post，结果分别写入 `saed32/` 和 `saed32/E_post/`。
-
-```powershell
-python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
-```
+[FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中。
 
 **压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 仍为 27 MHz，未上板。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
 
 ## V6.1.8 默认配置（RVI）
 
-V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。本文沿用 [V6.1.4 的非压缩版 Gowin 布线与 RTL 跑分](docs/asic_reports/asic_v6.1.4.md)，三库 GE 和实板验证引用 [V6.0.41](docs/asic_reports/asic_v6.0.41.md)。V6.1.8 本轮重新构建、映射和验证的是 RV32C 配置。
+V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。本文沿用 [V6.1.4 的非压缩版 Gowin 布线与 RTL 跑分](docs/asic_reports/asic_v6.1.4.md)，ASIC 等效门数 和实板验证引用 [V6.0.41](docs/asic_reports/asic_v6.0.41.md)。V6.1.8 本轮重新构建、映射和验证的是 RV32C 配置。
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
@@ -158,42 +152,42 @@ CPU 独占 168 个 CLS，与外设共享 18 个。整机保持 328 CLS。[布局
 
 每格按 **CPU / 整机** 列出整数 GE。V6.1.x 开启 RV32C，V6.0.x 关闭 RV32C，所有版本均关闭中断。主表将 32 × 32 位寄存器堆（RF）和同步读端口单列，两表均不计入 6 个 SP、JTAG 和 PLL 硬宏。
 
-| 版本 | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
-|---|---:|---:|---:|
-| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
-| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 1,943 / 3,509 | 2,074 / 3,732 | 2,098 / 3,691 |
-| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,868 / 3,399 | 1,988 / 3,662 | 2,077 / 3,723 |
-| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
-| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
-| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 1,878 / 3,408 | 2,004 / 3,678 | 2,107 / 3,753 |
-| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 1,504 / 2,945 | 1,635 / 3,236 | 1,699 / 3,267 |
+| 版本 | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|
+| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **1,825 / 3,443** | **1,882 / 3,519** |
+| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 2,074 / 3,732 | 2,098 / 3,691 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,988 / 3,662 | 2,077 / 3,723 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 2,004 / 3,678 | 2,107 / 3,753 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 1,635 / 3,236 | 1,699 / 3,267 |
 
-从 V6.1.0 到 V6.1.8，SAED32 的 CPU 从 1,878 降至 **1,644 GE**（减少 12.46%），整机从 3,408 降至 **3,113 GE**。与关闭 RV32C 的 V6.0.41 相比，V6.1.8 的 CPU 多 140 GE。
+RF 单列时，Nangate45 的 CPU 从 V6.1.0 的 2,004 GE 降至 V6.1.8 的 **1,825 GE**（减少 8.93%），整机从 3,678 GE 降至 **3,443 GE**。与关闭 RV32C 的 V6.0.41 相比，V6.1.8 的 CPU 多 190 GE。
 
-各版差异也受综合流程影响。V6.1.3 采用发布时的 C2 RTL，V6.1.4 采用 D6 网表，V6.1.5 改用分层 C2 RTL、库内全加器和 SAT 优化，详见[三库对比](docs/asic_reports/asic_v6.1.5.md)。V6.1.6、V6.1.7 的 C2 RTL 与 V6.1.5 逐字节相同，沿用同一组测量结果。V6.1.8 沿用相同的 C2 RTL，重新运行三库映射。
+各版差异也受综合流程影响。V6.1.3 采用发布时的 C2 RTL，V6.1.4 采用 D6 网表，V6.1.5 改用分层 C2 RTL、库内全加器和 SAT 优化，详见[映射对比](docs/asic_reports/asic_v6.1.5.md)。V6.1.6、V6.1.7 的 C2 RTL 与 V6.1.5 逐字节相同，沿用同一组测量结果。V6.1.8 沿用相同的 C2 RTL，重新运行标准单元映射。
 
 <details>
 <summary>包含标准单元实现的寄存器堆（CPU / 整机，GE）</summary>
 
-| 版本 | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
-|---|---:|---:|---:|
-| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
-| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 11,869 / 13,434 | 15,453 / 17,111 | 16,095 / 17,688 |
-| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 11,654 / 13,185 | 15,449 / 17,123 | 16,086 / 17,732 |
-| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
-| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
-| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 11,814 / 13,344 | 15,454 / 17,129 | 16,114 / 17,761 |
-| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 11,229 / 12,676 | 15,300 / 16,902 | 15,563 / 17,134 |
+| 版本 | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|
+| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **15,209 / 16,827** | **15,824 / 17,460** |
+| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 15,453 / 17,111 | 16,095 / 17,688 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 15,449 / 17,123 | 16,086 / 17,732 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 15,454 / 17,129 | 16,114 / 17,761 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C 关闭) | 15,300 / 16,902 | 15,563 / 17,134 |
 
 </details>
 
-Yosys + ABC 映射后，SAED32、Nangate45、SKY130 HD 分别以 `NAND2X0_RVT`、`NAND2_X1`、`sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 比值不能直接换算成芯片面积比。
+Yosys + ABC 映射后，Nangate45 和 SKY130 HD 分别以 `NAND2_X1` 和 `sky130_fd_sc_hd__nand2_1` 为 1 GE。不同工艺的 GE 比值不能直接换算成芯片面积比。
 
 ### V6.1.8 CPU 后端验证（Nangate45，实验性）
 
@@ -216,17 +210,6 @@ Yosys + ABC 映射后，SAED32、Nangate45、SKY130 HD 分别以 `NAND2X0_RVT`�
 | OpenROAD 布线违规 / KLayout 版图 DRC 违规 | 0 / 0 | 0 / 0 |
 
 OpenROAD 按 **25 MHz** 约束布局布线。随后用 OpenSTA 在同一版图上复查 **100 MHz** 时序，并扫描时钟周期求建立时序上限。分析采用 OpenRCX 提取的寄生参数和传播时钟，工艺角为 TT、1.10 V、25 °C，SRAM 读取延迟按阵列 0.50 ns 加输出驱动延迟计算。布线后 GE 计入时钟树和时序修复缓冲器，排除填充与行端单元。RF 展开版包含 1,024 个存储触发器及其读写逻辑。
-
-### V6.1.8 SAED32 面积与时序
-
-以下均按 **CPU / 整机** 排列。默认配置与上方三库表一致。建立频率只对寄存器堆单列的网表估算。
-
-| 映射 | RF 单列 GE | RF 展开 GE | 布线前建立估算（MHz） | 25 MHz 建立裕量（ns） |
-|---|---:|---:|---:|---:|
-| 默认 | 1,644 / 3,113 | 11,430 / 12,900 | 40.77 / 40.96 | +7.737 / +7.794 |
-| E_post | 1,593 / 3,047 | 11,366 / 12,820 | 39.35 / 39.76 | +7.293 / +7.425 |
-
-E_post 让 CPU 和整机逻辑分别减少 51 和 66 GE，但最紧的半周期路径更慢。两组均为固定转换时间、未计布线寄生的估算，不能作为签核频率。详见[同输入对比与模型限制](docs/asic_reports/asic_v6.1.8_timing.md)。
 
 ## 跑分
 
@@ -291,7 +274,7 @@ V6.0.41 默认配置（PC13、关闭 IRQ）在整机 RTL 仿真和 Tang Nano 4K 
 
 ## 构建与测试
 
-以下命令适用于当前 V6.1.8 源码的默认非压缩配置。输出目录由 `VERSION` 决定。按[环境说明](docs/environment.md)配置工具。`-SkipArea` 将 FPGA 验证和三库评估分开执行。省略时，Gowin 构建成功后自动评估 Nangate45，并在本地具备 SAED32 库时评估其面积与时序。SKY130 HD 仍需单独运行。
+以下命令适用于当前 V6.1.8 源码的默认非压缩配置。输出目录由 `VERSION` 决定。按[环境说明](docs/environment.md)配置工具。`-SkipArea` 将 FPGA 验证和ASIC 评估分开执行。省略时，Gowin 构建成功后自动评估 Nangate45。SKY130 HD 仍需单独运行。
 
 ```powershell
 ./script/fpga/build.ps1 -SkipArea
@@ -305,7 +288,6 @@ python -B tests/asic/feedback_guard.py
 python -B script/fpga/state6_timing.py check $design --mhz 25.62
 python -B tests/asic/state6_timing_test.py $design
 python -B script/asic/nangate45.py $design
-python -B script/asic/nangate45.py $design --tech saed32
 python -B script/asic/nangate45.py $design --tech sky130
 ```
 

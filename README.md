@@ -1,12 +1,12 @@
 # AsicNano V6.1.8
 
-![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45, 1,504 GE for SAED32 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
+![AsicNano V6.0.41 CPU. ASIC estimates are 1,635 GE for Nangate45 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.0.41_rvi_soc_cpu.svg)
 
 *V6.1.8 defaults to RVI with interrupts disabled. The chart shows the V6.0.41 reference build. [V6.1.4 testing](docs/asic_reports/asic_v6.1.4.md) matched its FPGA counts and benchmark cycles. The first two charts count the CPU within each SoC and exclude the register file from ASIC gate counts.*
 
-![AsicNano V6.1.8 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45, 1,644 GE for SAED32 and 1,882 GE for SKY130 HD. The CPU uses 400 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
+![AsicNano V6.1.8 RV32C CPU. ASIC estimates are 1,825 GE for Nangate45 and 1,882 GE for SKY130 HD. The CPU uses 400 LUT4s, 50 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvc_soc_cpu.svg)
 
-*V6.1.8 with compression enabled and interrupts disabled. The FPGA build uses S36 and the ASIC flow uses C2 with the default SAED32 mapping.*
+*V6.1.8 with compression enabled and interrupts disabled. The FPGA build uses S36 and the ASIC flow uses C2.*
 
 ### CPU resources and performance
 
@@ -24,21 +24,15 @@ RV32C remains opt-in. Run `./script/fpga/build.ps1 -CompressedEnable` for the PC
 
 The build proves F2-E against D2, then checks S36 at CPU register and memory inputs before and after routing. The proof retains C.NOP and excludes 362 HINTs, 0x0000 and C.EBREAK relative to V6.1.6. The E reference showed internal differences for 63 C.LUI x0 HINTs, 0x0000 and C.EBREAK. DIV remains unsupported. Use `-RvcLegacyD6` or `-RvcLegacyE` only to reproduce earlier designs. The latter selects the older layout flow.
 
-ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization. All three libraries were mapped again for [V6.1.8](docs/asic_reports/asic_v6.1.8.md).
+ASIC mapping uses hierarchical C2 RTL, library full adders and SAT optimization. We reran mapping for [V6.1.8](docs/asic_reports/asic_v6.1.8.md).
 
-[FPGA scripts](script/fpga) handle board builds, routing, firmware and benchmarks. Use `-SkipArea` for FPGA only. With generated RTL available, run `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` for [ASIC evaluation](script/asic) alone. This repository includes [Nangate45 and SKY130 HD](third_party/asic/README.md). Provide a licensed copy of SAED32 locally to use that library.
-
-Routine builds use the default SAED32 profile when available. Use `-EPost` or the release option `-Release` to run both profiles. Results go to `saed32/` and `saed32/E_post/`.
-
-```powershell
-python -B script/asic/nangate45.py build/asic_v618_rvc_f2_soc --tech saed32
-```
+[FPGA scripts](script/fpga) handle board builds, routing, firmware and benchmarks. Use `-SkipArea` for FPGA only. With generated RTL available, run `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` for [ASIC evaluation](script/asic) alone. This repository includes [Nangate45 and SKY130 HD](third_party/asic/README.md).
 
 **The RV32C build passes static timing at 23.75 MHz.** The build generates SAT-checked setup exceptions and retains a separate exception for the next fetch. Gowin reports 23.757 MHz. RF address slack is just +0.002 ns. Only 23.75 MHz has been verified for this release. The board PLL remains at 27 MHz. See the [timing report](docs/asic_reports/asic_v6.1.8.md).
 
 ## V6.1.8 default configuration (RVI)
 
-The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI figures below reuse [V6.1.4 Gowin and RTL benchmark results](docs/asic_reports/asic_v6.1.4.md) and [V6.0.41](docs/asic_reports/asic_v6.0.41.md) three-library and board results. The new V6.1.8 build, mapping and verification covered RV32C.
+The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI figures below reuse [V6.1.4 Gowin and RTL benchmark results](docs/asic_reports/asic_v6.1.4.md) and [V6.0.41](docs/asic_reports/asic_v6.0.41.md) ASIC and board results. The new V6.1.8 build, mapping and verification covered RV32C.
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
@@ -158,42 +152,42 @@ The CPU occupies 168 exclusive CLS locations and shares 18 with peripherals. Who
 
 Each cell gives **CPU / SoC** in whole gate equivalents (GE). V6.1.x enables RV32C and V6.0.x disables it. Interrupts are off throughout. The main table excludes the 32 × 32-bit register file (RF) and its synchronous read ports. Both tables exclude six SP memory macros, JTAG and the PLL.
 
-| Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
-|---|---:|---:|---:|
-| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **1,644 / 3,113** | **1,825 / 3,443** | **1,882 / 3,519** |
-| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,644 / 3,113 | 1,825 / 3,443 | 1,882 / 3,519 |
-| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 1,943 / 3,509 | 2,074 / 3,732 | 2,098 / 3,691 |
-| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,868 / 3,399 | 1,988 / 3,662 | 2,077 / 3,723 |
-| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
-| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 1,854 / 3,384 | 2,007 / 3,682 | 2,065 / 3,712 |
-| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 1,878 / 3,408 | 2,004 / 3,678 | 2,107 / 3,753 |
-| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 1,504 / 2,945 | 1,635 / 3,236 | 1,699 / 3,267 |
+| Version | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|
+| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **1,825 / 3,443** | **1,882 / 3,519** |
+| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 1,825 / 3,443 | 1,882 / 3,519 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 2,074 / 3,732 | 2,098 / 3,691 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 1,988 / 3,662 | 2,077 / 3,723 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 2,007 / 3,682 | 2,065 / 3,712 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 2,004 / 3,678 | 2,107 / 3,753 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 1,635 / 3,236 | 1,699 / 3,267 |
 
-From V6.1.0 to V6.1.8, the SAED32 CPU fell from 1,878 to **1,644 GE** (down 12.46%) and the SoC from 3,408 to **3,113 GE**. The V6.1.8 CPU uses 140 GE more than V6.0.41 with RV32C disabled.
+With the RF excluded, the Nangate45 CPU fell from 2,004 GE in V6.1.0 to **1,825 GE** in V6.1.8 (down 8.93%). The SoC fell from 3,678 to **3,443 GE**. The V6.1.8 CPU uses 190 GE more than V6.0.41 with RV32C disabled.
 
-The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 RTL results at release. V6.1.4 used the D6 netlist. V6.1.5 switched to hierarchical C2 RTL, library full adders and SAT optimization. See the [three-library comparison](docs/asic_reports/asic_v6.1.5.md). V6.1.6 and V6.1.7 reuse the V6.1.5 measurements because the C2 RTL is byte-for-byte identical. V6.1.8 uses the same C2 RTL and was mapped again for all three libraries.
+The synthesis flow also affects these comparisons. V6.1.3 uses the original C2 RTL results at release. V6.1.4 used the D6 netlist. V6.1.5 switched to hierarchical C2 RTL, library full adders and SAT optimization. See the [mapping comparison](docs/asic_reports/asic_v6.1.5.md). V6.1.6 and V6.1.7 reuse the V6.1.5 measurements because the C2 RTL is byte-for-byte identical. V6.1.8 uses the same C2 RTL and was mapped again.
 
 <details>
 <summary>Including the register file mapped to standard cells (CPU / SoC, GE)</summary>
 
-| Version | [SAED32 RVT SS](docs/asic_saed32.md) | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
-|---|---:|---:|---:|
-| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **11,430 / 12,900** | **15,209 / 16,827** | **15,824 / 17,460** |
-| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 11,430 / 12,900 | 15,209 / 16,827 | 15,824 / 17,460 |
-| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 11,869 / 13,434 | 15,453 / 17,111 | 16,095 / 17,688 |
-| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 11,654 / 13,185 | 15,449 / 17,123 | 16,086 / 17,732 |
-| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
-| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 11,756 / 13,287 | 15,455 / 17,130 | 16,059 / 17,705 |
-| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 11,814 / 13,344 | 15,454 / 17,129 | 16,114 / 17,761 |
-| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 11,229 / 12,676 | 15,300 / 16,902 | 15,563 / 17,134 |
+| Version | [Nangate45](docs/asic_nangate45.md) | [SKY130 HD](docs/asic_sky130.md) |
+|---|---:|---:|
+| **[V6.1.8](docs/asic_reports/asic_v6.1.8.md)** | **15,209 / 16,827** | **15,824 / 17,460** |
+| [V6.1.7](docs/asic_reports/asic_v6.1.7.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.6](docs/asic_reports/asic_v6.1.6.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.5](docs/asic_reports/asic_v6.1.5.md) | 15,209 / 16,827 | 15,824 / 17,460 |
+| [V6.1.4](docs/asic_reports/asic_v6.1.4.md) | 15,453 / 17,111 | 16,095 / 17,688 |
+| [V6.1.3](docs/asic_reports/asic_v6.1.3.md) | 15,449 / 17,123 | 16,086 / 17,732 |
+| [V6.1.2](docs/asic_reports/asic_v6.1.2_rvc_e.md) | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.1](docs/asic_reports/asic_v6.1.1_rvc_d.md) | 15,455 / 17,130 | 16,059 / 17,705 |
+| [V6.1.0](docs/asic_reports/asic_v6.1.0_rvc.md) | 15,454 / 17,129 | 16,114 / 17,761 |
+| [V6.0.41](docs/asic_reports/asic_v6.0.41.md) / [V6.0.40](docs/asic_reports/asic_v6.0.40.md) (RV32C off) | 15,300 / 16,902 | 15,563 / 17,134 |
 
 </details>
 
-After Yosys and ABC mapping, one GE corresponds to `NAND2X0_RVT` in SAED32, `NAND2_X1` in Nangate45 and `sky130_fd_sc_hd__nand2_1` in SKY130 HD. GE ratios across libraries do not predict die area ratios.
+After Yosys and ABC mapping, one GE corresponds to `NAND2_X1` in Nangate45 and `sky130_fd_sc_hd__nand2_1` in SKY130 HD. GE ratios across libraries do not predict die area ratios.
 
 ### V6.1.8 experimental CPU layout and timing (Nangate45)
 
@@ -216,17 +210,6 @@ These metal routing views come from the two GDS layouts. The previews have equal
 | OpenROAD routing violations / KLayout GDS DRC violations | 0 / 0 | 0 / 0 |
 
 OpenROAD used a **25 MHz** constraint for placement and routing. OpenSTA then checked the same layouts at **100 MHz** and swept the clock period to find the setup limit. The analysis used OpenRCX parasitics, propagated clocks, TT at 1.10 V and 25 °C, and a 0.50 ns SRAM array delay plus output driver delay. Post-route GE includes clock and timing buffers and excludes filler and endcap cells. The second layout includes 1,024 RF storage flip-flops and their read/write logic.
-
-### V6.1.8 SAED32 area and timing
-
-Each cell shows **CPU / SoC**. The default profile matches the three-library tables above. Setup estimates use the netlist with the register file accounted for separately.
-
-| Mapping | GE excluding RF | GE including RF | Pre-layout setup estimate (MHz) | Setup slack at 25 MHz (ns) |
-|---|---:|---:|---:|---:|
-| Default | 1,644 / 3,113 | 11,430 / 12,900 | 40.77 / 40.96 | +7.737 / +7.794 |
-| E_post | 1,593 / 3,047 | 11,366 / 12,820 | 39.35 / 39.76 | +7.293 / +7.425 |
-
-E_post saves 51 CPU GE and 66 SoC GE excluding the RF, with a longer critical half-cycle path. The model assumes fixed input slew and omits routing parasitics. These estimates do not establish timing signoff. See [the matched comparison and model limits](docs/asic_reports/asic_v6.1.8_timing.md).
 
 ## Benchmarks
 
@@ -290,7 +273,7 @@ The active-high `irq_pin` requires firmware with an entry at `0x20` and a handle
 
 ## Build and test
 
-These commands build the default uncompressed configuration from the V6.1.8 source tree. Output directories follow `VERSION`. Follow the [environment setup](docs/environment.md). The example uses `-SkipArea` to separate FPGA verification from mapping to all three libraries. Without it, a successful Gowin build runs Nangate45 and, when the library is available, SAED32 area and timing. Run SKY130 HD separately.
+These commands build the default uncompressed configuration from the V6.1.8 source tree. Output directories follow `VERSION`. Follow the [environment setup](docs/environment.md). The example uses `-SkipArea` to separate FPGA verification from ASIC evaluation. Without it, a successful Gowin build runs the Nangate45 evaluation automatically. Run SKY130 HD separately.
 
 ```powershell
 ./script/fpga/build.ps1 -SkipArea
@@ -304,7 +287,6 @@ python -B tests/asic/feedback_guard.py
 python -B script/fpga/state6_timing.py check $design --mhz 25.62
 python -B tests/asic/state6_timing_test.py $design
 python -B script/asic/nangate45.py $design
-python -B script/asic/nangate45.py $design --tech saed32
 python -B script/asic/nangate45.py $design --tech sky130
 ```
 
