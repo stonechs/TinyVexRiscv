@@ -1,5 +1,6 @@
 """Fixed-placement, analysis-only PC13 builds. Never write the source design."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -88,7 +89,40 @@ def lock(d, rvi27=False):
     return cst + '\n'
 
 
-def build(src, dst, sdc, gowin, rvi27=False):
+def irq_floorplan(src):
+    """V6.1.9 RVI + IRQ only. Keep the board I/O and replace instance sites."""
+    from state6_timing import Net
+    net = Net(design(src, 'vo').read_text())
+    require(net.irq, 'RVI + IRQ requires interrupts')
+    net.inspect(rvc=False)
+    board = (src / SDC.with_suffix('.cst')).read_text()
+    fixed = Path(__file__).with_name('rvi_irq.cst').read_text()
+    pattern = r'(?m)^INS_LOC "([^"]+)" [^;]+;$'
+    names = re.findall(pattern, fixed)
+    applicable = {n for n, (k, _, y, x, j) in places(src).items()
+                  if k in ('SP', 'SDPB', 'ALU') or k.startswith('LUT')
+                  or (k.startswith('DFF') and y != 21)}
+    require(len(names) == len(applicable) and set(names) == applicable,
+            'RVI + IRQ floorplan does not match the mapped design')
+    require(set(re.findall(pattern, board)) <= applicable, 'Unknown board location')
+    return re.sub(pattern, '', board) + '\n' + fixed
+
+
+def verify_placement(src, dst, rvi27=False, irq_layout=False):
+    require(clean(src,'vo') == clean(dst,'vo'), 'Logic changed after PNR')
+    if irq_layout:
+        require((dst / SDC.with_suffix('.cst')).read_text() == irq_floorplan(src),
+                'Unexpected RVI + IRQ constraints')
+        lock(dst)  # Check each explicit location against the routed DB.
+        # Include inferred wide mux sites and the IO register in the check.
+        signature = json.dumps(sorted(places(dst).items())).encode()
+        require(hashlib.sha256(signature).hexdigest() ==
+                'cf247e07fb45d1db3e0e7c83541e107d2781f4e7669f20116ea7b95d2d5ebcca', 'RVI + IRQ placement changed')
+    else:
+        require(expected_sites(src, rvi27) == places(dst), 'Placement changed after PNR')
+
+
+def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False):
     project, = src.glob('*.gprj')
     for path in [*src.glob("*.bin"), project, src/'build_gowin.tcl'] + [
             src/e.attrib['path'] for e in ET.parse(project).iter('File')]:
@@ -97,14 +131,13 @@ def build(src, dst, sdc, gowin, rvi27=False):
         (dst/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dst/rel)
     (dst/SDC).write_text(sdc)
-    (dst/SDC.with_suffix('.cst')).write_text(lock(src, rvi27))
+    (dst/SDC.with_suffix('.cst')).write_text(irq_floorplan(src) if irq_layout else lock(src, rvi27))
     tcl = dst/'build_gowin.tcl'
     require(tcl.read_text().startswith('open_project '+project.name) and
             'run all' in tcl.read_text(), 'Expected local Gowin board project')
     with (dst/'gowin.log').open('w') as log:
         subprocess.run([gowin, tcl.name], cwd=dst, stdout=log, stderr=subprocess.STDOUT, check=True)
-    require(clean(src,'vo') == clean(dst,'vo'), 'Logic changed after PNR')
-    require(expected_sites(src, rvi27) == places(dst), 'Placement changed after PNR')
+    verify_placement(src, dst, rvi27, irq_layout)
     report = design(dst,'tr').read_text()
     active = re.findall(r'TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)', report)
     require(sorted(commands(sdc)) == sorted(x.strip() for x in active), 'Inactive/missing constraint')
@@ -135,7 +168,7 @@ def detail(d):
     return dict(sys_net_slack=float(worst[1]), html_mhz=float(frequencies[1]))
 
 
-def run(src, dst, gowin, baseline, board_clock=False, rvi27=False):
+def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None):
     dst.mkdir(parents=True, exist_ok=False)
     vo = design(src,'vo').read_text()
     target = 25 if len(re.findall(r'^DFF\w* \\?\S*FazyFetch_base_\d+_\w+\s+\(',vo,re.M)) == 12 else 27
@@ -147,25 +180,31 @@ def run(src, dst, gowin, baseline, board_clock=False, rvi27=False):
     else:
         from auto_proof import generate
         sdc = generate(vo, target, dst/'proof')
-    if board_clock:
+    irq_layout = irq_mhz is not None
+    if board_clock or irq_layout:
+        # The proof is structural. Only the system period changes for this check.
+        requested = irq_mhz if irq_layout else 20
         sdc = sdc.replace(f'{1000/target:.3f} [get_pins {{pll_inst/CLKOUTD}}]',
-                          '50.000 [get_pins {pll_inst/CLKOUTD}]')
-        target = 20
-    result = build(src, dst, sdc, gowin, rvi27)
+                          f'{1000/requested:.3f} [get_pins {{pll_inst/CLKOUTD}}]')
+        target = requested
+    result = build(src, dst, sdc, gowin, rvi27, irq_layout)
+    if irq_layout:
+        result['layout'] = 'rvi_irq'
+        result['requested_mhz'] = target
     if rvi27:
         result['layout'] = 'rvi27'
         result['memory_sites'] = RVI27_BANKS
     result['detail'] = detail(dst)
     result['analysis_only'] = True
     result.update(original=timing(src), measured=timing(dst))
-    require(result['measured']['mhz'] == target, 'Unexpected analysis clock')
+    require(abs(result['measured']['mhz'] - target) < 0.001, 'Unexpected analysis clock')
     (dst/'summary.json').write_text(json.dumps(result, indent=2))
     print(src.name, result, flush=True)
-    if rvi27:
+    if rvi27 or irq_layout:
         report = result['measured']
         require(report['violations'] == {'Setup':0,'Hold':0} and
                 min(report['setup'], report['hold'], result['detail']['sys_net_slack']) >= 0 and
-                result['detail']['html_mhz'] >= 27, 'RVI27 timing did not close')
+                result['detail']['html_mhz'] >= target, f'{target:g} MHz timing did not close')
 
 
 if __name__ == '__main__':
@@ -175,8 +214,12 @@ if __name__ == '__main__':
     ap.add_argument('--baseline',action='store_true', help='Keep existing exceptions as a control')
     ap.add_argument('--board-clock', action='store_true', help='Recheck automatic rules at the 20 MHz PLL rate')
     ap.add_argument('--rvi27', action='store_true', help='Time the RVI memory floorplan at 27 MHz')
+    ap.add_argument('--irq-mhz', type=float, help='Time the fixed RVI + IRQ floorplan at 20 to 27 MHz')
     ap.add_argument('--gowin',default='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe')
     args = ap.parse_args()
     require(not (args.baseline and args.board_clock), 'Use original board report for the 20 MHz baseline')
-    require(not (args.rvi27 and (args.board_clock or args.baseline)), 'RVI27 requires automatic 27 MHz STA')
-    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27)
+    require(args.irq_mhz is None or 20 <= args.irq_mhz <= 27, 'IRQ clock out of range')
+    require(not (args.rvi27 and args.irq_mhz), 'Choose one floorplan')
+    require(not ((args.rvi27 or args.irq_mhz) and (args.board_clock or args.baseline)),
+            'Floorplan replay requires automatic STA')
+    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27, args.irq_mhz)

@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 V6.1.9 RVI + IRQ 取指布局实验
+
+`exp/asic619-irq27` 固定 PC 控制、地址选择和存储块位置，保持原 RTL 和自动时序例外。27 MHz 下建立违例端点从 55 降至 3，仍差 0.348 ns。`-AutoStaIrqMHz 26.3` 完整重建后零违例，最差裕量 +0.010 ns。CPU 含共享 CLS 从 221 变为 234，整机维持 371。PLL 仍为 20 MHz，未上板。见[实验记录](asic_reports/asic_v6.1.9_irq27.md)。
+
 ## 2027-01-02 V6.1.9 RVI 27 MHz 布局实验
 
 `exp/asic619-rvi27` 只调整六块 BSRAM 的物理位置。RTL、SDC 和逻辑布局不变。整机 Fmax 从 26.051 提升到 27.491 MHz，27 MHz 下建立和保持均零违例，sys_clk 最差裕量 +0.090 ns。CPU / 整机仍为 186 / 328 CLS。自动证明和两项 RTL 跑分回归通过。PLL 仍为 20 MHz，未上板。详见[实验结果与构建命令](asic_reports/asic_v6.1.9_rvi27.md)。

@@ -8,7 +8,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/fpga'))
 from auto_proof import generate, env, phase, Net, CPU, RF
-from auto_sta import expected_sites, SDC, clean, design, places, timing, require
+from auto_sta import verify_placement, SDC, design, timing, require, detail
 
 
 def replay(script):
@@ -19,19 +19,27 @@ def replay(script):
 def verify(src, dst):
     info = json.loads((dst/'summary.json').read_text())
     rvi27 = info.get("layout") == "rvi27"
-    require(clean(src,'vo') == clean(dst,'vo') and expected_sites(src, rvi27) == places(dst), 'Physical mismatch')
+    irq_layout = info.get("layout") == "rvi_irq"
+    verify_placement(src, dst, rvi27, irq_layout)
+    if rvi27 or irq_layout:
+        report = timing(dst)
+        target = info['requested_mhz'] if irq_layout else 27
+        require(info['detail'] == detail(dst) and abs(report['mhz'] - target) < 0.001 and
+                report['violations'] == {'Setup':0, 'Hold':0} and
+                min(report['setup'], report['hold'], info['detail']['sys_net_slack']) >= 0 and
+                info['detail']['html_mhz'] >= target, 'Timing replay failed')
     require(info['measured'] == timing(dst) and info['original'] == timing(src), 'Stale timing')
     vo = design(dst,'vo').read_text()
     proof = dst/'proof'
     sdc = (dst/SDC).read_text()
-    actual = int(info['measured']['mhz'])
+    actual = info['requested_mhz'] if irq_layout else info['measured']['mhz']
     mhz = 25 if 'FazyFetch_base_1_' in vo else 27
-    require(actual in (20, mhz), 'Clock mismatch')
+    require((irq_layout and mhz == 27 and 20 <= actual <= 27) or actual in (20, mhz), 'Clock mismatch')
     def regenerate(text, directory):
         rule = generate(text, mhz, directory)
-        if actual == 20:
+        if actual != mhz:
             rule = rule.replace(f'{1000/mhz:.3f} [get_pins {{pll_inst/CLKOUTD}}]',
-                                '50.000 [get_pins {pll_inst/CLKOUTD}]')
+                                f'{1000/actual:.3f} [get_pins {{pll_inst/CLKOUTD}}]')
         return rule
 
     for name in ('phase','pc','decode'):
