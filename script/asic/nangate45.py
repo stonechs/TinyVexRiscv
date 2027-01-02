@@ -88,6 +88,9 @@ def stage(build, lib, work, tech, source="rtl"):
         (work / Path(name).name).write_bytes(src)
 
     script = Path(__file__).with_suffix(".ys").read_text(encoding="utf-8")
+    if tech == "nangate45" and source == "c2-bdd-sta":
+        # Mapping B: keep opt -fast and opt_hier unchanged.
+        script = re.sub(r"(?m)^opt$", "opt -full", script)
     if source == "d6":
         from d6_area import prepare
         script = prepare(work, script)
