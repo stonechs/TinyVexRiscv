@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 Atto V7.1.18 联合无关项复核
+
+[33 输入、86 输出联合表](atto_rvc_dc/window_relation.md)完成 A、B、C 独立与组合验证，在 ABC 上增加 D 关联翻转和 E 输入投影选择。1,004 行覆盖两个取指方向，Glucose 独立回读通过。完整域输入依赖之和 1,318 → 1,281 → 1,279。未改 RTL，未测新整机 CLS 或时序。
+
 ## 2027-01-01 Atto V7.1.18 交付件发布
 
 已在既有标签 `atto-v7.1.18`（`4f255be2`）发布[默认版工程、位流与 SHA-256 清单](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.18)，中英文 README 已更新下载入口。默认关闭 RV32C 和中断。三个附件从 GitHub 下载后与本地逐字节一致。Gowin Education 1.9.11.03 解压重建为 327 整机 CLS、33.250 MHz，建立与保持违例均为 0，位流仅创建时间注释不同。未上板。
