@@ -10,7 +10,7 @@ Atto 是面向小型 FPGA 的 **RV32I + Zmmul** 处理器。每条普通指令�
 
 按 Tang Nano 4K 的 27 MHz 板载时钟折算，RTL 仿真短测为 **53.81 CoreMark、21.22 DMIPS**。本版尚未上板验证。
 
-V7.1.18 默认版（RV32I + Zmmul） · **[下载完整工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [FPGA 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
+**[下载 RV32I 和 RV32C 双工程（ZIP）](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [默认 RV32I 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [RV32C b300 位流](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18_RVC.fs) · [SHA-256 校验](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
 
 ## 选择适合的分支
 
@@ -120,9 +120,14 @@ V7.1.15 的可选中断版保留下降沿取指、DSP 零预装和两拍执行�
 
 ### 使用打包工程
 
-下载 [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)，用同一版本的 [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt) 校验。解压后在工程目录运行 `gw_sh.exe build_gowin.tcl` 即可重建，无需 Scala 或 sbt。随包 README 说明了固件加载和结果读取方法。
+下载 [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)，用同一版本的 [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt) 校验。解压后进入下列任一目录，用 Gowin Education 1.9.11.03 运行 `gw_sh.exe build_gowin.tcl`。两套工程均自带固件和 JTAG 脚本，无需 Scala 或 sbt。两版均支持 Zmmul，关闭中断。
 
-发布的 ZIP 和独立位流均关闭 RV32C 和中断。如需 b300 压缩指令支持，请从 [atto-v7.1.18 源码](https://github.com/stonechs/TinyVexRiscv/tree/atto-v7.1.18) 构建并追加 `-Compressed`。参见[联合译码分析与真值表](docs/atto_rvc_dc/window_native.md)。
+| 目录 | Gowin 工程 | 整机 CLS | Fmax |
+|---|---|---:|---:|
+| `RV32I/`（默认） | `AttoV7.1.18.gprj` | 327 | 33.250 MHz |
+| `RV32C/`（b300） | `AttoV7.1.18_RVC.gprj` | 416 | 27.060 MHz |
+
+两套工程各自使用本目录的 `MuraxJtag.v` 综合。RV32C 目录另附 `MuraxJtag_original.v`，保留 Scala/SpinalHDL 生成的化简前 RTL。两份文件包含同名模块，请勿同时加入工程。参见[联合译码分析与真值表](docs/atto_rvc_dc/window_relation.md)。
 
 ### 从源码构建
 
@@ -134,6 +139,13 @@ $d = 'build/v7118_socdsp0_soc'
 python -B script/release_fazy/test_dsp.py --version 7.1.18
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
+```
+
+硬件标签保留原单工程打包脚本。复现新版 ZIP 时，请使用 `atto` 分支的 V7.1.18 打包脚本，完成上述 RV32I 构建后再执行以下命令。`JAVA_HOME` 和 `SBT_HOME` 分别指向 JDK 和 sbt 安装目录。
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.18 -Compressed -RvcOptimize 1
+./script/release_v4844/generate.ps1 -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar" -Compressed -RvcOptimize 0 -OutputDirectory build/v7118_socdsp0_rv32c_readable_soc
 python -B script/release_fazy/package_atto.py --version 7.1.18
 ```
 

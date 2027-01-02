@@ -1,4 +1,4 @@
-"""Package a versioned Atto default build. V7.0.0 also includes the original IRQ build."""
+"""Package Atto builds, including the two Gowin projects for V7.1.18."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -25,10 +25,10 @@ def manifest(folder):
     ).encode())
 
 
-def project(out, irq, version):
-    name = f"AttoV{version}" + ("_IRQ" if irq else "")
+def project(out, irq, version, *, compressed=False):
+    name = f"AttoV{version}" + ("_RVC" if compressed else "_IRQ" if irq else "")
     prefix = "v" + version.replace(".", "") + "_socdsp0"
-    src = ROOT / "build" / (prefix + ("_irq" if irq else "") + "_soc")
+    src = ROOT / "build" / (prefix + ("_rv32c" if compressed else "_irq" if irq else "") + "_soc")
     pnr = src / "impl/pnr"
     timing = (pnr / "MuraxV4_tr_content.html").read_text(encoding="utf-8", errors="replace")
     lines = " ".join(re.sub(r"<[^>]+>", " ", timing).split())
@@ -50,6 +50,24 @@ def project(out, irq, version):
     for path in ("rtl/top.v", "rtl/murax_tangnano4k_jtag.cst"):
         if ("irq_pin" in (out / path).read_text()) != irq:
             raise ValueError(f"{name}: wrong IRQ configuration in {path}")
+    if version == "7.1.18":
+        rtl = (out / "MuraxJtag.v").read_text()
+        if ("module RvcCut(" in rtl) != compressed:
+            raise ValueError(f"{name}: unexpected RVC configuration")
+        if compressed:
+            original = ROOT / "build" / f"{prefix}_rv32c_readable_soc" / "MuraxJtag.v"
+            # Check that the reference actually produced the shipped synthesis input.
+            cover = (ROOT / "src/fazy/scala/FazyRvcB300.scala").read_text().split('"""')[1]
+            signal = "FazyFetch_iBusRsp_output_payload_rsp_inst"
+            expected, count = re.subn(
+                rf"^  assign {signal} = [^;\n]+;$",
+                "  wire [31:0] rvcMapped;\n"
+                "  RvcCut rvcCut(iBus_rsp_payload_inst,rvcMapped);\n"
+                f"  assign {signal} = rvcMapped;",
+                original.read_text(), flags=re.M)
+            if count != 1 or expected + cover != rtl:
+                raise ValueError("Readable RTL does not match the b300 synthesis input")
+            shutil.copyfile(original, out / "MuraxJtag_original.v")
     shutil.copyfile(src / RF, out / RF)
     shutil.copy2(pnr / "MuraxV4.fs", out / f"{name}.fs")
     tcl = (src / "build_gowin.tcl").read_text()
@@ -83,7 +101,11 @@ if ($LASTEXITCODE -ne 0) { throw 'RAM download failed' }
 """, encoding="utf-8")
     pin = ("启用电平中断，irq_pin 为 23 脚，LVCMOS18，下拉。接线前核对板卡电压和引脚，中断保持至被接受。"
            if irq else "默认版未引出外部中断。")
-    (out / "README.md").write_text(f"""# Atto V{version} · Tang Nano 4K · {"IRQ" if irq else "默认版"}
+    if compressed:
+        pin = ("外部中断关闭。MuraxJtag.v 是 b300 综合输入。MuraxJtag_original.v 是 SpinalHDL 生成的化简前版本，"
+               "仅供对照，不能与 MuraxJtag.v 同时加入工程。可读版 26.827 MHz，未满足 27 MHz。"
+               "b300 支持 C.NOP，C.EBREAK 等未支持编码可能跳转或写回。")
+    (out / "README.md").write_text(f"""# Atto V{version} · Tang Nano 4K · {"RV32C b300" if compressed else "IRQ" if irq else "默认版"}
 
 器件 GW1NSR-LV4CQN48PC6/I5，系统时钟 27 MHz，布线 Fmax {freq[1]} MHz。{pin}
 指令 RAM 8 KiB，数据 RAM 4 KiB。地址越界检查关闭，越界访问可能发生地址镜像。未上板验证。
@@ -118,6 +140,42 @@ Tcl 设置 SystemVerilog 2017、布局选项 2 和布线选项 2。新位流在 
     return name
 
 
+def archive_tree(folder, target, bitstream):
+    stamp = ZipInfo.from_file(bitstream).date_time
+    with ZipFile(target, "x") as archive:
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                entry = ZipInfo(path.relative_to(folder).as_posix(), stamp)
+                archive.writestr(entry, path.read_bytes(), ZIP_DEFLATED)
+
+
+def dual_package(stage, assets, version):
+    folder = stage / "default"
+    folder.mkdir()
+    for profile in ("RV32I", "RV32C"):
+        name = project(folder / profile, False, version, compressed=profile == "RV32C")
+        shutil.copyfile(folder / profile / f"{name}.fs", assets / f"{name}.fs")
+    (folder / "README.md").write_text(f"""# Atto V{version} · Tang Nano 4K
+
+| 目录 / Project | FPGA bitstream | 整机 / SoC CLS | Fmax |
+|---|---|---:|---:|
+| RV32I · 默认 / Default · Zmmul | AttoV{version}.fs | 327 | 33.250 MHz |
+| RV32C · b300 · Zmmul | AttoV{version}_RVC.fs | 416 | 27.060 MHz |
+
+进入所选目录，用 Gowin Education 1.9.11.03 运行 gw_sh.exe build_gowin.tcl。
+两个工程都只编译本目录的 MuraxJtag.v。RV32C/MuraxJtag_original.v 为化简前的对照文件。
+请勿将两个版本同时加入工程。参见各目录 README.md。两个版本均关闭中断，未上板验证。
+
+Run gw_sh.exe build_gowin.tcl inside the selected directory. Each project uses its own
+MuraxJtag.v. RV32C/MuraxJtag_original.v is the pre-optimization reference only.
+Do not compile both files together. The reference misses 27 MHz. C.NOP is supported.
+Unsupported encodings such as C.EBREAK can branch or write back. Interrupts are off.
+Neither bitstream has been tested on hardware.
+""", encoding="utf-8")
+    manifest(folder)
+    archive_tree(folder, assets / f"AttoV{version}.zip", assets / f"AttoV{version}.fs")
+
+
 def package(output, version):
     if output.exists():
         raise FileExistsError(output)
@@ -126,17 +184,15 @@ def package(output, version):
         stage = Path(tmp)
         assets = stage / "release"
         assets.mkdir()
-        for irq in ((False, True) if version == "7.0.0" else (False,)):
-            folder = stage / ("irq" if irq else "default")
-            name = project(folder, irq, version)
-            shutil.copyfile(folder / f"{name}.fs", assets / f"{name}.fs")
-            # Use one build timestamp so that repacking the same inputs is reproducible.
-            stamp = ZipInfo.from_file(folder / f"{name}.fs").date_time
-            with ZipFile(assets / f"{name}.zip", "x") as archive:
-                for path in sorted(folder.rglob("*")):
-                    if path.is_file():
-                        entry = ZipInfo(path.relative_to(folder).as_posix(), stamp)
-                        archive.writestr(entry, path.read_bytes(), ZIP_DEFLATED)
+        if version == "7.1.18":
+            dual_package(stage, assets, version)
+        else:
+            for irq in ((False, True) if version == "7.0.0" else (False,)):
+                folder = stage / ("irq" if irq else "default")
+                name = project(folder, irq, version)
+                bitstream = folder / f"{name}.fs"
+                shutil.copyfile(bitstream, assets / bitstream.name)
+                archive_tree(folder, assets / f"{name}.zip", bitstream)
         manifest(assets)
         if version == "7.0.0":
             (stage / "irq").rename(stage / "default/irq")

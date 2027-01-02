@@ -10,7 +10,7 @@ Atto is an **RV32I + Zmmul** processor for small FPGAs. It alternates execution 
 
 At the Tang Nano 4K board clock of 27 MHz, short RTL simulations project **53.81 CoreMark and 21.22 DMIPS**. This version has not been tested on hardware.
 
-V7.1.18 default build (RV32I + Zmmul) · **[Download the complete project (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [FPGA bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [SHA-256 checksums](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
+**[RV32I + RV32C projects (ZIP)](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip)** · [Default RV32I bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.fs) · [RV32C b300 bitstream](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18_RVC.fs) · [SHA-256](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt)
 
 ## Choosing a branch
 
@@ -120,9 +120,14 @@ The default build passed 24 directed tests, including 224 checks of the held opc
 
 ### Using the packaged project
 
-Download [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip) and verify it against [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt). Extract the archive and run `gw_sh.exe build_gowin.tcl` in the project directory. The included README covers firmware loading and result retrieval.
+Download [AttoV7.1.18.zip](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/AttoV7.1.18.zip) and verify it against [SHA256SUMS.txt](https://github.com/stonechs/TinyVexRiscv/releases/download/atto-v7.1.18/SHA256SUMS.txt). Extract the archive, enter either directory below and run `gw_sh.exe build_gowin.tcl` with Gowin Education 1.9.11.03. Each project includes firmware and JTAG scripts and builds without Scala or sbt. Both support Zmmul and have interrupts disabled.
 
-Both the ZIP and the standalone bitstream have RV32C and interrupts disabled. For b300 compressed instruction support, build [atto-v7.1.18 from source](https://github.com/stonechs/TinyVexRiscv/tree/atto-v7.1.18) with `-Compressed`. See the [joint decode analysis and truth tables](docs/atto_rvc_dc/window_native.md).
+| Directory | Gowin project | SoC CLS | Fmax |
+|---|---|---:|---:|
+| `RV32I/` (default) | `AttoV7.1.18.gprj` | 327 | 33.250 MHz |
+| `RV32C/` (b300) | `AttoV7.1.18_RVC.gprj` | 416 | 27.060 MHz |
+
+Each project synthesizes its own `MuraxJtag.v`. In RV32C, `MuraxJtag_original.v` preserves the SpinalHDL output before b300 optimization. It defines the same modules and must stay outside the project. See the [joint decode analysis](docs/atto_rvc_dc/window_relation.md).
 
 ### Building from source
 
@@ -134,6 +139,13 @@ $d = 'build/v7118_socdsp0_soc'
 python -B script/release_fazy/test_dsp.py --version 7.1.18
 python -B tests/jtag/test_sync_ack.py $d
 python -B script/release_fazy/benchmark.py $d
+```
+
+The hardware tag keeps the original single-project packager. To reproduce the updated ZIP, use the V7.1.18 packaging script on the `atto` branch and run these commands after building RV32I. Set `JAVA_HOME` and `SBT_HOME` to the JDK and sbt installation directories.
+
+```powershell
+./script/release_fazy/build.ps1 -Version 7.1.18 -Compressed -RvcOptimize 1
+./script/release_v4844/generate.ps1 -Java "$env:JAVA_HOME/bin/java.exe" -Launcher "$env:SBT_HOME/bin/sbt-launch.jar" -Compressed -RvcOptimize 0 -OutputDirectory build/v7118_socdsp0_rv32c_readable_soc
 python -B script/release_fazy/package_atto.py --version 7.1.18
 ```
 

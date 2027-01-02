@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 Atto V7.1.18 双工程交付
+
+[同一版本 Release](https://github.com/stonechs/TinyVexRiscv/releases/tag/atto-v7.1.18) 的 ZIP 改为 RV32I 和 RV32C 两个独立工程，另提供两份位流和 SHA-256 清单。默认位流不变，标签仍指向 4f255be2。RV32C/MuraxJtag_original.v 与重新生成的可读版逐字节一致，工程仅引用 b300 化简后的 MuraxJtag.v。Gowin Education 1.9.11.03 解压重建分别为 327 整机 CLS、33.250 MHz 和 416 整机 CLS、27.060 MHz。两版建立与保持违例均为 0，位流仅创建时间注释不同。未上板。
+
 ## 2027-01-02 Atto V7.1.18 联合无关项复核
 
 [33 输入、86 输出联合表](atto_rvc_dc/window_relation.md)完成 A、B、C 独立与组合验证，在 ABC 上增加 D 关联翻转和 E 输入投影选择。1,004 行覆盖两个取指方向，Glucose 独立回读通过。完整域输入依赖之和 1,318 → 1,281 → 1,279。未改 RTL，未测新整机 CLS 或时序。
