@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 AsicNano V6.1.8 英文宣传图
+
+[压缩指令与实板数据](AsicNano_v6.1.8_reddit.png)和[四款 CPU 的七组配置对比](AsicNano_v6.1.8_reddit_comparison.png)均为 2000 × 1600 PNG，附同名 SVG。前者引用 [S36 整机实现](asic_reports/asic_v6.1.8.md)、[实板验证](asic_reports/asic_v6.1.8_board.md)和 [Nangate45 B 方案](asic_nangate45.md)。后者采用[独立 CPU 通用映射](AsicNano_cpu_comparison.md)。按原报告核对图中数据，未重新综合或跑分。
+
 ## 2027-01-01 AsicNano V6.1.8 的 Nangate45 压缩指令评估采用原 B
 
 仅对 Nangate45 的 `c2-bdd-sta` 启用四处 `opt -full`。保留 BDD 前端、全加器绑定、ABC 配方和自动驱动修复，无需 Espresso。以 S36 默认入口复测，RF 单列时 CPU / 整机为 1846 / 3488 GE，展开时为 15507 / 17148 GE。SAT 和四组 ABC 等价检查通过。中间 Verilog 与之前的仿真输入一致，沿用已有跑分。整机仍有 9 项复位移除违例和 5 个未约束端点。见[面积、布线前时序和复现命令](asic_nangate45.md)。未改 RTL、FPGA 或发布件。

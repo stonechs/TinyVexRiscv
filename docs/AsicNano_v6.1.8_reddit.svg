@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1600" viewBox="0 0 1500 1200" role="img" aria-labelledby="title desc">
+<title id="title">AsicNano V6.1.8 • RV32C code size and CPU resources</title>
+<desc id="desc">Enabling compressed instructions reduced CoreMark code from 8,012 to 5,742 bytes and Dhrystone from 2,640 to 1,864 bytes. Cycle counts were unchanged. S36 CPU in the SoC used 400 LUTs, 50 FFs, 32 ALUs and zero DSP cores.</desc>
+<defs>
+<linearGradient id="bg"><stop stop-color="#04121e"/><stop offset="1" stop-color="#102c3c"/></linearGradient>
+<linearGradient id="silver" x2="0.7" y2="1"><stop stop-color="#f3fcff"/><stop offset=".47" stop-color="#8eaabb"/><stop offset=".7" stop-color="#d8eaf0"/><stop offset="1" stop-color="#688ca5"/></linearGradient>
+<linearGradient id="case" x2=".5" y2="1"><stop stop-color="#436277"/><stop offset="1" stop-color="#1b3445"/></linearGradient>
+</defs>
+<g style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="1500" height="1200" rx="0" fill="#ffffff"/>
+<rect x="0" y="0" width="1500" height="274" rx="0" fill="url(#bg)"/>
+<rect x="61" y="49" width="40" height="7" rx="0" fill="#ff4757"/>
+<text x="119" y="61" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="34" font-weight="900" text-anchor="start" letter-spacing="-0.5">AsicNano</text>
+<text x="309" y="60" fill="#afc7d6" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" letter-spacing="1">/   V6.1.8   /   RV32IC + Zmmul</text>
+<text x="55" y="164" fill="#ff4757" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="100" font-weight="900" text-anchor="start" letter-spacing="-4">28.3%</text>
+<text x="357" y="164" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="98" font-weight="900" text-anchor="start" letter-spacing="-3">less code</text>
+<text x="61" y="230" fill="#e1eff8" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="600" text-anchor="start" letter-spacing="0">CoreMark ran in 700,598 cycles with or without RV32C.</text>
+<g transform="translate(1268 137)">
+<path d="M-94 -68 H-113 L-165 -120 H-213" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-213" cy="-120" r="4.5" fill="#36576b"/>
+<rect x="-106" y="-71.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-71.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -68 H113 L165 -120 H213" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="213" cy="-120" r="4.5" fill="#36576b"/>
+<rect x="84" y="-71.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-71.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -51 H-113 L-152 -90 H-202" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-202" cy="-90" r="4.5" fill="#36576b"/>
+<path d="M-51 -92 L-51 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-54.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-54.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -51 H113 L152 -90 H202" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="202" cy="-90" r="4.5" fill="#36576b"/>
+<path d="M-51 92 L-51 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-54.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-54.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -34 H-113 L-139 -60 H-191" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-191" cy="-60" r="4.5" fill="#36576b"/>
+<path d="M-34 -92 L-34 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-37.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-37.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -34 H113 L139 -60 H191" fill="none" stroke="#ff4757" stroke-width="5"/>
+<circle cx="191" cy="-60" r="6" fill="#ff4757"/>
+<path d="M-34 92 L-34 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-37.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-37.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -17 H-113 L-126 -30 H-180" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-180" cy="-30" r="4.5" fill="#36576b"/>
+<path d="M-17 -92 L-17 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-20.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-20.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -17 H113 L126 -30 H180" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="180" cy="-30" r="4.5" fill="#36576b"/>
+<path d="M-17 92 L-17 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-20.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-20.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 0 H-113 L-113 0 H-217" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-217" cy="0" r="4.5" fill="#36576b"/>
+<rect x="-106" y="-3.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-3.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 0 H113 L113 0 H217" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="217" cy="0" r="4.5" fill="#36576b"/>
+<rect x="84" y="-3.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-3.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 17 H-113 L-126 30 H-206" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-206" cy="30" r="4.5" fill="#36576b"/>
+<path d="M17 -92 L17 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="13.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="13.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 17 H113 L126 30 H206" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="206" cy="30" r="4.5" fill="#36576b"/>
+<path d="M17 92 L17 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="13.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="13.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 34 H-113 L-139 60 H-195" fill="none" stroke="#ff4757" stroke-width="5"/>
+<circle cx="-195" cy="60" r="6" fill="#ff4757"/>
+<path d="M34 -92 L34 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="30.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="30.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 34 H113 L139 60 H195" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="195" cy="60" r="4.5" fill="#36576b"/>
+<path d="M34 92 L34 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="30.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="30.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 51 H-113 L-152 90 H-184" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-184" cy="90" r="4.5" fill="#36576b"/>
+<path d="M51 -92 L51 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="47.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="47.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 51 H113 L152 90 H184" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="184" cy="90" r="4.5" fill="#36576b"/>
+<path d="M51 92 L51 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="47.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="47.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 68 H-113 L-165 120 H-221" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-221" cy="120" r="4.5" fill="#36576b"/>
+<rect x="-106" y="64.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="64.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 68 H113 L165 120 H221" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="221" cy="120" r="4.5" fill="#36576b"/>
+<rect x="84" y="64.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="64.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<rect x="-92" y="-92" width="184" height="184" rx="9" fill="url(#silver)"/>
+<rect x="-89" y="-89" width="178" height="178" rx="7" fill="url(#case)"/>
+<rect x="-77" y="-77" width="154" height="154" rx="5" fill="#071623"/>
+<circle cx="-61" cy="-61" r="5" fill="#ff4757"/>
+<text x="0" y="-1" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="47" font-weight="900" text-anchor="middle" letter-spacing="-1.5">RV32</text>
+<rect x="-52" y="13" width="104" height="5" rx="0" fill="#ff4757"/>
+<text x="0" y="49" fill="#b6d1df" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">IC + MUL</text>
+</g>
+<text x="60" y="341" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="44" font-weight="800" text-anchor="start" letter-spacing="-1">Compressed instructions</text>
+<rect x="848" y="320" width="25" height="18" rx="0" fill="#52758f"/>
+<text x="886" y="340" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">RV32I</text>
+<rect x="1003" y="320" width="25" height="18" rx="0" fill="#d61730"/>
+<text x="1041" y="340" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">RV32IC</text>
+<text x="1440" y="340" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="end" letter-spacing="0">Both with Zmmul</text>
+<text x="60" y="395" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">Program</text>
+<text x="353" y="395" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">Code size in bytes (.text)</text>
+<text x="1168" y="395" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="middle" letter-spacing="0">Cycles</text>
+<text x="1440" y="395" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="end" letter-spacing="0">Score / MHz</text>
+<path d="M60 411 L1440 411" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<text x="60" y="471" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="37" font-weight="800" text-anchor="start" letter-spacing="-0.8">CoreMark</text>
+<text x="61" y="515" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">28.3% smaller</text>
+<rect x="353" y="435" width="572" height="34" rx="2" fill="#52758f"/>
+<text x="941" y="462" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">8,012</text>
+<rect x="353" y="483" width="410" height="34" rx="2" fill="#d61730"/>
+<text x="779" y="510" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">5,742</text>
+<text x="1168" y="476" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" text-anchor="middle" letter-spacing="0">700,598</text>
+<text x="1168" y="514" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle" letter-spacing="0">unchanged</text>
+<text x="1440" y="476" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="800" text-anchor="end" letter-spacing="0">1.427</text>
+<text x="1440" y="514" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="end" letter-spacing="0">CoreMark</text>
+<path d="M60 544 L1440 544" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<text x="60" y="605" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="37" font-weight="800" text-anchor="start" letter-spacing="-0.8">Dhrystone</text>
+<text x="61" y="649" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">29.4% smaller</text>
+<rect x="353" y="569" width="188" height="34" rx="2" fill="#52758f"/>
+<text x="557" y="596" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">2,640</text>
+<rect x="353" y="617" width="133" height="34" rx="2" fill="#d61730"/>
+<text x="502" y="644" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">1,864</text>
+<text x="1168" y="610" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" text-anchor="middle" letter-spacing="0">73,826</text>
+<text x="1168" y="648" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle" letter-spacing="0">unchanged</text>
+<text x="1440" y="610" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="800" text-anchor="end" letter-spacing="0">0.771</text>
+<text x="1440" y="648" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="end" letter-spacing="0">DMIPS</text>
+<rect x="0" y="688" width="1500" height="270" rx="0" fill="#edf4f8"/>
+<text x="60" y="748" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="41" font-weight="800" text-anchor="start" letter-spacing="-1">Tang Nano 4K</text>
+<text x="1440" y="746" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="600" text-anchor="end" letter-spacing="0">Gowin FPGA resources with RV32C enabled (S36)</text>
+<text x="60" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Resources</text>
+<text x="60" y="870" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="35" font-weight="900" text-anchor="start" letter-spacing="-0.6">CPU in SoC</text>
+<text x="60" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="start" letter-spacing="0">Full SoC</text>
+<text x="522" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">LUT4</text>
+<text x="522" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">400</text>
+<text x="522" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">630</text>
+<text x="716" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">FF</text>
+<text x="716" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">50</text>
+<text x="716" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">178</text>
+<text x="904" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">ALU</text>
+<text x="904" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">32</text>
+<text x="904" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">67</text>
+<text x="1143" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">BSRAM</text>
+<text x="1143" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">2</text>
+<text x="1143" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">8</text>
+<text x="1362" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">DSP</text>
+<text x="1362" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">0</text>
+<text x="1362" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">0</text>
+<path d="M60 820 L1440 820" fill="none" stroke="#b6cbd8" stroke-width="2"/>
+<text x="60" y="1014" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="29" font-weight="900" text-anchor="start" letter-spacing="0">ASIC</text>
+<text x="162" y="1014" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="33" font-weight="900" text-anchor="start" letter-spacing="0">1,846 GE</text>
+<text x="339" y="1014" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="600" text-anchor="start" letter-spacing="0">for CPU logic excluding the register file. Nangate45, optimized flow B, pre-layout.</text>
+<text x="60" y="1063" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Short tests at -O3. CoreMark ran one iteration and Dhrystone ran 100.</text>
+<text x="60" y="1100" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Five board runs of each compressed binary matched the RTL cycle counts.</text>
+<rect x="0" y="1128" width="1500" height="72" rx="0" fill="#071825"/>
+<rect x="60" y="1160" width="33" height="6" rx="0" fill="#ff4757"/>
+<text x="110" y="1174" fill="#ffffff" font-family="Consolas, monospace" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">github.com/stonechs/TinyVexRiscv</text>
+<text x="1440" y="1174" fill="#b8cddd" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="end" letter-spacing="0">AsicNano  /  V6.1.8  /  1 of 2</text>
+</g></svg>

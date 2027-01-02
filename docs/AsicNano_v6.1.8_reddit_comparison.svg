@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1600" viewBox="0 0 1500 1200" role="img" aria-labelledby="title desc">
+<title id="title">AsicNano, SERV, QERV and VexRiscv Micro compared</title>
+<desc id="desc">Seven standalone CPU builds. AsicNano uses hardware multiplication. The other cores use software multiplication. Common ASIC mapping excludes the register file.</desc>
+<defs>
+<linearGradient id="bg"><stop stop-color="#04121e"/><stop offset="1" stop-color="#102c3c"/></linearGradient>
+<linearGradient id="silver" x2="0.7" y2="1"><stop stop-color="#f3fcff"/><stop offset=".47" stop-color="#8eaabb"/><stop offset=".7" stop-color="#d8eaf0"/><stop offset="1" stop-color="#688ca5"/></linearGradient>
+<linearGradient id="case" x2=".5" y2="1"><stop stop-color="#436277"/><stop offset="1" stop-color="#1b3445"/></linearGradient>
+</defs>
+<g style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="1500" height="1200" rx="0" fill="#ffffff"/>
+<rect x="0" y="0" width="1500" height="274" rx="0" fill="url(#bg)"/>
+<rect x="61" y="49" width="40" height="7" rx="0" fill="#ff4757"/>
+<text x="119" y="61" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="34" font-weight="900" text-anchor="start" letter-spacing="-0.5">AsicNano</text>
+<text x="309" y="60" fill="#afc7d6" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" letter-spacing="1">/   V6.1.8   /   CPU COMPARISON</text>
+<text x="55" y="164" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="92" font-weight="900" text-anchor="start" letter-spacing="-2.7">Four RISC-V cores</text>
+<text x="61" y="230" fill="#e1eff8" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="600" text-anchor="start" letter-spacing="0">Area and performance per MHz across seven configurations.</text>
+<g transform="translate(1268 137)">
+<path d="M-94 -68 H-113 L-165 -120 H-213" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-213" cy="-120" r="4.5" fill="#36576b"/>
+<rect x="-106" y="-71.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-71.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -68 H113 L165 -120 H213" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="213" cy="-120" r="4.5" fill="#36576b"/>
+<rect x="84" y="-71.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-71.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -51 H-113 L-152 -90 H-202" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-202" cy="-90" r="4.5" fill="#36576b"/>
+<path d="M-51 -92 L-51 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-54.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-54.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -51 H113 L152 -90 H202" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="202" cy="-90" r="4.5" fill="#36576b"/>
+<path d="M-51 92 L-51 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-54.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-54.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -34 H-113 L-139 -60 H-191" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-191" cy="-60" r="4.5" fill="#36576b"/>
+<path d="M-34 -92 L-34 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-37.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-37.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -34 H113 L139 -60 H191" fill="none" stroke="#ff4757" stroke-width="5"/>
+<circle cx="191" cy="-60" r="6" fill="#ff4757"/>
+<path d="M-34 92 L-34 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-37.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-37.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 -17 H-113 L-126 -30 H-180" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-180" cy="-30" r="4.5" fill="#36576b"/>
+<path d="M-17 -92 L-17 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="-20.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-20.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 -17 H113 L126 -30 H180" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="180" cy="-30" r="4.5" fill="#36576b"/>
+<path d="M-17 92 L-17 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="-20.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-20.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 0 H-113 L-113 0 H-217" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-217" cy="0" r="4.5" fill="#36576b"/>
+<rect x="-106" y="-3.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-3.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 0 H113 L113 0 H217" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="217" cy="0" r="4.5" fill="#36576b"/>
+<rect x="84" y="-3.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="-3.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 17 H-113 L-126 30 H-206" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-206" cy="30" r="4.5" fill="#36576b"/>
+<path d="M17 -92 L17 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="13.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="13.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 17 H113 L126 30 H206" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="206" cy="30" r="4.5" fill="#36576b"/>
+<path d="M17 92 L17 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="13.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="13.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 34 H-113 L-139 60 H-195" fill="none" stroke="#ff4757" stroke-width="5"/>
+<circle cx="-195" cy="60" r="6" fill="#ff4757"/>
+<path d="M34 -92 L34 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="30.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="30.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 34 H113 L139 60 H195" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="195" cy="60" r="4.5" fill="#36576b"/>
+<path d="M34 92 L34 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="30.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="30.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 51 H-113 L-152 90 H-184" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-184" cy="90" r="4.5" fill="#36576b"/>
+<path d="M51 -92 L51 -137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="-106" y="47.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="47.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 51 H113 L152 90 H184" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="184" cy="90" r="4.5" fill="#36576b"/>
+<path d="M51 92 L51 137" fill="none" stroke="#26495b" stroke-width="2"/>
+<rect x="84" y="47.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="47.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M-94 68 H-113 L-165 120 H-221" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="-221" cy="120" r="4.5" fill="#36576b"/>
+<rect x="-106" y="64.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="64.5" y="-106" width="7" height="22" rx="1" fill="url(#silver)"/>
+<path d="M94 68 H113 L165 120 H221" fill="none" stroke="#36576b" stroke-width="3"/>
+<circle cx="221" cy="120" r="4.5" fill="#36576b"/>
+<rect x="84" y="64.5" width="22" height="7" rx="1" fill="url(#silver)"/>
+<rect x="64.5" y="84" width="7" height="22" rx="1" fill="url(#silver)"/>
+<rect x="-92" y="-92" width="184" height="184" rx="9" fill="url(#silver)"/>
+<rect x="-89" y="-89" width="178" height="178" rx="7" fill="url(#case)"/>
+<rect x="-77" y="-77" width="154" height="154" rx="5" fill="#071623"/>
+<circle cx="-61" cy="-61" r="5" fill="#ff4757"/>
+<text x="0" y="-1" fill="#ffffff" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="47" font-weight="900" text-anchor="middle" letter-spacing="-1.5">RV32</text>
+<rect x="-52" y="13" width="104" height="5" rx="0" fill="#ff4757"/>
+<text x="0" y="49" fill="#b6d1df" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">I / IC</text>
+</g>
+<text x="60" y="333" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="32" font-weight="850" text-anchor="start" letter-spacing="-0.7">Standalone CPU</text>
+<text x="540" y="332" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" letter-spacing="0">Gowin FPGA</text>
+<text x="840" y="332" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" letter-spacing="0">Nangate45</text>
+<text x="1214" y="332" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" letter-spacing="0">Short RTL benchmarks</text>
+<text x="60" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="start" letter-spacing="0">Core</text>
+<text x="385" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">LUT4</text>
+<text x="540" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">FF</text>
+<text x="680" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">ALU</text>
+<text x="840" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">GE</text>
+<text x="1095" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">CoreMark/MHz</text>
+<text x="1347" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">DMIPS/MHz</text>
+<path d="M60 348 L305 348" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<path d="M333 348 L729 348" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<path d="M760 348 L920 348" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<path d="M955 348 L1440 348" fill="none" stroke="#c9d6e0" stroke-width="2"/>
+<rect x="0" y="394" width="1500" height="44" rx="0" fill="#e4eff5"/>
+<text x="60" y="425" fill="#0b2030" font-family="Consolas, monospace" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">RV32IC</text>
+<text x="222" y="424" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="start" letter-spacing="0">Compressed instructions enabled</text>
+<rect x="0" y="438" width="1500" height="67" rx="0" fill="#fff3f3"/>
+<rect x="0" y="438" width="10" height="67" rx="0" fill="#d61730"/>
+<text x="60" y="482" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="32" font-weight="900" text-anchor="start" letter-spacing="-0.5">AsicNano</text>
+<text x="385" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">528</text>
+<text x="540" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">50</text>
+<text x="680" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">32</text>
+<text x="840" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">2,043</text>
+<text x="1095" y="475" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">1.427</text>
+<rect x="1005" y="486" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="486" width="171" height="7" rx="2" fill="#d61730"/>
+<text x="1347" y="475" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">0.771</text>
+<rect x="1257" y="486" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="486" width="163" height="7" rx="2" fill="#d61730"/>
+<path d="M60 505 L1440 505" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="549" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-0.5">QERV</text>
+<text x="385" y="549" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">562</text>
+<text x="540" y="549" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">211</text>
+<text x="680" y="549" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">16</text>
+<text x="840" y="549" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">2,839</text>
+<text x="1095" y="542" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.085</text>
+<rect x="1005" y="553" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="553" width="10" height="7" rx="2" fill="#52758f"/>
+<text x="1347" y="542" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.084</text>
+<rect x="1257" y="553" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="553" width="18" height="7" rx="2" fill="#52758f"/>
+<path d="M60 572 L1440 572" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="616" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-0.5">SERV</text>
+<text x="385" y="616" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">467</text>
+<text x="540" y="616" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">182</text>
+<text x="680" y="616" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0</text>
+<text x="840" y="616" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">2,338</text>
+<text x="1095" y="609" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.026</text>
+<rect x="1005" y="620" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="620" width="3" height="7" rx="2" fill="#52758f"/>
+<text x="1347" y="609" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.027</text>
+<rect x="1257" y="620" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="620" width="6" height="7" rx="2" fill="#52758f"/>
+<path d="M60 639 L1440 639" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<rect x="0" y="639" width="1500" height="44" rx="0" fill="#e4eff5"/>
+<text x="60" y="670" fill="#0b2030" font-family="Consolas, monospace" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">RV32I</text>
+<text x="222" y="669" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="start" letter-spacing="0">Compressed instructions disabled</text>
+<rect x="0" y="683" width="1500" height="67" rx="0" fill="#fff3f3"/>
+<rect x="0" y="683" width="10" height="67" rx="0" fill="#d61730"/>
+<text x="60" y="727" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="32" font-weight="900" text-anchor="start" letter-spacing="-0.5">AsicNano</text>
+<text x="385" y="727" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">331</text>
+<text x="540" y="727" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">49</text>
+<text x="680" y="727" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">32</text>
+<text x="840" y="727" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">1,743</text>
+<text x="1095" y="720" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">1.427</text>
+<rect x="1005" y="731" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="731" width="171" height="7" rx="2" fill="#d61730"/>
+<text x="1347" y="720" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">0.771</text>
+<rect x="1257" y="731" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="731" width="163" height="7" rx="2" fill="#d61730"/>
+<path d="M60 750 L1440 750" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="794" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-0.5">VexRiscv Micro</text>
+<text x="385" y="794" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">701</text>
+<text x="540" y="794" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">373</text>
+<text x="680" y="794" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">115</text>
+<text x="840" y="794" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">5,152</text>
+<text x="1095" y="787" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.617</text>
+<rect x="1005" y="798" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="798" width="74" height="7" rx="2" fill="#52758f"/>
+<text x="1347" y="787" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.816</text>
+<rect x="1257" y="798" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="798" width="173" height="7" rx="2" fill="#52758f"/>
+<path d="M60 817 L1440 817" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="861" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-0.5">QERV</text>
+<text x="385" y="861" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">278</text>
+<text x="540" y="861" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">193</text>
+<text x="680" y="861" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">16</text>
+<text x="840" y="861" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">2,189</text>
+<text x="1095" y="854" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.087</text>
+<rect x="1005" y="865" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="865" width="10" height="7" rx="2" fill="#52758f"/>
+<text x="1347" y="854" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.088</text>
+<rect x="1257" y="865" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="865" width="19" height="7" rx="2" fill="#52758f"/>
+<path d="M60 884 L1440 884" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="928" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-0.5">SERV</text>
+<text x="385" y="928" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">208</text>
+<text x="540" y="928" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">164</text>
+<text x="680" y="928" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0</text>
+<text x="840" y="928" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">1,719</text>
+<text x="1095" y="921" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.026</text>
+<rect x="1005" y="932" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1005" y="932" width="3" height="7" rx="2" fill="#52758f"/>
+<text x="1347" y="921" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="600" text-anchor="middle" letter-spacing="0">0.028</text>
+<rect x="1257" y="932" width="180" height="7" rx="2" fill="#dde7ee"/>
+<rect x="1257" y="932" width="6" height="7" rx="2" fill="#52758f"/>
+<path d="M60 951 L1440 951" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
+<text x="60" y="994" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">AsicNano uses Zmmul hardware multiplication. The other cores use software multiplication.</text>
+<text x="60" y="1033" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">AsicNano RV32IC uses 528 LUTs standalone (C2) and 400 LUTs in the optimized SoC (S36).</text>
+<text x="60" y="1071" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Same mapping for all cores, excluding the register file. Optimized AsicNano RV32IC uses 1,846 GE.</text>
+<text x="60" y="1109" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Short tests at -O3. CoreMark ran one iteration and Dhrystone ran 100.</text>
+<rect x="0" y="1128" width="1500" height="72" rx="0" fill="#071825"/>
+<rect x="60" y="1160" width="33" height="6" rx="0" fill="#ff4757"/>
+<text x="110" y="1174" fill="#ffffff" font-family="Consolas, monospace" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">github.com/stonechs/TinyVexRiscv</text>
+<text x="1440" y="1174" fill="#b8cddd" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="end" letter-spacing="0">AsicNano  /  V6.1.8  /  2 of 2</text>
+</g></svg>
