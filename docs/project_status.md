@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 V6.1.9 固定布局自动时序例外实验
+
+在 `exp/asic619-autosta` 上使用四份现有的 20 MHz 板级构建，加入自动阶段证明、引脚搜索、SDC 生成和位置核对。RVI / RVI + IRQ 在 27 MHz 目标下分别报告 26.051 / 22.104 MHz，RVC / RVC + IRQ 在 25 MHz 目标下分别报告 23.926 / 19.804 MHz。四组均有建立违例，保持违例为 0。RVC + IRQ 按 20 MHz 复测仍有 3 个建立违例端点。详见[复现命令、例外范围及布线结果](asic_reports/asic_v6.1.9_autosta.md)。实验仅供分析，未改正式构建的默认时钟或 RTL。
+
 ## 2027-01-02 AsicNano V6.1.8 独立 S36
 
 已合入 `4322ff56`，构建入口位于 [script/fpga/qcore](../script/fpga/qcore)。同一独立接口下，Gowin CPU 由 528 降到 424 LUT，50 FF、32 ALU 不变。六项 SAT 和两项短测通过。[验证报告](asic_reports/asic_v6.1.8_qcore.md)列出 B、C、D 各步结果。中英文 README、处理器对比及两张宣传图已区分独立核与 SoC 内 CPU。ASIC 横向比较仍用通用映射。

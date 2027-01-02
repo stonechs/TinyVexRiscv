@@ -38,7 +38,7 @@ def either(*args):
 class Rails:
     """can0 and can1 overapproximate values in the presence of late pins."""
 
-    def __init__(self, net, feedback=False, full=False):
+    def __init__(self, net, feedback=False, full=False, board=False):
         self.net = net
         self.smt = ['(set-logic QF_BV)', '(set-option :timeout 15000)']
         self.values = {'GND': ('true', 'false'), 'VCC': ('false', 'true')}
@@ -64,6 +64,17 @@ class Rails:
                         n.startswith((CPU+'FazyPipeline_', 'murax/system_timer/', 'murax/system_gpio'))):
                     self.extra[p['Q']] = n + '/Q'
                     self.sources[p['Q']] = {p['Q']}
+        if board:
+            # Cover all CPU registers, including actual IRQ registers and PC.
+            # Only the proven input pins can be exempted. Clock/enable paths
+            # are traversed before cuts are made and remain timed.
+            for n, (kind, p) in sorted(net.cells.items()):
+                if n.startswith(CPU) and kind.startswith('DFF') and p['Q'] not in self.sources:
+                    self.extra[p['Q']] = n + '/Q'
+                    self.sources[p['Q']] = {p['Q']}
+                if n.startswith(IR) and kind == 'SP':
+                    self.ram.append(n + '/DO*')
+                    self.sources.update({q: {q} for q in bits(p['DO'])})
         self.switches = {}
         self.depth = {}
         self.arcs = {}
@@ -73,7 +84,8 @@ class Rails:
                 endpoints.append((p['CE'], p['D']))
             if name.startswith(IR) and kind == 'SP':
                 endpoints.extend((p['CE'], w) for w in bits(p['AD']) if w not in self.values)
-        require(len(endpoints) == 12 + 4 * 11, 'Unexpected address width')
+        pc_width = sum(n.startswith(BASE) and k.startswith("DFF") for n, (k, _) in net.cells.items())
+        require(pc_width in (11, 12) and len(endpoints) == pc_width + 4 * 11, 'Unexpected address width')
         # Enables are never exempted. Collect their fanin before selecting
         # candidates, so a cut cannot qualify its own capture condition.
         for en, _ in endpoints:

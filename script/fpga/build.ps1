@@ -1,4 +1,8 @@
 param(
+  [string]$AutoStaSource,
+  [string]$AutoStaOutput,
+  [switch]$AutoStaBaseline,
+  [switch]$AutoStaBoardClock,
   [switch]$InterruptEnable,
   [switch]$CompressedEnable,
   [switch]$RvcRf25,
@@ -23,6 +27,27 @@ param(
   [switch]$OssRoute
 )
 $ErrorActionPreference = 'Stop'
+# Analysis of an existing routed board. Do not re-elaborate Scala, regenerate
+# RAM contents, modify the PLL or overwrite the original project.
+if ($AutoStaSource -or $AutoStaOutput -or $AutoStaBaseline -or $AutoStaBoardClock) {
+  if (!$AutoStaSource -or !$AutoStaOutput) { throw 'Specify both -AutoStaSource and a new -AutoStaOutput directory' }
+  foreach ($key in $PSBoundParameters.Keys) {
+    if ($key -notin @('AutoStaSource','AutoStaOutput','AutoStaBaseline','AutoStaBoardClock','Gowin')) {
+      throw "Option $key cannot be combined with timing replay"
+    }
+  }
+  $options = @()
+  if ($AutoStaBaseline) { $options += '--baseline' }
+  if ($AutoStaBoardClock) { $options += '--board-clock' }
+  & python -B "$PSScriptRoot/auto_sta.py" $AutoStaSource $AutoStaOutput --gowin (Get-Command $Gowin).Source @options
+  if ($LASTEXITCODE) { throw 'Automatic timing proof or placement verification failed' }
+  $result = Get-Content -LiteralPath (Join-Path $AutoStaOutput 'summary.json') -Raw | ConvertFrom-Json
+  if ($result.measured.setup -lt 0 -or $result.measured.hold -lt 0 -or
+      $result.measured.violations.Setup -or $result.measured.violations.Hold -or $result.detail.sys_net_slack -lt 0) {
+    Write-Warning 'Timing target missed. Analysis only. Never program the generated bitstream.'
+  }
+  return
+}
 if (($Release -or $EPost) -and ($SkipArea -or $OssCad -or $RvcLegacyD6)) {
   throw 'E_post requires ASIC evaluation of the current RTL or C2 profile.'
 }

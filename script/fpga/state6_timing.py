@@ -111,7 +111,7 @@ class Net:
             return None, sources
         return walk
 
-    def inspect(self, rvc=False):
+    def inspect(self, rvc=False, phase_audit=None):
         ff = {n:p for n,(k,p) in self.cells.items() if k.startswith("DFF")}
         pcs = [p for n,p in ff.items() if n.startswith(BASE)]
         ir = [p for n,(k,p) in self.cells.items() if k == "SP" and n.startswith(IR)]
@@ -141,7 +141,7 @@ class Net:
             require(all(ex(p["CEB"])[0]==0 for p in rf), "RF reads while EX is busy")
             require(all(ex(p["CE"])[0]==0 for p in pcs), "PC updates in EX")
         # In a PC slot no writeback feedback may reach any CPU/loader address.
-        if not rvc:  # Only the legacy profile requests a PMB false path.
+        if not rvc and phase_audit is None:  # Only the legacy profile requests a PMB false path.
             require(not any(tags & live(w)[1] for w in addrs), "PMB tag reaches PC in MEM")
         require(tags <= set().union(*(raw(w)[1] for w in addrs)), "Missing tag paths")
         loader = self.trace({**constants, "loader_status[4]":1})
@@ -161,6 +161,9 @@ class Net:
                         f"Decode edge now consumes data in state bit {i}")
             if not self.irq or not v:
                 require(all(decode(p["CEB"])[0]==v for p in rf), "RF issue condition changed")
+        if phase_audit is not None:
+            phase_audit(self)
+            return [], []
         if rvc:
             # Raw IRAM bit positions are no longer opcode positions. Leave all
             # opcode-dependent paths timed, including both halfword banks.
@@ -287,11 +290,11 @@ class Net:
 PC_RULES = ("pick", "peripherals", "both", "offsets", "rvc")
 
 
-def constraints(vo, mhz, pc_rules="both"):
+def constraints(vo, mhz, pc_rules="both", phase_audit=None):
     require(pc_rules in PC_RULES, "Invalid PC rule set")
     require(0 < mhz <= 100, "Invalid clock frequency")
     net = Net(vo)
-    masked, serial = net.inspect(rvc=pc_rules == "rvc")
+    masked, serial = net.inspect(rvc=pc_rules == "rvc", phase_audit=phase_audit)
     lines = [
         "# PC13 state6, CPU owns the IRAM address only in the PC slot.",
         "create_clock -name input_clk -period 37.037 [get_ports {clk27M}]",
@@ -336,6 +339,8 @@ def constraints(vo, mhz, pc_rules="both"):
     if serial:
         lines.append("set_false_path -setup -from [get_pins {" + STATE + "_*/Q}] "
                      f"-through [get_pins {{{' '.join(serial)}}}] -to [get_pins {{{PC}}}]")
+    if phase_audit is not None:
+        return "\n".join(lines)+"\n"
     zero, replies, offset = net.pc_exceptions()
     cuts = []
     if pc_rules != "peripherals":
