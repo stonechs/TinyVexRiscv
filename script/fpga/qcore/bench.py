@@ -19,7 +19,7 @@ def compile_tb():
         blocks.append('module cpu'+key+' ('+raw+'endmodule\n')
         blocks.append((p/'top.v').read_text().replace('qcore','qcore'+key).replace('VexRiscv cpu','cpu'+key+' cpu'))
         inst.append(f'qcore{key} u{key}(clk,reset,ia[{i}],da[{i}],wd[{i}],mask[{i}],iv[{i}],dv[{i}],we[{i}],ins,rd,ir,dr);')
-    blocks.append((ROOT/'qbench.v').read_text().replace('// INSTANCES','\n'.join(inst)))
+    blocks.append((HERE/'qbench.v').read_text().replace('// INSTANCES','\n'.join(inst)))
     (dest/'test.v').write_text('\n'.join(blocks))
     execute([suite/'bin/verilator_bin.exe','-DSYNTHESIS','--cc','--timing','--main','--exe','--Mdir','obj','--top-module','qbench','-Wno-fatal','test.v',(suite/'share/yosys/gowin/cells_sim.v').as_posix()],'verilate.log')
     execute([shutil.which('make'),'-C','obj','-f','Vqbench.mk','-j4','SHELL=sh.exe','USER_CPPFLAGS=-std=gnu++17'],'compile.log')

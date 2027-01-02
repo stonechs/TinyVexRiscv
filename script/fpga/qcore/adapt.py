@@ -1,5 +1,6 @@
 """Bind the published CPU primitives to qcore, restoring every bus output."""
 from net import *
+from qrun import check_source
 def adapt(stage):
     v=ref(stage)
     ports={w:f'iBus_rsp_payload_inst[{i}]' for i,w in enumerate(BANKS)}
@@ -72,7 +73,7 @@ def emit(stage):
     used=live(v,ports,outputs)
     print(stage,Counter(v.cells[n][0] for n in used),flush=True)
     lines=[]
-    raw=(BUILD/'B/MuraxJtag.v').read_text().split('module VexRiscv (')[1].split(');')[0]
+    raw=(SOC/'intermediate/d2/MuraxJtag.v').read_text().split('module VexRiscv (')[1].split(');')[0]
     lines.append('module VexRiscv ('+raw+');')
     wires={}
     def one(w):
@@ -99,10 +100,12 @@ def emit(stage):
     for name,start,num in zip(names,[0,32,64,96,100,101,102],[32,32,32,4,1,1,1]):
         lines.append('assign '+name+'={'+','.join(one(w) for w in reversed(outputs[start:start+num]))+'};')
     lines.insert(1,'wire '+','.join(wires.values())+';')
+    BUILD.mkdir(parents=True, exist_ok=True)
     path=BUILD/(stage+'.v')
     path.write_text('\n'.join(lines+['endmodule','']))
     (BUILD/(stage+'.json')).write_text(json.dumps({'cells':used,'wires':wires}))
     return path
 if __name__=='__main__':
-    for s in sys.argv[1:]:
+    check_source()
+    for s in sys.argv[1:] or ['D']:
         run({'d2':'B_control','E':'C','D':'D'}[s],emit(s))

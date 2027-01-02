@@ -10,11 +10,11 @@
 
 ### CPU resources and performance
 
-![Standalone synthesis of seven CPU configurations. AsicNano V6.1.8 RVI uses 1,715 SKY130 HD GE and 331 LUTs. AsicNano V6.1.8 RVC (C2) uses 2,077 GE and 528 LUTs. Both score 1.427352 CoreMark/MHz.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
+![Seven standalone CPU configurations. AsicNano RVI and RVC use 331 and 424 Gowin LUTs and 1,715 and 2,077 SKY130 HD GE respectively.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
 
-**Standalone synthesis** uses generic bus interfaces for all seven CPU configurations. Both AsicNano rows use V6.1.8 with a 13-bit PC and interrupts disabled. Enabling compression (C2) adds **197 LUTs and 1 FF** in Gowin synthesis. The ALU count stays at 32. Gate counts exclude the register file. Red marks the best value for each metric, including ties.
+**Standalone CPU synthesis** uses generic bus interfaces. With RV32C enabled, AsicNano V6.1.8 (PC13, IRQ off) uses **424 LUTs, 50 FFs, 32 ALUs and 0 DSPs** on Gowin, adding **93 LUTs and 1 FF** over RVI. On the same interface, S36 cuts the C2 baseline from 528 to 424 LUTs (−19.7%). The 400-LUT figure above counts the CPU inside the SoC, where some bus logic is shared. [Standalone build and equivalence checks](docs/asic_reports/asic_v6.1.8_qcore.md)
 
-The chart uses the same ASIC mapping flow for all seven configurations. With AsicNano-specific area optimization, the V6.1.8 standalone cores use **1,654 GE (RVI)** and **1,943 GE (RVC)** on SKY130 HD. Scores come from earlier short RTL simulations. AsicNano ran in its SoC testbench with hardware multiplication. Micro, SERV and QERV used software multiplication. [Full comparison and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
+Red marks the best values, including ties. The ASIC column uses a common mapping flow with C2 RTL for AsicNano RVC and excludes register files. AsicNano-specific mapping yields **1,654 GE (RVI)** and **1,943 GE (RVC)** on SKY130 HD. AsicNano uses hardware multiplication. The other three cores use software multiplication. All four standalone RVC variants reproduced 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz in short simulations. [Full comparison and test setup (Chinese)](docs/AsicNano_cpu_comparison.md)
 
 [Intermediate Verilog](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.8/AsicNano-V6.1.8-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.8/SHA256SUMS.txt) · [Validation report](docs/asic_reports/asic_v6.1.8.md)
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="446" viewBox="0 0 960 446" role="img" aria-labelledby="title desc">
   <title id="title">Standalone RISC-V CPU comparison</title>
-  <desc id="desc">All seven configurations use standalone CPU synthesis. Gowin synthesis of AsicNano V6.1.8 uses 331 LUTs with compression disabled and 528 LUTs with compression enabled (C2). SKY130 HD gate equivalents exclude register files. Scores come from short RTL simulations, including the SoC testbench for AsicNano. Red marks the best values, including ties.</desc>
+  <desc id="desc">All seven configurations use standalone CPU synthesis. Gowin synthesis of AsicNano V6.1.8 uses 331 LUTs with compression disabled and 424 LUTs with compression enabled (S36). SKY130 HD gate equivalents exclude register files. AsicNano RVC uses C2 for ASIC mapping and S36 for FPGA synthesis. Scores come from short simulations. Red marks the best values, including ties.</desc>
   <style>
     text { fill: #24292f; font: 600 19px "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; text-anchor: middle; }
     .panel { fill: #fff; stroke: #d1d9e0; }
@@ -38,10 +38,10 @@
     <text x="802" y="34"><tspan class="best">1.427352</tspan> / 0.770937</text>
   </g>
   <g transform="translate(0 121)">
-    <text class="name" x="20" y="23">AsicNano RVC (C2)</text>
-    <text class="version" x="20" y="44">V6.1.8</text>
+    <text class="name" x="20" y="23">AsicNano RVC</text>
+    <text class="version" x="20" y="44">V6.1.8 · FPGA S36</text>
     <text x="355" y="34">2,077</text>
-    <text x="545" y="34">528 / 50 / 32</text>
+    <text x="545" y="34">424 / 50 / 32</text>
     <text x="802" y="34"><tspan class="best">1.427352</tspan> / 0.770937</text>
   </g>
   <g transform="translate(0 175)">

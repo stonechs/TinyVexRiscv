@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1600" viewBox="0 0 1500 1200" role="img" aria-labelledby="title desc">
 <title id="title">AsicNano V6.1.8 • RV32C code size and CPU resources</title>
-<desc id="desc">Enabling compressed instructions reduced CoreMark code from 8,012 to 5,742 bytes and Dhrystone from 2,640 to 1,864 bytes. Cycle counts were unchanged. S36 CPU in the SoC used 400 LUTs, 50 FFs, 32 ALUs and zero DSP cores.</desc>
+<desc id="desc">Enabling compressed instructions reduced CoreMark code from 8,012 to 5,742 bytes and Dhrystone from 2,640 to 1,864 bytes. Cycle counts were unchanged. S36 used 424 LUTs standalone and 400 in the SoC, 50 FFs, 32 ALUs and zero DSP cores.</desc>
 <defs>
 <linearGradient id="bg"><stop stop-color="#04121e"/><stop offset="1" stop-color="#102c3c"/></linearGradient>
 <linearGradient id="silver" x2="0.7" y2="1"><stop stop-color="#f3fcff"/><stop offset=".47" stop-color="#8eaabb"/><stop offset=".7" stop-color="#d8eaf0"/><stop offset="1" stop-color="#688ca5"/></linearGradient>
@@ -142,29 +142,35 @@
 <text x="1440" y="648" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="end" letter-spacing="0">DMIPS</text>
 <rect x="0" y="688" width="1500" height="270" rx="0" fill="#edf4f8"/>
 <text x="60" y="748" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="41" font-weight="800" text-anchor="start" letter-spacing="-1">Tang Nano 4K</text>
-<text x="1440" y="746" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="600" text-anchor="end" letter-spacing="0">Gowin FPGA resources with RV32C enabled (S36)</text>
-<text x="60" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Resources</text>
-<text x="60" y="870" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="35" font-weight="900" text-anchor="start" letter-spacing="-0.6">CPU in SoC</text>
-<text x="60" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="start" letter-spacing="0">Full SoC</text>
-<text x="522" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">LUT4</text>
-<text x="522" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">400</text>
-<text x="522" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">630</text>
-<text x="716" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">FF</text>
-<text x="716" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">50</text>
-<text x="716" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">178</text>
-<text x="904" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">ALU</text>
-<text x="904" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">32</text>
-<text x="904" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">67</text>
-<text x="1143" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">BSRAM</text>
-<text x="1143" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">2</text>
-<text x="1143" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">8</text>
-<text x="1362" y="805" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">DSP</text>
-<text x="1362" y="870" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="49" font-weight="900" text-anchor="middle" letter-spacing="-0.6">0</text>
-<text x="1362" y="926" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650" text-anchor="middle" letter-spacing="0">0</text>
-<path d="M60 820 L1440 820" fill="none" stroke="#b6cbd8" stroke-width="2"/>
+<text x="1440" y="746" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="600" text-anchor="end" letter-spacing="0">Standalone S36 adds 93 LUTs and 1 FF over RV32I</text>
+<text x="60" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Resources</text>
+<text x="60" y="853" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="30" font-weight="900" text-anchor="start" letter-spacing="-0.6">Standalone CPU</text>
+<text x="60" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="start" letter-spacing="-0.6">CPU in SoC</text>
+<text x="60" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="start" letter-spacing="0">Full SoC</text>
+<text x="522" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">LUT</text>
+<text x="522" y="853" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="36" font-weight="900" text-anchor="middle" letter-spacing="-0.6">424</text>
+<text x="522" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="-0.6">400</text>
+<text x="522" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="0">630</text>
+<text x="716" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">FF</text>
+<text x="716" y="853" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="36" font-weight="900" text-anchor="middle" letter-spacing="-0.6">50</text>
+<text x="716" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="-0.6">50</text>
+<text x="716" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="0">178</text>
+<text x="904" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">ALU</text>
+<text x="904" y="853" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="36" font-weight="900" text-anchor="middle" letter-spacing="-0.6">32</text>
+<text x="904" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="-0.6">32</text>
+<text x="904" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="0">67</text>
+<text x="1143" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">BSRAM</text>
+<text x="1143" y="853" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="36" font-weight="900" text-anchor="middle" letter-spacing="-0.6">2</text>
+<text x="1143" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="-0.6">2</text>
+<text x="1143" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="0">8</text>
+<text x="1362" y="796" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">DSP</text>
+<text x="1362" y="853" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="36" font-weight="900" text-anchor="middle" letter-spacing="-0.6">0</text>
+<text x="1362" y="899" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="-0.6">0</text>
+<text x="1362" y="943" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="650" text-anchor="middle" letter-spacing="0">0</text>
+<path d="M60 807 L1440 807" fill="none" stroke="#b6cbd8" stroke-width="2"/>
 <text x="60" y="1014" fill="#0b2030" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="29" font-weight="900" text-anchor="start" letter-spacing="0">ASIC</text>
 <text x="162" y="1014" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="33" font-weight="900" text-anchor="start" letter-spacing="0">1,846 GE</text>
-<text x="339" y="1014" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="600" text-anchor="start" letter-spacing="0">for CPU logic excluding the register file. Nangate45, optimized flow B, pre-layout.</text>
+<text x="339" y="1014" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="600" text-anchor="start" letter-spacing="0">for the CPU in the SoC, excluding the register file. Nangate45, pre-layout, flow B.</text>
 <text x="60" y="1063" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Short tests at -O3. CoreMark ran one iteration and Dhrystone ran 100.</text>
 <text x="60" y="1100" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Five board runs of each compressed binary matched the RTL cycle counts.</text>
 <rect x="0" y="1128" width="1500" height="72" rx="0" fill="#071825"/>

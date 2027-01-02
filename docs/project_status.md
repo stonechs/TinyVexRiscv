@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 AsicNano V6.1.8 独立 S36
+
+已合入 `4322ff56`，构建入口位于 [script/fpga/qcore](../script/fpga/qcore)。同一独立接口下，Gowin CPU 由 528 降到 424 LUT，50 FF、32 ALU 不变。六项 SAT 和两项短测通过。[验证报告](asic_reports/asic_v6.1.8_qcore.md)列出 B、C、D 各步结果。中英文 README、处理器对比及两张宣传图已区分独立核与 SoC 内 CPU。ASIC 横向比较仍用通用映射。
+
 ## 2027-01-02 AsicNano V6.1.8 英文宣传图
 
 [压缩指令与实板数据](AsicNano_v6.1.8_reddit.png)和[四款 CPU 的七组配置对比](AsicNano_v6.1.8_reddit_comparison.png)均为 2000 × 1600 PNG，附同名 SVG。前者引用 [S36 整机实现](asic_reports/asic_v6.1.8.md)、[实板验证](asic_reports/asic_v6.1.8_board.md)和 [Nangate45 B 方案](asic_nangate45.md)。后者采用[独立 CPU 通用映射](AsicNano_cpu_comparison.md)。按原报告核对图中数据，未重新综合或跑分。

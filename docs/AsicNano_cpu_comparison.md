@@ -12,7 +12,7 @@
 | CPU 配置与版本 | ASIC · SKY130 HD（GE） | FPGA · LUT/FF/ALU | 跑分 · CoreMark/MHz / DMIPS/MHz |
 |---|---:|---:|---:|
 | **AsicNano RVI V6.1.8** | **1,715** | 331/**49**/32 | **1.427352** / 0.770937 |
-| **AsicNano RVC（C2） V6.1.8** | 2,077 | 528/50/32 | **1.427352** / 0.770937 |
+| **AsicNano RVC V6.1.8** | 2,077 | 424/50/32 | **1.427352** / 0.770937 |
 | VexRiscv Micro（RV32I） 2.1.0 · baf7dc82 | 5,733 | 701/373/115 | 0.616570 / **0.816351** |
 | SERV（RV32I） 1.4.0 | 1,839 | **208**/164/**0** | 0.026386 / 0.027522 |
 | SERV（RV32IC） 1.4.0 | 2,497 | 467/182/**0** | 0.026233 / 0.027089 |
@@ -21,9 +21,9 @@
 
 </details>
 
-总览图和表格均采用通用映射。ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**AsicNano RVI 在该库中面积最小**，SAED32 和 Nangate45 下则是 SERV RVI 最小。三库及展开 RF 后的数据见第 3.1 节。另见 [V6.1.8 面积优化对照](#v618-area)。FPGA 采用 Gowin 独立综合结果。Cortex-M 的厂商数据另列于第 5 节。
+FPGA 列使用独立接口，AsicNano RVC 采用 [S36 独立版](asic_reports/asic_v6.1.8_qcore.md)。ASIC 列统一采用通用映射，AsicNano RVC 使用 C2。ASIC 采用 SKY130 HD，寄存器堆（RF）单列，GE 仅计 CPU 逻辑。**AsicNano RVI 在该库中面积最小**，SAED32 和 Nangate45 下则是 SERV RVI 最小。三库及展开 RF 后的数据见第 3.1 节。另见 [V6.1.8 面积优化对照](#v618-area)。FPGA 采用 Gowin 独立综合结果。Cortex-M 的厂商数据另列于第 5 节。
 
-2027-01-01 · AsicNano V6.1.8（`b71bfab3`）· PC13，无中断。本文将独立 CPU 综合、正式 SoC 实现和 Arm 厂商参考值分开列出。GE 表示以各库最小二输入与非门归一化的等效门数，RF 表示整数寄存器堆。
+2027-01-02 · AsicNano V6.1.8（发布基线 `b71bfab3`，独立 S36 优化 `4322ff56`）· PC13，无中断。本文将独立 CPU 综合、正式 SoC 实现和 Arm 厂商参考值分开列出。GE 表示以各库最小二输入与非门归一化的等效门数，RF 表示整数寄存器堆。
 
 **VexRiscv Micro 和原先对比的 QERV 均为纯 RV32I（RVI）配置。** 本次补测 1 位 SERV 的 RVI、RVC 两种配置和 4 位 QERV 的 RVC 配置，并复测 QERV RVI。文中 RVC 代表启用压缩指令扩展的 RV32IC。Micro、SERV 和 QERV 的测试配置均使用软件乘法。AsicNano 的 RVI 和 RVC 配置均带 Zmmul 硬件乘法。
 
@@ -40,7 +40,7 @@
 | CPU | 来源与取值 | 运算及存储特征 |
 |---|---|---|
 | AsicNano RVI | [V6.1.8](asic_reports/asic_v6.1.8.md)，关闭压缩指令和中断，独立 FPGA 和 ASIC 综合复测，跑分沿用 [V6.0.41 默认配置](asic_reports/asic_v6.0.41.md) 的测量结果 | RV32I + Zmmul，PC13，普通指令两周期，乘法与移位共用数据通路 |
-| AsicNano RVC | [V6.1.8](asic_reports/asic_v6.1.8.md)，开启压缩指令，关闭中断，独立综合采用 C2，跑分引用同版本 C2 验证记录 | RV32IC + Zmmul，PC13，正式 Gowin 采用 S36，正式 ASIC 采用 C2-GE |
+| AsicNano RVC | [V6.1.8](asic_reports/asic_v6.1.8.md)，开启压缩指令，关闭中断，独立 FPGA 采用 S36，ASIC 对比采用 C2，跑分经独立 CPU 复测 | RV32IC + Zmmul，PC13，正式 Gowin 采用 S36，发布版 ASIC 采用 C2-GE |
 | VexRiscv Micro（RV32I） | [上游 GenMicroNoCsr](https://github.com/SpinalHDL/VexRiscv/blob/baf7dc82f855eddaf5b0a20a6802c526f127e38a/src/main/scala/vexriscv/demo/GenMicroNoCsr.scala)，本地 upstream 为 `baf7dc82`，SpinalHDL 1.13.0 | RV32I，无独立 MEM/WB 级，无旁路、CSR、硬件乘法及压缩扩展，顺序移位。为匹配固件仅将复位入口从 0x80000000 改到 0 |
 | SERV（RV32I / RV32IC） | [SERV 1.4.0](https://github.com/olofk/serv/blob/1.4.0/serv.core)，本地标签指向 `7d9cde4e` | 每拍处理 1 位，W=1，RF_WIDTH=2 |
 | QERV（RV32I / RV32IC） | 同一版本的 4 位模式 | 每拍处理 4 位，W=4，RF_WIDTH=8 |
@@ -127,7 +127,7 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。七组都运行独立 CPU �
 | CPU | LUT/FF/ALU | BSRAM | SAED32 GE | CoreMark/MHz | DMIPS/MHz |
 |---|---:|---:|---:|---:|---:|
 | AsicNano RVI | 331/49/32 | 2 | 1,576 | **1.427352** | 0.770937 |
-| AsicNano RVC（C2） | 528/50/32 | 2 | 1,876 | **1.427352** | 0.770937 |
+| AsicNano RVC | 424/50/32 | 2 | 1,876 | **1.427352** | 0.770937 |
 | VexRiscv Micro（RV32I） | 701/373/115 | 2 | 4,633 | 0.616570 | **0.816351** |
 | SERV（RV32I） | 208/164/0 | 1 | **1,507** | 0.026386 | 0.027522 |
 | SERV（RV32IC） | 467/182/0 | 1 | 2,092 | 0.026233 | 0.027089 |
@@ -136,11 +136,11 @@ Gowin Education 1.9.11.03，GW1NSR-LV4CQN48PC6/I5。七组都运行独立 CPU �
 
 七组配置均未使用 DSP Core。SAED32 GE 采用第 3.1 节的 RF 单列口径，跑分来自第 2 节的 RTL 仿真。
 
-**V6.1.8 独立 CPU 复测（2027-01-01）。** 从同一份 Scala 源码生成 PC13、无中断的两组 RTL，使用相同的 `qcore` 顶层。关闭压缩指令时，顶层共 363 LUT，CPU 占 331 LUT。开启压缩指令（C2）时，顶层共 560 LUT，CPU 占 528 LUT。开启压缩指令增加 **197 LUT、1 FF**，两组均使用 32 ALU、2 BSRAM。正式 SoC 的 S36 优化见第 4 节。
+**V6.1.8 独立 CPU 复测（2027-01-02）**。固定 PC13、关闭中断，所有 AsicNano 配置使用相同的 `qcore` 接口。RVI 顶层为 363 LUT，CPU 占 331。RVC 独立 CPU 从 C2 的 528 LUT，经 D2 的 476、F2-E 的 438，降至 S36 的 **424 LUT**，累计减少 104 LUT（19.7%）。S36 顶层为 456 LUT。开启压缩指令净增 **93 LUT、1 FF**，仍使用 32 ALU、2 BSRAM、0 DSP。
 
-与原独立综合输入逐项核对后，RVI 的 `VexRiscv` 模块仅有一个自动生成的信号改名（`when_FazyFetch_l166` → `when_FazyFetch_l178`），RVC 的 Verilog 逐字节相同。两组寄存器堆初始化文件也分别相同，表中跑分沿用原测试记录。
+[独立测试与方法](asic_reports/asic_v6.1.8_qcore.md)记录了六项 SAT 检查和四组同固件短测。CoreMark `-O3` 均为 700,598 周期，Dhrystone 100 次均为 73,826 周期。S36 只改变此处的 FPGA 结果，三套 ASIC 库仍使用独立 C2 输入。
 
-AsicNano 的读数据通路使用 Gowin 专用 MUX。直接把数据接到独立顶层输入会触发 CK3001。全部独立测试顶层均用 32 个恒等 LUT1 驱动读数据，表中只取 CPU 子层次，已排除这 32 个顶层 LUT。SERV 和 QERV 的 `serv_rf_ram_if.v` 第 100 行分别有截断至 5 位、3 位的告警，保留标签原始 RTL。SERV 的 ALU 栏为 0 表示未使用 Gowin 专用算术单元。结果为综合统计，未针对独立顶层做布局布线或频率签核，因此不列独立核 CLS、专用 MUX 数和 Fmax。
+AsicNano 的读数据通路使用 Gowin 专用 MUX。直接把数据接到独立顶层输入会触发 CK3001。全部独立测试顶层均用 32 个恒等 LUT1 驱动读数据，表中只取 CPU 子层次，已排除这 32 个顶层 LUT。SERV 和 QERV 的 `serv_rf_ram_if.v` 第 100 行分别有截断至 5 位、3 位的告警，保留标签原始 RTL。SERV 的 ALU 栏为 0 表示未使用 Gowin 专用算术单元。结果为综合统计，另用辅助引脚封装检查网表，没有对原独立顶层进行时序签核，因此不列独立核 CLS、专用 MUX 数和 Fmax。
 
 ### 3.3 单位资源吞吐
 
@@ -149,7 +149,7 @@ AsicNano 的读数据通路使用 Gowin 专用 MUX。直接把数据接到独立
 | CPU | CoreMark/MHz/千 GE（RF 单列） | CoreMark/MHz/千 GE（含 RF） | DMIPS/MHz/千 GE（RF 单列） | CoreMark/MHz/百 LUT |
 |---|---:|---:|---:|---:|
 | **AsicNano RVI** | **0.9057** | **0.1264** | **0.4892** | **0.4312** |
-| AsicNano RVC（C2） | 0.7608 | 0.1206 | 0.4109 | 0.2703 |
+| AsicNano RVC | 0.7608 | 0.1206 | 0.4109 | 0.3366 |
 | VexRiscv Micro（RV32I） | 0.1331 | 0.0420 | 0.1762 | 0.0880 |
 | SERV（RV32I） | 0.0175 | 0.0026 | 0.0183 | 0.0127 |
 | SERV（RV32IC） | 0.0125 | 0.0024 | 0.0129 | 0.0056 |
@@ -164,7 +164,7 @@ GE 效率均按 SAED32 通用映射计算。百 LUT 指标没有对 FF、ALU、B
 
 | CPU | ΔLUT/FF/ALU | ΔCoreMark/MHz | ΔSAED32 GE | ΔNangate45 GE | ΔSKY130 HD GE |
 |---|---:|---:|---:|---:|---:|
-| AsicNano（C2） | +197/+1/0 | 0.00% | +300 / +543 | +300 / +95 | +362 / +484 |
+| AsicNano | +93/+1/0 | 0.00% | +300 / +543 | +300 / +95 | +362 / +484 |
 | SERV | +259/+18/0 | −0.58% | +585 / +641 | +619 / +643 | +658 / +657 |
 | QERV | +284/+18/0 | −1.88% | +641 / +584 | +650 / +602 | +660 / +655 |
 
@@ -230,7 +230,9 @@ Arm 数据手册的 PPA 章节把最小配置与性能数字分开列出。M0 �
 
 ## 6. 核验与复测
 
-V6.1.8 独立 FPGA 复测在项目根目录运行以下命令。两组分别将生成的 `raw/MuraxJtag.v` 和寄存器堆初始化文件放入对应的 `syn/`，复用下述实验目录中 `buf/<模式>/` 的 `top.v`、`cpu.gprj`、`cpu.tcl`，在 `syn/` 运行 `gw_sh.exe cpu.tcl`。报告位于 `build/standalone618/<模式>/syn/impl/gwsynthesis/cpu_syn_rsc.xml`。
+**S36 独立版**使用 V6.1.8 的完整 FPGA 构建目录及同名 `_work`。在仓库根目录运行 `python -B script/fpga/qcore/adapt.py`，读取 `build/qcore618/D/impl/gwsynthesis/cpu_syn_rsc.xml` 的 `cpu` 行。[四组复现命令](asic_reports/asic_v6.1.8_qcore.md#复现)
+
+**原始 RVI 和 C2 对照**在项目根目录运行以下命令。两组分别将生成的 `raw/MuraxJtag.v` 和寄存器堆初始化文件放入对应的 `syn/`，复用下述实验目录中 `buf/<模式>/` 的 `top.v`、`cpu.gprj`、`cpu.tcl`，在 `syn/` 运行 `gw_sh.exe cpu.tcl`。报告位于 `build/standalone618/<模式>/syn/impl/gwsynthesis/cpu_syn_rsc.xml`。
 
 ```powershell
 ./script/fpga/extract_decode.ps1 -GenerateOnly -Uncompressed -OutputDirectory build/standalone618/rvi

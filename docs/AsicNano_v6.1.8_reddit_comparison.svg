@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1600" viewBox="0 0 1500 1200" role="img" aria-labelledby="title desc">
 <title id="title">AsicNano, SERV, QERV and VexRiscv Micro compared</title>
-<desc id="desc">Seven standalone CPU builds. AsicNano uses hardware multiplication. The other cores use software multiplication. Common ASIC mapping excludes the register file.</desc>
+<desc id="desc">Seven standalone CPU builds. The AsicNano S36 compressed core uses 424 LUTs, 50 FFs and 32 ALUs. AsicNano uses hardware multiplication. The other cores use software multiplication. Common ASIC mapping excludes the register file.</desc>
 <defs>
 <linearGradient id="bg"><stop stop-color="#04121e"/><stop offset="1" stop-color="#102c3c"/></linearGradient>
 <linearGradient id="silver" x2="0.7" y2="1"><stop stop-color="#f3fcff"/><stop offset=".47" stop-color="#8eaabb"/><stop offset=".7" stop-color="#d8eaf0"/><stop offset="1" stop-color="#688ca5"/></linearGradient>
@@ -112,7 +112,7 @@
 <text x="840" y="332" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" letter-spacing="0">Nangate45</text>
 <text x="1214" y="332" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" letter-spacing="0">Short RTL benchmarks</text>
 <text x="60" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="start" letter-spacing="0">Core</text>
-<text x="385" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">LUT4</text>
+<text x="385" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">LUT</text>
 <text x="540" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">FF</text>
 <text x="680" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">ALU</text>
 <text x="840" y="376" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" text-anchor="middle" letter-spacing="0">GE</text>
@@ -128,7 +128,7 @@
 <rect x="0" y="438" width="1500" height="67" rx="0" fill="#fff3f3"/>
 <rect x="0" y="438" width="10" height="67" rx="0" fill="#d61730"/>
 <text x="60" y="482" fill="#d61730" font-family="Segoe UI Black, Arial Black, Arial, sans-serif" font-size="32" font-weight="900" text-anchor="start" letter-spacing="-0.5">AsicNano</text>
-<text x="385" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">528</text>
+<text x="385" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">424</text>
 <text x="540" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">50</text>
 <text x="680" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">32</text>
 <text x="840" y="482" fill="#d61730" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" text-anchor="middle" letter-spacing="0">2,043</text>
@@ -217,8 +217,8 @@
 <rect x="1257" y="932" width="6" height="7" rx="2" fill="#52758f"/>
 <path d="M60 951 L1440 951" fill="none" stroke="#dbe5eb" stroke-width="1.5"/>
 <text x="60" y="994" fill="#0b2030" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">AsicNano uses Zmmul hardware multiplication. The other cores use software multiplication.</text>
-<text x="60" y="1033" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">AsicNano RV32IC uses 528 LUTs standalone (C2) and 400 LUTs in the optimized SoC (S36).</text>
-<text x="60" y="1071" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Same mapping for all cores, excluding the register file. Optimized AsicNano RV32IC uses 1,846 GE.</text>
+<text x="60" y="1033" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">AsicNano RV32IC uses 424 LUTs standalone and 400 in the SoC. Both use S36 on Gowin.</text>
+<text x="60" y="1071" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">The ASIC column uses a common mapping flow, excluding register files. AsicNano RV32IC uses C2.</text>
 <text x="60" y="1109" fill="#425c70" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="600" text-anchor="start" letter-spacing="0">Short tests at -O3. CoreMark ran one iteration and Dhrystone ran 100.</text>
 <rect x="0" y="1128" width="1500" height="72" rx="0" fill="#071825"/>
 <rect x="60" y="1160" width="33" height="6" rx="0" fill="#ff4757"/>
