@@ -173,7 +173,7 @@ Unsupported encodings such as C.EBREAK can branch or write back. Interrupts are 
 Neither bitstream has been tested on hardware.
 """, encoding="utf-8")
     manifest(folder)
-    archive_tree(folder, assets / f"AttoV{version}.zip", assets / f"AttoV{version}.fs")
+    archive_tree(folder, assets / f"AttoV{version}.zip", folder / "RV32I" / f"AttoV{version}.fs")
 
 
 def package(output, version):
