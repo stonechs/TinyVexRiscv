@@ -1,5 +1,11 @@
 # 项目状态
 
+## 2027-01-02 V6.1.9 无中断 RVC 交付件
+
+[本地交付目录](../dist/V6.1.9/)保留 Gowin 工程和 Verilog 两个 ZIP，另提供 S36 独立译码器和 SHA-256。两个包的 `RV32C/` 都附带 Scala 原版、BDD-STA 化简版、RF 初值和消费端 SAT 记录。Gowin 仍只读取 F2.v 和 gw_jtag.v。压缩指令证明覆盖 28,460 个正常编码，保留 C.NOP，排除 362 个 HINT、0x0000 和 C.EBREAK。独立译码器的 33 位输入为两个半字与半字选择，55 位输出见 boundary.json。
+
+在本机已有的 V6.1.9、20 MHz 工作树执行 `./script/fpga/build.ps1 -CompressedEnable -SkipArea`、`python -B script/fpga/package_rvc.py --release` 和 `python -B tests/asic/rvc_d6_test.py`。该配置与 25 MHz 自动时序分析分开。发布检查使用本地 SAED32 库的默认与 E_post 配置，库文件不随包分发。解包重建的整机 Fmax 为 21.639 MHz（HTML），建立和保持违例均为 0，去除生成时间注释后的位流与原构建一致。两份分层 RTL 均通过 Icarus 仿真，独立译码器编译通过。本轮未上板。
+
 ## 2027-01-02 V6.1.9 RVC + IRQ 25 MHz 实验
 
 `exp/asic619-rvcirq25` 在复制的工程内直接判断两个半字上的 MRET，复用 RVI 自动 SAT 并调整取指布局。完整重建通过 25 MHz 检查，Fmax 19.804 → 25.014 MHz，建立 / 保持裕量 +0.012 / +0.563 ns。CPU / 整机从 550 / 802 降至 502 / 748 LUT，从 362 / 501 降至 327 / 469 CLS。中断仿真和时序回归通过。PLL 保持 20 MHz，未上板。详见[实验报告与复现步骤](asic_reports/asic_v6.1.9_rvc_irq25.md)。

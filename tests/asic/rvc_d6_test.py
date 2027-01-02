@@ -1,6 +1,8 @@
 """Verify the standalone RVC release, including a clean rebuild from the ZIP."""
 import argparse
 import hashlib
+import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import re
 import subprocess
@@ -21,7 +23,9 @@ def normalized(vo):
 def check(dist, gowin, prim):
     folders = assets(BUILD)
     archives = {key:dist/f'{PREFIX}-{key}.zip' for key in folders}
-    assert checksums({p.name:p.read_bytes() for p in archives.values()}) == (dist/'SHA256SUMS.txt').read_bytes()
+    decoder = dist/f'{PREFIX}-decoder.v'
+    assert decoder.read_bytes() == folders['Verilog']['f2_decoder.v']
+    assert checksums({p.name:p.read_bytes() for p in [*archives.values(), decoder]}) == (dist/'SHA256SUMS.txt').read_bytes()
     work = Path(tempfile.mkdtemp(prefix='test_f2_', dir=ROOT/'build'))
     print('Checking', work, flush=True)
     for key, files in folders.items():
@@ -34,16 +38,27 @@ def check(dist, gowin, prim):
     src,board = work/'Verilog',work/'Gowin'
     for name in ('F2.v','gw_jtag.v'):
         assert (board/name).read_bytes() == (src/name).read_bytes()
-    for name in ('C2','C4','d2'):
+    project = ET.parse(board/'MuraxV4.8.44.gprj')
+    assert sorted(f.get('path') for f in project.iter('File') if f.get('type') == 'file.verilog'
+                  and f.get('enable', '1') == '1') == ['F2.v','gw_jtag.v']
+    for path in (src, board):
+        assert (path/'f2_decoder.v').read_bytes() == decoder.read_bytes()
+        pair = path/'RV32C'
+        assert (pair/'MuraxJtag_original.v').read_bytes() == (src/'C2/MuraxJtag.v').read_bytes()
+        proof = json.loads((pair/'care.json').read_bytes())
+        assert proof['consumer_sat'] and proof['bdd_sta'] and proof['independent_x'] == 0
+        assert proof['sha256'] == hashlib.sha256((pair/'MuraxJtag.v').read_bytes()).hexdigest()
+    designs = [src/name/'MuraxJtag.v' for name in ('C2','C4','d2')]
+    designs += [board/'RV32C'/file for file in ('MuraxJtag_original.v','MuraxJtag.v')]
+    for rtl in designs:
         # Initialization paths are relative to the RTL directory.
-        rtl = src/name/'MuraxJtag.v'
         for image in re.findall(r'\$readmem[bh]\("([^"]+)"',rtl.read_text()):
             assert (rtl.parent/image).is_file()
         subprocess.run(['iverilog','-g2012','-DSYNTHESIS','-s','rvc_wrap_tb','-o','test.vvp',
                         rtl,prim,ROOT/'tests/asic/rvc_wrap_tb.v'],cwd=rtl.parent,env=env(),check=True)
         sim = subprocess.check_output(['vvp','test.vvp'],cwd=rtl.parent,env=env(),text=True)
         assert 'PASS' in sim,sim
-        print(name,sim.splitlines()[0],flush=True)
+        print(rtl.parent.name,rtl.name,sim.splitlines()[0],flush=True)
     for path in src.rglob('*_decoder.v'):
         subprocess.run(['iverilog','-g2012','-tnull','-s','decoder',path],env=env(),check=True)
     with (board/'rebuild.log').open('w') as f:
@@ -52,7 +67,8 @@ def check(dist, gowin, prim):
     report = (board/PNR/'MuraxV4.tr').read_text()
     for kind in ('Setup', 'Hold'):
         assert int(re.search(rf'<Numbers of {kind} Violated Endpoints>:(\d+)',report)[1]) == 0
-    assert re.search(r'sys_clk\s+23\.750\(MHz\)',report)
+    target = json.loads((board/'manifest.json').read_bytes())['f2']['timing_mhz']
+    assert re.search(r'sys_clk\s+' + re.escape(f'{target:.3f}(MHz)'), report)
     for line in (board/'rtl/murax_tangnano4k_jtag.sdc').read_text().splitlines():
         if line.startswith(('create_clock ', 'set_')):
             assert re.search(r'Actived\s+' + re.escape(line) + r'\s*$', report, re.M), line

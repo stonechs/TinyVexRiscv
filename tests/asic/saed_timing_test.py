@@ -45,7 +45,8 @@ class Policy(unittest.TestCase):
                              base + "; mfsmap -a -R 3 -S 4 -F 40 -e -z -v")
 
     def test_release_package(self):
-        with tempfile.TemporaryDirectory() as d, patch.object(package_rvc, "assets", return_value={}), \
+        payload = {"Verilog": {"f2_decoder.v": b"module decoder; endmodule"}}
+        with tempfile.TemporaryDirectory() as d, patch.object(package_rvc, "assets", return_value=payload), \
                 patch.object(package_rvc.subprocess, "run") as run:
             package_rvc.package(Path(d)/"normal")
             run.assert_not_called()

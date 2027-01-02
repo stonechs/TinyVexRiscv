@@ -10,6 +10,12 @@
 
 *V6.1.8 开启压缩指令，关闭中断。FPGA 使用 S36，ASIC 使用 C2。*
 
+## V6.1.9 RV32C 下载 · 关闭中断 · 20 MHz
+
+[化简后的独立译码器 (.v)](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-decoder.v) · [Verilog 源码](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.9/SHA256SUMS.txt)
+
+两个 ZIP 都包含真值表无关项化简前后的分层 RTL。`RV32C/MuraxJtag_original.v` 是 Scala 原版，`RV32C/MuraxJtag.v` 是 BDD-STA 化简版。仿真时任选一份，保留同目录的寄存器堆初始化文件。S36 独立译码器的 55 位输出顺序见 `boundary.json`。Gowin 工程只编译 `F2.v` 和 `gw_jtag.v`。
+
 ## V6.1.9 FPGA 时序优化
 
 **RVC + IRQ 通过 25 MHz 静态时序检查。** 直接从指令 RAM 的两个半字识别 `MRET`，配合取指布局调整，整机报告的 Fmax 从 19.804 提升至 **25.014 MHz**。CPU 从 550 降至 **502 LUT**，从 362 降至 **327 CLS**。建立裕量仅 **12 ps**。

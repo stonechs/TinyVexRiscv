@@ -10,6 +10,12 @@
 
 *V6.1.8 with compression enabled and interrupts disabled. The FPGA build uses S36 and the ASIC flow uses C2.*
 
+## V6.1.9 RV32C downloads · IRQ off · 20 MHz
+
+[Optimized decoder (.v)](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-decoder.v) · [Verilog sources](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Verilog.zip) · [Gowin project and bitstream](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.9/SHA256SUMS.txt)
+
+Both ZIPs include the hierarchical RTL before and after don't-care optimization. Compare `RV32C/MuraxJtag_original.v` (Scala output) with `RV32C/MuraxJtag.v` (BDD-STA). Compile one at a time with the supplied register-file image. For the standalone S36 decoder, see `boundary.json` for the 55 output bits. The Gowin project compiles only `F2.v` and `gw_jtag.v`.
+
 ## V6.1.9 FPGA timing profiles
 
 **RVC + IRQ passed static timing at 25 MHz.** Detecting `MRET` directly from the two instruction halfwords and adjusting placement raised the reported Fmax from 19.804 to **25.014 MHz**. CPU use fell from 550 to **502 LUTs** and from 362 to **327 CLS**. Setup slack is just **12 ps**.
