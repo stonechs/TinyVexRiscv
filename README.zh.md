@@ -1,3 +1,5 @@
+**中文** · [English](README.md)
+
 # AsicNano V6.1.8
 
 ![AsicNano V6.1.8 RV32I CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvi_soc_cpu.svg)
@@ -38,7 +40,7 @@ V6.1.8 与 V6.1.4 的 `src/` 目录完全相同。RVI 顶图沿用 [V6.1.4 的 G
 
 [下载上一版 V6.0.34 工程、位流、跑分程序与快速指南](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-**中文** · [English](README.md) · [验证报告](docs/asic_reports/asic_v6.0.41.md) · [指令验证与豁免](#指令验证与豁免) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
+[验证报告](docs/asic_reports/asic_v6.0.41.md) · [指令验证与豁免](#指令验证与豁免) · [V6.0.19 至 V6.0.22 对比](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [初始基线](docs/asic_baseline.md)
 
 **V6.0.23 CPU 与 SoC 设计说明** · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [设计与优化复盘](docs/AsicNano_design_and_optimization.md)
 

@@ -1,3 +1,5 @@
+[中文](README.zh.md) · **English**
+
 # AsicNano V6.1.8
 
 ![AsicNano V6.1.8 RV32I CPU. ASIC estimates are 1,635 GE for Nangate45 and 1,699 GE for SKY130 HD. The CPU uses 303 LUT4s, 49 FFs, 32 ALUs and 0 DSP cores. Short RTL simulations yield 1.427352 CoreMark/MHz and 0.770937 DMIPS/MHz.](docs/asic_reports/asic_v6.1.8_rvi_soc_cpu.svg)
@@ -38,7 +40,7 @@ The V6.1.8 and V6.1.4 tags have identical `src/` trees. The RVI chart uses [V6.1
 
 [Download the previous V6.0.34 project, bitstream, benchmark firmware and quick guides](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.0.34)
 
-[中文](README.zh.md) · **English** · [Verification report](docs/asic_reports/asic_v6.0.41.md) · [ISA tests and waivers](#isa-tests-and-waivers) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
+[Verification report](docs/asic_reports/asic_v6.0.41.md) · [ISA tests and waivers](#isa-tests-and-waivers) · [V6.0.19 through V6.0.22](docs/asic_reports/asic_v6.0.19_to_v6.0.22.md) · [Initial baseline](docs/asic_baseline.md)
 
 **V6.0.23 Processor and SoC Design Guide** · [English PDF](docs/AsicNano_cpu_design_v6023.en.pdf) · [中文版 PDF](docs/AsicNano_cpu_design_v6023.pdf) · [Design and optimization notes (Chinese)](docs/AsicNano_design_and_optimization.md)
 
