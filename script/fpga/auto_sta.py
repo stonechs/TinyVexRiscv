@@ -104,40 +104,43 @@ def lock(d, rvi27=False, rvc25=False):
     return cst + '\n'
 
 
-def irq_floorplan(src):
-    """V6.1.9 RVI + IRQ only. Keep the board I/O and replace instance sites."""
+def irq_floorplan(src, compressed=False):
+    """V6.1.9 IRQ profiles. Keep the board I/O and replace instance sites."""
     from state6_timing import Net
     net = Net(design(src, 'vo').read_text())
-    require(net.irq, 'RVI + IRQ requires interrupts')
-    net.inspect(rvc=False)
+    require(net.irq, 'IRQ profile requires interrupts')
+    if not compressed:
+        net.inspect(rvc=False)
+    # The compressed design is checked with its phase proof in auto_proof.generate.
     board = (src / SDC.with_suffix('.cst')).read_text()
-    fixed = Path(__file__).with_name('rvi_irq.cst').read_text()
+    fixed = Path(__file__).with_name('rvc_irq.cst' if compressed else 'rvi_irq.cst').read_text()
     pattern = r'(?m)^INS_LOC "([^"]+)" [^;]+;$'
     names = re.findall(pattern, fixed)
     applicable = {n for n, (k, _, y, x, j) in places(src).items()
                   if k in ('SP', 'SDPB', 'ALU') or k.startswith('LUT')
                   or (k.startswith('DFF') and y != 21)}
     require(len(names) == len(applicable) and set(names) == applicable,
-            'RVI + IRQ floorplan does not match the mapped design')
+            'IRQ floorplan does not match the mapped design')
     require(set(re.findall(pattern, board)) <= applicable, 'Unknown board location')
     return re.sub(pattern, '', board) + '\n' + fixed
 
 
-def verify_placement(src, dst, rvi27=False, irq_layout=False, rvc25=False):
+def verify_placement(src, dst, rvi27=False, irq_layout=False, rvc25=False, rvc_irq=False):
     require(clean(src,'vo') == clean(dst,'vo'), 'Logic changed after PNR')
-    if irq_layout:
-        require((dst / SDC.with_suffix('.cst')).read_text() == irq_floorplan(src),
-                'Unexpected RVI + IRQ constraints')
+    if irq_layout or rvc_irq:
+        require((dst / SDC.with_suffix('.cst')).read_text() == irq_floorplan(src, rvc_irq),
+                'Unexpected IRQ constraints')
         lock(dst)  # Check each explicit location against the routed DB.
         # Include inferred wide mux sites and the IO register in the check.
         signature = json.dumps(sorted(places(dst).items())).encode()
-        require(hashlib.sha256(signature).hexdigest() ==
-                'cf247e07fb45d1db3e0e7c83541e107d2781f4e7669f20116ea7b95d2d5ebcca', 'RVI + IRQ placement changed')
+        expected = ('74f1799f8ba24a530cd9494ec83b13820d88fe3bd77358d126f4abdddcc08281' if rvc_irq else
+                    'cf247e07fb45d1db3e0e7c83541e107d2781f4e7669f20116ea7b95d2d5ebcca')
+        require(hashlib.sha256(signature).hexdigest() == expected, 'IRQ placement changed')
     else:
         require(expected_sites(src, rvi27, rvc25) == places(dst), 'Placement changed after PNR')
 
 
-def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False, rvc25=False):
+def copy_project(src, dst):
     project, = src.glob('*.gprj')
     for path in [*src.glob("*.bin"), project, src/'build_gowin.tcl'] + [
             src/e.attrib['path'] for e in ET.parse(project).iter('File')]:
@@ -145,19 +148,30 @@ def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False, rvc25=False):
         require(not rel.is_absolute() and '..' not in rel.parts, 'External project file')
         (dst/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dst/rel)
-    (dst/SDC).write_text(sdc)
-    (dst/SDC.with_suffix('.cst')).write_text(irq_floorplan(src) if irq_layout else lock(src, rvi27, rvc25))
     tcl = dst/'build_gowin.tcl'
     require(tcl.read_text().startswith('open_project '+project.name) and
             'run all' in tcl.read_text(), 'Expected local Gowin board project')
-    if rvc25:
+    return tcl
+
+
+def invoke(tcl, gowin):
+    dst = tcl.parent
+    with (dst/'gowin.log').open('w') as log:
+        subprocess.run([gowin, tcl.name], cwd=dst, stdout=log, stderr=subprocess.STDOUT, check=True)
+
+
+def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False, rvc25=False, rvc_irq=False):
+    tcl = copy_project(src, dst)
+    (dst/SDC).write_text(sdc)
+    cst = irq_floorplan(src, rvc_irq) if irq_layout or rvc_irq else lock(src, rvi27, rvc25)
+    (dst/SDC.with_suffix('.cst')).write_text(cst)
+    if rvc25 or rvc_irq:
         recipe, count = re.subn(r'(?m)^set_option -route_option [12]$', 'set_option -route_option 1',
                                 tcl.read_text())
         require(count == 1, 'Expected a single Gowin route option')
         tcl.write_text(recipe)
-    with (dst/'gowin.log').open('w') as log:
-        subprocess.run([gowin, tcl.name], cwd=dst, stdout=log, stderr=subprocess.STDOUT, check=True)
-    verify_placement(src, dst, rvi27, irq_layout, rvc25)
+    invoke(tcl, gowin)
+    verify_placement(src, dst, rvi27, irq_layout, rvc25, rvc_irq)
     report = design(dst,'tr').read_text()
     active = re.findall(r'TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)', report)
     require(sorted(commands(sdc)) == sorted(x.strip() for x in active), 'Inactive/missing constraint')
@@ -188,12 +202,22 @@ def detail(d):
     return dict(sys_net_slack=float(worst[1]), html_mhz=float(frequencies[1]))
 
 
-def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None, rvc25=False):
+def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None, rvc25=False, rvc_irq_mhz=None):
     dst.mkdir(parents=True, exist_ok=False)
     vo = design(src,'vo').read_text()
     target = 25 if len(re.findall(r'^DFF\w* \\?\S*FazyFetch_base_\d+_\w+\s+\(',vo,re.M)) == 12 else 27
     sdc = (src/SDC).read_text()
     require('50.000 [get_pins {pll_inst/CLKOUTD}]' in sdc, 'Expected 20 MHz reference')
+    original = src
+    rvc_irq = rvc_irq_mhz is not None
+    if rvc_irq:
+        from rvc_irq import specialize
+        require(target == 25 and not baseline and not board_clock, 'Expected automatic RVC timing')
+        src = dst/'guide'
+        tcl = copy_project(original, src)
+        (src/'MuraxJtag.v').write_text(specialize(original, dst/'mret'))
+        invoke(tcl, gowin)
+        vo = design(src, 'vo').read_text()
     if baseline:
         sdc = sdc.replace('50.000 [get_pins {pll_inst/CLKOUTD}]',
                           f'{1000/target:.3f} [get_pins {{pll_inst/CLKOUTD}}]').replace('] 25.000','] 20.000')
@@ -201,13 +225,16 @@ def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None,
         from auto_proof import generate
         sdc = generate(vo, target, dst/'proof')
     irq_layout = irq_mhz is not None
-    if board_clock or irq_layout:
+    if board_clock or irq_layout or rvc_irq:
         # The proof is structural. Only the system period changes for this check.
-        requested = irq_mhz if irq_layout else 20
+        requested = rvc_irq_mhz if rvc_irq else (irq_mhz if irq_layout else 20)
         sdc = sdc.replace(f'{1000/target:.3f} [get_pins {{pll_inst/CLKOUTD}}]',
                           f'{1000/requested:.3f} [get_pins {{pll_inst/CLKOUTD}}]')
         target = requested
-    result = build(src, dst, sdc, gowin, rvi27, irq_layout, rvc25)
+    result = build(src, dst, sdc, gowin, rvi27, irq_layout, rvc25, rvc_irq)
+    if rvc_irq:
+        result.update(layout='rvc_irq', route_option=1, requested_mhz=target,
+                      same_bitstream=clean(original,'fs') == clean(dst,'fs'))
     if rvc25:
         result.update(layout='rvc25', memory_sites=RVC25_BANKS, route_option=1)
     if irq_layout:
@@ -218,11 +245,11 @@ def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None,
         result['memory_sites'] = RVI27_BANKS
     result['detail'] = detail(dst)
     result['analysis_only'] = True
-    result.update(original=timing(src), measured=timing(dst))
+    result.update(original=timing(original), measured=timing(dst))
     require(abs(result['measured']['mhz'] - target) < 0.001, 'Unexpected analysis clock')
     (dst/'summary.json').write_text(json.dumps(result, indent=2))
     print(src.name, result, flush=True)
-    if rvi27 or rvc25 or irq_layout:
+    if rvi27 or rvc25 or irq_layout or rvc_irq:
         report = result['measured']
         require(report['violations'] == {'Setup':0,'Hold':0} and
                 min(report['setup'], report['hold'], result['detail']['sys_net_slack']) >= 0 and
@@ -237,13 +264,15 @@ if __name__ == '__main__':
     ap.add_argument('--board-clock', action='store_true', help='Recheck automatic rules at the 20 MHz PLL rate')
     ap.add_argument('--rvi27', action='store_true', help='Time the RVI memory floorplan at 27 MHz')
     ap.add_argument('--rvc25', action='store_true', help='Time the RVC S36 memory floorplan at 25 MHz')
+    ap.add_argument('--rvc-irq-mhz', type=float, help='Prove MRET and time RVC + IRQ at 20 to 25 MHz')
     ap.add_argument('--irq-mhz', type=float, help='Time the fixed RVI + IRQ floorplan at 20 to 27 MHz')
     ap.add_argument('--gowin',default='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe')
     args = ap.parse_args()
     require(not (args.baseline and args.board_clock), 'Use original board report for the 20 MHz baseline')
     require(args.irq_mhz is None or 20 <= args.irq_mhz <= 27, 'IRQ clock out of range')
-    profiles = sum((args.rvi27, args.rvc25, args.irq_mhz is not None))
+    require(args.rvc_irq_mhz is None or 20 <= args.rvc_irq_mhz <= 25, 'RVC IRQ clock out of range')
+    profiles = sum((args.rvi27, args.rvc25, args.rvc_irq_mhz is not None, args.irq_mhz is not None))
     require(profiles <= 1, 'Choose one floorplan')
     require(not (profiles and (args.board_clock or args.baseline)),
             'Floorplan replay requires automatic STA')
-    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27, args.irq_mhz, args.rvc25)
+    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27, args.irq_mhz, args.rvc25, args.rvc_irq_mhz)

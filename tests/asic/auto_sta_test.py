@@ -21,13 +21,24 @@ def verify(src, dst):
     rvi27 = info.get("layout") == "rvi27"
     irq_layout = info.get("layout") == "rvi_irq"
     rvc25 = info.get("layout") == "rvc25"
-    verify_placement(src, dst, rvi27, irq_layout, rvc25)
-    if rvc25:
+    rvc_irq = info.get('layout') == 'rvc_irq'
+    guide = src
+    if rvc_irq:
+        from rvc_irq import specialize
+        guide = dst/'guide'
+        with tempfile.TemporaryDirectory(dir=dst.parent) as temp:
+            expected = specialize(src, Path(temp)/'mret')
+        for project in (guide, dst):
+            require((project/'MuraxJtag.v').read_text() == expected, 'Unexpected IRQ RTL')
+            for f in (src/'rtl').rglob('*.v'):
+                require(f.read_bytes() == (project/f.relative_to(src)).read_bytes(), 'Board RTL changed')
+    verify_placement(guide, dst, rvi27, irq_layout, rvc25, rvc_irq)
+    if rvc25 or rvc_irq:
         require(info['route_option'] == 1 and 'set_option -route_option 1' in
                 (dst/'build_gowin.tcl').read_text().splitlines(), 'Unexpected RVC routing mode')
-    if rvi27 or irq_layout or rvc25:
+    if rvi27 or irq_layout or rvc25 or rvc_irq:
         report = timing(dst)
-        target = info['requested_mhz'] if irq_layout else (25 if rvc25 else 27)
+        target = info['requested_mhz'] if irq_layout or rvc_irq else (25 if rvc25 else 27)
         require(info['detail'] == detail(dst) and abs(report['mhz'] - target) < 0.001 and
                 report['violations'] == {'Setup':0, 'Hold':0} and
                 min(report['setup'], report['hold'], info['detail']['sys_net_slack']) >= 0 and
@@ -36,9 +47,12 @@ def verify(src, dst):
     vo = design(dst,'vo').read_text()
     proof = dst/'proof'
     sdc = (dst/SDC).read_text()
-    actual = info['requested_mhz'] if irq_layout else info['measured']['mhz']
+    actual = info['requested_mhz'] if irq_layout or rvc_irq else info['measured']['mhz']
     mhz = 25 if 'FazyFetch_base_1_' in vo else 27
-    require((irq_layout and mhz == 27 and 20 <= actual <= 27) or actual in (20, mhz), 'Clock mismatch')
+    if rvc_irq or irq_layout:
+        require(mhz == (25 if rvc_irq else 27) and 20 <= actual <= mhz, 'IRQ clock mismatch')
+    else:
+        require(actual in (20, mhz), 'Clock mismatch')
     def regenerate(text, directory):
         rule = generate(text, mhz, directory)
         if actual != mhz:
