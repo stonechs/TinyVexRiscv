@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from state6_timing import check_board_clock
+
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = (ROOT/'VERSION').read_text().strip()
 BUILD = ROOT/'build'/f"asic_v{VERSION.replace('.', '')}_rvc_f2_soc"
@@ -54,6 +56,7 @@ def comparison(build, work):
 
 
 def assets(build):
+    check_board_clock(build)
     work = build.with_name(build.name+'_work')
     for log in ('audit/sinks.log', 'audit/export.log'):
         if 'no model found: SUCCESS' not in (build/log).read_text():
@@ -73,7 +76,7 @@ def assets(build):
     board = dict(common)
     for name in ('MuraxV4.8.44.gprj', 'build_gowin.tcl', PIN+'cst', PIN+'sdc'):
         board[name] = (build/name).read_bytes()
-    if manifest['f2'].get('sat') != 'feedback' or manifest['f2'].get('timing_mhz') != 23.75:
+    if manifest['f2'].get('sat') != 'feedback' or manifest['f2'].get('timing_mhz') != 20:
         raise ValueError('Expected the SAT feedback timing profile')
     for name in ('proof/pins.json', 'proof/joint.smt2'):
         board[name] = (build/name).read_bytes()
@@ -113,11 +116,11 @@ S36 checks 28,460 normal compressed encodings. C.NOP (0x0001) is retained.
 Relative to V6.1.6, the proof excludes 362 HINTs, 0x0000 and C.EBREAK.
 The E reference has known internal differences on 65 excluded encodings.
 Avoid relying on excluded encodings. DIV remains unsupported.
-Timing was checked at 23.75 MHz with a 20 ns RF address budget.
+Timing was checked at 20 MHz with a 25 ns RF address budget.
 The SAT feedback proof covers the new setup exceptions through selected pins.
 It assumes the separate next-fetch setup exception used in the phase study.
-The summary Fmax does not guarantee closure at 24 MHz or above.
-The board PLL still runs at 27 MHz. This build is not qualified at 27 MHz.
+The board PLL uses the 27 MHz oscillator and supplies 20 MHz via CLKOUTD.
+The summary Fmax is an estimate. Only the 20 MHz timing target was checked.
 The recorded whole-system Fmax is {row['fmax']} MHz.
 
 Verilog guide / Verilog 文件说明

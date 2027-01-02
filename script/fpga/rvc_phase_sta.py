@@ -24,8 +24,9 @@ def profile(view, mhz, skip_pc, sat=None, save=None):
     half, = [n for n, (k, p) in net.cells.items()
              if k.startswith('DFF') and re.fullmatch(BASE + r'_1_\w+', n)]
     window = f'{IR}*/DO* {half}/Q'
-    # Keep the 25 MHz RF diagnostic at every probe frequency (16 to 25 MHz).
-    sdc += f'\nset_max_delay -from [get_pins {{{window}}}] -to [get_pins {{{RF}*/ADB*}}] 20.000\n'
+    # The board build uses the real half-cycle. Keep the historical 20 ns diagnostic for probes.
+    budget = 500 / mhz if mhz == 20 else 20.0
+    sdc += f'\nset_max_delay -from [get_pins {{{window}}}] -to [get_pins {{{RF}*/ADB*}}] {budget:.3f}\n'
     if skip_pc:
         sdc += '# Diagnostic only. Ignore setup to the NEXT fetch, retain hold and PC enable.\n'
         sdc += f'set_false_path -setup -from [get_pins {{{window}}}] -to [get_pins {{{PC}}}]\n'
@@ -116,7 +117,9 @@ def verify(ref, out, mhz, skip_pc, lock, probe, sat=None):
         expect = 'FR' if rule.split('{', 1)[1].startswith((IR, BASE)) else 'RF'
         require(edges == expect, 'Wrong clock edges for ' + rule)
         if 'ADB*' in rule:
-            require('/ADB[' in path and '20.000' in path, 'RF budget missing')
+            budget = float(rule.split()[-1])
+            actual = float(re.search(r'Setup Relationship: ([\d.]+)', path)[1])
+            require('/ADB[' in path and abs(actual-budget)<0.005, 'RF budget missing')
         if 'multicycle' in rule:
             hold = ' -hold ' in rule
             tag = 'Hold' if hold else 'Setup'

@@ -56,7 +56,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('raw', type=Path, help='PC13 no-IRQ Scala RTL directory containing MuraxJtag.v')
     p.add_argument('out', type=Path, help='new output directory')
-    p.add_argument('--route', action='store_true', help='run nextpnr and require 27 MHz before packing')
+    p.add_argument('--route', action='store_true', help='run nextpnr and require 20 MHz before packing')
     p.add_argument('--diagnostic', action='store_true', help='pack a timing-failed route, still exit nonzero')
     p.add_argument('--sim', type=Path, metavar='PRIM_SIM', help='Gowin prim_sim.v for optional Icarus regression')
     args = p.parse_args()
@@ -98,7 +98,7 @@ def main():
         return 0
     rc = run('pnr.log','nextpnr-himbaechel','--json','synth.json','--write','pnr.json',
              '--device',DEVICE,'--vopt','family='+FAMILY,'--vopt','cst=board.cst',
-             '--freq','27','--report','report.json',check=False)
+             '--freq','20','--report','report.json',check=False)
     log = (out/'pnr.log').read_text(errors='replace')
     errors = [s for s in log.splitlines() if s.startswith('ERROR:')]
     if (rc and not errors) or any(not s.startswith(('ERROR: Max frequency','ERROR: Hold/min time')) for s in errors):
@@ -106,7 +106,7 @@ def main():
     audit(out)
     clocks = json.loads((out/'report.json').read_text())['fmax']
     print('Clock checks:', clocks, 'errors:', len(errors))
-    failed = rc or errors or not clocks or any(c['achieved'] < 27 for c in clocks.values())
+    failed = rc or errors or not clocks or any(c['achieved'] < 20 for c in clocks.values())
     if not failed or args.diagnostic:
         image = 'TIMING_FAILED.fs' if failed else 'AsicNano.fs'
         run('pack.log','gowin_pack','-d',FAMILY,'-o',image,'pnr.json')
@@ -114,7 +114,7 @@ def main():
             raise RuntimeError('Empty bitstream')
         print('Packed', image)
     if failed:
-        print('FAIL: 27 MHz timing. See', out/'pnr.log')
+        print('FAIL: 20 MHz timing. See', out/'pnr.log')
         return 2
     return 0
 

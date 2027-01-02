@@ -6,6 +6,8 @@
 
 在本机已有的 V6.1.9、20 MHz 工作树执行 `./script/fpga/build.ps1 -CompressedEnable -SkipArea`、`python -B script/fpga/package_rvc.py --release` 和 `python -B tests/asic/rvc_d6_test.py`。该配置与 25 MHz 自动时序分析分开。发布检查使用本地 SAED32 库的默认与 E_post 配置，库文件不随包分发。解包重建的整机 Fmax 为 21.639 MHz（HTML），建立和保持违例均为 0，去除生成时间注释后的位流与原构建一致。两份分层 RTL 均通过 Icarus 仿真，独立译码器编译通过。本轮未上板。
 
+[GitHub Release](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.1.9) 使用上述无中断 S36 构建。发布检查对同一份 BDD-STA 输入运行 SAED32 RVT SS 两种配置。RF 单列时，默认配置的 CPU / 整机为 1,722 / 3,214 GE，E_post 为 1,679 / 3,152 GE。RF 展开时分别为 11,454 / 12,947 GE 和 11,352 / 12,825 GE。两组均排除 6 个 SP、GW_JTAG 和 PLLVR。RF 单列时的布线前估算为默认 41.01 / 41.16 MHz、E_post 41.12 / 41.27 MHz。两组均有部分负载超出查表范围，不能用于时序签核。
+
 ## 2027-01-02 V6.1.9 RVC + IRQ 25 MHz 实验
 
 `exp/asic619-rvcirq25` 在复制的工程内直接判断两个半字上的 MRET，复用 RVI 自动 SAT 并调整取指布局。完整重建通过 25 MHz 检查，Fmax 19.804 → 25.014 MHz，建立 / 保持裕量 +0.012 / +0.563 ns。CPU / 整机从 550 / 802 降至 502 / 748 LUT，从 362 / 501 降至 327 / 469 CLS。中断仿真和时序回归通过。PLL 保持 20 MHz，未上板。详见[实验报告与复现步骤](asic_reports/asic_v6.1.9_rvc_irq25.md)。
@@ -25,6 +27,25 @@
 ## 2027-01-02 V6.1.9 固定布局自动时序例外实验
 
 在 `exp/asic619-autosta` 上使用四份现有的 20 MHz 板级构建，加入自动阶段证明、引脚搜索、SDC 生成和位置核对。RVI / RVI + IRQ 在 27 MHz 目标下分别报告 26.051 / 22.104 MHz，RVC / RVC + IRQ 在 25 MHz 目标下分别报告 23.926 / 19.804 MHz。四组均有建立违例，保持违例为 0。RVC + IRQ 按 20 MHz 复测仍有 3 个建立违例端点。详见[复现命令、例外范围及布线结果](asic_reports/asic_v6.1.9_autosta.md)。实验仅供分析，未改正式构建的默认时钟或 RTL。
+
+<a id="clock20"></a>
+## 2027-01-02 AsicNano V6.1.9 FPGA 系统时钟 20 MHz
+
+[板级 PLLVR](../src/board/tangnano4k/rtl/top.v) 保留 27 MHz 晶振输入。鉴相频率 27 / 9 = 3 MHz，主输出 3 × 40 = 120 MHz，VCO 频率 120 × 8 = 960 MHz。系统从专用 CLKOUTD 取 120 / 6 = 20 MHz，周期 50 ns。参考[器件手册表 3-20](https://cdn.gowinsemi.com.cn/DS861E.pdf#page=65)和[时钟指南第 5.2 节](https://cdn.gowinsemi.com.cn/UG286.pdf#page=56)。Scala 和 CoreMark 的时钟参数同步更新。旧版下载件保持原样。
+
+Gowin Education 1.9.11.03，Tang Nano 4K，PC13。资源为 CPU / 整机，Fmax 取整机布线后 HTML 摘要，验收以 20 MHz 的建立与保持检查为准。
+
+| 配置 | LUT | FF | ALU | CLS | BSRAM | DSP | Fmax MHz | 建立 / 保持裕量 ns |
+|---|---|---|---|---|---|---|---:|---|
+| RVI | 303 / 516 | 49 / 177 | 32 / 67 | 186 / 328 | 2 / 8 | 0 / 0 | 26.084 | +5.832 / +0.708 |
+| RVC S36 | 400 / 630 | 50 / 178 | 32 / 67 | 257 / 401 | 2 / 8 | 0 / 0 | 21.639 | +1.895 / +0.709 |
+| RVI 中断版 | 324 / 551 | 64 / 191 | 32 / 67 | 221 / 371 | 2 / 8 | 0 / 0 | 22.144 | +2.421 / +0.596 |
+
+运行 `./script/fpga/build.ps1 -SkipArea`，分别不加开关、加 `-CompressedEnable`、加 `-InterruptEnable`。正式输出为 `build/asic_v619_soc`、`build/asic_v619_rvc_f2_soc`、`build/asic_v619_irq_soc`。中间参考布局沿用原有约束。三个最终网表均核对 PLL、时钟端点和时序，建立及保持违例均为 0。S36 保留原有反馈路径 SAT 证明和单独的下一次取指建立豁免。RF 读地址按 25 ns 半周期验收，裕量 +5.002 ns。V6.1.8 采用 20 ns 诊断预算，裕量变化来自预算调整。
+
+- 使用 Verilator 和 Gowin 原厂 PLLVR 模型仿真，输入周期 37.038 ns，锁定后输出周期 50.004 ns，高低电平各 25.002 ns。未上板。RVC 工程包解压后重新构建，去除时间戳后布线网表一致，时序检查通过。
+- 无中断 RVI、RVC 的 Zmmul CoreMark `-O3` 单次短测均为 700,598 周期，1.427352 分/MHz，按 20 MHz 折算 28.55 分。Dhrystone 100 次均为 73,826 周期，0.770937 DMIPS/MHz，折算 15.42 DMIPS。RVC 五项定向测试、RVI 中断固件 1,024 次进入和返回、Yosys RVI 综合及 JTAG 三组仿真通过。
+- 同时启用 `-CompressedEnable -InterruptEnable` 的实验版仅供功能测试。现有流程未审计 RVC 的 MRET 时序，按 20 MHz 普通约束检查有 153 个建立违例，最差 −20.633 ns，请勿将该位流用于上板。未新增时序豁免。本轮未复测 ASIC 和 nextpnr 布线。
 
 ## 2027-01-02 AsicNano V6.1.8 独立 S36
 

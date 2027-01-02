@@ -7,7 +7,7 @@ module oss_board_tb;
   reg [32:0] sample;
   reg [7:0] status;
   integer k;
-  always #19 clk=~clk;
+  always #25 clk=~clk;
   initial begin #3; forever #500 tck=~tck; end
   always @(posedge tck) tap_tdi <= tdi;
   always @(negedge tck) tdo <= user1 ? dut.tap.tdo_er1_i : dut.tap.tdo_er2_i;
@@ -39,7 +39,7 @@ module oss_board_tb;
     end
   endtask
   initial begin
-    force dut.pll_inst.CLKOUT=clk;
+    force dut.pll_inst.CLKOUTD=clk;
     force dut.pll_inst.LOCK=locked;
     force dut.tap.tck_o=tck;
     force dut.tap.tdi_o=tap_tdi;

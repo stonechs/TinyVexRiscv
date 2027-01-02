@@ -2,7 +2,7 @@
 # The board PLL is unchanged. This file models 25 MHz, it does not set it.
 # Recheck endpoint names and the EX gate before applying to another mapping.
 create_clock -name input_clk -period 40.000 [get_ports {clk27M}]
-create_clock -name sys_clk -period 40.000 [get_pins {pll_inst/CLKOUT}]
+create_clock -name sys_clk -period 40.000 [get_pins {pll_inst/CLKOUTD}]
 create_clock -name jtag_tck -period 1000 [get_ports {tck_pad_i}]
 set_false_path -from [get_clocks {sys_clk}] -to [get_clocks {jtag_tck}]
 set_false_path -from [get_clocks {jtag_tck}] -to [get_clocks {sys_clk}]

@@ -18,6 +18,7 @@ from rtl_d_mapped import aliases, audit, mapped, verify
 from rvc_d6 import build_d2
 from word_route import PNR, run
 import rvc_phase_sta as phase
+from state6_timing import check_board_clock
 
 
 # E uses the Atto normal RV32C domain. Preserve the native predicate, C.NOP
@@ -85,10 +86,11 @@ def build(work, dest, gowin):
     audit(guide, ref)
     decoder, outputs = logic(guide/'audit', 'decoder')
     (stages/'f2_decoder.v').write_text(decoder)
-    phase.run(guide, dest, 23.75, True, gowin, True, 'feedback', route=2)
+    phase.run(guide, dest, 20.0, True, gowin, True, 'feedback', route=2)
 
     def timing():
-        phase.verify(guide, dest, 23.75, True, True, False, 'feedback')
+        check_board_clock(dest)
+        phase.verify(guide, dest, 20.0, True, True, False, 'feedback')
 
     view = dest/'audit'
     ports = physical(view)
@@ -115,7 +117,7 @@ def build(work, dest, gowin):
                             profile='PC13 RVC Zmmul, IRQ off, E normal encodings only',
                             variant='S36', compressed_encodings=28460,
                             excluded_from_f2=['362 HINTs', '0x0000', 'C.EBREAK'],
-                            asic='c2-bdd-sta', timing_mhz=23.75, sat='feedback', skip_pc_setup=True))
+                            asic='c2-bdd-sta', timing_mhz=20.0, sat='feedback', skip_pc_setup=True))
     (inter/'boundary.json').write_text(json.dumps(boundary, indent=2))
     (inter/'manifest.json').write_text(json.dumps(manifest, indent=2))
     print('F2 verified', dict(zip(HEADER, row)), flush=True)

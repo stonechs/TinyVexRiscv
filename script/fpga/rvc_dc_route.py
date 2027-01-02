@@ -12,7 +12,7 @@ import sys
 
 from rvc_dc import compact, equations, variant
 from rvc_dc_proof import map_fields, prove
-from state6_timing import RF25, Net, PNR, SDC, check, CPU, bits
+from state6_timing import rf_timing, RF25, Net, PNR, SDC, check, CPU, bits
 
 GOWIN = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe'
 # Generated signal numbers are private to this snapshot. Reject other decoders.
@@ -63,10 +63,7 @@ def measure(out):
     rpt = (out/PNR/'MuraxV4.rpt.txt').read_text()
     t = (out/PNR/'MuraxV4.tr').read_text()
     h = (out/PNR/'MuraxV4_tr_content.html').read_text()
-    # The PC[1] register suffix can change after remapping.
-    rf_pattern = re.escape(RF25).replace('FazyFetch_base_1_s0/', r'FazyFetch_base_1_\w+/')
-    rf_section = re.split(r'Timing Path Constraint\[\d+\]: ' + rf_pattern, t, maxsplit=1)[1]
-    rf = float(re.search(r'Slack\s+: ([-0-9.]+)', rf_section)[1])
+    budget, rf = rf_timing(t)
     cpu = collections.Counter(k[:3] for n, (k, p) in v.cells.items() if n.startswith(CPU))
     whole = collections.Counter(k[:3] for n, (k, p) in v.cells.items())
     with (out/'cls.csv').open(encoding='utf-8-sig') as f:
@@ -74,7 +71,7 @@ def measure(out):
     stats = [out.name, len(g), sum(n.startswith(CPU) for n in g.values()), len(users),
              cpu['LUT'], int(re.search(r'(\d+) LUT,', rpt)[1]), cls,
              int(re.search(r'CLS\s*\|\s*(\d+)', rpt)[1]), cpu['DFF'], cpu['MUX'], whole['MUX'],
-             rf, round(500/(20-rf), 3), re.findall(r'([\d.]+)\(MHz\)', h)[1]]
+             rf, round(500/(budget-rf), 3), re.findall(r'([\d.]+)\(MHz\)', h)[1]]
     print(*stats, flush=True)
     with (out/'data.csv').open('w', newline='') as f:
         wr = csv.writer(f)

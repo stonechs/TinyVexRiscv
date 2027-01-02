@@ -1,5 +1,10 @@
 # 已知问题
 
+## 2027-01-02 AsicNano V6.1.9 时钟验证边界
+
+- `./script/fpga/build.ps1 -CompressedEnable -InterruptEnable -SkipArea` 生成用于功能仿真的 RVC 中断实验版。Gowin 的 `build/asic_v619_rvc_d_irq_soc/impl/pnr/MuraxV4.tr` 按 20 MHz 报告 153 个建立违例、0 个保持违例。首条为指令 RAM DO 到流水状态寄存器 D，裕量 −20.633 ns。该配置缺少针对 MRET 的阶段约束审计，不得直接套用无中断版时序例外。历史 `-Ff50 a`、`-Ff50 ac` 是 25 MHz 中间对照，分别有 38、37 个建立违例，不能用作交付位流。三个正式配置的验收数据见[项目状态](project_status.md#clock20)。
+- Windows 下用 Icarus vvp 单独运行 Gowin 1.9.11.03 的 PLLVR 模型时进程异常退出（−1073741819）。改用 Verilator `--timing` 加载原厂 `simlib/gw1n/prim_sim.v` 和布线网表中的 PLLVR 实例，仿真观察到锁定以及 50.004 ns 周期。强制驱动 sys_clk 的功能测试无法验证 PLL 频率。
+
 ## 2027-01-01 Nangate45 直连输出和时序选择
 
 首次 RF 单列试算中，`RF_Q_33 → DR_storeSource_1` 仅有端口赋值。只改实例输入会漏掉这种连接，OpenSTA 输出 0 ns 保持裕量。现已同时替换直接赋值的右值，测试禁止 RAM 原始数据绕开 `SRAM_DOUT`。共享地址信号连接多个外部端口时逐个计入负载。初次 Tcl 运行也曾因缺少 `global top` 访问失败。已修复并在输出中检查错误、进程状态、同步路径组和裕量异号，舍弃早期试算。

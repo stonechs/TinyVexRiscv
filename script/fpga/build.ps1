@@ -81,7 +81,7 @@ if ($OssCad) {
   $options = @()
   if ($OssRoute) { $options += '--route' }
   & python -B -u "$PSScriptRoot/oss_board.py" "$out/raw" "$out/fpga" @options
-  if ($LASTEXITCODE -eq 2) { throw "OSS 27 MHz timing failed. See $out/fpga/pnr.log" }
+  if ($LASTEXITCODE -eq 2) { throw "OSS 20 MHz timing failed. See $out/fpga/pnr.log" }
   if ($LASTEXITCODE) { throw "OSS FPGA build failed. See $out/fpga" }
   Write-Output "Experimental OSS FPGA output: $out/fpga"
   return
@@ -169,10 +169,10 @@ if ($rvcMapped) {
   Copy-Item "$root/src/firmware/fazy/boot.hex" "$out/firmware/"
   Write-Output "RVC $stage build: $out"
   if ($RvcLegacyD6) {
-    Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL remains 27 MHz.'
+    Write-Warning 'D6 STA checks 16 MHz and a 20 ns RF address budget. Board PLL output is 20 MHz.'
   } else {
     Write-Warning 'S36 excludes 362 HINTs, 0x0000 and C.EBREAK from the F2 proof. C.NOP is retained.'
-    Write-Warning 'S36 STA checks 23.75 MHz with a 20 ns RF budget and the next-fetch setup exception. Board PLL remains 27 MHz.'
+    Write-Warning 'S36 STA checks 20 MHz with a 25 ns RF budget and the next-fetch setup exception. Board PLL output is 20 MHz.'
   }
   if (!$SkipArea) {
     Invoke-BoardAsicEvaluation $out
@@ -210,7 +210,7 @@ if (!$InterruptEnable) {
 }
 if ($Phased27) {
   # Use the same endpoint groups as the 25 MHz experiment. The board
-  # clock is already 27 MHz. Only the two STA clock periods change.
+  # clock is 20 MHz. This explicit 27 MHz profile changes STA only.
   $sdc = [IO.File]::ReadAllText("$PSScriptRoot/iram_yrx_25.sdc")
   $sdc = $sdc.Replace('40.000','37.037').Replace('25 MHz','27 MHz').Replace('place 0','place 2')
   [IO.File]::WriteAllText("$out/rtl/murax_tangnano4k_jtag.sdc",$sdc)
@@ -272,13 +272,13 @@ try {
   }
 } finally { Pop-Location }
 if ($irqOut) {
-  & python -B "$PSScriptRoot/route_state6.py" $out $irqOut --irq --mhz 21.75 --gowin (Get-Command $Gowin).Source
-  if ($LASTEXITCODE) { throw 'IRQ state6 build or 21.75 MHz timing check failed' }
+  & python -B "$PSScriptRoot/route_state6.py" $out $irqOut --irq --mhz 20 --gowin (Get-Command $Gowin).Source
+  if ($LASTEXITCODE) { throw 'IRQ state6 build or 20 MHz timing check failed' }
   $out = $irqOut
-  Write-Warning 'PC13 IRQ STA is for 21.75 MHz. Board PLL remains 27 MHz. Supply an ISR at 0x20 before asserting IRQ.'
+  Write-Warning 'PC13 IRQ STA is for 20 MHz. Board PLL output is 20 MHz. Supply an ISR at 0x20 before asserting IRQ.'
 } elseif ($packedOut) {
   # This checks both mappings and the exact reference and final placements.
-  & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --timing-mhz 25.62 --gowin (Get-Command $Gowin).Source
+  & python -B "$PSScriptRoot/compact_state6.py" $out $packedOut --stage C --timing-mhz 20 --gowin (Get-Command $Gowin).Source
   if ($LASTEXITCODE) { throw 'Compact state6 build or placement check failed' }
   $out = $packedOut
 } elseif ($Ff50 -and !$CompressedEnable -and !$ReferenceRoute) {
@@ -288,6 +288,9 @@ if ($irqOut) {
 if ($RvcGuide) {
   & python -B "$PSScriptRoot/state6_timing.py" check $out --mhz 16 --pc-rules rvc
   if ($LASTEXITCODE) { throw 'RVC timing or constraint audit failed' }
+}
+if ($CompressedEnable -and $InterruptEnable) {
+  Write-Warning 'RVC + IRQ is a functional test build. No audited MRET timing constraints. Do not deploy this bitstream.'
 }
 if ($rvcPacked) {
   $tool = (Get-Command $Gowin).Source
@@ -301,7 +304,7 @@ if ($rvcPacked) {
   if ($LASTEXITCODE) { throw 'RVC E placement or 16 MHz timing audit failed' }
   $out = $rvcOut
   Write-Output "RVC E build: $out"
-  Write-Warning 'RVC E timing checked at 16 MHz. Board PLL remains 27 MHz.'
+  Write-Warning 'RVC E timing checked at 16 MHz. Board PLL output is 20 MHz.'
 }
 if (!$SkipArea) {
   Invoke-BoardAsicEvaluation $out

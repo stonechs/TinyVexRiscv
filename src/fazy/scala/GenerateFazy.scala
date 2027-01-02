@@ -16,7 +16,7 @@ object GenerateFazy {
       case value => throw new IllegalArgumentException(s"InterruptEnable must be 0 or 1, got $value")
     }
     SpinalConfig(noRandBoot = true, headerWithRepoHash = false, targetDirectory = sys.env("VEX_OUT")).generateVerilog {
-      val cfg = MuraxConfig.default.copy(coreFrequency = 27 MHz, gpioWidth = 1,
+      val cfg = MuraxConfig.default.copy(coreFrequency = 20 MHz, gpioWidth = 1,
         pipelineDBus = false, onChipRamHexFile = sys.env("VEX_BOOT_HEX"))
       val plugins = cfg.cpuPlugins
       val timerBits = args.lift(6).getOrElse("32").toInt

@@ -298,7 +298,7 @@ def constraints(vo, mhz, pc_rules="both", phase_audit=None):
     lines = [
         "# PC13 state6, CPU owns the IRAM address only in the PC slot.",
         "create_clock -name input_clk -period 37.037 [get_ports {clk27M}]",
-        f"create_clock -name sys_clk -period {1000/mhz:.3f} [get_pins {{pll_inst/CLKOUT}}]",
+        f"create_clock -name sys_clk -period {1000/mhz:.3f} [get_pins {{pll_inst/CLKOUTD}}]",
         "create_clock -name jtag_tck -period 1000 [get_ports {tck_pad_i}]",
         "set_false_path -from [get_clocks {sys_clk}] -to [get_clocks {jtag_tck}]",
         "set_false_path -from [get_clocks {jtag_tck}] -to [get_clocks {sys_clk}]",
@@ -373,7 +373,37 @@ RF25 = (f"set_max_delay -from [get_pins {{{IR}*/DO* {BASE}_1_s0/Q}}] "
         f"-to [get_pins {{{RF}*/ADB*}}] 20.000")
 
 
+def check_board_clock(folder):
+    """Verify the mapped PLL and STA clock together. SDC alone cannot set the PLL."""
+    pnr = folder / PNR
+    vo = (pnr / 'MuraxV4.vo').read_text()
+    report = (pnr / 'MuraxV4.tr').read_text()
+    params = dict(re.findall(r'defparam pll_inst\.(\w+)="?([^";]+)"?;', vo))
+    expected = dict(FCLKIN='27', IDIV_SEL='8', FBDIV_SEL='39', ODIV_SEL='8',
+                    DYN_SDIV_SEL='6', CLKOUTD_SRC='CLKOUT', CLKOUTD_BYPASS='false',
+                    CLKOUT_BYPASS='false', CLKFB_SEL='internal')
+    require(all(params.get(k) == v for k, v in expected.items()) and '.CLKOUTD(sys_clk)' in vo,
+            'Expected 27 MHz / 9 * 40 / 6 on pll_inst/CLKOUTD')
+    require(re.search(r'\binput_clk\s+Base\s+37\.037\s+27\.000MHz.*\bclk27M\b', report) and
+            re.search(r'\bsys_clk\s+Base\s+50\.000\s+20\.000MHz.*\bpll_inst/CLKOUTD\b', report),
+            'Expected a 27 MHz oscillator and 20 MHz system clock in the routed report')
+
+
+def rf_timing(report):
+    """Read the half-cycle budget and setup slack from the same RF constraint."""
+    # PC[1] can acquire a different suffix when Gowin remaps the design.
+    pins = re.escape(RF25.rsplit(' ', 1)[0]).replace('FazyFetch_base_1_s0/', r'FazyFetch_base_1_\w+/')
+    header = re.search(r'Timing Path Constraint\[\d+\]: ' + pins + r' ([\d.]+)', report)
+    require(header, 'Missing RF address timing constraint')
+    section = report[header.end():].split('Timing Path Constraint[', 1)[0]
+    slack = re.search(r'Slack\s*:\s*([-\d.]+)', section)
+    require(slack, 'Missing RF address slack')
+    return float(header[1]), float(slack[1])
+
+
 def check(folder, mhz, pc_rules="both", rf25=False):
+    if mhz == 20:
+        check_board_clock(folder)
     expected = commands(generate(folder, mhz, pc_rules))
     if rf25:
         require(pc_rules == "rvc" and mhz == 16, "RF25 requires the 16 MHz RVC profile")

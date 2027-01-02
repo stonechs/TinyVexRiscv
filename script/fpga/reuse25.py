@@ -188,7 +188,7 @@ def main():
         raise RuntimeError("The 25 MHz run did not preserve the requested logic placement")
     if args.compact and (sum(bool(row[4]) for row in rows) > 181 or total > 331):
         raise RuntimeError("Compact placement missed the 181 CPU / 331 board CLS targets")
-    print("PASS 25 MHz phased STA. The board PLL still outputs 27 MHz.")
+    print("PASS 25 MHz phased STA. The board PLL output is 20 MHz.")
 
 
 if __name__ == "__main__":

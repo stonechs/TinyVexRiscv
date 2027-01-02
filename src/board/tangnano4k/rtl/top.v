@@ -16,21 +16,23 @@ module murax_tangnano4k_jtag (
     // Set by the fazy build together with the SpinalHDL elaboration option.
     localparam BOUNDS_CHECK = 0;
 
-    // 27 MHz input, 27 MHz PLL output.
+    // 27 MHz / 9 * 40 = 120 MHz, VCO = 960 MHz. CLKOUTD / 6 drives the 20 MHz system.
     wire sys_clk, pll_lock;
     PLLVR pll_inst (
-        .CLKOUT(sys_clk), .LOCK(pll_lock), .CLKOUTP(), .CLKOUTD(), .CLKOUTD3(),
+        .CLKOUT(), .LOCK(pll_lock), .CLKOUTP(), .CLKOUTD(sys_clk), .CLKOUTD3(),
         .RESET(1'b0), .RESET_P(1'b0), .CLKIN(clk27M), .CLKFB(1'b0),
         .FBDSEL(6'b0), .IDSEL(6'b0), .ODSEL(6'b0), .PSDA(4'b0),
         .DUTYDA(4'b0), .FDLY(4'b0), .VREN(1'b1)
     );
     defparam pll_inst.FCLKIN = "27";
     defparam pll_inst.DYN_IDIV_SEL = "false";
-    defparam pll_inst.IDIV_SEL = 3;
+    defparam pll_inst.IDIV_SEL = 8;
     defparam pll_inst.DYN_FBDIV_SEL = "false";
-    defparam pll_inst.FBDIV_SEL = 3;
+    defparam pll_inst.FBDIV_SEL = 39;
     defparam pll_inst.DYN_ODIV_SEL = "false";
-    defparam pll_inst.ODIV_SEL = 32;
+    defparam pll_inst.ODIV_SEL = 8;
+    defparam pll_inst.CLKOUTD_SRC = "CLKOUT";
+    defparam pll_inst.DYN_SDIV_SEL = 6;
     defparam pll_inst.CLKFB_SEL = "internal";
 
     wire tap_tck, tap_tdi, tap_shift, tap_update, tap_user1, tap_user2, tap_tdo;

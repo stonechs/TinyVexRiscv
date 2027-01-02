@@ -38,7 +38,7 @@ if ($LASTEXITCODE) { throw 'CoreMark preparation failed' }
 $flags = @('--target=riscv32-unknown-elf',$optimization,'-flto','-std=gnu99',"-march=$arch",'-mabi=ilp32','-mrelax','-msmall-data-limit=0',
   '-ffreestanding','-fno-builtin','-fno-common','-Wno-macro-redefined','-ffunction-sections','-fdata-sections','-nostdlib',
   "-fuse-ld=$tools/ld.lld.exe",'-DHAS_FLOAT=0','-DHAS_C99=0','-DHAS_TIME_H=0','-DUSE_CLOCK=0','-DMEM_METHOD=MEM_STATIC',
-  '-DMAIN_HAS_NOARGC=1','-DPERFORMANCE_RUN=1','-DITERATIONS=1','-DCPU_HZ=27000000u','-DBENCH_SINGLE_TIMER=1',
+  '-DMAIN_HAS_NOARGC=1','-DPERFORMANCE_RUN=1','-DITERATIONS=1','-DCPU_HZ=20000000u','-DBENCH_SINGLE_TIMER=1',
   '-DBENCH_TIMER_COUNT=1','-DBENCH_RAM_RESULT=1','-I',$port,'-I',"$port/upstream",'-Wl,--relax,--gc-sections,--relax-gp',"-Wl,-T,$root/script/release_v46/benchmark_gp.ld")
 & "$LlvmBin/clang.exe" @flags "$root/script/release_v442/coremark_start_gp.S" "$out/core_main.c" "$port/upstream/core_list_join.c" "$port/upstream/core_matrix.c" "$port/upstream/core_state.c" "$port/upstream/core_util.c" "$port/core_portme.c" $lib '-o' "$out/coremark.elf"
 if ($LASTEXITCODE) { throw 'CoreMark link failed' }

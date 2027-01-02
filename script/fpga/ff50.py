@@ -12,11 +12,11 @@ from reuse25 import CST, HERE, PC, PNR, SDC, TCL
 # V6.0.36 direct GPIO/timer bus. Hash the whole mapped design, including
 # the delayed RAM/MMIO tag. The old APB netlists have different endpoints.
 MAPPINGS = {
-    "state6": "d230aa49639ae8a8cd5dd6f1890cddfb1cedf01ababcd40728a55caf393fb539",
-    "base": "94340989f42dda3374020068cf1bfe055747fa061659cffb69123c604b111ac3",
-    "a": "3d244108d534ac0e7f9576ef5d050ae24eb03b5efcfd56121d18a2b3a319045b",
-    "ac": "a3474a9b3bc6eddf279ea8cb22e6082313e11e8c53e364ddad72bc8e36c5de6f",
-    "acb": "4f7c25d29d5cd914be33398095eb1e827b56dcbaf58c618ae72be3e4c5115807",
+    "state6": "0f04b08f546f76d4c1494126e2f6c774847b92b266d9ea54d53bb655debf2fe3",
+    "base": "f85c351854e42cf347347fc8220ff477c92f47ec3b6129506a9da764bc5c6bfd",
+    "a": "996c6e8e4d2dedcabbc480c35dd33338f5cb41927670c20805b4fe324ca4bab5",
+    "ac": "94ffec86bd0ac50ef43d05ecb22f8054cdae6ef92cab3aa901f4ac5d1221f95e",
+    "acb": "d503c214a2fb886367077f569e9780acfbb0ea19fa9ad1d05188ec02e75c4260",
 }
 CPU = "murax/system_cpu/"
 # Keep the two adjacent RS selector levels and the fill LUT close.

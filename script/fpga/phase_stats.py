@@ -7,7 +7,7 @@ import io
 from pathlib import Path
 import re
 import sys
-from state6_timing import Net,PNR,CPU,RF,SDC,RF25,check,bits
+from state6_timing import rf_timing,Net,PNR,CPU,RF,SDC,RF25,check,bits
 
 def stats(d, *, timing=None):
     v=Net((d/PNR/'MuraxV4.vo').read_text())
@@ -43,7 +43,7 @@ def stats(d, *, timing=None):
     rpt=(d/PNR/'MuraxV4.rpt.txt').read_text()
     t=(d/PNR/'MuraxV4.tr').read_text()
     h=(d/PNR/'MuraxV4_tr_content.html').read_text()
-    slack=float(re.search(r'Slack\s+: ([-0-9.]+)',t.split(': '+RF25)[1])[1])
+    budget,slack=rf_timing(t)
     c=Counter(k[:3] for n,(k,p) in v.cells.items() if n.startswith(CPU))
     w=Counter(k[:3] for n,(k,p) in v.cells.items())
     with (d/'cls.csv').open(encoding='utf-8-sig') as f:
@@ -67,7 +67,7 @@ def stats(d, *, timing=None):
     return [d.name,*pure,*extended,sum(support(x)==1 for x in rf),c['LUT'],all_lut,cls,
             num(r'CLS\s*\|\s*(\d+)'),c['DFF'],num(r'Register\s*\|\s*(\d+)'),c['ALU'],alu,
             c['MUX'],w['MUX'],c['SDP'],num(r'BSRAM\s*\|\s*(\d+)'),0,0,
-            c['LUT']+c['ALU']+c['MUX'],all_lut+alu+w['MUX'],slack,round(500/(20-slack),3),
+            c['LUT']+c['ALU']+c['MUX'],all_lut+alu+w['MUX'],slack,round(500/(budget-slack),3),
             re.findall(r'([\d.]+)\(MHz\)',h)[1],status]
 
 HEADER='name pure outputs phase_luts phase_outputs pure_rf cpu_lut lut cpu_cls cls cpu_ff ff cpu_alu alu cpu_mux mux cpu_ram ram cpu_dsp dsp cpu_sum soc_sum slack rf_mhz fmax audit'.split()

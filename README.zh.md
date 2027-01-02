@@ -1,6 +1,8 @@
 **中文** · [English](README.md)
 
-# AsicNano V6.1.8
+# AsicNano V6.1.9
+
+**[当前 FPGA 工程](docs/project_status.md#clock20)使用 20 MHz 系统时钟。** Tang Nano 4K 的 27 MHz 晶振经 PLL 分频输出 20 MHz。RVI、RVC S36 和 RVI 中断版均通过 20 MHz 时序检查。下方 V6.1.8 图表和下载包保留原版数据，旧位流仍运行在标称 27 MHz。
 
 ![AsicNano V6.1.8 RV32I CPU 的 ASIC 等效门数为 Nangate45 1,635 GE、SKY130 HD 1,699 GE。FPGA 上 CPU 使用 303 LUT4、49 FF、32 ALU、0 DSP Core。RTL 仿真短测为 1.427352 CoreMark/MHz、0.770937 DMIPS/MHz。](docs/asic_reports/asic_v6.1.8_rvi_soc_cpu.svg)
 
@@ -12,7 +14,7 @@
 
 ## V6.1.9 RV32C 下载 · 关闭中断 · 20 MHz
 
-[化简后的独立译码器 (.v)](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-decoder.v) · [Verilog 源码](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.9/SHA256SUMS.txt)
+[在 GitHub 下载 AsicNano V6.1.9](https://github.com/stonechs/TinyVexRiscv/releases/tag/asic-v6.1.9) · [化简后的独立译码器 (.v)](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-decoder.v) · [Verilog 源码](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Verilog.zip) · [Gowin 工程与位流](dist/V6.1.9/AsicNano-V6.1.9-RVC-F2-Gowin.zip) · [SHA-256](dist/V6.1.9/SHA256SUMS.txt)
 
 两个 ZIP 都包含真值表无关项化简前后的分层 RTL。`RV32C/MuraxJtag_original.v` 是 Scala 原版，`RV32C/MuraxJtag.v` 是 BDD-STA 化简版。仿真时任选一份，保留同目录的寄存器堆初始化文件。S36 独立译码器的 55 位输出顺序见 `boundary.json`。Gowin 工程只编译 `F2.v` 和 `gw_jtag.v`。
 
@@ -52,15 +54,15 @@
 
 ## Gowin 压缩版构建
 
-执行 `./script/fpga/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 S36，纯译码占 **141 LUT**，含阶段控制的扩展译码占 **159 LUT**，CPU / 整机占 **400 / 630 LUT**、257 / 401 CLS。输出目录为 `build/asic_v618_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
+执行 `./script/fpga/build.ps1 -CompressedEnable` 即可启用 RV32C。PC13 无中断配置默认采用 S36，纯译码占 **141 LUT**，含阶段控制的扩展译码占 **159 LUT**，CPU / 整机占 **400 / 630 LUT**、257 / 401 CLS。输出目录为 `build/asic_v619_rvc_f2_soc`。加 `-RvcLegacyD6` 或 `-RvcLegacyE` 可复建旧版。中断版沿用独立实现。
 
 S36 保留 C.NOP。相对 V6.1.6，等价检查排除了 362 个 HINT、0x0000 和 C.EBREAK。E 参考版在 63 个 C.LUI x0 HINT、0x0000 和 C.EBREAK 上存在内部观察差异。参数 -RvcLegacyE 选择的是早期布局方案。
 
 S36 的 ASIC 构建默认使用 `c2-dc`，把经过 SAT 验证的逐位无关项传给 Yosys，再做全加器绑定和标准单元映射。上方指标沿用 [V6.1.8 发布评估](docs/asic_reports/asic_v6.1.8.md)的 `c2-ge` 口径，见[新旧流程对照](docs/asic_nangate45.md)。
 
-[FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v618_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中。
+[FPGA 脚本](script/fpga)管理板级构建、布局布线、固件和跑分。使用 `-SkipArea` 只跑 FPGA。已有板级 RTL 时，可执行 `./script/asic/evaluate.ps1 -Design build/asic_v619_rvc_f2_soc` 单独运行 [ASIC 评估](script/asic)。[Nangate45 和 SKY130 HD](third_party/asic/README.md) 已包含在仓库中。
 
-**压缩版通过 23.75 MHz 静态时序检查。** 构建时自动生成 SAT 验证的假路径约束，另沿用下一次取指的建立检查豁免。Gowin 摘要为 23.757 MHz，RF 地址裕量仅 +0.002 ns，本版按 23.75 MHz 验收。板载 PLL 标称 27 MHz。[实板功能验证](docs/asic_reports/asic_v6.1.8_board.md)已通过，27 MHz 静态时序尚未收敛。详见[时序验证](docs/asic_reports/asic_v6.1.8.md)。
+**V6.1.9 压缩版按 20 MHz 验收。** 建立裕量 +1.895 ns，保持裕量 +0.709 ns，寄存器堆读地址的半周期预算为 25 ns，裕量 +5.002 ns。保留原有 SAT 验证的反馈路径约束和单独的下一次取指建立豁免。RVC 中断版需另行运行上方的 25 MHz 分析流程。此前的[实板验证](docs/asic_reports/asic_v6.1.8_board.md)使用 V6.1.8 位流。
 
 <a id="v618-rvi"></a>
 
@@ -113,7 +115,7 @@ area、fazy 和 atto 各用两个 `MULTALU36X18` 原语，共占一个物理 DSP
 
 ### 每 MHz 跑分与 27 MHz 总分
 
-CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 总分按 RTL 仿真周期折算。area、fazy 和 atto 通过了 27 MHz 静态时序检查。AsicNano RVI 和 RVC 分别按 25.62 和 23.75 MHz 验收，27 MHz 数字仅供同频比较。
+CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 总分按 RTL 仿真周期折算。area、fazy 和 atto 通过了 27 MHz 静态时序检查。AsicNano V6.1.8 RVI 和 RVC 分别按 25.62 和 23.75 MHz 验收，27 MHz 数字仅供同频比较。
 
 | 分支与版本 | CoreMark/MHz | DMIPS/MHz | CoreMark @ 27 MHz | DMIPS @ 27 MHz |
 |---|---:|---:|---:|---:|
@@ -135,11 +137,12 @@ CoreMark（Zmmul `-O3`）运行 1 次，Dhrystone 运行 100 次。27 MHz 总分
 
 ### 开启 RV32C
 
-资源列按 **CPU / 整机** 排列，均关闭中断。九个版本均使用 2 / 8 个 BSRAM 和 **0 / 0 个 DSP Core**。CPU CLS 包含与外设共享的位置，MUX 统计专用选择器。Fmax 取 Gowin 的整机布线后静态时序报告。V6.1.6 至 V6.1.8 采用 23.75 MHz 约束，之前各行采用 16 MHz 约束。
+资源列按 **CPU / 整机** 排列，均关闭中断。这些版本均使用 2 / 8 个 BSRAM 和 **0 / 0 个 DSP Core**。CPU CLS 包含与外设共享的位置，MUX 统计专用选择器。Fmax 取 Gowin 的整机布线后静态时序报告。V6.1.9 采用 20 MHz 约束，V6.1.6 至 V6.1.8 采用 23.75 MHz 约束，之前各行采用 16 MHz 约束。
 
 | 版本 | CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax（MHz） |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.1.8 S36](docs/asic_reports/asic_v6.1.8.md)** | **257 / 401** | **400 / 630** | **50 / 178** | **32 / 67** | **99 / 123** | **531 / 820** | **23.757** |
+| **[V6.1.9 S36](docs/project_status.md#clock20)** | **257 / 401** | **400 / 630** | **50 / 178** | **32 / 67** | **99 / 123** | **531 / 820** | **21.639** |
+| [V6.1.8 S36](docs/asic_reports/asic_v6.1.8.md) | 257 / 401 | 400 / 630 | 50 / 178 | 32 / 67 | 99 / 123 | 531 / 820 | 23.757 |
 | [V6.1.7 F2-E](docs/asic_reports/asic_v6.1.7.md) | 263 / 410 | 414 / 644 | 50 / 178 | 32 / 67 | 99 / 123 | 545 / 834 | 23.883 |
 | [V6.1.6 F2](docs/asic_reports/asic_v6.1.6.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 24.571 |
 | [V6.1.5 F2](docs/asic_reports/asic_v6.1.5.md) | 268 / 414 | 429 / 659 | 50 / 178 | 32 / 67 | 99 / 123 | 560 / 849 | 20.136 |
@@ -157,7 +160,8 @@ V6.1.8 S36 相比 V6.1.7 F2-E，CPU 和整机各减少 **14 个 LUT**，分别�
 
 | 版本 | CPU CLS | LUT4 | FF | ALU | MUX | LUT4+ALU+MUX | Fmax（MHz） |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **[V6.1.4（V6.1.8 沿用）](docs/asic_reports/asic_v6.1.4.md)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.382** |
+| **[V6.1.9](docs/project_status.md#clock20)** | **186** | **303** | **49** | **32** | **98** | **433** | **26.084** |
+| [V6.1.4（V6.1.8 沿用）](docs/asic_reports/asic_v6.1.4.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | [V6.0.41](docs/asic_reports/asic_v6.0.41.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | [V6.0.40](docs/asic_reports/asic_v6.0.40.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.382 |
 | [V6.0.39](docs/asic_reports/asic_v6.0.39.md) | 186 | 303 | 49 | 32 | 98 | 433 | 26.038 |
@@ -302,30 +306,30 @@ V6.0.41 默认配置（PC13、关闭 IRQ）在整机 RTL 仿真和 Tang Nano 4K 
 
 ## 可选外部中断
 
-`-InterruptEnable` 在构建时启用中断，省略时关闭。默认的 13 位 PC 下，运行 `./script/fpga/build.ps1 -InterruptEnable -SkipArea` 生成 `build/asic_v618_irq_soc`，自动使用六位流水状态、单 EPC 和 GPIO 共用同步器。旧版对照可加 `-IrqStage base`。
+`-InterruptEnable` 在构建时启用中断，省略时关闭。默认的 13 位 PC 下，运行 `./script/fpga/build.ps1 -InterruptEnable -SkipArea` 生成 `build/asic_v619_irq_soc`，自动使用六位流水状态、单 EPC 和 GPIO 共用同步器。旧版对照可加 `-IrqStage base`。
 
 `irq_pin` 为高电平有效输入。固件须在 `0x20` 安排中断入口，使用 `MRET` 返回。默认闪灯固件没有中断服务程序。没有软件使能位或事件锁存，外设须保持请求至响应并在返回前撤销。
 
 ## 构建与测试
 
-以下命令适用于当前 V6.1.8 源码的默认非压缩配置。输出目录由 `VERSION` 决定。按[环境说明](docs/environment.md)配置工具。`-SkipArea` 将 FPGA 验证和ASIC 评估分开执行。省略时，Gowin 构建成功后自动评估 Nangate45。SKY130 HD 仍需单独运行。
+以下命令适用于当前 V6.1.9 源码的默认非压缩配置。输出目录由 `VERSION` 决定。按[环境说明](docs/environment.md)配置工具。`-SkipArea` 将 FPGA 验证和ASIC 评估分开执行。省略时，Gowin 构建成功后自动评估 Nangate45。SKY130 HD 仍需单独运行。
 
 ```powershell
 ./script/fpga/build.ps1 -SkipArea
 ./script/fpga/firmware.ps1 -CoreMarkO3
-$design = 'build/asic_v618_soc'
+$design = 'build/asic_v619_soc'
 $env:MAKEFLAGS='VM_PARALLEL_BUILDS=0'
 python -B script/fpga/benchmark.py $design --coremark-o3
 ./script/fpga/test_shift.ps1 -Design $design
 ./script/fpga/test_pc_width.ps1 -PcWidth 13 -Design $design
 python -B tests/asic/feedback_guard.py
-python -B script/fpga/state6_timing.py check $design --mhz 25.62
+python -B script/fpga/state6_timing.py check $design --mhz 20
 python -B tests/asic/state6_timing_test.py $design
 python -B script/asic/nangate45.py $design
 python -B script/asic/nangate45.py $design --tech sky130
 ```
 
-默认构建先在 `build/asic_v618_soc_guide` 生成 25 MHz 参考布局，再从参考网表生成 25.62 MHz 约束并将紧凑布局写入 `build/asic_v618_soc`。请使用新的输出目录。仅需参考布局时使用 `-Ff50 state6`。Java 17、sbt 和 Gowin 的路径可用参数覆盖。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
+默认构建先在 `build/asic_v619_soc_guide` 生成 25 MHz 参考布局，再从参考网表生成 20 MHz 约束并将紧凑布局写入 `build/asic_v619_soc`。请使用新的输出目录。仅需参考布局时使用 `-Ff50 state6`。Java 17、sbt 和 Gowin 的路径可用参数覆盖。若 Verilator 编译预编译头时磁盘空间不足，见[低空间构建方法](docs/known_failures.md)。
 
 跑分结果写入 `bench/o3_results.json`。默认 PC13、IRQ 关闭构建使用 `state6`，CPU 占 49 FF。`-Compact25` 和 `-Reuse25` 仍选用 V6.0.36 的 50 FF 配置。复现 APB 版本请使用标签 `asic-v6.0.35`。详见[复现步骤](docs/asic_reports/asic_v6.0.41.md#验证与复现)。
 
@@ -338,13 +342,13 @@ python -B script/asic/nangate45.py $design --tech sky130
 ./script/fpga/build.ps1 -OssCad -CompressedEnable
 ```
 
-两条命令分别在 `build/asic_v618_oss_synth/fpga` 和 `build/asic_v618_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
+两条命令分别在 `build/asic_v619_oss_synth/fpga` 和 `build/asic_v619_oss_rvc_synth/fpga` 下生成 `synth.json` 与 `gate.v`。可用 `OSS_CAD_SUITE` 指定安装目录。压缩版使用分层 C2 RTL，无需 Gowin 或 RVC 映射网表。
 
-加 `-OssRoute` 后，nextpnr 按 27 MHz 检查时序，失败时停止生成位流。[V6.1.4 实测](docs/asic_reports/asic_v6.1.4.md)中，默认版和压缩版分别为 18.687 和 10.500 MHz，均有保持违例。V6.1.8 的下载位流和上方时序数据来自 Gowin。
+加 `-OssRoute` 后，nextpnr 按 20 MHz 检查时序，失败时停止生成位流。[V6.1.4 实测](docs/asic_reports/asic_v6.1.4.md)中，默认版和压缩版分别为 18.687 和 10.500 MHz，均有保持违例。V6.1.8 的下载位流和上方时序数据来自 Gowin。
 
 ## 源码
 
-[AsicNano V6.1.8 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [FPGA](script/fpga) · [ASIC](script/asic) · [Liberty](third_party/asic)
+[AsicNano V6.1.9 硬件源码](src) · [CPU 与 SoC 的 Scala 源码](src/fazy/scala) · [Tang Nano 4K 板级 RTL 与约束](src/board/tangnano4k/rtl) · [JTAG 加载器](src/board/tangnano4k/rtl/jtag_user1_word_loader_sync_ip.v) · [FPGA](script/fpga) · [ASIC](script/asic) · [Liberty](third_party/asic)
 
 AsicNano 从 [Fazy V5.0.29](https://github.com/stonechs/TinyVexRiscv/releases/tag/fazy-v5.0.29) 发布后的[源码整理提交 `9cd70778`](https://github.com/stonechs/TinyVexRiscv/tree/9cd70778f41a51c5c6152403b3ac0a008d731ea3) 分出。两个设计的差异见 [V6.0.0 基线对比](docs/asic_baseline.md)。
 
