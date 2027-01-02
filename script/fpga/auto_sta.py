@@ -35,10 +35,42 @@ def places(d):
     return result
 
 
-def lock(d):
+# Physical mapping for the PC13 RVI board only. The system ports, logical
+# address bits, initialization contents and the two RF read ports do not change.
+RVI27_BANKS = {
+    'murax/system_spRam/gowinSp16': 0,
+    'murax/system_spRam/gowinSp16_1': 1,
+    'murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s': 3,
+    'murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0': 2,
+    **{f'murax/system_instructionRam/ram_ram_{i}': site
+       for i, site in enumerate((5, 4, 6, 7))},
+}
+
+
+def expected_sites(d, rvi27=False):
+    sites = places(d)
+    if rvi27:
+        from state6_timing import Net
+        net = Net(design(d, 'vo').read_text())
+        require(not net.irq, 'RVI27 excludes interrupts')
+        net.inspect(rvc=False)
+        banks = {n for n, (k, *_) in sites.items() if k in ('SP','SDPB')}
+        require(banks == RVI27_BANKS.keys(), 'Unexpected PC13 RAM instances')
+        for name, index in RVI27_BANKS.items():
+            kind, typ, y, x, j = sites[name]
+            # The two centre columns interrupt the three-column RAM pitch.
+            col = 2 + 3*index + (6 if index >= 5 else 0)
+            sites[name] = (kind, typ, y, col, j)
+    return sites
+
+
+def lock(d, rvi27=False):
     cst = (d / SDC.with_suffix('.cst')).read_text()
+    if rvi27:
+        # Replace only the RAM sites. Every logic placement is checked below.
+        cst = re.sub(r'(?m)^INS_LOC "[^"]+" BSRAM_R10\[\d+\];$', '', cst)
     existing = dict(re.findall(r'INS_LOC\s+"([^"]+)"\s+([^;]+);', cst))
-    for name, (kind, typ, y, x, j) in sorted(places(d).items()):
+    for name, (kind, typ, y, x, j) in sorted(expected_sites(d, rvi27).items()):
         if kind.startswith('DFF') and y == 21:  # Input register is fixed by IO_LOC.
             continue
         if kind in ('SP','SDPB'):
@@ -56,7 +88,7 @@ def lock(d):
     return cst + '\n'
 
 
-def build(src, dst, sdc, gowin):
+def build(src, dst, sdc, gowin, rvi27=False):
     project, = src.glob('*.gprj')
     for path in [*src.glob("*.bin"), project, src/'build_gowin.tcl'] + [
             src/e.attrib['path'] for e in ET.parse(project).iter('File')]:
@@ -65,14 +97,14 @@ def build(src, dst, sdc, gowin):
         (dst/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dst/rel)
     (dst/SDC).write_text(sdc)
-    (dst/SDC.with_suffix('.cst')).write_text(lock(src))
+    (dst/SDC.with_suffix('.cst')).write_text(lock(src, rvi27))
     tcl = dst/'build_gowin.tcl'
     require(tcl.read_text().startswith('open_project '+project.name) and
             'run all' in tcl.read_text(), 'Expected local Gowin board project')
     with (dst/'gowin.log').open('w') as log:
         subprocess.run([gowin, tcl.name], cwd=dst, stdout=log, stderr=subprocess.STDOUT, check=True)
     require(clean(src,'vo') == clean(dst,'vo'), 'Logic changed after PNR')
-    require(places(src) == places(dst), 'Placement changed after PNR')
+    require(expected_sites(src, rvi27) == places(dst), 'Placement changed after PNR')
     report = design(dst,'tr').read_text()
     active = re.findall(r'TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)', report)
     require(sorted(commands(sdc)) == sorted(x.strip() for x in active), 'Inactive/missing constraint')
@@ -103,7 +135,7 @@ def detail(d):
     return dict(sys_net_slack=float(worst[1]), html_mhz=float(frequencies[1]))
 
 
-def run(src, dst, gowin, baseline, board_clock=False):
+def run(src, dst, gowin, baseline, board_clock=False, rvi27=False):
     dst.mkdir(parents=True, exist_ok=False)
     vo = design(src,'vo').read_text()
     target = 25 if len(re.findall(r'^DFF\w* \\?\S*FazyFetch_base_\d+_\w+\s+\(',vo,re.M)) == 12 else 27
@@ -119,13 +151,21 @@ def run(src, dst, gowin, baseline, board_clock=False):
         sdc = sdc.replace(f'{1000/target:.3f} [get_pins {{pll_inst/CLKOUTD}}]',
                           '50.000 [get_pins {pll_inst/CLKOUTD}]')
         target = 20
-    result = build(src, dst, sdc, gowin)
+    result = build(src, dst, sdc, gowin, rvi27)
+    if rvi27:
+        result['layout'] = 'rvi27'
+        result['memory_sites'] = RVI27_BANKS
     result['detail'] = detail(dst)
     result['analysis_only'] = True
     result.update(original=timing(src), measured=timing(dst))
     require(result['measured']['mhz'] == target, 'Unexpected analysis clock')
     (dst/'summary.json').write_text(json.dumps(result, indent=2))
     print(src.name, result, flush=True)
+    if rvi27:
+        report = result['measured']
+        require(report['violations'] == {'Setup':0,'Hold':0} and
+                min(report['setup'], report['hold'], result['detail']['sys_net_slack']) >= 0 and
+                result['detail']['html_mhz'] >= 27, 'RVI27 timing did not close')
 
 
 if __name__ == '__main__':
@@ -134,7 +174,9 @@ if __name__ == '__main__':
     ap.add_argument('destination',type=Path)
     ap.add_argument('--baseline',action='store_true', help='Keep existing exceptions as a control')
     ap.add_argument('--board-clock', action='store_true', help='Recheck automatic rules at the 20 MHz PLL rate')
+    ap.add_argument('--rvi27', action='store_true', help='Time the RVI memory floorplan at 27 MHz')
     ap.add_argument('--gowin',default='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe')
     args = ap.parse_args()
     require(not (args.baseline and args.board_clock), 'Use original board report for the 20 MHz baseline')
-    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock)
+    require(not (args.rvi27 and (args.board_clock or args.baseline)), 'RVI27 requires automatic 27 MHz STA')
+    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27)

@@ -8,7 +8,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'script/fpga'))
 from auto_proof import generate, env, phase, Net, CPU, RF
-from auto_sta import SDC, clean, design, places, timing, require
+from auto_sta import expected_sites, SDC, clean, design, places, timing, require
 
 
 def replay(script):
@@ -18,7 +18,8 @@ def replay(script):
 
 def verify(src, dst):
     info = json.loads((dst/'summary.json').read_text())
-    require(clean(src,'vo') == clean(dst,'vo') and places(src) == places(dst), 'Physical mismatch')
+    rvi27 = info.get("layout") == "rvi27"
+    require(clean(src,'vo') == clean(dst,'vo') and expected_sites(src, rvi27) == places(dst), 'Physical mismatch')
     require(info['measured'] == timing(dst) and info['original'] == timing(src), 'Stale timing')
     vo = design(dst,'vo').read_text()
     proof = dst/'proof'

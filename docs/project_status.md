@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 V6.1.9 RVI 27 MHz 布局实验
+
+`exp/asic619-rvi27` 只调整六块 BSRAM 的物理位置。RTL、SDC 和逻辑布局不变。整机 Fmax 从 26.051 提升到 27.491 MHz，27 MHz 下建立和保持均零违例，sys_clk 最差裕量 +0.090 ns。CPU / 整机仍为 186 / 328 CLS。自动证明和两项 RTL 跑分回归通过。PLL 仍为 20 MHz，未上板。详见[实验结果与构建命令](asic_reports/asic_v6.1.9_rvi27.md)。
+
 ## 2027-01-02 V6.1.9 固定布局自动时序例外实验
 
 在 `exp/asic619-autosta` 上使用四份现有的 20 MHz 板级构建，加入自动阶段证明、引脚搜索、SDC 生成和位置核对。RVI / RVI + IRQ 在 27 MHz 目标下分别报告 26.051 / 22.104 MHz，RVC / RVC + IRQ 在 25 MHz 目标下分别报告 23.926 / 19.804 MHz。四组均有建立违例，保持违例为 0。RVC + IRQ 按 20 MHz 复测仍有 3 个建立违例端点。详见[复现命令、例外范围及布线结果](asic_reports/asic_v6.1.9_autosta.md)。实验仅供分析，未改正式构建的默认时钟或 RTL。
