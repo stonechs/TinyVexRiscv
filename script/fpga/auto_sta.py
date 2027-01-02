@@ -36,7 +36,7 @@ def places(d):
     return result
 
 
-# Physical mapping for the PC13 RVI board only. The system ports, logical
+# Physical mapping for PC13 boards without IRQ. The system ports, logical
 # address bits, initialization contents and the two RF read ports do not change.
 RVI27_BANKS = {
     'murax/system_spRam/gowinSp16': 0,
@@ -48,16 +48,31 @@ RVI27_BANKS = {
 }
 
 
-def expected_sites(d, rvi27=False):
+# S36 uses flattened hierarchy names. Keep each port and its contents intact.
+RVC25_BANKS = {
+    'murax/system_spRam/gowinSp16': 1,
+    'murax/system_spRam/gowinSp16_1': 2,
+    'murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s': 4,
+    'murax/system_cpu/RegFilePlugin_regFile_RegFilePlugin_regFile_0_0_s0': 3,
+    **{f'murax/system_instructionRam/ram_ram_{i}': site
+       for i, site in enumerate((6, 5, 7, 8))},
+}
+
+
+def expected_sites(d, rvi27=False, rvc25=False):
     sites = places(d)
-    if rvi27:
+    if rvi27 or rvc25:
         from state6_timing import Net
-        net = Net(design(d, 'vo').read_text())
-        require(not net.irq, 'RVI27 excludes interrupts')
-        net.inspect(rvc=False)
+        vo = design(d, 'vo').read_text()
+        net = Net(vo.replace('__H__', '/'))
+        require(not net.irq, 'Memory-only floorplans exclude interrupts')
+        net.inspect(rvc=rvc25)
+        mapping = RVC25_BANKS if rvc25 else RVI27_BANKS
+        if '__H__' in vo:
+            mapping = {n.replace('/', '__H__'): i for n, i in mapping.items()}
         banks = {n for n, (k, *_) in sites.items() if k in ('SP','SDPB')}
-        require(banks == RVI27_BANKS.keys(), 'Unexpected PC13 RAM instances')
-        for name, index in RVI27_BANKS.items():
+        require(banks == mapping.keys(), 'Unexpected PC13 RAM instances')
+        for name, index in mapping.items():
             kind, typ, y, x, j = sites[name]
             # The two centre columns interrupt the three-column RAM pitch.
             col = 2 + 3*index + (6 if index >= 5 else 0)
@@ -65,13 +80,13 @@ def expected_sites(d, rvi27=False):
     return sites
 
 
-def lock(d, rvi27=False):
+def lock(d, rvi27=False, rvc25=False):
     cst = (d / SDC.with_suffix('.cst')).read_text()
-    if rvi27:
+    if rvi27 or rvc25:
         # Replace only the RAM sites. Every logic placement is checked below.
         cst = re.sub(r'(?m)^INS_LOC "[^"]+" BSRAM_R10\[\d+\];$', '', cst)
     existing = dict(re.findall(r'INS_LOC\s+"([^"]+)"\s+([^;]+);', cst))
-    for name, (kind, typ, y, x, j) in sorted(expected_sites(d, rvi27).items()):
+    for name, (kind, typ, y, x, j) in sorted(expected_sites(d, rvi27, rvc25).items()):
         if kind.startswith('DFF') and y == 21:  # Input register is fixed by IO_LOC.
             continue
         if kind in ('SP','SDPB'):
@@ -108,7 +123,7 @@ def irq_floorplan(src):
     return re.sub(pattern, '', board) + '\n' + fixed
 
 
-def verify_placement(src, dst, rvi27=False, irq_layout=False):
+def verify_placement(src, dst, rvi27=False, irq_layout=False, rvc25=False):
     require(clean(src,'vo') == clean(dst,'vo'), 'Logic changed after PNR')
     if irq_layout:
         require((dst / SDC.with_suffix('.cst')).read_text() == irq_floorplan(src),
@@ -119,10 +134,10 @@ def verify_placement(src, dst, rvi27=False, irq_layout=False):
         require(hashlib.sha256(signature).hexdigest() ==
                 'cf247e07fb45d1db3e0e7c83541e107d2781f4e7669f20116ea7b95d2d5ebcca', 'RVI + IRQ placement changed')
     else:
-        require(expected_sites(src, rvi27) == places(dst), 'Placement changed after PNR')
+        require(expected_sites(src, rvi27, rvc25) == places(dst), 'Placement changed after PNR')
 
 
-def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False):
+def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False, rvc25=False):
     project, = src.glob('*.gprj')
     for path in [*src.glob("*.bin"), project, src/'build_gowin.tcl'] + [
             src/e.attrib['path'] for e in ET.parse(project).iter('File')]:
@@ -131,13 +146,18 @@ def build(src, dst, sdc, gowin, rvi27=False, irq_layout=False):
         (dst/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dst/rel)
     (dst/SDC).write_text(sdc)
-    (dst/SDC.with_suffix('.cst')).write_text(irq_floorplan(src) if irq_layout else lock(src, rvi27))
+    (dst/SDC.with_suffix('.cst')).write_text(irq_floorplan(src) if irq_layout else lock(src, rvi27, rvc25))
     tcl = dst/'build_gowin.tcl'
     require(tcl.read_text().startswith('open_project '+project.name) and
             'run all' in tcl.read_text(), 'Expected local Gowin board project')
+    if rvc25:
+        recipe, count = re.subn(r'(?m)^set_option -route_option [12]$', 'set_option -route_option 1',
+                                tcl.read_text())
+        require(count == 1, 'Expected a single Gowin route option')
+        tcl.write_text(recipe)
     with (dst/'gowin.log').open('w') as log:
         subprocess.run([gowin, tcl.name], cwd=dst, stdout=log, stderr=subprocess.STDOUT, check=True)
-    verify_placement(src, dst, rvi27, irq_layout)
+    verify_placement(src, dst, rvi27, irq_layout, rvc25)
     report = design(dst,'tr').read_text()
     active = re.findall(r'TC_\w+\s+Actived\s+((?:set_|create_)[^\n]+)', report)
     require(sorted(commands(sdc)) == sorted(x.strip() for x in active), 'Inactive/missing constraint')
@@ -168,7 +188,7 @@ def detail(d):
     return dict(sys_net_slack=float(worst[1]), html_mhz=float(frequencies[1]))
 
 
-def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None):
+def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None, rvc25=False):
     dst.mkdir(parents=True, exist_ok=False)
     vo = design(src,'vo').read_text()
     target = 25 if len(re.findall(r'^DFF\w* \\?\S*FazyFetch_base_\d+_\w+\s+\(',vo,re.M)) == 12 else 27
@@ -187,7 +207,9 @@ def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None)
         sdc = sdc.replace(f'{1000/target:.3f} [get_pins {{pll_inst/CLKOUTD}}]',
                           f'{1000/requested:.3f} [get_pins {{pll_inst/CLKOUTD}}]')
         target = requested
-    result = build(src, dst, sdc, gowin, rvi27, irq_layout)
+    result = build(src, dst, sdc, gowin, rvi27, irq_layout, rvc25)
+    if rvc25:
+        result.update(layout='rvc25', memory_sites=RVC25_BANKS, route_option=1)
     if irq_layout:
         result['layout'] = 'rvi_irq'
         result['requested_mhz'] = target
@@ -200,7 +222,7 @@ def run(src, dst, gowin, baseline, board_clock=False, rvi27=False, irq_mhz=None)
     require(abs(result['measured']['mhz'] - target) < 0.001, 'Unexpected analysis clock')
     (dst/'summary.json').write_text(json.dumps(result, indent=2))
     print(src.name, result, flush=True)
-    if rvi27 or irq_layout:
+    if rvi27 or rvc25 or irq_layout:
         report = result['measured']
         require(report['violations'] == {'Setup':0,'Hold':0} and
                 min(report['setup'], report['hold'], result['detail']['sys_net_slack']) >= 0 and
@@ -214,12 +236,14 @@ if __name__ == '__main__':
     ap.add_argument('--baseline',action='store_true', help='Keep existing exceptions as a control')
     ap.add_argument('--board-clock', action='store_true', help='Recheck automatic rules at the 20 MHz PLL rate')
     ap.add_argument('--rvi27', action='store_true', help='Time the RVI memory floorplan at 27 MHz')
+    ap.add_argument('--rvc25', action='store_true', help='Time the RVC S36 memory floorplan at 25 MHz')
     ap.add_argument('--irq-mhz', type=float, help='Time the fixed RVI + IRQ floorplan at 20 to 27 MHz')
     ap.add_argument('--gowin',default='C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/bin/gw_sh.exe')
     args = ap.parse_args()
     require(not (args.baseline and args.board_clock), 'Use original board report for the 20 MHz baseline')
     require(args.irq_mhz is None or 20 <= args.irq_mhz <= 27, 'IRQ clock out of range')
-    require(not (args.rvi27 and args.irq_mhz), 'Choose one floorplan')
-    require(not ((args.rvi27 or args.irq_mhz) and (args.board_clock or args.baseline)),
+    profiles = sum((args.rvi27, args.rvc25, args.irq_mhz is not None))
+    require(profiles <= 1, 'Choose one floorplan')
+    require(not (profiles and (args.board_clock or args.baseline)),
             'Floorplan replay requires automatic STA')
-    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27, args.irq_mhz)
+    run(args.source, args.destination, args.gowin, args.baseline, args.board_clock, args.rvi27, args.irq_mhz, args.rvc25)

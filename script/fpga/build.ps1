@@ -2,6 +2,7 @@ param(
   [string]$AutoStaSource,
   [string]$AutoStaOutput,
   [switch]$AutoStaRvi27,
+  [switch]$AutoStaRvc25,
   [ValidateRange(20,27)][double]$AutoStaIrqMHz,
   [switch]$AutoStaBaseline,
   [switch]$AutoStaBoardClock,
@@ -31,16 +32,17 @@ param(
 $ErrorActionPreference = 'Stop'
 # Analysis of an existing routed board. Do not re-elaborate Scala, regenerate
 # RAM contents, modify the PLL or overwrite the original project.
-if ($AutoStaSource -or $AutoStaOutput -or $AutoStaBaseline -or $AutoStaBoardClock -or $AutoStaRvi27 -or $AutoStaIrqMHz) {
+if ($AutoStaSource -or $AutoStaOutput -or $AutoStaBaseline -or $AutoStaBoardClock -or $AutoStaRvi27 -or $AutoStaRvc25 -or $AutoStaIrqMHz) {
   if (!$AutoStaSource -or !$AutoStaOutput) { throw 'Specify both -AutoStaSource and a new -AutoStaOutput directory' }
   foreach ($key in $PSBoundParameters.Keys) {
-    if ($key -notin @('AutoStaSource','AutoStaOutput','AutoStaBaseline','AutoStaBoardClock','AutoStaRvi27','AutoStaIrqMHz','Gowin')) {
+    if ($key -notin @('AutoStaSource','AutoStaOutput','AutoStaBaseline','AutoStaBoardClock','AutoStaRvi27','AutoStaRvc25','AutoStaIrqMHz','Gowin')) {
       throw "Option $key cannot be combined with timing replay"
     }
   }
   $options = @()
   if ($AutoStaBaseline) { $options += '--baseline' }
   if ($AutoStaRvi27) { $options += '--rvi27' }
+  if ($AutoStaRvc25) { $options += '--rvc25' }
   if ($AutoStaIrqMHz) { $options += @('--irq-mhz', $AutoStaIrqMHz.ToString([cultureinfo]::InvariantCulture)) }
   if ($AutoStaBoardClock) { $options += '--board-clock' }
   & python -B "$PSScriptRoot/auto_sta.py" $AutoStaSource $AutoStaOutput --gowin (Get-Command $Gowin).Source @options

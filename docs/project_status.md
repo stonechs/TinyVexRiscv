@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2027-01-02 V6.1.9 RVC S36 25 MHz 布局实验
+
+`exp/asic619-rvc25` 复用 RVI 自动 SAT 时序分析。调整 8 块 RAM 的位置并使用 route 1，其他逻辑位置保持不变。25 MHz 下整机报告 Fmax 从 23.926 提至 25.104 MHz，最差裕量 +0.083 ns，建立和保持零违例。CPU / 整机维持 257 / 401 CLS。仅无中断 RVC 通过，PLL 仍为 20 MHz，未上板。详见[实验报告与复现步骤](asic_reports/asic_v6.1.9_rvc25.md)。
+
 ## 2027-01-02 V6.1.9 RVI + IRQ 取指布局实验
 
 `exp/asic619-irq27` 固定 PC 控制、地址选择和存储块位置，保持原 RTL 和自动时序例外。27 MHz 下建立违例端点从 55 降至 3，仍差 0.348 ns。`-AutoStaIrqMHz 26.3` 完整重建后零违例，最差裕量 +0.010 ns。CPU 含共享 CLS 从 221 变为 234，整机维持 371。PLL 仍为 20 MHz，未上板。见[实验记录](asic_reports/asic_v6.1.9_irq27.md)。

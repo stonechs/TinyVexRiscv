@@ -20,10 +20,14 @@ def verify(src, dst):
     info = json.loads((dst/'summary.json').read_text())
     rvi27 = info.get("layout") == "rvi27"
     irq_layout = info.get("layout") == "rvi_irq"
-    verify_placement(src, dst, rvi27, irq_layout)
-    if rvi27 or irq_layout:
+    rvc25 = info.get("layout") == "rvc25"
+    verify_placement(src, dst, rvi27, irq_layout, rvc25)
+    if rvc25:
+        require(info['route_option'] == 1 and 'set_option -route_option 1' in
+                (dst/'build_gowin.tcl').read_text().splitlines(), 'Unexpected RVC routing mode')
+    if rvi27 or irq_layout or rvc25:
         report = timing(dst)
-        target = info['requested_mhz'] if irq_layout else 27
+        target = info['requested_mhz'] if irq_layout else (25 if rvc25 else 27)
         require(info['detail'] == detail(dst) and abs(report['mhz'] - target) < 0.001 and
                 report['violations'] == {'Setup':0, 'Hold':0} and
                 min(report['setup'], report['hold'], info['detail']['sys_net_slack']) >= 0 and
