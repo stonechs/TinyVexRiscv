@@ -10,6 +10,30 @@
 
 *V6.1.8 开启压缩指令，关闭中断。FPGA 使用 S36，ASIC 使用 C2。*
 
+## V6.1.9 FPGA 时序优化
+
+**RVC + IRQ 通过 25 MHz 静态时序检查。** 直接从指令 RAM 的两个半字识别 `MRET`，配合取指布局调整，整机报告的 Fmax 从 19.804 提升至 **25.014 MHz**。CPU 从 550 降至 **502 LUT**，从 362 降至 **327 CLS**。建立裕量仅 **12 ps**。
+
+以下可选优化使用已有的 V6.1.9 Tang Nano 4K 工程。四种配置在各自的验收频率下均无建立、保持违例。**板级 PLL 仍为 20 MHz**，尚未按表中更高的频率上板验证。
+
+| 配置 | LUT | FF | CLS | 验收频率 (MHz) | 整机 Fmax (MHz) | 最差裕量 (ns) |
+|---|---:|---:|---:|---:|---:|---:|
+| [RVI](docs/asic_reports/asic_v6.1.9_rvi27.md) | 303 / 516 | 49 / 177 | 186 / 328 | 27 | 27.491 | +0.090 |
+| [RVI + IRQ](docs/asic_reports/asic_v6.1.9_irq27.md) | 324 / 551 | 64 / 191 | 234 / 371 | 26.3 | 26.907 | +0.010 |
+| [RVC S36](docs/asic_reports/asic_v6.1.9_rvc25.md) | 400 / 630 | 50 / 178 | 257 / 401 | 25 | 25.104 | +0.083 |
+| [RVC + IRQ](docs/asic_reports/asic_v6.1.9_rvc_irq25.md) | 502 / 748 | 66 / 193 | 327 / 469 | 25 | 25.014 | +0.012 |
+
+资源按 **SoC 内的 CPU / 整机** 列出，CPU 的 CLS 含与外设共用的位置。四种配置均使用 32 / 67 个 ALU、2 / 8 个 BSRAM 和 **0 / 0 个 DSP Core**。每次构建均通过[自动 SAT 分析](docs/asic_reports/asic_v6.1.9_autosta.md)重新生成时序例外。
+
+复现 RVC + IRQ 结果时，使用已有的 20 MHz、PC13 工程，输出目录须为新目录。以下命令验证 `MRET` 判断等价性，并在副本中重新综合、布线和分析时序。原始功能测试工程仍有时序违例。
+
+```powershell
+./script/fpga/build.ps1 -AutoStaSource build/asic_v619_rvc_d_irq_soc `
+  -AutoStaOutput build/sta25/asic_v619_rvc_d_irq_soc -AutoStaRvcIrqMHz 25
+```
+
+开启 IRQ 但未触发中断时，RVC 的 RTL 仿真成绩为 **1.427352 CoreMark/MHz**（`-O3`）和 **0.770937 DMIPS/MHz**。独立的中断仿真通过了两次进入与返回，覆盖跨字 `MRET`。[时序、资源与测试详情](docs/asic_reports/asic_v6.1.9_rvc_irq25.md)
+
 ### CPU 资源与性能对比
 
 ![七组独立 CPU 对比。AsicNano RVI 和 RVC 在 Gowin 上分别使用 331 和 424 LUT，SKY130 HD 通用映射分别为 1,715 和 2,077 GE。](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)

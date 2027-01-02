@@ -10,6 +10,30 @@
 
 *V6.1.8 with compression enabled and interrupts disabled. The FPGA build uses S36 and the ASIC flow uses C2.*
 
+## V6.1.9 FPGA timing profiles
+
+**RVC + IRQ passed static timing at 25 MHz.** Detecting `MRET` directly from the two instruction halfwords and adjusting placement raised the reported Fmax from 19.804 to **25.014 MHz**. CPU use fell from 550 to **502 LUTs** and from 362 to **327 CLS**. Setup slack is just **12 ps**.
+
+These optional Gowin profiles use existing V6.1.9 Tang Nano 4K projects with a **20 MHz PLL**. All four passed setup and hold at the listed targets. The board clock stays at 20 MHz. The higher frequencies have not been tested on hardware.
+
+| Profile | LUT | FF | CLS | STA target (MHz) | SoC Fmax (MHz) | Worst slack (ns) |
+|---|---:|---:|---:|---:|---:|---:|
+| [RVI](docs/asic_reports/asic_v6.1.9_rvi27.md) | 303 / 516 | 49 / 177 | 186 / 328 | 27 | 27.491 | +0.090 |
+| [RVI + IRQ](docs/asic_reports/asic_v6.1.9_irq27.md) | 324 / 551 | 64 / 191 | 234 / 371 | 26.3 | 26.907 | +0.010 |
+| [RVC S36](docs/asic_reports/asic_v6.1.9_rvc25.md) | 400 / 630 | 50 / 178 | 257 / 401 | 25 | 25.104 | +0.083 |
+| [RVC + IRQ](docs/asic_reports/asic_v6.1.9_rvc_irq25.md) | 502 / 748 | 66 / 193 | 327 / 469 | 25 | 25.014 | +0.012 |
+
+Resources are **CPU within the SoC / whole SoC**. All four use 32 / 67 ALUs, 2 / 8 BSRAMs and **0 / 0 DSP cores**. CPU CLS includes shared sites. The [automatic SAT checks](docs/asic_reports/asic_v6.1.9_autosta.md) regenerate timing exceptions for each design.
+
+For RVC + IRQ, run the following on an existing PC13 project with the 20 MHz clock. Choose a new output directory. The command proves the `MRET` change and rebuilds a copy for timing analysis. The original functional test build still fails timing.
+
+```powershell
+./script/fpga/build.ps1 -AutoStaSource build/asic_v619_rvc_d_irq_soc `
+  -AutoStaOutput build/sta25/asic_v619_rvc_d_irq_soc -AutoStaRvcIrqMHz 25
+```
+
+In RTL simulation with IRQ enabled but idle, RVC scored **1.427352 CoreMark/MHz** (`-O3`) and **0.770937 DMIPS/MHz**. A separate interrupt test passed two entries and returns, including a cross-word `MRET`. [Timing, resource counts and tests](docs/asic_reports/asic_v6.1.9_rvc_irq25.md)
+
 ### CPU resources and performance
 
 ![Seven standalone CPU configurations. AsicNano RVI and RVC use 331 and 424 Gowin LUTs and 1,715 and 2,077 SKY130 HD GE respectively.](docs/asic_reports/asic_v6.1.8_cpu_comparison.svg)
